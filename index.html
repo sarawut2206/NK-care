@@ -613,6 +613,14 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .nwrc tr.tt td,.nwrg tr.tt td{font-weight:700;background:#f4f5f8}
 .nwrc tr.sub td{font-size:14pt}.nwrc tr.sub td:first-child{padding-left:18px}
 .nwrc .sm{font-size:12.5pt;font-weight:400}
+table.apt{table-layout:fixed;width:100%}
+table.apt td{white-space:normal;vertical-align:top;padding:10px 8px}
+table.apt .ap-in{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+table.apt .ap-in input[type=number]{width:104px;text-align:right}
+table.apt .ap-in input[type=date]{width:150px;max-width:100%}
+table.apt .ap-doc{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px}
+table.apt .ap-doc .hint{margin:0}
+table.apt button.ap-ok{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
 table.kct{table-layout:fixed;width:100%}
 table.kct th,table.kct td{padding:5px 2px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 table.kct th.l,table.kct td.l{text-align:left;padding-left:6px}
@@ -750,7 +758,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-193</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-194</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -4481,9 +4489,12 @@ function nwAppUnreg(a){
   if(A.pend && A.pend.p === r.p1) delete A.pend;
   else { ["starts", "inst", "shM", "shxM"].forEach(f => { if(r.prev[f] === undefined) delete A[f]; else A[f] = Array.isArray(r.prev[f]) ? r.prev[f].slice() : r.prev[f]; }); }
 }
+/* เดือนของงวดที่ 1 (พ.ศ. เช่น 2569-11) — a.p1 ในคำขอเก็บเป็นวันที่ ค.ศ. ต้องแปลงก่อน */
+const nwAppP1 = a => /^2[45]\d\d-\d\d$/.test(a.p1 || "") ? a.p1 : perOfISO(a.p1 || firstDue(a.dc));
+const nwAppBadReg = a => !!(a.reg && String(a.reg.p) < "2400");          // ลงทะเบียนผิดปีจากรุ่นก่อน (งวดเป็น ค.ศ.)
 function nwAppRegister(a){
   const x = NW.person(a.no); if(!x) return "ไม่พบสมาชิก " + a.no;
-  const k = a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), p1 = a.p1 || firstDue(); if(a.reg) nwAppUnreg(a);
+  const k = a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), p1 = nwAppP1(a); if(a.reg) nwAppUnreg(a);
   const acc = nwAcct(x, k), p0 = pFrom(pNum(p1) - 1), N = r2(a.P0), old = NW.row(x.no, p0, k), b = nwBefore(acc, p0), pri = old ? num(old.pri) : 0, rest = r2(b.debt - pri);
   if(N <= rest + 0.005) return `ยอดสัญญา ${B(N)} ไม่มากกว่าหนี้คงเหลือเดิม ${B(rest)} — ลงทะเบียนเงินกู้ไม่ได้`;
   const A = nwAccRef(x, k), prev = {starts:A.starts ? A.starts.slice() : undefined, inst:A.inst, shM:A.shM, shxM:A.shxM}, first = !(A.starts && A.starts.length) && !(acc.debt0 > 0) && !NW.rowsAll(acc).length, prevStarts = first ? [] : nwStarts(acc).slice();          // สัญญาแรกของบัญชี = «สัญญา 1» (ไม่นับงวดโอนเดิม)
@@ -4497,18 +4508,18 @@ function nwAppRegister(a){
 }
 function nwAppsHTML(){
   const list = nwApps().filter(a => a.status !== "ยกเลิก").slice().sort((u, v) => (u.status === "สำเร็จ" ? 1 : 0) - (v.status === "สำเร็จ" ? 1 : 0) || String(v.at).localeCompare(String(u.at)));
-  const chip = (ok, t) => `<span class="pill ${ok ? "grn" : ""}">${ok ? "✓" : "○"} ${t}</span>`;
-  return `<p class="hint" style="margin:0 0 8px">ขั้นตอน: <b>① บันทึกคำขอกู้</b> (ออกเลขที่สัญญาให้) → ② พิมพ์แบบคำขอ + หนังสือยินยอม ให้ผู้ขอกู้และผู้ค้ำกรอก/ลงนาม → <b>③ เมื่ออนุมัติ พิมพ์สัญญาฉบับเต็ม และ บันทึกสัญญาฉบับเต็ม</b> · กดครบทั้งสองปุ่มจึงจะ <b>ลงทะเบียนการกู้สำเร็จ</b> · ยอดเงินกู้ที่จ่ายจริงให้บันทึกในทะเบียนผู้กู้ (กู้เพิ่ม/กู้ทับ) เอง</p>
-    ${list.length ? `<div class="tbl" style="max-height:360px"><table><thead><tr><th class="l">เลขที่สัญญา</th><th class="l">ผู้ขอกู้</th><th class="l">ประเภท</th><th>วงเงิน</th><th>งวด</th><th>ผ่อน/เดือน</th><th class="l">ผู้ค้ำ</th><th class="l">วันที่ขอ</th><th class="l">วันที่ทำสัญญา</th><th class="l">ขั้นตอน</th><th></th></tr></thead><tbody>
-      ${list.map(a => { const ok = a.status === "สำเร็จ", gs = [a.g1, a.g2].filter(Boolean);
-        return `<tr><td class="l"><b>${esc(a.code)}</b></td><td class="l"><span class="no">${esc(a.no)}</span><b>${esc(nwNmOf(a.no))}</b></td><td class="l">${a.prod}</td>${ok ? `<td class="amt">${B(a.P0)}</td><td class="amt">${a.N}</td><td class="amt">${B(a.M)}</td>` : `<td class="amt" style="min-width:128px"><input class="ce" type="number" step="1000" min="1000" data-napa="${esc(a.id)}|P0" value="${a.P0}" style="width:112px;text-align:right" title="แก้ยอดที่อนุมัติ — คำนวณยอดผ่อนใหม่ให้อัตโนมัติ">${a.want > 0 && Math.abs(a.want - a.P0) > 0.5 ? `<div class="hint" style="color:#B4452B">ขอ ${B0(a.want)} → อนุมัติ ${B0(a.P0)}</div>` : ""}<div class="hint">สูงสุดตามความสามารถ ${B0(a.cap || a.P0)}</div></td>
-          <td class="amt"><input class="ce" type="number" min="3" max="72" data-napa="${esc(a.id)}|N" value="${a.N}" style="width:62px;text-align:right" title="แก้จำนวนงวด — คำนวณยอดผ่อนใหม่ให้อัตโนมัติ"></td><td class="amt"><b>${B(a.M)}</b>${a.Mmax && a.M > a.Mmax + 0.005 ? `<div class="hint" style="color:#B4452B">เกินที่หักได้ ${B0(a.Mmax)}</div>` : ""}</td>`}
-          <td class="l" style="white-space:normal">${gs.map(g => `${esc(g)} ${esc(nwNmOf(g))}`).join("<br>") || '<span class="hint">ยังไม่เลือก</span>'}</td><td class="l">${thDay(a.at)}</td>
-          <td class="l">${ok ? thDay(a.dc) : `<input class="ce ced" type="date" data-napd="${esc(a.id)}" value="${esc(a.dc || "")}">`}</td>
-          <td class="l" style="white-space:normal">${ok ? '<span class="pill grn">ลงทะเบียนสำเร็จ ' + thDay(a.doneAt) + "</span>" : chip(true, "คำขอ") + " " + chip(a.printedFull, "พิมพ์สัญญาเต็ม") + " " + chip(a.savedFull, "บันทึกสัญญาเต็ม") + " " + chip(!!a.reg, "ลงทะเบียนเงินกู้")}</td>
-          <td style="white-space:normal;min-width:250px">
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px"><b class="hint" style="width:62px">คำขอ</b><button class="ghost sm" data-nap="reapp|${esc(a.id)}" title="พิมพ์ หรือเลือกปลายทาง «บันทึกเป็น PDF» — แบบคำขอ + หนังสือยินยอมผู้ค้ำ">พิมพ์ / PDF</button><button class="ghost sm" data-nap="wapp|${esc(a.id)}" title="ดาวน์โหลดเป็น Word (.docx) ฝังฟอนต์ TH Sarabun New">Word</button></div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px"><b class="hint" style="width:62px">สัญญาเต็ม</b><button class="ghost sm" data-nap="pfull|${esc(a.id)}" title="${ok ? "พิมพ์ หรือบันทึกเป็น PDF" : "พิมพ์ / PDF (ถือว่าอนุมัติแล้ว นับเป็นขั้นตอนพิมพ์สัญญาฉบับเต็ม)"}">พิมพ์ / PDF</button><button class="ghost sm" data-nap="wfull|${esc(a.id)}" title="ดาวน์โหลดเป็น Word (.docx) — ไม่นับเป็นขั้นตอนพิมพ์">Word</button>${ok ? "" : `<button class="ghost sm" data-nap="sfull|${esc(a.id)}">บันทึกสัญญาฉบับเต็ม</button> ${a.savedFull && !a.reg ? `<button class="ghost sm" data-nap="reg|${esc(a.id)}" title="ลงเงินกู้เข้าทะเบียนผู้กู้ ผู้กู้จะขึ้นเป็นผู้กู้ทันที">📥 ลงทะเบียนเงินกู้</button> ` : ""}<button class="del" data-nap="can|${esc(a.id)}" title="ยกเลิกคำขอนี้ (เลขที่สัญญากลับไปให้ใช้ใหม่)">×</button>`}</div></td></tr>`; }).join("")}</tbody></table></div>` : '<p class="hint">ยังไม่มีคำขอกู้ — คำนวณที่การ์ดด้านบนแล้วกด «บันทึกคำขอกู้»</p>'}`;
+  const bad = list.filter(nwAppBadReg);
+  const per = sel => { const o = [], c = pNum(nwCurP()); for(let n = Math.max(pNum(P_ANCHOR), Math.min(c - 12, pNum(sel))); n <= Math.max(c + 6, pNum(sel)); n++){ const q = pFrom(n); o.push(`<option value="${q}" ${q === sel ? "selected" : ""}>${thPer(q)}</option>`); } return o.join(""); };
+  const btn = (act, a, t, cls, title) => `<button class="${cls}" data-nap="${act}|${esc(a.id)}"${title ? ` title="${title}"` : ""}>${t}</button>`;
+  return `<p class="hint" style="margin:0 0 8px">ขั้นตอน: <b>① บันทึกคำขอกู้</b> → ② พิมพ์แบบคำขอให้ลงนาม → <b>③ อนุมัติแล้วกด «✅ อนุมัติ + บันทึกสัญญา»</b> ปุ่มเดียว ระบบลงยอดเงินกู้และตารางผ่อนในทะเบียนผู้กู้ นับงวดที่ 1, 2, … ให้ทันที (พิมพ์สัญญาฉบับเต็มก่อนหรือหลังก็ได้)</p>
+    ${bad.length ? `<div class="keybox" style="margin:0 0 8px;border-left:4px solid var(--red)"><b style="color:var(--red)">มี ${bad.length} รายการที่ยังไม่เข้าทะเบียนจริง</b> (ระบบรุ่นก่อนลงงวดผิดปี): ${bad.map(a => esc(nwNmOf(a.no))).join(", ")} <button class="sm" id="ap_fixall">เข้าทะเบียนใหม่ให้ถูกต้อง (${bad.length})</button></div>` : ""}
+    ${list.length ? `<div class="tbl" style="max-height:70vh"><table class="apt"><colgroup><col style="width:30%"><col style="width:23%"><col style="width:19%"><col style="width:28%"></colgroup><thead><tr><th class="l">ผู้ขอกู้ / สัญญา</th><th class="l">ยอดอนุมัติ</th><th class="l">ทำสัญญา / งวดที่ 1</th><th class="l">อนุมัติ / เอกสาร</th></tr></thead><tbody>
+      ${list.map(a => { const ok = a.status === "สำเร็จ", gs = [a.g1, a.g2].filter(Boolean), p1 = nwAppP1(a), broken = nwAppBadReg(a), inReg = !!a.reg && !broken;
+        return `<tr><td class="l"><span class="no">${esc(a.no)}</span><b>${esc(nwNmOf(a.no))}</b><div class="hint">${esc(a.code)} · ${a.prod} · ขอเมื่อ ${thDay(a.at)}</div><div class="hint">ผู้ค้ำ: ${gs.map(g => `${esc(g)} ${esc(nwNmOf(g))}`).join(" · ") || "ยังไม่เลือก"}</div></td>
+          <td class="l">${ok ? `<b>${B(a.P0)}</b> บาท<div class="hint">${a.N} งวด · ผ่อน ${B(a.M)}/เดือน</div>` : `<div class="ap-in"><input class="ce" type="number" step="1000" min="1000" data-napa="${esc(a.id)}|P0" value="${a.P0}" title="แก้ยอดที่อนุมัติ — คำนวณยอดผ่อนใหม่ให้"> บาท</div><div class="ap-in"><input class="ce" type="number" min="3" max="72" data-napa="${esc(a.id)}|N" value="${a.N}" style="width:58px" title="แก้จำนวนงวด"> งวด · ผ่อน <b>${B(a.M)}</b></div>${a.want > 0 && Math.abs(a.want - a.P0) > 0.5 ? `<div class="hint" style="color:#B4452B">ขอ ${B0(a.want)} → อนุมัติ ${B0(a.P0)}</div>` : ""}<div class="hint">สูงสุดตามความสามารถ ${B0(a.cap || a.P0)}${a.Mmax && a.M > a.Mmax + 0.005 ? ` · <span style="color:#B4452B">ผ่อนเกินที่หักได้ ${B0(a.Mmax)}</span>` : ""}</div>`}</td>
+          <td class="l">${ok ? `${thDay(a.dc)}<div class="hint">งวดที่ 1 ${thPer(a.reg && !broken ? a.reg.p1 : p1)}</div>` : `<div class="ap-in"><input class="ce ced" type="date" data-napd="${esc(a.id)}" value="${esc(a.dc || "")}"></div><div class="ap-in">งวดที่ 1 <select data-napp="${esc(a.id)}" style="width:auto">${per(p1)}</select></div>`}</td>
+          <td class="l">${ok ? (inReg ? `<span class="pill grn">✓ อนุมัติและเข้าทะเบียนแล้ว ${thDay(a.doneAt)}</span>` : `<span class="pill red">ยังไม่เข้าทะเบียนผู้กู้</span> ${btn("fix", a, "📥 เข้าทะเบียน", "sm")}`) : `${btn("ok", a, "✅ อนุมัติ + บันทึกสัญญา", "ap-ok")}${broken ? '<div class="hint" style="color:var(--red)">ยังไม่เข้าทะเบียนจริง — กดปุ่มนี้อีกครั้ง</div>' : ""}`}
+            <div class="ap-doc"><span class="hint">คำขอ</span>${btn("reapp", a, "PDF", "ghost sm", "แบบคำขอ + หนังสือยินยอมผู้ค้ำ")}${btn("wapp", a, "Word", "ghost sm")}<span class="hint">สัญญา</span>${btn("pfull", a, "PDF", "ghost sm", "สัญญาฉบับเต็ม")}${btn("wfull", a, "Word", "ghost sm")}${ok ? btn("unok", a, "↩", "ghost sm", "ยกเลิกการอนุมัติ (ถอนเงินกู้ออกจากทะเบียน)") : `<button class="del" data-nap="can|${esc(a.id)}" title="ยกเลิกคำขอนี้">×</button>`}</div></td></tr>`; }).join("")}</tbody></table></div>` : '<p class="hint">ยังไม่มีคำขอกู้ — คำนวณที่การ์ดด้านบนแล้วกด «บันทึกคำขอกู้»</p>'}`;
 }
 
 function nwLoanCardHTML(k){
@@ -5889,6 +5900,12 @@ function drawNWLoanDash(){
     if(flags){ a.printedFull = false; a.savedFull = false; }
     nwAppUnreg(a);                                                      // ยอดเปลี่ยน — ถอนรายการเงินกู้ที่ลงทะเบียนไว้เดิม (บันทึกสัญญาเต็มใหม่แล้วลงทะเบียนอีกครั้ง)
     save(); redraw(); toast(`คำนวณใหม่แล้ว — วงเงิน ${B(a.P0)} · ${a.N} งวด · ผ่อน ${B(a.M)}/เดือน`); }));
+  el.querySelectorAll("[data-napp]").forEach(i => i.addEventListener("change", () => { const a = nwApps().find(q => q.id === i.dataset.napp); if(!a) return;
+    a.p1 = perDueISO(i.value); if(a.reg){ nwAppUnreg(a); a.savedFull = false; } a.printedFull = false; save(); redraw(); toast(`งวดที่ 1 = ${thPer(i.value)} — กด «อนุมัติ + บันทึกสัญญา» เพื่อลงทะเบียน`); }));
+  if($("ap_fixall")) $("ap_fixall").onclick = () => { const L = nwApps().filter(q => q.status !== "ยกเลิก" && nwAppBadReg(q)); if(!L.length) return;
+    if(!confirm(`เข้าทะเบียนใหม่ให้ถูกต้อง ${L.length} รายการ\n\n${L.map(q => `${nwNmOf(q.no)} · ${B(q.P0)} บาท · งวดที่ 1 ${thPer(nwAppP1(q))}`).join("\n")}\n\n⚠ ถ้าเคยกรอกเงินกู้รายการไหนในทะเบียนผู้กู้เองแล้ว ให้กดยกเลิก (จะซ้ำ)`)) return;
+    const err = []; L.forEach(q => { const w = nwAppRegister(q); if(w) err.push(`${nwNmOf(q.no)}: ${w}`); else if(q.status !== "สำเร็จ" && q.savedFull && !nwAppWhyNotFull(q).length) nwAppFinalize(q); });
+    save(); redraw(); if(err.length) alert(err.join("\n")); else toast(`เข้าทะเบียนแล้ว ${L.length} รายการ`); };
   el.querySelectorAll("[data-napd]").forEach(i => i.addEventListener("change", () => { const a = nwApps().find(q => q.id === i.dataset.napd); if(a){ a.dc = i.value; save(); redraw(); } }));
   el.querySelectorAll("[data-nap]").forEach(b => b.onclick = () => { const [act, id] = b.dataset.nap.split("|"), a = nwApps().find(q => q.id === id); if(!a) return;
     const nmA = `แบบคำขอกู้เงิน-${nwNmOf(a.no)}-${a.code}`, nmF = `สัญญาเงินกู้-${nwNmOf(a.no)}-${a.code}`;
@@ -5896,14 +5913,22 @@ function drawNWLoanDash(){
     if(act === "wapp"){ nwxRun("แบบคำขอกู้ → Word", () => nwxDocx(nwAppApplyDoc(a), nmA)); return; }
     if(act === "wfull" && a.status === "สำเร็จ"){ nwxRun("สัญญาฉบับเต็ม → Word", () => nwxDocx(nwAppFullDoc(a), nmF)); return; }
     if(act === "can"){ if(confirm(`ยกเลิกคำขอกู้ ${a.code} ของ ${nwNmOf(a.no)}?${a.reg ? "\n\nรายการเงินกู้ที่ลงทะเบียนไว้จะถูกถอนออกด้วย" : ""}`)){ nwAppUnreg(a); a.status = "ยกเลิก"; save(); redraw(); toast("ยกเลิกคำขอแล้ว"); } return; }
+    if(act === "ok"){ const why = nwAppWhyNotFull(a); if(why.length){ alert("ยังอนุมัติไม่ได้:\n• " + why.join("\n• ")); return; }
+      if(!confirm(`อนุมัติและบันทึกสัญญา ${a.code}\n${nwNmOf(a.no)} · สินเชื่อ${a.prod} ${B(a.P0)} บาท · ${a.N} งวด · ผ่อน ${B(a.M)}/เดือน\nวันที่ทำสัญญา ${thDay(a.dc)} · งวดที่ 1 = ${thPer(nwAppP1(a))}\n\nระบบจะลงยอดเงินกู้และตารางผ่อนในทะเบียนผู้กู้ทันที`)) return;
+      const w = nwAppRegister(a); if(w){ alert(w); return; } a.savedFull = true; nwAppFinalize(a); save(); redraw(); toast(`อนุมัติแล้ว — ${nwNmOf(a.no)} เข้าทะเบียนผู้กู้ ยอด ${B(a.P0)} · งวดที่ 1 ${thPer(a.reg.p1)}`); return; }
+    if(act === "fix"){ const x = NW.person(a.no), k = a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), had = !a.reg && x ? nwStateA(nwAcct(x, k)).debt : 0;
+      if(!confirm(`ลงเงินกู้ ${a.code} ของ ${nwNmOf(a.no)} ${B(a.P0)} บาท เข้าทะเบียนผู้กู้ · งวดที่ 1 ${thPer(nwAppP1(a))}${had > 0.005 ? `\n\n⚠ บัญชีนี้มีหนี้คงเหลือ ${B(had)} อยู่แล้ว ถ้าเคยกรอกเงินกู้ก้อนนี้ในทะเบียนแล้ว อย่ากดตกลง (จะซ้ำ)` : ""}`)) return;
+      const w = nwAppRegister(a); if(w){ alert(w); return; } save(); redraw(); toast("เข้าทะเบียนผู้กู้แล้ว"); return; }
+    if(act === "unok"){ if(!confirm(`ยกเลิกการอนุมัติ ${a.code} ของ ${nwNmOf(a.no)}?\n\nเงินกู้และตารางผ่อนที่ยังไม่รับชำระจะถูกถอนออกจากทะเบียน กลับเป็นคำขอรออนุมัติ (งวดที่รับชำระแล้วไม่ถูกลบ)`)) return;
+      nwAppUnreg(a); S.nw.cons = nwCons().filter(c => c.id !== a.cid); delete a.cid; delete a.doneAt; a.status = "ขอกู้"; a.savedFull = false; a.printedFull = false; save(); redraw(); toast("ยกเลิกการอนุมัติแล้ว"); return; }
     if(act === "reg"){ if(!a.savedFull){ alert("ต้องกด «บันทึกสัญญาฉบับเต็ม» ก่อน"); return; } const w = nwAppRegister(a); if(w){ alert(w); return; } save(); redraw(); toast(`ลงทะเบียนเงินกู้ของ ${nwNmOf(a.no)} แล้ว — ขึ้นเป็นผู้กู้ในทะเบียนผู้กู้ (ยอด ${B(a.P0)} · งวดที่ 1 ${thPer(a.reg.p1)})`); return; }
     if(a.status === "สำเร็จ"){ if(act === "pfull") nwPrint(nwAppFullDoc(a), nmF); return; }
     const why = nwAppWhyNotFull(a); if(why.length){ alert("ยังทำสัญญาฉบับเต็มไม่ได้:\n• " + why.join("\n• ") + "\n\nแก้ที่รายการคำขอ (วันที่ทำสัญญา) หรือบันทึกคำขอใหม่พร้อมเลือกผู้ค้ำ"); return; }
     if(act === "wfull"){ nwxRun("สัญญาฉบับเต็ม → Word", () => nwxDocx(nwAppFullDoc(a), nmF)); return; }
-    if(act === "pfull"){ if(!confirm(`พิมพ์สัญญาฉบับเต็ม ${a.code} ของ ${nwNmOf(a.no)}\n(ถือว่าอนุมัติแล้ว) ต่อไปกด «บันทึกสัญญาฉบับเต็ม» เพื่อลงทะเบียน`)) return; a.printedFull = true; save(); nwPrint(nwAppFullDoc(a), nmF); }
+    if(act === "pfull"){ if(!confirm(`พิมพ์สัญญาฉบับเต็ม ${a.code} ของ ${nwNmOf(a.no)}\nต่อไปกด «อนุมัติ + บันทึกสัญญา» เพื่อลงทะเบียน`)) return; a.printedFull = true; save(); nwPrint(nwAppFullDoc(a), nmF); }
     else if(act === "sfull"){ if(!confirm(`บันทึกสัญญาฉบับเต็ม ${a.code}\n${nwNmOf(a.no)} · สินเชื่อ${a.prod} ${B(a.P0)} บาท · ${a.N} งวด\nวันที่ทำสัญญา ${thDay(a.dc)}\n\nระบบจะลงทะเบียนเงินกู้เข้าทะเบียนผู้กู้ให้ด้วย — ${nwNmOf(a.no)} จะขึ้นเป็นผู้กู้ทันที (งวดที่ 1 ${thPer(a.p1 || firstDue())})`)) return; const w = nwAppRegister(a); if(w){ alert(w); return; } a.savedFull = true; save(); }
     if(a.printedFull && a.savedFull){ nwAppFinalize(a); save(); toast(`ลงทะเบียนการกู้สำเร็จ — ${a.code} · ไปบันทึกการจ่ายเงินกู้ในทะเบียนผู้กู้ (กู้เพิ่ม/กู้ทับ)`); }
-    else toast(act === "pfull" ? "พิมพ์สัญญาฉบับเต็มแล้ว — รอกด «บันทึกสัญญาฉบับเต็ม»" : "บันทึกสัญญาฉบับเต็มแล้ว — รอกด «พิมพ์สัญญาฉบับเต็ม»");
+    else toast(act === "pfull" ? "พิมพ์สัญญาฉบับเต็มแล้ว — รอกด «อนุมัติ + บันทึกสัญญา»" : "บันทึกสัญญาฉบับเต็มแล้ว — รอกด «พิมพ์สัญญาฉบับเต็ม»");
     redraw(); });
   // ติดตามหนี้
   const T = S.ntk, byKey = {}; R.forEach(o => byKey[o.x.no + "|" + o.a.prod] = o);
