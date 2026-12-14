@@ -621,6 +621,11 @@ table.apt .ap-in input[type=date]{width:150px;max-width:100%}
 table.apt .ap-doc{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:8px}
 table.apt .ap-doc .hint{margin:0}
 table.apt button.ap-ok{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+table.cvsum{max-width:560px;margin:10px 0;font-size:15px;border:1px solid var(--rule);border-radius:10px}
+table.cvsum td{white-space:normal;text-align:left;padding:7px 14px}
+table.cvsum td+td{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap;vertical-align:top}
+table.cvsum .hint{margin:0;font-size:12px}
+table.cvsum tr.tot td{font-weight:700;font-size:18px;background:var(--faint)}
 table.kct{table-layout:fixed;width:100%}
 table.kct th,table.kct td{padding:5px 2px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 table.kct th.l,table.kct td.l{text-align:left;padding-left:6px}
@@ -758,7 +763,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-196</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-197</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -4620,7 +4625,7 @@ function nwCvaData(o, T){
     rows.push({...w, sv:0, m, pen, net, left});
   }
   const t = k => r2(rows.reduce((u, w) => u + w[k], 0));
-  return {all, to, d, fine, have, rows, left, int:t("int"), pri:t("pri"), m:t("m"), pen:t("pen"), net:t("net"), short:all.filter(w => pNum(w.p) <= pNum(to)).length - rows.length};
+  return {all, to, d, fine, have, rows, dep:r2(t("sh") + t("shx")), left, int:t("int"), pri:t("pri"), m:t("m"), pen:t("pen"), net:t("net"), short:all.filter(w => pNum(w.p) <= pNum(to)).length - rows.length};
 }
 function nwCvaHTML(o, T){
   const D = nwCvaData(o, T), ref = has(T.cvref) ? T.cvref : ((S.nw && S.nw.cvRef) || "");
@@ -4630,15 +4635,16 @@ function nwCvaHTML(o, T){
       <div><label>วันที่หัก</label><input type="date" id="cva_d" value="${esc(D.d)}"></div>
       <div><label>ค่าปรับผิดนัด (0 = ไม่คิด)</label><div style="display:flex;gap:4px"><input type="number" step="${D.fine.unit === "pct" ? "0.05" : "1"}" min="0" id="cva_rate" value="${D.fine.v}" style="min-width:0"><select id="cva_unit" style="width:auto"><option value="baht" ${D.fine.unit === "baht" ? "selected" : ""}>บาท/งวด</option><option value="pct" ${D.fine.unit === "pct" ? "selected" : ""}>% ของยอดหัก</option></select></div></div>
       <div><label>อ้างอิงมติ / หนังสือยินยอมให้หัก (ต้องใส่)</label><input id="cva_ref" value="${esc(ref)}" placeholder="เช่น มติครั้งที่ …/2569"></div></div>
-    <div class="shx-cards" style="margin-top:8px">
-      <div class="shx-card" style="border-top-color:#2F6FDE"><div class="k">ทุนเรือนหุ้นที่มี</div><div class="v">${B(D.have)}</div></div>
-      <div class="shx-card" style="border-top-color:#C0202E"><div class="k">หักชำระหนี้</div><div class="v">${B(r2(D.int + D.pri))}</div><div class="h">ดอกเบี้ย ${B(D.int)} · เงินต้น ${B(D.pri)}</div></div>
-      <div class="shx-card" style="border-top-color:#C4570F"><div class="k">ค่าปรับ (${D.fine.lbl})</div><div class="v">${B(D.pen)}</div><div class="h">หุ้นลดรวม ${B(D.net)}</div></div>
-      <div class="shx-card" style="border-top-color:#1BAF7A"><div class="k">หุ้นคงเหลือ</div><div class="v">${B(D.left)}</div></div></div>
+    <table class="cvsum"><tbody>
+      <tr><td>ทุนเรือนหุ้นที่มี</td><td>${B(D.have)}</td></tr>
+      <tr style="color:#C0202E"><td>− หักชำระยอดงวด ${D.rows.length} งวด<div class="hint">ดอกเบี้ย ${B(D.int)} · เงินต้น ${B(D.pri)}${D.dep ? ` · หุ้นของงวด ${B(D.dep)}` : ""}</div></td><td>${B(D.m)}</td></tr>
+      <tr style="color:#C4570F"><td>− ค่าปรับ (${D.fine.lbl})</td><td>${B(D.pen)}</td></tr>
+      <tr style="color:#0F6B4A"><td>+ ฝากหุ้นของงวดกลับเข้าตามปกติ</td><td>${B(D.dep)}</td></tr>
+      <tr class="tot"><td>= หุ้นคงเหลือ</td><td>${B(D.left)}</td></tr></tbody></table>
     ${D.short > 0 ? `<p class="msg bad">หุ้นไม่พอ — หักได้ ${D.rows.length} งวด เหลือค้างอีก ${D.short} งวด</p>` : ""}
-    <div class="tbl" style="max-height:260px"><table><thead><tr><th class="l">งวด</th><th>ดอกเบี้ย</th><th>เงินต้น</th><th>ค่าปรับ</th><th>หุ้นลด</th><th>หุ้นคงเหลือ</th></tr></thead><tbody>
-      ${D.rows.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="amt">${B(w.int)}</td><td class="amt">${B(w.pri)}</td><td class="amt">${w.pen ? B(w.pen) : "—"}</td><td class="amt"><b>${B(w.net)}</b></td><td class="amt">${B(w.left)}</td></tr>`).join("") || '<tr><td colspan="6" class="hint" style="text-align:left">ไม่มีงวดที่หักได้</td></tr>'}</tbody></table></div>
-    <p class="hint" style="margin:6px 0">ถ้างวดมีฝากหุ้นประจำ ระบบลงฝากแล้วหักคืนในงวดเดียวกัน หุ้นจึงลดเท่ากับ ดอกเบี้ย + เงินต้น + ค่าปรับ · ค่าปรับคิดครั้งเดียวต่องวดที่หัก ไม่สะสมทบ</p>
+    <div class="tbl" style="max-height:260px"><table><thead><tr><th class="l">งวด</th><th>หักชำระยอดงวด</th><th>ค่าปรับ</th><th>ฝากหุ้นเข้า</th><th>หุ้นคงเหลือ</th></tr></thead><tbody>
+      ${D.rows.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="amt"><b>${B(w.m)}</b></td><td class="amt">${w.pen ? B(w.pen) : "—"}</td><td class="amt">${w.sh + w.shx ? "+" + B(r2(w.sh + w.shx)) : "—"}</td><td class="amt">${B(w.left)}</td></tr>`).join("") || '<tr><td colspan="5" class="hint" style="text-align:left">ไม่มีงวดที่หักได้</td></tr>'}</tbody></table></div>
+    <p class="hint" style="margin:6px 0">ค่าปรับคิดครั้งเดียวต่องวดที่หัก ไม่สะสมทบ</p>
     ${!(D.fine.v > 0) ? "" : D.fine.unit === "pct" ? '<p class="msg bad" style="margin:0 0 6px">⚠ ค่าปรับที่คิดเป็น % ของยอดหนี้ อาจถูกมองว่าเป็นดอกเบี้ย รวมกับดอกเบี้ยเงินกู้แล้วเกินเพดาน 15% ต่อปี — แบบเงินคงที่ต่องวดเสี่ยงน้อยกว่า</p>'
       : '<p class="hint" style="margin:0 0 6px">ค่าปรับต้องระบุไว้ในข้อตกลงที่สมาชิกลงนามก่อน และเป็นจำนวนพอสมควร (ถ้าสูงเกินส่วน ศาลลดได้ ป.พ.พ. ม.383)</p>'}
     <div class="bar" style="margin:0"><button id="cva_go" style="margin-left:auto" ${D.rows.length ? "" : "disabled"}>บันทึกการหักหุ้น ${D.rows.length} งวด</button></div>` : '<p class="hint">ไม่มีงวดที่ค้างแล้ว</p>'}</div>`;
@@ -4657,12 +4663,12 @@ function nwCvaBind(byKey, T, redraw){
   $("cva_go").onclick = () => {
     const D = nwCvaData(o, T), ref = $("cva_ref").value.trim(); if(!D.rows.length) return;
     if(!ref){ toast("ใส่อ้างอิงมติ/หนังสือยินยอมก่อน"); $("cva_ref").focus(); return; }
-    if(!confirm(`หักทุนเรือนหุ้นของ ${o.x.name} ชำระแทน ${D.rows.length} งวด (ถึง ${thPer(D.rows[D.rows.length - 1].p)})\n\nชำระหนี้ ${B(r2(D.int + D.pri))} บาท\nค่าปรับ (${D.fine.lbl}) รวม ${B(D.pen)} บาท\nหุ้นลดรวม ${B(D.net)} บาท · คงเหลือ ${B(D.left)} บาท`)) return;
+    if(!confirm(`หักทุนเรือนหุ้นของ ${o.x.name} ชำระแทน ${D.rows.length} งวด (ถึง ${thPer(D.rows[D.rows.length - 1].p)})\n\nหักหุ้นชำระยอดงวด ${B(D.m)} บาท\nค่าปรับ ${B(D.pen)} บาท\nฝากหุ้นของงวดกลับเข้า +${B(D.dep)} บาท\nหุ้นคงเหลือ ${B(D.left)} บาท`)) return;
     const before = JSON.stringify(NW.raw()), k = o.a.prod;
     D.rows.forEach(w => { const u = nwUnpaid(o.x, k, w.p).find(q => q.p === w.p); if(!u) return; const m = r2(u.int + u.pri + u.sh + u.shx), extra = {d:D.d, cv:m, cvn:ref, pen:w.pen || ""};
       if(u.plan) NW.set(o.x.no, u.p, k, {m, sv:"", ...extra});                 // งวดที่ลงตารางไว้แล้ว — ยอดคงเหลือคิดแบบชำระครบอยู่แล้ว
       else nwBackFill(o.x, k, {...u, sv:0, m}, extra); });
-    S.nw.cvRef = ref; S.cvUndo = {before, after:JSON.stringify(NW.raw())}; T.cvk = ""; save(); redraw(); toast(`บันทึกแล้ว — หุ้นลด ${B(D.net)} บาท (ค่าปรับ ${B(D.pen)})`);
+    S.nw.cvRef = ref; S.cvUndo = {before, after:JSON.stringify(NW.raw())}; T.cvk = ""; save(); redraw(); toast(`บันทึกแล้ว — หักหุ้น ${B(D.m)} บาท · ค่าปรับ ${B(D.pen)} · ฝากเข้า ${B(D.dep)}`);
   };
 }
 const nwCvaUndoBtn = () => S.cvUndo && S.nw && JSON.stringify(NW.raw()) === S.cvUndo.after ? '<button class="ghost sm" id="cva_undo">↩ ยกเลิกการหักหุ้นครั้งล่าสุด</button>' : "";
