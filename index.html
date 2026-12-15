@@ -666,11 +666,17 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrc .rc-sig>div,.nwrg .rc-sig>div{flex:1}.nwrc .rc-sig .ln,.nwrg .rc-sig .ln{border-bottom:1px dotted #000;margin:44px 10px 4px}
 .nwrc .rc-note,.nwrg .rc-note{font-size:13pt;margin-top:8px}
 .nwrg{font-size:13pt}.nwrg .title{font-size:20pt}.nwrg .rc-top img{height:20mm}
-.nwrg .dvs{border:1.5px solid #000;padding:4mm 6mm;margin-bottom:5mm;page-break-inside:avoid;break-inside:avoid;font-size:13pt}
-.nwrg .dvs .rc-top{padding-bottom:4px;margin-bottom:5px}.nwrg .dvs .rc-top img{height:13mm}.nwrg .dvs .title{font-size:16pt}.nwrg .dvs .org{font-size:12pt}
-.nwrg .dvs table{margin-top:4px}.nwrg .dvs th,.nwrg .dvs td{font-size:13pt;padding:1px 6px}
-.nwrg .dvs .dv-ok{margin:5px 0 0;font-size:12.5pt}.nwrg .dvs .dv-sg{display:flex;gap:20px;margin-top:4px;text-align:center;font-size:12.5pt}.nwrg .dvs .dv-sg>div{flex:1}.nwrg .dvs .dv-sg .ln{border-bottom:1px dotted #000;margin:20px 6px 2px}
-.nwrg .dvs .dv-cut{border-top:1px dashed #888;margin:3mm -6mm 0;font-size:9pt;color:#777;text-align:center}
+.nwrg .dvpg{page-break-after:always;break-after:page}.nwrg .dvpg:last-child{page-break-after:auto;break-after:auto}
+.nwrg .dvs{border:1.5px solid #000;border-radius:2mm;padding:2.5mm 5mm 2mm;margin:0 0 4mm;page-break-inside:avoid;break-inside:avoid;font-size:13pt;line-height:1.15}
+.nwrg .dvs .dv-hd{display:flex;align-items:center;gap:8px;border-bottom:1.3px solid #000;padding-bottom:3px;margin-bottom:4px}.nwrg .dvs .dv-hd img{height:11mm;width:auto}
+.nwrg .dvs .dv-hd .org{font-size:10.5pt;font-weight:600;line-height:1.1}.nwrg .dvs .dv-hd .title{font-size:15pt;font-weight:700;line-height:1.1}
+.nwrg .dvs .dv-mem{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.nwrg .dvs table{margin-top:2px}.nwrg .dvs th,.nwrg .dvs td{font-size:13pt;padding:0 6px;line-height:1.2}.nwrg .dvs td.l{text-align:left}
+.nwrg .dvs .dv-ok{margin:3px 0 0;font-size:12pt}
+.nwrg .dvs .dv-sg{display:flex;gap:18px;text-align:center;font-size:12pt}.nwrg .dvs .dv-sg>div{flex:1}.nwrg .dvs .dv-sg .ln{border-bottom:1px dotted #000;margin:14px 6px 1px}
+.nwrg .dvs.big{padding:8mm 9mm 6mm;margin-bottom:10mm;font-size:16pt;line-height:1.3}.nwrg .dvs.big .dv-hd{padding-bottom:5px;margin-bottom:8px}.nwrg .dvs.big .dv-hd img{height:15mm}
+.nwrg .dvs.big .dv-hd .org{font-size:12pt}.nwrg .dvs.big .dv-hd .title{font-size:21pt}.nwrg .dvs.big .dv-mem{margin-bottom:5px}.nwrg .dvs.big th,.nwrg .dvs.big td{font-size:16pt;padding:4px 9px}
+.nwrg .dvs.big .dv-ok{margin-top:10px;font-size:15pt}.nwrg .dvs.big .dv-sg{font-size:15pt}.nwrg .dvs.big .dv-sg .ln{margin:40px 8px 2px}
 .nwrg.nwdvt th,.nwrg.nwdvt td{font-size:12.5pt;padding:2px 4px}.nwrg.nwdvt td.l{text-align:left}.nwrg.nwdvt td.c{text-align:center}.nwrg td.sg{height:9mm;min-width:38mm}
 .nwrg .rg-meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-bottom:6px;font-size:13pt}.nwrg .rg-meta b{font-weight:600}
 .nwrg th,.nwrg td{font-size:12.5pt;padding:2px 5px}
@@ -947,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-231</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-232</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13020,7 +13026,7 @@ function drawNWRisk(){
 /* ============ ใบปันผล + ใบเบิกเงิน (แท็บ 46) ============
    ปันผลคิดจาก nwSum (งวดและอัตราตั้งที่แท็บ «ใบสรุป + ปันผล») · ปรับยอด/ปัดเศษเป็นบาท · แบ่งแบงก์เหรียญรายคน แล้วรวมเป็นยอดที่ต้องเบิก */
 const NW_DN = [1000, 500, 100, 50, 20, 10, 5, 2, 1];
-function nwDvpCfg(){ const g = (S.nw && S.nw.dvp) || {}; return {mode:g.mode || "near", dn:Object.assign({}, g.dn || {}), adj:g.adj || {}, pay:g.pay || {}, date:g.date || "", note:g.note || ""}; }
+function nwDvpCfg(){ const g = (S.nw && S.nw.dvp) || {}; return {mode:g.mode || "near", per:+g.per === 2 ? 2 : 3, dn:Object.assign({}, g.dn || {}), adj:g.adj || {}, pay:g.pay || {}, date:g.date || "", note:g.note || ""}; }
 const nwDvpSet = patch => { S.nw.dvp = Object.assign({}, S.nw.dvp || {}, patch); save(); };
 function nwDvpBreak(v, dns){ const o = {}; let r = Math.round(v); dns.forEach(d => { const n = Math.floor(r / d); if(n){ o[d] = n; r -= n * d; } }); return o; }
 function nwDvpData(){
@@ -13054,17 +13060,20 @@ function nwDvBankDoc(X){
     <div class="rc-note">จำนวนธนบัตรและเหรียญคำนวณจากยอดจ่ายของสมาชิกแต่ละคนที่รับเงินสด เพื่อให้จัดใส่ซองได้พอดี</div></div>`;
 }
 function nwDvSlipsDoc(X){
-  const {D, C} = X, today = C.date || nwToday(), per = nwRangeLbl(D), L = X.rows.filter(r => r.m !== "skip");
-  const one = r => { const s = r.s; return `<div class="dvs">${nwDvHead(`ใบปันผลสมาชิก`, X, `ปันผลงวด ${per} (${s.months} เดือน)`)}
-    <div style="display:flex;justify-content:space-between;gap:10px"><span><b>รหัสสมาชิก</b> ${esc(r.x.no)} &nbsp; <b>ชื่อ</b> ${esc(r.x.name)}</span><span><b>วันที่จ่าย</b> ${thDay(today)}</span></div>
+  const {D, C} = X, today = C.date || nwToday(), per = nwRangeLbl(D), L = X.rows.filter(r => r.m !== "skip"), N = C.per, big = N === 2, dash = v => num(v) ? B(v) : "–";
+  const one = r => { const s = r.s, bt = s.byType || {}, dS = num((bt.sam || {}).debt), dK = num((bt.dk || {}).debt), dO = num((bt.free || {}).debt), dT = r2(dS + dK + dO);
+    return `<div class="dvs${big ? " big" : ""}"><div class="dv-hd"><img src="${NW_LOGO}" alt="กบข.นข."><div><div class="org">${ORGF} (กบข.นข.)</div><div class="title">ใบปันผลสมาชิก <span style="font-size:11pt;font-weight:400">ปันผลงวด ${per} (${s.months} เดือน)</span></div></div></div>
+    <div class="dv-mem"><span><b>รหัสสมาชิก</b> ${esc(r.x.no)} &nbsp; <b>ชื่อ</b> ${esc(r.x.name)}</span><span><b>วันที่จ่าย</b> ${thDay(today)}</span></div>
     <table><tbody>
       <tr><td class="l">ทุนเรือนหุ้นสะสม ณ สิ้นงวด</td><td class="n">${B(s.shares)}</td><td class="l">ปันผลหุ้น = หุ้น × ${pct(D.rs)} × ${s.months}/12</td><td class="n">${B(s.divS)}</td></tr>
-      <tr><td class="l">ดอกเบี้ยที่ชำระในช่วง</td><td class="n">${B(s.int)}</td><td class="l">เฉลี่ยคืนดอกเบี้ย = ดอกเบี้ย × ${pct(D.ri)} × ${s.months}/12</td><td class="n">${B(s.divI)}</td></tr>
-      <tr><td class="l">หนี้เงินกู้คงเหลือ</td><td class="n">${B(s.debt)}</td><td class="l">${r.adj ? esc(r.note || (r.adj > 0 ? "เพิ่ม" : "หัก")) : "ปรับเพิ่ม/หัก"}</td><td class="n">${r.adj ? (r.adj > 0 ? "+" : "−") + B(Math.abs(r.adj)) : "–"}</td></tr>
+      <tr><td class="l">หนี้เงินกู้สามัญคงเหลือ</td><td class="n">${dash(dS)}</td><td class="l">เฉลี่ยคืนดอกเบี้ย = ดอกเบี้ย ${B(s.int)} × ${pct(D.ri)} × ${s.months}/12</td><td class="n">${B(s.divI)}</td></tr>
+      <tr><td class="l">หนี้เงินกู้ดูแลกันคงเหลือ</td><td class="n">${dash(dK)}</td><td class="l">${r.adj ? esc(r.note || (r.adj > 0 ? "ปรับเพิ่ม" : "ปรับหัก")) : "ปรับเพิ่ม/หัก"}</td><td class="n">${r.adj ? (r.adj > 0 ? "+" : "−") + B(Math.abs(r.adj)) : "–"}</td></tr>
+      <tr style="font-weight:700"><td class="l">รวมหนี้เงินกู้คงเหลือ${dO ? " (รวมอื่น ๆ)" : ""}</td><td class="n">${dash(dT)}</td><td class="l">รวมปันผลก่อนปัดเศษ</td><td class="n">${B(r.net)}</td></tr>
       <tr class="tt"><td class="l" colspan="3">ยอดเงินที่ได้รับ ${r.m === "tf" ? "(โอนเข้าบัญชี)" : "(เงินสด)"} — ${bahtText(r.pay)}</td><td class="n"><b>${B(r.pay)}</b></td></tr></tbody></table>
     <div class="dv-ok">ข้าพเจ้าได้ตรวจสอบยอดเงินของตนเองข้างต้นถูกต้องแล้ว และได้รับเงินปันผลครบถ้วน</div>
-    <div class="dv-sg"><div><div class="ln"></div><div>( ${esc(r.x.name)} )</div><div>ผู้รับเงิน &nbsp; วันที่ ..........................</div></div><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div></div></div>`; };
-  return `<div class="receipt nwr nwrg">${L.map(one).join("")}</div>`;
+    <div class="dv-sg"><div><div class="ln"></div><div>( ${esc(r.x.name)} ) ผู้รับเงิน &nbsp; วันที่ ............................</div></div><div><div class="ln"></div><div>( ${esc(FIN())} ) กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div></div></div>`; };
+  const pages = []; for(let i = 0; i < L.length; i += N) pages.push(L.slice(i, i + N));
+  return `<div class="receipt nwr nwrg">${pages.map(g => `<div class="dvpg">${g.map(one).join("")}</div>`).join("")}</div>`;
 }
 function nwDvSignDoc(X){
   const {D, C} = X, today = C.date || nwToday(), L = X.rows.filter(r => r.m !== "skip");
@@ -13092,7 +13101,8 @@ function drawNWDvp(){
     <div class="mhero"><div class="mh-top"><div class="mh-t">ปันผลงวด ${nwRangeLbl(D)}</div><div class="mh-n">หุ้น ${D.rs}% · ดอกเบี้ย ${D.ri}% · <a href="#" id="dp_cfg">เปลี่ยนงวด/อัตรา</a></div></div>
       <div class="mh-pills"><span class="mp g">สมาชิก <b>${X.rows.length - X.nSkip}</b> คน</span><span class="mp g">ปันผลรวม <b>${B0(X.net)}</b></span><span class="mp g">จ่ายจริง (ปัดบาท) <b>${B0(X.pay)}</b></span><span class="mp o">เบิกเงินสด <b>${B0(X.cashPay)}</b> (${X.cash.length} คน)</span>${X.tf.length ? `<span class="mp">โอน <b>${B0(X.tfPay)}</b> (${X.tf.length} คน)</span>` : ""}</div></div>
     <div class="card"><div class="eyebrow">🖨 พิมพ์เอกสาร</div><div class="bar" style="gap:10px;flex-wrap:wrap;margin:0">
-      ${bigBtn("dp_bank", "🏦", "ใบเบิกเงินธนาคาร", "ยอดรวม + แบงก์พัน/ร้อย/เหรียญ")}${bigBtn("dp_slip", "🧾", "ใบปันผลรายคน", "ให้สมาชิกตรวจยอด + ลงชื่อ (ประมาณ 3 ใบ/หน้า)")}${bigBtn("dp_sign", "✍️", "ใบลงชื่อรับเงิน", "รายชื่อรวม 1 ตาราง")}${bigBtn("dp_env", "✉️", "รายการจัดซอง", "แบงก์/เหรียญต่อคน")}</div></div>
+      ${bigBtn("dp_bank", "🏦", "ใบเบิกเงินธนาคาร", "ยอดรวม + แบงก์พัน/ร้อย/เหรียญ")}${bigBtn("dp_slip", "🧾", "ใบปันผลรายคน", `ให้สมาชิกตรวจยอด + ลงชื่อ (${C.per} ใบ/หน้า)`)}${bigBtn("dp_sign", "✍️", "ใบลงชื่อรับเงิน", "รายชื่อรวม 1 ตาราง")}${bigBtn("dp_env", "✉️", "รายการจัดซอง", "แบงก์/เหรียญต่อคน")}</div>
+      <div class="bar" style="margin:10px 0 0;gap:14px;flex-wrap:wrap"><span class="hint"><b>ใบปันผลรายคน พิมพ์</b></span><label class="hint" style="display:flex;align-items:center;gap:4px"><input type="radio" name="dp_per" style="width:auto" value="3" ${C.per === 3 ? "checked" : ""}>3 คน/หน้า A4 (ประหยัดกระดาษ)</label><label class="hint" style="display:flex;align-items:center;gap:4px"><input type="radio" name="dp_per" style="width:auto" value="2" ${C.per === 2 ? "checked" : ""}>2 คน/หน้า A4 (ตัวอักษรใหญ่ ช่องเซ็นกว้าง)</label></div></div>
     <div class="card"><div class="eyebrow">💰 ต้องเบิกจากธนาคาร ${B(X.cashPay)} บาท</div><div class="tbl"><table class="ctb"><thead><tr><th class="l">ชนิด</th><th>จำนวน</th><th>เป็นเงิน</th></tr></thead><tbody>
       ${dns.map(d => `<tr><td class="l">${d >= 20 ? "ธนบัตร" : "เหรียญ"} ${d} บาท</td><td class="amt">${X.dtot[d] || 0}</td><td class="amt">${B(d * (X.dtot[d] || 0))}</td></tr>`).join("")}
       <tr style="background:#EEF4FF;font-weight:700"><td class="l">รวม</td><td class="amt"></td><td class="amt">${B(X.cashPay)}</td></tr></tbody></table></div>
@@ -13112,6 +13122,7 @@ function drawNWDvp(){
   const pr = (fn, nm) => () => { const Y = nwDvpData(); if(!Y.rows.some(r => r.m !== "skip")){ alert("ไม่มีสมาชิกที่จะจ่ายปันผล"); return; } nwPrint(fn(Y), nm); };
   $("dp_bank").onclick = pr(nwDvBankDoc, "ใบเบิกเงินปันผล"); $("dp_slip").onclick = pr(nwDvSlipsDoc, "ใบปันผลสมาชิก"); $("dp_sign").onclick = pr(nwDvSignDoc, "ใบลงชื่อรับเงินปันผล"); $("dp_env").onclick = pr(nwDvEnvDoc, "รายการจัดซองปันผล");
   $("dp_cfg").onclick = e => { e.preventDefault(); goTab(22); };
+  el.querySelectorAll('input[name="dp_per"]').forEach(i => i.onchange = () => { if(i.checked){ nwDvpSet({per:+i.value}); redraw(); } });
   $("dp_mode").onchange = e => { nwDvpSet({mode:e.target.value}); redraw(); };
   $("dp_date").onchange = e => { nwDvpSet({date:e.target.value}); redraw(); };
   $("dp_note").onchange = e => { nwDvpSet({note:e.target.value.trim()}); redraw(); };
