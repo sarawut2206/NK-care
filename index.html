@@ -941,7 +941,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-225</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-226</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8538,7 +8538,7 @@ function drawNWRc(){
   const nLoan = all.filter(a => a.c.loan && (a.c.has || a.c.stat)).length, nSave = all.filter(a => !a.c.loan && (a.c.has || a.c.stat)).length, nEveryone = all.filter(a => a.c.has || a.c.stat).length;
   el.innerHTML = `<div class="nwscreen">
   <div class="pg-hd"><span class="pg-t">🧾 ใบเสร็จรายเดือน</span><span class="pg-n">${nwPFull(p)}</span><span style="margin-left:auto"></span>
-    <details class="pe-more"><summary>⋯ ทะเบียนคุมใบเสร็จ</summary><div><button class="ghost" id="rg_print" ${withR.length ? "" : "disabled"}>🗂 พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)}</button><button class="ghost" id="rg_w" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นไฟล์ Word (.docx)">Word</button></div></details></div>
+    <details class="pe-more"><summary>⋯ ทะเบียนคุมใบเสร็จ</summary><div><button class="ghost" id="rg_print" ${withR.length ? "" : "disabled"}>🗂 พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)}</button><button class="ghost" id="rg_w" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rg_i" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นรูปภาพ">รูป</button></div></details></div>
   <div class="mhero">
     <div class="mh-top"><div style="display:flex;gap:6px;align-items:center"><button class="ghost sm" id="rc_prev" title="เดือนก่อนหน้า">◀</button>
         <select id="rc_m" style="width:auto;font-size:17px;font-weight:700">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div>
