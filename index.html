@@ -899,6 +899,12 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
 .stp-t.on .stp-i{background:#fff}
 .stp-n{background:#C0202E;color:#fff;border-radius:99px;padding:1px 9px;font-size:13px;min-width:22px;text-align:center}
 .stp[hidden]{display:none}
+.mh-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 4px}
+.mp{background:#fff;border:1px solid var(--rule);border-radius:99px;padding:4px 13px;font-size:13.5px;color:var(--ink)}
+.mp b{font:700 16px "Bai Jamjuree",sans-serif;margin-left:3px}
+.mp.g{background:#F1FBF6;border-color:#BFE6D1;color:#0F6B4A}.mp.b{background:#EEF4FF;border-color:#C5D6F5;color:#2F6FDE}.mp.r{background:#FFF4F4;border-color:#F3C4C4;color:#C0202E}.mp.o{background:#FFF8EE;border-color:#F2D48A;color:#8A5A00}
+.kc-lg{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--soft);margin:2px 0 6px}
+.kc-act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;bottom:0;z-index:13;background:#FFFBEA;border:1px solid #F2D48A;border-radius:10px;padding:8px 12px;margin:0 0 8px;box-shadow:0 -3px 10px rgba(11,44,107,.1)}
 .memsum{border:1px solid #D5E0F5;border-radius:12px;background:#fff;padding:10px 14px 12px;margin:0 0 12px}
 .ms-hd{font:700 15px "Bai Jamjuree",sans-serif;color:var(--brand);margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
 .ms-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
@@ -917,7 +923,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-215</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-216</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -7672,13 +7678,14 @@ function drawNWChk(){
   const el = $("tab39"); if(!el) return;
   if(tab !== 39){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("ตรวจสอบการชำระ"); bindNwImport(); return; }
-  const W = S.chk || (S.chk = {y:"", p:"", f:"all", q:""}), cur = nwCurP(), years = [];
+  const W = S.chk || (S.chk = {y:"", p:"", f:"", q:""}), cur = nwCurP(), years = [];
   for(let y = +P_ANCHOR.slice(0, 4); y <= +cur.slice(0, 4); y++) years.push(String(y));
   const year = years.includes(W.y) ? W.y : cur.slice(0, 4), D = nwChkData(year), p = D.months.includes(W.p) ? W.p : D.months[D.months.length - 1];
   const open = c => !!c && c.exp > 0.005 && ["miss", "part", "wait", "due"].includes(c.st), byNo = {}; D.rows.forEach(a => byNo[a.x.no] = a);
   const cellOf = key => { const [no, m] = key.split("|"); return byNo[no] && byNo[no].cells[m]; };
   const tick = W.tick || (W.tick = {}); Object.keys(tick).forEach(k => { if(!open(cellOf(k))) delete tick[k]; });
   const F = {all:a => true, owe:a => a.owe > 0.005, wait:a => a.nWait > 0, ok:a => !(a.owe > 0.005) && !a.nWait};
+  if(!W.f) W.f = D.rows.some(F.owe) ? "owe" : "all";
   const q = (W.q || "").trim().toLowerCase(), list = D.rows.filter(a => (F[W.f] || F.all)(a) && (!q || `${a.x.no} ${a.x.name}`.toLowerCase().includes(q)));
   const askList = D.rows.filter(a => D.months.some(m => a.cells[m].st === "ask"));
   const inP = st => D.rows.filter(a => st.includes(a.cells[p].st)), nPaid = inP(["paid", "cv", "ask"]).length, nWait = inP(["wait"]).length, nMiss = inP(["miss", "part"]).length, nDue = inP(["due"]).length;
@@ -7686,28 +7693,33 @@ function drawNWChk(){
   const waitKeys = []; D.rows.forEach(a => D.months.forEach(m => { if(a.cells[m].st === "wait") waitKeys.push(a.x.no + "|" + m); }));
   const canUndo = W.undo && JSON.stringify(NW.raw()) === W.undo.after;
   const chip = (k, t) => `<button class="${W.f === k ? "" : "ghost "}sm" data-kf="${k}">${t} (${D.rows.filter(F[k]).length})</button>`;
+  const tabC = (k, ic, t) => `<button class="stp-t ${W.f === k ? "on" : ""}" style="flex:0 1 auto" data-kf="${k}"><span>${ic}</span><span>${t}</span><span class="stp-n" style="background:${W.f === k ? "#fff;color:var(--brand)" : "var(--brand2)"}">${D.rows.filter(F[k]).length}</span></button>`;
   const sym = st => st === "wait" ? "รอ" : NW_CHK[st][0];
   const cell = (a, m) => { const c = a.cells[m], key = a.x.no + "|" + m;
     return open(c) ? `<button type="button" class="kc-b kc-${c.st}" data-kt="${esc(key)}" title="${esc(nwChkTip(m, c))} — กดเพื่อติ๊กรับเงิน">${sym(c.st)}</button>`
       : `<span data-kd="${esc(key)}" title="${esc(nwChkTip(m, c))} — กดดูรายละเอียด" style="cursor:pointer;display:inline-block;min-width:24px;font-weight:700;color:${NW_CHK[c.st][1]}">${c.st === "relief" ? "ผ" : NW_CHK[c.st][0]}</span>`; };
+  const nAll = D.rows.length, nOk = nPaid, pctOk = nAll ? Math.round(nOk / nAll * 100) : 0;
   el.innerHTML = `<div class="nwscreen">
-    <div class="card"><div class="eyebrow">✅ ตรวจสอบการชำระ — ติ๊กรับเงินได้จากตารางนี้</div>
-      <div class="bar" style="margin:0;flex-wrap:wrap"><label class="hint" style="display:flex;align-items:center;gap:6px">ปี <select id="kc_y" style="width:auto">${years.map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
-        <label class="hint" style="display:flex;align-items:center;gap:6px">เดือนที่ตรวจ <select id="kc_p" style="width:auto">${D.months.map(m => `<option value="${m}" ${m === p ? "selected" : ""}>${nwPFull(m)} · งวด ${nwRound(m)}</option>`).join("")}</select></label>
-        <button class="ghost sm" id="kc_print" style="margin-left:auto">🖨 พิมพ์ใบตรวจสอบ</button><button class="ghost sm" id="kc_csv">📥 CSV</button></div></div>
-    <div class="shx-cards">
-      <div class="shx-card" style="border-top-color:#1BAF7A"><div class="k">✓ ชำระแล้ว (${thPer(p)})</div><div class="v">${nPaid} <small>คน</small></div></div>
-      <div class="shx-card" style="border-top-color:#2F6FDE"><div class="k">🔵 โอนแล้ว รอลงรับ</div><div class="v">${nWait} <small>คน</small></div></div>
-      <div class="shx-card" style="border-top-color:#C0202E"><div class="k">✗ ยังไม่ชำระ / ไม่ครบ</div><div class="v">${nMiss} <small>คน</small></div>${nDue ? `<div class="h">ยังไม่ถึงกำหนด ${nDue} คน</div>` : ""}</div>
-      <div class="shx-card" style="border-top-color:#C4570F"><div class="k">ยอดค้างสะสมทุกงวด</div><div class="v">${B0(totOwe)} <small>บาท</small></div><div class="h">${nOwe} คน</div></div></div>
+    <div class="pg-hd"><span class="pg-t">✅ ตรวจสอบการชำระ</span><span class="pg-n">${nAll} คน</span>
+      <span style="margin-left:auto"></span>
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">ปี <select id="kc_y" style="width:auto">${years.map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+      <details class="pe-more"><summary>⋯ พิมพ์ / ส่งออก</summary><div><button class="ghost sm" id="kc_print">🖨 พิมพ์ใบตรวจสอบ</button><button class="ghost sm" id="kc_csv">📥 CSV</button></div></details></div>
+    <div class="mhero">
+      <div class="mh-top"><label class="mh-t" style="display:flex;align-items:center;gap:8px;margin:0">📅 ตรวจเดือน <select id="kc_p" style="width:auto;font-size:17px;font-weight:700">${D.months.map(m => `<option value="${m}" ${m === p ? "selected" : ""}>${nwPFull(m)} · งวด ${nwRound(m)}</option>`).join("")}</select></label>
+        <div class="mh-n ${nMiss + nWait === 0 ? "ok" : ""}">${nMiss + nWait === 0 ? "✓ ไม่มีรายการค้างในเดือนนี้" : `ชำระแล้ว <b>${nOk}</b> / ${nAll} คน`}</div></div>
+      <div class="mh-bar"><i style="width:${pctOk}%"></i></div>
+      <div class="mh-pills"><span class="mp g">✓ ชำระแล้ว <b>${nPaid}</b></span><span class="mp b">🔵 โอนแล้ว รอลงรับ <b>${nWait}</b></span><span class="mp r">✗ ยังไม่ชำระ/ไม่ครบ <b>${nMiss}</b></span>${nDue ? `<span class="mp">… ยังไม่ถึงกำหนด <b>${nDue}</b></span>` : ""}
+        <span class="mp o" style="margin-left:auto">ยอดค้างสะสมทุกงวด <b>${B0(totOwe)}</b> บาท · ${nOwe} คน</span></div></div>
     ${askList.length ? `<div class="keybox" style="margin:0 0 8px;border-left:4px solid #C4570F"><b>ยังไม่มีรายละเอียดตารางผ่อน ${askList.length} คน</b> (ไม่รู้ว่างวดรวมเงินฝากหุ้นหรือไม่ — ไม่นับว่าค้าง) กดชื่อเพื่อแทรกตาราง: ${askList.map(a => `<button class="ghost sm" data-kimp="${esc(a.x.no)}">📷 ${esc(a.x.name)}</button>`).join(" ")}</div>` : ""}
-    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap">${chip("all", "ทุกคน")}${chip("owe", "มียอดค้าง")}${chip("wait", "รอลงรับ")}${chip("ok", "ไม่ค้าง")}
-        <input id="kc_q" placeholder="ค้นชื่อ / เลขสมาชิก" value="${esc(W.q || "")}" style="max-width:220px;margin-left:auto"></div>
+    <div class="stp-bar" style="top:0">${tabC("owe", "⚠️", "มียอดค้าง")}${tabC("wait", "🔵", "รอลงรับ")}${tabC("ok", "✓", "ไม่ค้าง")}${tabC("all", "👥", "ทุกคน")}
+      <input id="kc_q" placeholder="🔍 ค้นชื่อ / เลขสมาชิก" value="${esc(W.q || "")}" style="max-width:230px;margin-left:auto;align-self:center"></div>
+    <div class="card">
       <div class="kc-act"><span>ติ๊กไว้ <b id="kc_n">0</b> รายการ · รวม <b id="kc_sum">0.00</b> บาท</span>
         <label class="hint" style="display:flex;align-items:center;gap:6px">วันที่รับเงิน <input type="date" id="kc_d" value="${esc(W.d || nwToday())}" style="width:auto"></label>
         <button id="kc_save" disabled>💾 บันทึกรับเงิน</button><button class="ghost sm" id="kc_clr">ล้างติ๊ก</button>
         ${waitKeys.length ? `<button class="ghost sm" id="kc_wait">ติ๊กรายการที่โอนแล้ว (${waitKeys.length})</button>` : ""}${canUndo ? '<button class="ghost sm" id="kc_undo">↩ ยกเลิกการบันทึกครั้งล่าสุด</button>' : ""}</div>
-      <div class="tbl" style="max-height:62vh"><table class="kct"><colgroup><col style="width:46px"><col>${D.months.map(() => '<col style="width:44px">').join("")}<col style="width:108px"><col style="width:40px"></colgroup>
+      <div class="kc-lg"><span><b style="color:#0F6B4A">✓</b> ชำระแล้ว</span><span><b style="color:#C4570F">½</b> ไม่ครบ</span><span><b style="color:#C0202E">✗</b> ยังไม่ชำระ</span><span><b style="color:#2F6FDE">รอ</b> โอนแล้ว รอลงรับ</span><span><b style="color:#5A6B8C">ผ</b> ผ่อนผัน</span><span><b style="color:#8A5A00">หุ้น</b> หักจากหุ้น</span><span class="hint">· กดช่องเพื่อดูรายละเอียด / ติ๊กรับเงิน</span></div>
+      <div class="tbl" style="max-height:calc(100vh - 150px)"><table class="kct"><colgroup><col style="width:46px"><col>${D.months.map(() => '<col style="width:44px">').join("")}<col style="width:108px"><col style="width:40px"></colgroup>
         <thead><tr><th title="ติ๊กรับเงินเดือนที่ตรวจ ให้ทุกคนที่แสดง"><input type="checkbox" id="kc_all"><div>${MTH_TH[+p.split("-")[1] - 1]}</div></th><th class="l">สมาชิก · ยอด ${thPer(p)}</th>${D.months.map(m => `<th${m === p ? ' style="background:var(--gold);color:#000"' : ""}>${MTH_TH[+m.split("-")[1] - 1]}</th>`).join("")}<th>ยอดค้าง</th><th></th></tr></thead><tbody>
         ${list.map(a => { const c = a.cells[p], key = a.x.no + "|" + p, amt = r2(c.exp + c.paid);
           return `<tr><td>${open(c) ? `<input type="checkbox" class="kc-x" data-kr="${esc(key)}">` : c.st === "paid" || c.st === "cv" ? '<b style="color:#0F6B4A">✓</b>' : ""}</td>
@@ -7717,7 +7729,7 @@ function drawNWChk(){
             <td>${a.owe ? `<button type="button" class="kc-f" data-kfind="${esc(a.x.no)}" title="หาเงินโอนในสเตทเมนท์มาใส่ให้คนนี้ (เช่น เพื่อนโอนแทน)">🔎</button>` : ""}</td></tr>${W.det && W.det.startsWith(a.x.no + "|") && a.cells[W.det.split("|")[1]] ? `<tr class="kc-det"><td colspan="${D.months.length + 4}">${nwChkDetailHTML(a.x, W.det.split("|")[1], a.cells[W.det.split("|")[1]])}</td></tr>` : ""}`; }).join("") || `<tr><td colspan="${D.months.length + 4}" class="hint" style="text-align:left">ไม่พบ</td></tr>`}</tbody></table></div>
       ${nwCvaUndoBtn()}
       ${(() => { const T = S.kcv || (S.kcv = {cvk:""}), [no, k] = String(T.cvk || "").split("|"), a = byNo[no]; return a && k ? nwCvaHTML({x:a.x, a:nwAcct(a.x, k), pk:NLP[k]}, T) : ""; })()}
-      <p class="hint" style="margin:6px 0 0">กดช่องไหนก็เห็นว่าชำระอะไรแล้ว ขาดอะไร · กดช่องที่เป็นปุ่ม (✗ ½ รอ) เพื่อติ๊กรับเงินงวดนั้น หรือติ๊กช่องหน้าชื่อสำหรับเดือนที่ตรวจ แล้วกด «บันทึกรับเงิน» (ลงเต็มยอดตามงวด)<br>✓ ชำระแล้ว · ? ชำระแล้วแต่ไม่มีรายละเอียดหุ้น · รอ โอนเข้าแล้วรอลงรับ · ½ บางส่วน · ✗ ยังไม่มีรายการ · หุ้น หักจากทุนเรือนหุ้น · ผ ผ่อนผัน · – ไม่มียอด</p></div></div><div class="nwdoc" id="nwdoc"></div>`;
+      <details class="bk-help"><summary>ℹ️ อธิบายสัญลักษณ์เพิ่มเติม</summary><p class="hint" style="margin:6px 0 0">กดช่องไหนก็เห็นว่าชำระอะไรแล้ว ขาดอะไร · กดช่องที่เป็นปุ่ม (✗ ½ รอ) เพื่อติ๊กรับเงินงวดนั้น หรือติ๊กช่องหน้าชื่อสำหรับเดือนที่ตรวจ แล้วกด «บันทึกรับเงิน» (ลงเต็มยอดตามงวด)<br>✓ ชำระแล้ว · ? ชำระแล้วแต่ไม่มีรายละเอียดหุ้น · รอ โอนเข้าแล้วรอลงรับ · ½ บางส่วน · ✗ ยังไม่มีรายการ · หุ้น หักจากทุนเรือนหุ้น · ผ ผ่อนผัน · – ไม่มียอด</p></details></div></div><div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY, t = el.querySelector(".tbl"), ty = t ? t.scrollTop : 0; drawNWChk(); window.scrollTo(0, y); const t2 = el.querySelector(".tbl"); if(t2) t2.scrollTop = ty; };
   const sync = () => {
     el.querySelectorAll("[data-kt]").forEach(b => { const on = !!tick[b.dataset.kt]; b.classList.toggle("on", on); b.textContent = on ? "✓" : sym(cellOf(b.dataset.kt).st); });
