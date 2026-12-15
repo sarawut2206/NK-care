@@ -900,6 +900,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
 .ms-t{font-weight:700;font-size:13px;color:var(--soft)}
 .ms-x{font-size:15px;line-height:1.45}.ms-x b{font-family:"Bai Jamjuree",sans-serif;font-size:17px}
 .ms-x .hint{font-size:12px}.ms-x .hint b{font-size:inherit}
+.shneg{color:#B4452B;font-weight:600;font-size:.92em;white-space:nowrap}
 </style>
 
 <div class="topbar">
@@ -908,7 +909,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-212</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-213</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3061,7 +3062,7 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
       ${nc(r.p,"sh",r.sh) + nc(r.p,"shx",r.shx,"",false,true) + nc(r.p,"sv",r.sv,"",false,true)}
       ${hasCv ? `<td class="${cl}" title="${esc(r.cvn||"")}">${num(r.cv) ? `<b style="color:#B4452B">${B(num(r.cv))}</b>${num(r.pen) ? `<div class="hint" style="color:#B4452B">+ ค่าปรับ ${B(num(r.pen))}</div>` : ""}` : "—"}</td>` : ""}
       ${loan ? `<td class="${cl}">${B(o.debt)}${num(r.loan)?`<div class="hint">กู้เพิ่ม ${B(num(r.loan))}</div>`:""}</td>` : ""}
-      <td class="${cl}">${B(o.shares)}</td>
+      <td class="${cl}">${nwShShow(o.shares)}</td>
       <td class="l">${r.refi ? `<span class="pill grn" style="font-size:10px" title="กู้ทับ — ยอดกู้ใหม่ ${B(r.refi.N)} เริ่มงวดที่ 1 ใหม่ ${thPer(r.refi.start)}">กู้ทับ</span> ` : ""}${E ? `<input class="ce cen" type="text" data-ce="${r.p}|note" value="${esc(r.note||"")}" placeholder="หมายเหตุ">` : esc(r.note||"")}${r.relief?" (ผ่อนผัน)":""}${r.src==="plan"?(E?' <span class="pill" style="font-size:10px" title="เติมจากตารางผ่อน — แก้ตัวเลขแล้วป้ายนี้หายไป">ตามตารางผ่อน</span>':" (ตามตารางผ่อน)"):""}${ok||E?"":" (ยอดแยกไม่ตรง)"}</td>
       ${E?`<td style="text-align:center;white-space:nowrap">${ok?'<span class="pill grn" title="ดอกเบี้ย + เงินต้น + หุ้น = ยอดชำระ">✓</span>'
         :`<span class="pill red" title="ยอดแยกไม่เท่ายอดชำระ">ต่าง ${B(+(num(r.m) - num(r.int) - num(r.pri) - nwSh(r)).toFixed(2))}</span>${has(r.m) ? ` <button class="ghost sm" data-cesplit="${esc(r.p)}" title="แยกยอดชำระเป็น ดอกเบี้ย / หุ้น / เงินต้น ให้ (ช่องที่พิมพ์ไว้แล้วคงเดิม)">แยก</button>` : ""}`}</td>
@@ -3114,6 +3115,9 @@ function nwAllTable(x, editable){
 }
 
 /* สรุปแยกประเภท + รวม (กดแถวเพื่อไปที่แท็บประเภทนั้น) */
+/* หุ้นรายสัญญาที่ติดลบ = ถูกหักไปชำระสัญญานั้นมากกว่าที่ฝากเข้า (ทุนเรือนหุ้นของสมาชิกเป็นกองเดียว ดูยอดรวม) — แสดงเป็นข้อความที่เข้าใจง่ายแทนเลขติดลบ */
+const nwShShow = v => v < -0.005 ? `<span class="shneg" title="หักจากหุ้นไปชำระสัญญานี้มากกว่าที่ฝากเข้าสัญญานี้ — หุ้นของสมาชิกเป็นกองเดียวกันทุกสัญญา ให้ดูยอดรวมที่แถวรวมทุกสัญญา">หักไปชำระ ${B(-v)}</span>` : B(v);
+const nwShHint = (k, v) => v < -0.005 ? `${NW_ACCS[k]} (หักไปชำระ ${B0(-v)})` : `${NW_ACCS[k]} ${B0(v)}`;
 function nwBreakHTML(x, editable){
   const accs = nwAccts(x).map(a => ({a, st:nwStateA(a), T: a.prod === "free" ? null : nwTimeline(a, true)})), cl = editable ? "amt" : "n";
   const sum = f => r2(accs.reduce((t, o) => t + f(o), 0));
@@ -3123,14 +3127,14 @@ function nwBreakHTML(x, editable){
       : (act ? '<span class="pill grn">ไม่มีหนี้</span>' : "");
     return `<tr${editable ? ` data-vt="${a.prod}"` : ""} style="${editable ? "cursor:pointer;" : ""}${act ? "" : "opacity:.55"}">
       <td class="l"><b>${NW_ACCN[a.prod]}</b>${a.starts.length ? `<div class="hint">งวดที่ 1: ${thPer(a.starts[0])}${a.starts.length > 1 ? ` · กู้ทับ ${a.starts.length - 1} ครั้ง` : ""}</div>` : ""}</td><td class="${cl}">${a.prod === "free" ? "—" : B(a.debt0)}</td><td class="${cl}">${a.prod === "free" ? "—" : B(st.debt)}</td>
-      <td class="${cl}">${a.inst ? B(a.inst) : "—"}</td><td class="${cl}">${B(a.share0)}</td><td class="${cl}"><b>${B(st.shares)}</b></td>
+      <td class="${cl}">${a.inst ? B(a.inst) : "—"}</td><td class="${cl}">${B(a.share0)}</td><td class="${cl}"><b>${nwShShow(st.shares)}</b></td>
       <td class="${cl}">${a.prod === "free" ? "—" : B(st.int)}</td><td class="${cl}">${B(st.paid)}</td><td class="l">${status}</td></tr>`; });
   return `<table class="${editable ? "" : "kt"}"><thead><tr><th class="l">ประเภท</th><th>หนี้ยกมา</th><th>หนี้คงเหลือ</th><th>งวดละ</th><th>หุ้นยกมา</th><th>หุ้นสะสม</th>
       <th>ดอกเบี้ยที่ชำระ*</th><th>ชำระรวม*</th><th class="l">สถานะ</th></tr></thead><tbody>${rowsH.join("")}
     <tr class="orow"><td class="l"><b>รวมทุกสัญญา</b></td><td class="${cl}"><b>${B(sum(o => o.a.debt0))}</b></td><td class="${cl}"><b>${B(sum(o => o.st.debt))}</b></td>
       <td class="${cl}"><b>${B(sum(o => o.a.inst))}</b></td><td class="${cl}"><b>${B(sum(o => o.a.share0))}</b></td><td class="${cl}"><b>${B(sum(o => o.st.shares))}</b></td>
       <td class="${cl}"><b>${B(sum(o => o.st.int))}</b></td><td class="${cl}"><b>${B(sum(o => o.st.paid))}</b></td><td></td></tr>
-  </tbody></table><div class="hint" style="margin-top:4px">* ที่บันทึกตั้งแต่ ม.ค.69 · ดอกเบี้ยช่วง พ.ค.–ธ.ค.68 อยู่ในใบสรุป (รวม ไม่แยกประเภท)</div>`;
+  </tbody></table><div class="hint" style="margin-top:4px">* ที่บันทึกตั้งแต่ ม.ค.69 · ดอกเบี้ยช่วง พ.ค.–ธ.ค.68 อยู่ในใบสรุป (รวม ไม่แยกประเภท) · หุ้นของสมาชิกเป็นกองเดียวกันทุกสัญญา ใช้ยอดรวมในแถวล่างเป็นหลัก</div>`;
 }
 
 function nwAllView(x){
@@ -3328,7 +3332,7 @@ function nwPanel(x, kind){
       <div class="stat k1 kd"><div class="k">💳 หนี้คงเหลือรวม</div><div class="v">${B(st.debt)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(by.sam.debt)} · ${NW_ACCS.dk} ${B0(by.dk.debt)}</div></div>
       <div class="stat k1 ks"><div class="k">🌱 ทุนเรือนหุ้นสะสมรวม</div><div class="v">${B(st.shares)}</div>
-        <div class="hint">${NW_ACCS.sam} ${B0(by.sam.shares)} · ${NW_ACCS.dk} ${B0(by.dk.shares)} · อื่น ${B0(by.free.shares)}</div></div>
+        <div class="hint">${nwShHint("sam", by.sam.shares)} · ${nwShHint("dk", by.dk.shares)} · อื่น ${B0(by.free.shares)}</div></div>
       <div class="stat k2"><div class="k">ดอกเบี้ยที่ชำระรวม (${nwRangeShort(D)})</div><div class="v">${B(sm.int)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(sm.byType.sam.int)} · ${NW_ACCS.dk} ${B0(sm.byType.dk.int)}${sm.histInt ? ` · ก่อนแยก ${B0(sm.histInt)}` : ""}</div></div>
       <div class="stat k2"><div class="k">เงินคืนสิ้นปี (ปันผลหุ้น + คืนดอกเบี้ย)</div><div class="v" style="color:var(--green)">${B(sm.tot)}</div>
