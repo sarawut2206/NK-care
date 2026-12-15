@@ -941,7 +941,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-222</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-223</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -966,8 +966,8 @@ tr.gr-over td{background:#FFF8F8}
   <div class="ngs" data-g="mo" hidden><b data-t="20"><span class="grp-ic">📗</span>ทะเบียนผู้กู้</b><b data-t="21"><span class="grp-ic">📘</span>ทะเบียนผู้ฝาก</b><b data-t="24"><span class="grp-ic">🖨</span>ใบเสร็จรายเดือน</b><b data-t="37"><span class="grp-ic">🏦</span>สเตทเมนท์ธนาคาร</b><b data-t="39"><span class="grp-ic">✅</span>ตรวจสอบการชำระ</b></div>
   <b class="ng" data-g="ln" title="กู้ยืม + ติดตามหนี้ · ทะเบียนสัญญา · ผู้ค้ำ · ชุดฟ้องร้อง"><span class="grp-ic">🏦</span><span class="nl">สินเชื่อและหนี้<small>สัญญา · ผู้ค้ำ · ปิดหนี้</small></span></b>
   <div class="ngs" data-g="ln" hidden><b data-t="25"><span class="grp-ic">🏦</span>กู้ยืม + ติดตามหนี้</b><b data-t="30"><span class="grp-ic">📑</span>ทะเบียนสัญญากู้</b><b data-t="36"><span class="grp-ic">🗂️</span>สัญญาทั้งหมด</b><b data-t="28"><span class="grp-ic">🛡️</span>ทะเบียนคุมผู้ค้ำ</b><b data-t="29"><span class="grp-ic">⚖️</span>ชุดฟ้องร้อง</b><b data-t="35"><span class="grp-ic">💵</span>สรุปยอดเบิก</b><b data-t="40"><span class="grp-ic">🔚</span>ปิดหนี้ก่อนกำหนด</b></div>
-  <b class="ng" data-g="ac" title="ใบสรุป + ปันผล · ค่าใช้จ่ายดำเนินงาน"><span class="grp-ic">🧮</span><span class="nl">บัญชีและปันผล<small>ใบสรุป · ค่าใช้จ่าย</small></span></b>
-  <div class="ngs" data-g="ac" hidden><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b></div>
+  <b class="ng" data-g="ac" title="ใบสรุป + ปันผล · ค่าใช้จ่ายดำเนินงาน"><span class="grp-ic">🧮</span><span class="nl">บัญชีและปันผล<small>ใบสรุป · ค่าใช้จ่าย · ปิดงวด</small></span></b>
+  <div class="ngs" data-g="ac" hidden><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b><b data-t="42"><span class="grp-ic">🔒</span>ปิดงวด / ล็อกย้อนหลัง</b></div>
   <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
   <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · สำรอง</small></span></b>
@@ -1012,6 +1012,7 @@ tr.gr-over td{background:#FFF8F8}
 <section id="tab39"></section>
 <section id="tab40"></section>
 <section id="tab41"></section>
+<section id="tab42"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
 <section id="tab11"></section>
@@ -1121,6 +1122,7 @@ async function verifyNW(){
 }
 function save(){
   if(!S) return;
+  if(nwLockEnforce()){ toast("⚠ งวดที่ปิดแล้วถูกแก้ไข — ระบบคืนค่าเดิมให้ (ถ้าจำเป็นต้องแก้ ไปที่ «ปิดงวด / ล็อกย้อนหลัง» แล้วปลดล็อกพร้อมระบุเหตุผล)"); setTimeout(() => { try{ draw(); }catch(e){} }, 0); }
   clearTimeout(_saveT);
   if(!inGAS && !REMOTE){                        // เปิดไฟล์ตรง ไม่ได้ตั้งค่าต่อระยะไกล — จำไว้ในเบราว์เซอร์เครื่องนี้
     _saveT = setTimeout(()=>{
@@ -1159,7 +1161,7 @@ function applyBackup(j){
   }
 }
 
-function pack(){ return {members:DB.members, anames:DB.anames, wd:DB.wd,
+function pack(){ nwLockEnforce(); return {members:DB.members, anames:DB.anames, wd:DB.wd,
   contracts:S.contracts, tx:S.tx, acct:S.acct, assign:S.assign,
   profile:S.profile, per:S.per, rule:S.rule, cut:S.cut, pdfg:S.pdfg, ledger:S.ledger||[], open:S.open||null, nw:S.nw||null,
   board:{list:BOARD.list, year:BOARD.year, meet:BOARD.meet}}; }
@@ -12666,6 +12668,87 @@ function drawNWBk(){
     fr.readAsText(f); };
 }
 
+/* ============ ปิดงวด / ล็อกย้อนหลัง (แท็บ 42) ============
+   ปิดงวดถึงเดือน L → รายการทะเบียน (S.nw.rows) ค่าปรับ/ค่าธรรมเนียม (S.nw.fines) และค่าใช้จ่าย (S.nw.exp) ของงวด ≤ L แก้ไม่ได้
+   วิธีล็อก: เก็บภาพถ่าย (JSON แบบเรียงคีย์ ไม่รวม ts) ของรายการงวดที่ปิดไว้ใน S.nw.lockSnap · ทุกครั้งที่บันทึก (save/pack) เทียบกับภาพถ่าย
+   ถ้าต่าง = คืนค่าเดิมทันที (ครอบคลุมทุกทางที่แก้ รวมนำเข้า/รวมไฟล์) · ปลดล็อกต้องระบุเหตุผล และจดไว้ใน S.nw.lockLog */
+const nwCanon = o => Array.isArray(o) ? o.map(nwCanon) : (o && typeof o === "object") ? Object.keys(o).sort().reduce((u, k) => { if(k !== "ts") u[k] = nwCanon(o[k]); return u; }, {}) : o;
+function nwLockPart(L){
+  const n = (S && S.nw) || {}, ok = e => !!e && pNum(e.p) <= L, srt = (a, f) => a.slice().sort((u, v) => f(u) < f(v) ? -1 : f(u) > f(v) ? 1 : 0);
+  return {rows:srt((n.rows || []).filter(ok), r => r.no + "|" + r.p + "|" + r.prod).map(nwCanon), fines:srt((n.fines || []).filter(ok), f => String(f.id)).map(nwCanon), exp:srt((n.exp || []).filter(ok), e => String(e.id)).map(nwCanon)};
+}
+function nwLockLog(act, p, note){
+  const n = S.nw; if(!n.lockLog) n.lockLog = [];
+  const top = n.lockLog[0]; if(act === "บล็อก" && top && top.act === "บล็อก" && Date.now() - top.t < 60000) return;
+  n.lockLog.unshift({t:Date.now(), act, p:p || "", note:note || ""}); if(n.lockLog.length > 80) n.lockLog.length = 80;
+}
+function nwLockEnforce(){
+  const n = S && S.nw; if(!n || !n.lock || !n.lockSnap) return false;
+  const L = pNum(n.lock); if(JSON.stringify(nwLockPart(L)) === n.lockSnap) return false;
+  const snap = JSON.parse(n.lockSnap), keep = e => !(e && pNum(e.p) <= L);
+  n.rows = (n.rows || []).filter(keep).concat(snap.rows);
+  if(snap.fines.length || (n.fines || []).length) n.fines = (n.fines || []).filter(keep).concat(snap.fines);
+  if(snap.exp.length || (n.exp || []).length) n.exp = (n.exp || []).filter(keep).concat(snap.exp);
+  nwLockLog("บล็อก", n.lock, "มีการแก้รายการในงวดที่ปิดแล้ว ระบบคืนค่าเดิม");
+  return true;
+}
+const nwLockedP = p => !!(S && S.nw && S.nw.lock) && pNum(p) <= pNum(S.nw.lock);
+function nwLockCheck(P, Ln){
+  const Pn = pNum(P), out = [], from = Ln + 1;
+  const bad = NW.all().filter(r => pNum(r.p) >= from && pNum(r.p) <= Pn && !nwOk(r));
+  out.push({ok:!bad.length, t:bad.length ? `มีรายการที่ยอดรวมไม่เท่ากับดอกเบี้ย+ต้น+หุ้น ${bad.length} รายการ (${bad.slice(0, 3).map(r => r.no + " " + thPer(r.p)).join(", ")}${bad.length > 3 ? " …" : ""})` : "ยอดรวมของทุกรายการตรงกับดอกเบี้ย + เงินต้น + หุ้น", go:bad.length ? 39 : 0});
+  const ig = NW.people().reduce((u, x) => u + nwIntegrity(x).length, 0);
+  out.push({ok:!ig, t:ig ? `ข้อมูลยกมาของสมาชิกไม่ลงตัว ${ig} จุด (หนี้/หุ้นยกมา)` : "ข้อมูลยกมาของสมาชิกลงตัวทุกคน", go:ig ? 20 : 0});
+  let pend = 0; try{ pend = nwStPending().filter(a => !a.t.skip && a.st !== "done" && pNum(nwPOfDate(a.t.d)) <= Pn).length; }catch(e){}
+  out.push({ok:!pend, t:pend ? `มีเงินโอนในสเตทเมนท์ที่ยังไม่ได้จัดสรร ${pend} รายการ` : "เงินโอนในสเตทเมนท์จัดสรรครบแล้ว", go:pend ? 37 : 0});
+  const noRow = []; for(let k = from; k <= Pn; k++){ if(!NW.all().some(r => pNum(r.p) === k)) noRow.push(pFrom(k)); }
+  out.push({ok:!noRow.length, t:noRow.length ? `งวดที่ยังไม่มีรายการเลย: ${noRow.map(thPer).join(", ")}` : "ทุกงวดที่จะปิดมีรายการในทะเบียน", go:noRow.length ? 20 : 0});
+  let arr = 0; try{ arr = nwArrears().length; }catch(e){}
+  out.push({ok:true, info:true, t:arr ? `ยังมีสัญญาค้างชำระ ${arr} สัญญา (ปิดงวดได้ แต่ยอดค้างจะยกไปติดตามต่อ)` : "ไม่มีสัญญาค้างชำระ", go:0});
+  return out;
+}
+function drawNWLock(){
+  const el = $("tab42"); if(!el) return;
+  if(tab !== 42){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("ปิดงวด / ล็อกย้อนหลัง"); bindNwImport(); return; }
+  const n = S.nw, L = n.lock || "", cur = pNum(nwCurP()), Ln = L ? pNum(L) : pNum(NW_R1) - 1, W = S.lkv || (S.lkv = {sel:"", note:""});
+  const opts = []; for(let k = Ln + 1; k <= cur - 1; k++) opts.push(pFrom(k));
+  if(!opts.includes(W.sel)) W.sel = opts[opts.length - 1] || "";
+  const P = W.sel, chk = P ? nwLockCheck(P, Ln) : [], warn = chk.filter(c => !c.ok).length, nClosed = L ? nwLockPart(pNum(L)).rows.length : 0;
+  const when = t => new Date(t).toLocaleString("th-TH", {dateStyle:"medium", timeStyle:"short"});
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🔒 ปิดงวด / ล็อกย้อนหลัง</span><span class="pg-n">${L ? "ปิดถึง " + nwPFull(L) : "ยังไม่ได้ปิดงวด"}</span></div>
+    <div class="mhero" style="${L ? "border-left-color:#0F6B4A" : ""}"><div class="mh-top"><div class="mh-t">${L ? "🔒 ปิดงวดถึง " + nwPFull(L) + " แล้ว" : "🔓 ยังไม่ได้ปิดงวด — แก้ข้อมูลย้อนหลังได้ทุกงวด"}</div>
+        <div class="mh-n">${L ? `รายการที่ล็อก <b>${nClosed}</b> รายการ` : ""}</div></div>
+      <div class="hint" style="margin:4px 0 0">${L ? "รายการทะเบียน ค่าปรับ/ค่าธรรมเนียม และค่าใช้จ่ายของงวดที่ปิดแล้วแก้ไม่ได้ — ถ้ามีการแก้ ระบบคืนค่าเดิมให้ทันทีตอนบันทึก (ทุกหน้า รวมการนำเข้าไฟล์)" : "ปิดงวดเมื่อตรวจยอดของเดือนนั้นครบแล้ว เพื่อกันการแก้ย้อนหลังโดยไม่ตั้งใจ — ปลดล็อกได้เมื่อจำเป็น โดยต้องระบุเหตุผล และระบบจดไว้ให้ตรวจสอบ"}</div></div>
+    <div class="card"><div class="eyebrow">🔒 ปิดงวด</div>
+      ${opts.length ? `<div class="bar" style="margin:0 0 8px"><label class="hint" style="display:flex;align-items:center;gap:8px">ปิดงวดถึงเดือน <select id="lk_p" style="width:auto;font-size:16px;font-weight:700">${opts.map(o => `<option value="${o}" ${o === P ? "selected" : ""}>${nwPFull(o)} · งวด ${nwRound(o)}</option>`).join("")}</select></label>
+          <span class="hint">เลือกได้เฉพาะเดือนที่จบแล้ว · ปิดทีเดียวรวมทุกเดือนก่อนหน้า</span></div>
+        <div style="margin:0 0 10px">${chk.map(c => `<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid ${c.ok ? "#BFE6D1" : "#F2D48A"};background:${c.ok ? "#F1FBF6" : "#FFF8EE"};border-radius:9px;margin:4px 0"><b style="color:${c.ok ? "#0F6B4A" : "#8A5A00"}">${c.ok ? "✓" : "⚠"}</b><span style="flex:1">${esc(c.t)}</span>${c.go ? `<button class="ghost sm" data-lkgo="${c.go}">ไปแก้</button>` : ""}</div>`).join("")}</div>
+        <button id="lk_close" class="cta">🔒 ปิดงวดถึง ${nwPFull(P)}${warn ? ` (มี ${warn} ข้อที่ควรตรวจ)` : ""}</button>`
+        : `<p class="hint" style="margin:0">${L ? "ปิดงวดถึงเดือนล่าสุดที่จบแล้ว ไม่มีเดือนให้ปิดเพิ่ม" : "ยังไม่มีเดือนที่จบแล้วให้ปิด"}</p>`}</div>
+    ${L ? `<div class="card"><div class="eyebrow">🔓 ปลดล็อก (กรณีจำเป็นต้องแก้ย้อนหลัง)</div>
+      <p class="hint" style="margin:0 0 8px">ต้องระบุเหตุผล — ระบบจดวันเวลาและเหตุผลไว้ด้านล่าง · แก้เสร็จแล้วกลับมาปิดงวดอีกครั้ง</p>
+      <div class="bar" style="margin:0 0 8px"><input id="lk_note" placeholder="เหตุผล เช่น ลงยอดสมาชิกผิดคน (จำเป็น)" value="${esc(W.note || "")}" style="flex:1;min-width:260px">
+        <button class="ghost" id="lk_one">เปิดอีก 1 งวด (${nwPFull(pFrom(pNum(L)))} ขึ้นไป)</button><button class="ghost" id="lk_all" style="color:#C0202E;border-color:#C0202E">ปลดล็อกทั้งหมด</button></div></div>` : ""}
+    <div class="card"><div class="eyebrow">🕘 ประวัติการปิด / ปลดล็อก</div>
+      ${(n.lockLog || []).length ? `<div class="tbl" style="max-height:320px"><table><thead><tr><th class="l">เมื่อ</th><th class="l">การกระทำ</th><th class="l">งวด</th><th class="l">เหตุผล / หมายเหตุ</th></tr></thead><tbody>${n.lockLog.map(g => `<tr><td class="l" style="white-space:nowrap">${when(g.t)}</td><td class="l"><span class="pill ${g.act === "ปิดงวด" ? "grn" : g.act === "บล็อก" ? "red" : "amb"}">${esc(g.act)}</span></td><td class="l">${g.p ? nwPFull(g.p) : ""}</td><td class="l" style="white-space:normal">${esc(g.note)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="hint" style="margin:0">ยังไม่มีประวัติ</p>'}</div>
+    <p class="hint">ล็อกครอบคลุม: รายการรับชำระ/หุ้น (ทะเบียนผู้กู้·ผู้ฝาก) · ค่าปรับ/ค่าธรรมเนียม · ค่าใช้จ่ายดำเนินงาน ของงวดที่ปิด · ไม่ครอบคลุมข้อมูลสมาชิก (ชื่อ ยอดยกมา งวดละ) ซึ่งยังแก้ได้ตามปกติ</p></div>`;
+  const redraw = () => { const y = window.scrollY; drawNWLock(); window.scrollTo(0, y); };
+  if($("lk_p")) $("lk_p").onchange = e => { W.sel = e.target.value; redraw(); };
+  el.querySelectorAll("[data-lkgo]").forEach(b => b.onclick = () => goTab(+b.dataset.lkgo));
+  if($("lk_close")) $("lk_close").onclick = () => {
+    if(warn && !confirm(`ยังมี ${warn} ข้อที่ควรตรวจก่อนปิดงวด:\n\n${chk.filter(c => !c.ok).map(c => "• " + c.t).join("\n")}\n\nปิดงวดถึง ${nwPFull(P)} ต่อไปหรือไม่?`)) return;
+    if(!confirm(`ปิดงวดถึง ${nwPFull(P)}\n\nรายการของงวดนี้และก่อนหน้าจะแก้ไม่ได้ (ปลดล็อกได้โดยระบุเหตุผล)`)) return;
+    n.lock = P; n.lockSnap = JSON.stringify(nwLockPart(pNum(P))); nwLockLog("ปิดงวด", P, warn ? `ปิดทั้งที่มี ${warn} ข้อที่ควรตรวจ` : "ตรวจครบ"); save(); redraw(); toast(`ปิดงวดถึง ${nwPFull(P)} แล้ว`); };
+  const unlock = to => { const note = ($("lk_note").value || "").trim(); W.note = note; if(!note){ alert("ระบุเหตุผลในการปลดล็อกก่อน"); return; }
+    if(!confirm(to ? `เปิดงวด ${nwPFull(L)} ให้แก้ไขได้ (ยังปิดถึง ${nwPFull(to)})?` : `ปลดล็อกทั้งหมด? จะแก้ข้อมูลย้อนหลังได้ทุกงวด`)) return;
+    nwLockLog("ปลดล็อก", L, note + (to ? ` (เหลือปิดถึง ${nwPFull(to)})` : " (ทั้งหมด)"));
+    if(to){ n.lock = to; n.lockSnap = JSON.stringify(nwLockPart(pNum(to))); } else { delete n.lock; delete n.lockSnap; }
+    W.note = ""; save(); redraw(); toast("ปลดล็อกแล้ว"); };
+  if($("lk_one")) $("lk_one").onclick = () => { const to = pNum(L) - 1 >= pNum(NW_R1) ? pFrom(pNum(L) - 1) : ""; unlock(to); };
+  if($("lk_all")) $("lk_all").onclick = () => unlock("");
+}
+
 /* ============ ส่งออก ============ */
 function dl(name, text, type){
   const a = document.createElement("a");
@@ -12909,7 +12992,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -12946,7 +13029,7 @@ if($("saveNow")) $("saveNow").onclick = () => saveClick($("saveNow"), null);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
