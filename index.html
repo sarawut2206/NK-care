@@ -783,7 +783,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-206</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-207</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -3120,6 +3120,7 @@ function nwAcctView(x, kind, prod){
       <summary>📷 นำเข้าตารางผ่อน — เติมงวดที่ยังว่างจนถึงงวดปัจจุบัน</summary>${niHTML(x)}</details>` : ""}
     <div class="tbl" style="max-height:440px">${nwRegisterTable(a, true, x.no + "|" + a.prod, cvSet)}</div>
     ${nwCvaUndoBtn()}
+    ${nwPenHTML(x, a)}
     ${cvO && S.rcv.cvk === x.no + "|" + a.prod ? nwCvaHTML(cvO, S.rcv) : ""}
     <div class="bar" style="margin-top:6px;flex-wrap:wrap">
       <label class="rlf"><input type="checkbox" id="np_on" ${S.nproj !== false ? "checked" : ""}> แสดงตารางคาดการณ์ถึงงวดที่ ${T0.hz}</label>
@@ -3741,6 +3742,7 @@ function drawNW(kind){
         P.list.forEach(o => NW.set(x.no, o.p, a.prod, {cv:"", cvn:"", pen:""})); g.cash = {}; save(); drawNW(kind); toast("ล้างการหักหุ้นแล้ว"); };
     }
   }
+  nwPenBind(x, a, kind, el);
   // ---- บันทึกเป็นช่วงเดือน (ผู้ฝากหุ้น) ----
   const rgState = () => (S.nrg && S.nrg.no === x.no) ? S.nrg : (S.nrg = {no:x.no});
   el.querySelectorAll("[data-rg]").forEach(i => i.addEventListener(i.tagName === "SELECT" || i.type === "checkbox" ? "change" : "input", () => {
@@ -4669,6 +4671,45 @@ function nwCvaHTML(o, T){
     ${!(D.fine.v > 0) ? "" : D.fine.unit === "pct" ? '<p class="msg bad" style="margin:0 0 6px">⚠ ค่าปรับที่คิดเป็น % ของยอดหนี้ อาจถูกมองว่าเป็นดอกเบี้ย รวมกับดอกเบี้ยเงินกู้แล้วเกินเพดาน 15% ต่อปี — แบบเงินคงที่ต่องวดเสี่ยงน้อยกว่า</p>'
       : '<p class="hint" style="margin:0 0 6px">ค่าปรับต้องระบุไว้ในข้อตกลงที่สมาชิกลงนามก่อน และเป็นจำนวนพอสมควร (ถ้าสูงเกินส่วน ศาลลดได้ ป.พ.พ. ม.383)</p>'}
     <div class="bar" style="margin:0"><button id="cva_go" style="margin-left:auto" ${D.rows.length ? "" : "disabled"}>บันทึกการหักหุ้น ${D.rows.length} งวด</button></div>` : '<p class="hint">ไม่มีงวดที่ค้างแล้ว</p>'}</div>`;
+}
+/* เพิ่ม/แก้ค่าปรับให้เดือนที่ «หักหุ้นชำระแทน» ไปแล้วแต่ลืมหักค่าปรับ — ค่าปรับหักจากทุนเรือนหุ้นของเดือนนั้น (หุ้นสะสมลดลงตามยอดค่าปรับ) */
+function nwPenRows(x, a){
+  const fine = nwCvFine();
+  return NW.rowsA(a).filter(r => num(r.cv) > 0.005).map(r => {
+    const base = r2(num(r.int) + num(r.pri)), sug = !(base > 0.005) ? 0 : fine.unit === "pct" ? r2(base * fine.v / 100) : r2(fine.v);
+    return {p:r.p, cv:num(r.cv), pen:num(r.pen), sug, d:r.d || ""};
+  });
+}
+function nwPenHTML(x, a){
+  if(a.prod === "free") return "";
+  const L = nwPenRows(x, a); if(!L.length) return "";
+  const G = (S.npn && S.npn.no === x.no && S.npn.prod === a.prod) ? S.npn : (S.npn = {no:x.no, prod:a.prod, v:{}, open:false}), fine = nwCvFine(), miss = L.filter(o => !(o.pen > 0.005));
+  const val = o => has(G.v[o.p]) ? G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug), tot = r2(L.reduce((u, o) => u + (has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? 0 : o.sug)) - (has(G.v[o.p]) ? o.pen : 0), 0));
+  return `<details class="opn" id="pn_box" ${G.open || miss.length ? "open" : ""} style="margin:10px 0;border-left:4px solid var(--red)"><summary>➕ เพิ่มค่าปรับให้เดือนที่หักหุ้นไปแล้ว ${miss.length ? `<span class="pill red" style="font-size:11px">ยังไม่มีค่าปรับ ${miss.length} เดือน</span>` : '<span class="pill grn" style="font-size:11px">มีค่าปรับครบแล้ว</span>'}</summary>
+    <p class="hint" style="margin:6px 0">ใช้เมื่อหักหุ้นชำระแทนไปแล้วแต่ยังไม่ได้คิดค่าปรับ — ระบบเสนอยอดตามอัตราที่ตั้งไว้ (<b>${fine.lbl}</b>) แก้ตัวเลขได้เอง ใส่ 0 = ไม่คิด · ค่าปรับ <b>หักจากทุนเรือนหุ้นเพิ่มจากที่หักไปแล้ว</b> และขึ้นในใบเสร็จของเดือนนั้น · ต้องมีข้อตกลงที่สมาชิกลงนามรองรับ</p>
+    <div class="tbl" style="max-height:260px"><table><thead><tr><th class="l">งวด</th><th>หักหุ้นไปแล้ว</th><th>ค่าปรับเดิม</th><th>ค่าปรับที่จะบันทึก</th></tr></thead><tbody>
+      ${L.map(o => `<tr><td class="l"><b>${nwNoLbl(a, o.p)}</b> · ${thPer(o.p)}</td><td class="amt">${B(o.cv)}</td><td class="amt">${o.pen > 0.005 ? B(o.pen) : "—"}</td>
+        <td class="amt"><input class="ce" type="number" step="0.01" min="0" data-pnv="${esc(o.p)}" value="${val(o)}"></td></tr>`).join("")}</tbody></table></div>
+    <div class="bar" style="margin-top:6px;flex-wrap:wrap"><span class="hint" id="pn_info">${nwPenInfo(x, a, L, G)}</span><button id="pn_go" style="margin-left:auto">บันทึกค่าปรับ</button></div></details>`;
+}
+function nwPenInfo(x, a, L, G){
+  const add = r2(L.reduce((u, o) => { const v = has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug); return u + (v - o.pen); }, 0)), have = nwStateA(a).shares;
+  return `ค่าปรับที่จะเพิ่ม <b>${B(add)}</b> บาท · หุ้นสะสมจะเหลือ ${B(r2(have - add))}${have - add < -0.005 ? ' <span style="color:#C0202E"><b>— หุ้นไม่พอ</b></span>' : ""}`;
+}
+function nwPenBind(x, a, kind, el){
+  const box = $("pn_box"); if(!box) return;
+  const G = S.npn, L = nwPenRows(x, a);
+  box.ontoggle = () => { G.open = box.open; };
+  el.querySelectorAll("[data-pnv]").forEach(i => i.addEventListener("input", () => { G.v[i.dataset.pnv] = i.value === "" ? 0 : Math.max(0, +i.value || 0); G.open = true; $("pn_info").innerHTML = nwPenInfo(x, a, L, G); }));
+  $("pn_go").onclick = () => {
+    const ch = L.map(o => ({...o, to:r2(has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug))})).filter(o => Math.abs(o.to - o.pen) > 0.005);
+    if(!ch.length){ toast("ไม่มีค่าปรับที่ต้องบันทึก"); return; }
+    const add = r2(ch.reduce((u, o) => u + o.to - o.pen, 0));
+    if(!confirm(`บันทึกค่าปรับผิดนัด ${ch.length} เดือน — ${x.name} (${NW_ACCN[a.prod]})\n\n${ch.map(o => thPer(o.p) + ": " + B(o.to) + " บาท").join("\n")}\n\nรวมหักจากทุนเรือนหุ้นเพิ่ม ${B(add)} บาท\nหุ้นสะสมจะเหลือ ${B(r2(nwStateA(a).shares - add))} บาท`)) return;
+    const before = JSON.stringify(NW.raw());
+    ch.forEach(o => NW.set(x.no, o.p, a.prod, {pen:o.to > 0.005 ? o.to : ""}));
+    S.cvUndo = {before, after:JSON.stringify(NW.raw())}; G.v = {}; save(); drawNW(kind); toast(`บันทึกค่าปรับแล้ว ${B(add)} บาท — หักจากทุนเรือนหุ้น`);
+  };
 }
 function nwCvaBind(byKey, T, redraw){
   document.querySelectorAll("[data-ncva]").forEach(b => b.onclick = ev => { ev.stopPropagation(); T.cvk = b.dataset.ncva; T.cvto = b.dataset.cvp || ""; redraw(); const c = $("nt_cva"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
