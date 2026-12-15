@@ -775,6 +775,38 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   .lethead,.doctitle,.docsub,.khead,.kt1{page-break-after:avoid}
   a[href]::after{content:""}
 }
+/* ===== ใช้งานง่ายขึ้น: เมนูกะทัดรัด · รายชื่อ/หัวสมาชิกลอยค้างไม่ต้องเลื่อนกลับขึ้น · ปุ่มขึ้นบน ===== */
+:root{--navh:104px}
+html{scroll-padding-top:calc(var(--navh) + 10px)}
+nav{margin-bottom:12px;padding-top:6px}
+nav b.ng{padding:6px 14px}
+nav .navtop{padding-bottom:5px}
+nav .ngs b{padding:8px 14px}
+.nwscreen .stats,.nwscreen .pe-r .stats{gap:7px;margin-bottom:9px}
+.nwscreen .stat{padding:8px 12px}
+.nwscreen .stat .v{font-size:19px;margin-top:1px}
+.nwscreen .stat .k{font-size:11.5px}
+.nwscreen .stat .hint{font-size:11px;margin-top:1px}
+.pe-l{position:sticky;top:calc(var(--navh) + 8px);max-height:calc(100vh - var(--navh) - 20px)}
+.pe-l .pe-list{max-height:none;flex:1 1 auto;min-height:110px}
+.pe-hd{position:sticky;top:var(--navh);z-index:15;background:#fff;margin:-17px -18px 10px;padding:9px 18px 8px;border-bottom:1px solid var(--rule);border-radius:12px 12px 0 0;box-shadow:0 4px 8px -4px rgba(11,44,107,.18)}
+.pe-hd .eyebrow{margin:0 0 6px;flex-wrap:wrap;row-gap:4px}
+.pe-hd .vtabs{margin:0;border:0;padding:0;align-items:center}
+.pe-hd .vtabs .vt{padding:6px 11px}
+.pe-hd .pj{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.pe-hd .pj:empty{display:none}
+.pe-hd .pj .hint{font-size:11.5px}
+.pe-more{position:relative;display:inline-block}
+.pe-more>summary{list-style:none;cursor:pointer;background:#fff;color:var(--brand);border:1.5px solid var(--rule);border-radius:7px;padding:6px 11px;font:600 12.5px "Bai Jamjuree",sans-serif}
+.pe-more>summary::-webkit-details-marker{display:none}
+.pe-more>summary:hover{border-color:var(--brand2);background:var(--faint)}
+.pe-more>div{position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--rule);border-radius:9px;padding:6px;display:flex;flex-direction:column;gap:5px;min-width:170px;box-shadow:0 6px 18px rgba(11,44,107,.18)}
+.pe-more>div button{text-align:left}
+details.opn,.tbl[id]{scroll-margin-top:calc(var(--navh) + 70px)}
+#totop{position:fixed;right:18px;bottom:18px;z-index:40;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;line-height:1;box-shadow:0 4px 14px rgba(11,44,107,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+#totop.on{opacity:.92;pointer-events:auto}
+@media(max-width:860px){.pe-l{position:static;max-height:none}.pe-l .pe-list{max-height:40vh}.pe-hd{position:static;margin:0 0 10px;padding:0 0 8px;box-shadow:none}}
+@media print{#totop{display:none!important}}
 </style>
 
 <div class="topbar">
@@ -783,7 +815,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-207</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-208</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -3118,7 +3150,7 @@ function nwAcctView(x, kind, prod){
     ${startBar}
     ${loanF ? `<details class="opn" id="ni_box" ${(S.nimp && S.nimp.no===x.no) || S.nimpOpen ? "open" : ""} style="margin-bottom:12px">
       <summary>📷 นำเข้าตารางผ่อน — เติมงวดที่ยังว่างจนถึงงวดปัจจุบัน</summary>${niHTML(x)}</details>` : ""}
-    <div class="tbl" style="max-height:440px">${nwRegisterTable(a, true, x.no + "|" + a.prod, cvSet)}</div>
+    <div class="tbl" id="reg_tbl" style="max-height:max(440px,70vh)">${nwRegisterTable(a, true, x.no + "|" + a.prod, cvSet)}</div>
     ${nwCvaUndoBtn()}
     ${nwPenHTML(x, a)}
     ${cvO && S.rcv.cvk === x.no + "|" + a.prod ? nwCvaHTML(cvO, S.rcv) : ""}
@@ -3166,15 +3198,19 @@ function nwPanel(x, kind){
   const tabs = [["all", "สรุปรวม"], ...NW_ACC.map(k => [k, NW_ACCN[k]])].map(([k, l]) => `<button class="vt ${view===k?"on":""}" data-vt="${k}">${l}${
     k === "all" ? "" : `<span class="vtn">${k === "free" ? "หุ้น " + B0(by.free.shares) : "หนี้ " + B0(by[k].debt)}</span>`}</button>`).join("");
   return `<div class="card" style="border-left:4px solid ${kind==="loan"?"var(--brand2)":"var(--green)"}">
+    <div class="pe-hd">
     <div class="eyebrow"><span class="no">${esc(x.no)}</span>${esc(x.name)}
       <span class="pill ${kind==="loan"?"":"grn"}">${kind==="loan"?"ผู้กู้":"ผู้ฝาก"}</span>
       ${st.missed && kind==="loan" ? `<span class="pill red">ค้าง ${st.missed} เดือน</span>` : ""}
       ${tel?`<span class="hint">โทร ${esc(tel)}</span>`:""}
-      <button class="ghost sm" id="nw_p1" style="margin-left:auto">พิมพ์ทะเบียนคนนี้</button>
-      <button class="ghost sm" id="nw_p2" title="ตามรูปแบบใบสรุปเดิม ช่วงและอัตราตั้งที่แท็บ ใบสรุป + ปันผล">ใบสรุป + ปันผล</button>
-      <button class="ghost sm" id="nw_out" style="color:var(--danger)" title="ลบออกจากทะเบียน — กู้คืนได้">ลาออก / ลบสมาชิก</button></div>
-    <div class="bar" style="margin:0 0 10px"><button class="cta" id="nw_save1" title="บันทึกข้อมูลขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก) แล้วอ่านกลับยืนยัน">☁ บันทึกขึ้น Google Sheets</button>
-      <span class="hint" id="nw_savemsg">บันทึกให้เองทุกครั้งที่กรอก · กดปุ่มนี้เพื่อสั่งบันทึกและตรวจว่าขึ้น Sheets แล้ว</span></div>
+      <span style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="hint" id="nw_savemsg" title="บันทึกให้เองทุกครั้งที่กรอก — กดปุ่มเพื่อสั่งบันทึกและตรวจว่าขึ้น Sheets แล้ว"></span>
+        <button class="cta sm" id="nw_save1" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก) แล้วอ่านกลับยืนยัน">☁ บันทึก</button>
+        <button class="ghost sm" id="nw_p1">🖨 พิมพ์ทะเบียน</button>
+        <details class="pe-more"><summary>⋯ เพิ่มเติม</summary><div>
+          <button class="ghost sm" id="nw_p2" title="ตามรูปแบบใบสรุปเดิม ช่วงและอัตราตั้งที่แท็บ ใบสรุป + ปันผล">ใบสรุป + ปันผล</button>
+          <button class="ghost sm" id="nw_out" style="color:var(--danger)" title="ลบออกจากทะเบียน — กู้คืนได้">ลาออก / ลบสมาชิก</button></div></details></span></div>
+    <div class="vtabs">${tabs}<span class="pj" id="pe_jump"></span></div>
+    </div>
     <div class="stats" style="margin-bottom:10px">
       <div class="stat"><div class="k">หนี้คงเหลือรวม</div><div class="v">${B(st.debt)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(by.sam.debt)} · ${NW_ACCS.dk} ${B0(by.dk.debt)}</div></div>
@@ -3186,8 +3222,7 @@ function nwPanel(x, kind){
         <div class="hint">หุ้น ${B0(sm.divS)} + ดอกเบี้ย ${B0(sm.divI)} · ${pct(D.rs)} / ${pct(D.ri)}</div></div>
       <div class="stat"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${st.last?thPer(st.last):"ยังไม่มี"}</div></div>
     </div>
-    <div class="tbl" style="margin-bottom:6px">${nwBreakHTML(x, true)}</div>
-    <div class="vtabs">${tabs}</div>
+    <div class="tbl" style="margin-bottom:10px">${nwBreakHTML(x, true)}</div>
     ${view === "all" ? nwAllView(x) : nwAcctView(x, kind, view)}
   </div>`;
 }
@@ -3681,6 +3716,10 @@ function drawNW(kind){
   $("nw_nifile").onchange = e => { const files = [...e.target.files]; e.target.value = ""; if(files.length) niReadFiles(files, cur ? cur.x : null); };
   if(!cur) return;
   const x = cur.x, view = (S.npv && S.npv[x.no]) || "all", a = view === "all" ? null : nwAcct(x, view);
+  const pj = $("pe_jump");
+  if(pj && a){ const defs = [["reg_tbl", "📋 ตาราง"], ["ni_box", "📷 นำเข้า"], ["cv_box", "🧮 หักหุ้น"], ["pn_box", "➕ ค่าปรับ"], ["rf_box", "🔁 กู้ทับ"]].filter(d => $(d[0]));
+    pj.innerHTML = defs.length ? '<span class="hint">ไปที่</span>' + defs.map(d => `<button class="ghost sm" data-pj="${d[0]}">${d[1]}</button>`).join("") : "";
+    if(pj.querySelectorAll) pj.querySelectorAll("[data-pj]").forEach(b => b.onclick = () => { const t = $(b.dataset.pj); if(!t) return; if(t.tagName === "DETAILS") t.open = true; t.scrollIntoView({behavior:"smooth", block:"start"}); }); }
   $("nw_out").onclick = () => nwResign(x, kind);
   $("nw_save1").onclick = () => saveClick($("nw_save1"), $("nw_savemsg"));
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
@@ -12621,6 +12660,14 @@ document.querySelectorAll("nav b[data-t]").forEach(b => b.onclick = () => {
 });
 try{ if(localStorage.getItem("kbk_bw") === "1"){ document.body.classList.add("bw"); $("bwTog").checked = true; } }catch(e){}
 $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.checked); try{ localStorage.setItem("kbk_bw", e.target.checked ? "1" : "0"); }catch(err){} };
+(function(){ try{
+  const nv = document.querySelector("nav"); if(!nv) return;
+  const set = () => { const h = nv.offsetHeight; if(h > 20) document.documentElement.style.setProperty("--navh", h + "px"); };
+  set(); window.addEventListener("resize", set); if(typeof ResizeObserver === "function") new ResizeObserver(set).observe(nv);
+  const tb = document.createElement("button"); tb.id = "totop"; tb.className = "noprint"; tb.title = "กลับขึ้นบนสุด"; tb.textContent = "↑";
+  tb.onclick = () => window.scrollTo({top:0, behavior:"smooth"}); document.body.appendChild(tb);
+  window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
+}catch(e){} })();
 boot();
 
 </script>
