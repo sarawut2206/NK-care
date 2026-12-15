@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-232</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-233</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8531,7 +8531,7 @@ function nwRgDoc(p){
       <tr><td class="l">ทุนเรือนหุ้นสะสมรวม ณ สิ้น${NW_MF[mi - 1]} (ผู้ที่มีใบเสร็จเดือนนี้)</td><td class="n">${B(sumShares)} บาท</td></tr>
       <tr><td class="l">หนี้เงินกู้คงเหลือรวม ณ สิ้น${NW_MF[mi - 1]} (ผู้ที่มีใบเสร็จเดือนนี้)</td><td class="n">${B(sumDebt)} บาท</td></tr></tbody></table>
     <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จัดทำ</div></div>
-      <div><div class="ln"></div><div>( .................................................. )</div><div>ผู้ตรวจสอบ</div></div>
+      <div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div>
       <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">ทะเบียนนี้จัดทำจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. ใช้ควบคุมการออกและการส่งมอบใบเสร็จรับเงินประจำเดือน</div>
   </div>`;
@@ -13056,7 +13056,7 @@ function nwDvBankDoc(X){
       ${X.tf.length ? `<tr><td class="l">ในจำนวนนี้ จ่ายโดยโอนเข้าบัญชี ${X.tf.length} คน</td><td class="n">${B(X.tfPay)} บาท</td></tr>` : ""}
       ${X.nSkip ? `<tr><td class="l">งดจ่าย ${X.nSkip} คน</td><td class="n">—</td></tr>` : ""}</tbody></table>
     ${C.note ? `<div class="rc-note">หมายเหตุ: ${esc(C.note)}</div>` : ""}
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ........................ )</div><div>ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
+    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
     <div class="rc-note">จำนวนธนบัตรและเหรียญคำนวณจากยอดจ่ายของสมาชิกแต่ละคนที่รับเงินสด เพื่อให้จัดใส่ซองได้พอดี</div></div>`;
 }
 function nwDvSlipsDoc(X){
@@ -13081,7 +13081,7 @@ function nwDvSignDoc(X){
     <table><thead><tr><th style="width:8mm">ที่</th><th>รหัส</th><th>ชื่อ – สกุล</th><th>ทุนหุ้นสะสม</th><th>ปันผลรวม</th><th>ยอดรับ</th><th>วิธีรับ</th><th>ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${L.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(r.x.no)}</td><td class="l">${esc(r.x.name)}</td><td class="n">${B(r.s.shares)}</td><td class="n">${B(r.net)}</td><td class="n"><b>${B(r.pay)}</b></td><td class="c">${r.m === "tf" ? "โอน" : "เงินสด"}</td><td class="sg"></td></tr>`).join("")}
       <tr class="tt"><td colspan="3" class="l">รวม ${L.length} คน</td><td class="n">${B(r2(L.reduce((u, r) => u + r.s.shares, 0)))}</td><td class="n">${B(r2(L.reduce((u, r) => u + r.net, 0)))}</td><td class="n">${B(r2(L.reduce((u, r) => u + r.pay, 0)))}</td><td></td><td></td></tr></tbody></table>
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div><div><div class="ln"></div><div>( ........................ )</div><div>ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`;
+    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`;
 }
 function nwDvEnvDoc(X){
   const {D, C, dns} = X, L = X.cash.filter(r => r.pay > 0);
