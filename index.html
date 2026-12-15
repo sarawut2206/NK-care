@@ -807,6 +807,61 @@ details.opn,.tbl[id]{scroll-margin-top:calc(var(--navh) + 70px)}
 #totop.on{opacity:.92;pointer-events:auto}
 @media(max-width:860px){.pe-l{position:static;max-height:none}.pe-l .pe-list{max-height:40vh}.pe-hd{position:static;margin:0 0 10px;padding:0 0 8px;box-shadow:none}}
 @media print{#totop{display:none!important}}
+/* ===== แถบเมนูข้างซ้าย (ไอคอน + คำอธิบายสั้น) ===== */
+:root{--navh:0px;--sbw:256px}
+body{padding-left:var(--sbw)}
+nav{position:fixed;left:0;top:0;bottom:0;width:var(--sbw);margin:0;padding:0;background:#fff;border:0;border-right:1px solid var(--rule);box-shadow:2px 0 16px rgba(11,44,107,.07);overflow-y:auto;z-index:50;display:flex;flex-direction:column;transition:transform .2s}
+.sb-brand{display:flex;align-items:center;gap:11px;padding:15px 16px 13px;background:linear-gradient(120deg,#0B2C6B 0%,#1E5BC6 100%);color:#fff;flex:none}
+.sb-t{font:700 18px/1.1 "Bai Jamjuree",sans-serif}
+.sb-t small{display:block;font-weight:400;font-size:11.5px;color:#C9DAF8;margin-top:4px}
+nav .navtop{display:block;padding:10px 10px 4px;flex:1 0 auto}
+nav b{margin:0;border:0;border-radius:10px;box-shadow:none;white-space:normal;font-weight:600}
+nav b.ng{display:flex;align-items:center;gap:11px;padding:8px 9px;margin:2px 0;background:transparent;color:var(--ink);font-size:15px;box-shadow:none;border:0}
+nav b.ng .grp-ic{width:38px;height:38px;border-radius:11px;background:var(--faint);display:grid;place-items:center;font-size:20px;opacity:1;flex:none;transition:background .12s}
+nav b.ng .nl{line-height:1.25}
+nav b.ng .nl small{display:block;font-weight:400;font-size:11.5px;color:var(--soft);margin-top:1px}
+nav b.ng:hover{background:var(--faint);border:0;color:var(--ink)}
+nav b.ng.on{background:#EAF1FF;color:var(--brand);box-shadow:none;border:0}
+nav b.ng.on .grp-ic{background:#fff;box-shadow:0 0 0 2px var(--brand2)}
+nav .ngs{display:flex;flex-direction:column;gap:1px;margin:3px 0 9px 28px;padding:0 0 0 12px;border-left:2px solid #CFDCF4;border-top:0;flex-wrap:nowrap}
+nav .ngs[hidden]{display:none}
+nav .ngs b{display:flex;align-items:center;gap:9px;padding:9px 10px;font-size:14px;font-weight:500;color:var(--ink);border-radius:8px;background:transparent;box-shadow:none;border:0}
+nav .ngs b .grp-ic{font-size:17px;width:22px;text-align:center;opacity:1}
+nav .ngs b:hover{background:var(--faint);color:var(--brand)}
+nav .ngs b.on{background:var(--brand);color:#fff;font-weight:700;box-shadow:0 2px 6px rgba(11,44,107,.25);border:0}
+.sb-old{padding:8px 10px 14px;border-top:1px solid var(--rule);flex:none}
+nav #oldbtn{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--soft);border-radius:8px;margin:0}
+nav #oldbtn:hover,nav #oldbtn.on{background:var(--faint);color:var(--brand)}
+nav .oldnav{display:flex;flex-direction:column;gap:1px;border:0;padding:4px 0 0 8px;margin:0;flex-basis:auto}
+nav .oldnav[hidden]{display:none!important}
+nav .oldnav b{padding:7px 10px;font-size:13px;font-weight:500;border-radius:7px;color:var(--ink);background:transparent;box-shadow:none;border:0}
+nav .oldnav b:hover{background:var(--faint);color:var(--brand)}
+nav .oldnav b.on{background:var(--brand);color:#fff;box-shadow:none}
+nav .oldnav b .dot{margin-left:auto}
+/* แถบบนสุด: เล็กลง เก็บปุ่มที่ไม่ค่อยใช้ไว้ในเมนู ⚙ */
+.topbar{padding:10px 0 9px}
+.topbar .flag{display:none}
+h1{font-size:19px}
+.tools .pe-more>summary{background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.28)}
+.tools .pe-more>summary:hover{background:rgba(255,255,255,.22)}
+.tools .pe-more>div{min-width:200px}
+.tools .pe-more button{background:#fff;color:var(--brand);border:1.5px solid var(--rule)}
+.tools .pe-more label{color:var(--ink)!important;padding:3px 2px}
+#menubtn{display:none;position:fixed;left:10px;top:10px;z-index:48;width:42px;height:42px;border-radius:11px;padding:0;font-size:22px;line-height:1;box-shadow:0 3px 12px rgba(11,44,107,.35)}
+@media(max-width:999px){
+  body{padding-left:0}
+  nav{transform:translateX(-102%)}
+  body.navopen nav{transform:none;box-shadow:6px 0 30px rgba(0,0,0,.3)}
+  body.navopen::after{content:"";position:fixed;inset:0;background:rgba(10,20,40,.4);z-index:49}
+  #menubtn{display:flex;align-items:center;justify-content:center}
+  .topbar .wrap{padding-left:58px}
+}
+@media print{body{padding-left:0!important}nav,#menubtn{display:none!important}}
+/* ทะเบียน: ตัวเลขสรุปด้านบนเป็นแถบเม็ดยาเล็กๆ แถวเดียว — รายชื่อและตารางขึ้นมาอยู่ใกล้ตา ไม่ต้องเลื่อนผ่านการ์ดใหญ่ */
+#tab20>.nwscreen>.stats,#tab21>.nwscreen>.stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#tab20>.nwscreen>.stats .stat,#tab21>.nwscreen>.stats .stat{display:flex;align-items:baseline;gap:8px;padding:5px 13px;border-radius:999px;flex:0 0 auto}
+#tab20>.nwscreen>.stats .stat .v,#tab21>.nwscreen>.stats .stat .v{font-size:16px;margin:0}
+#tab20>.nwscreen>.stats .stat .hint,#tab21>.nwscreen>.stats .stat .hint{display:none}
 </style>
 
 <div class="topbar">
@@ -815,41 +870,41 @@ details.opn,.tbl[id]{scroll-margin-top:calc(var(--navh) + 70px)}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-208</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-210</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
-    <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
-    <button class="ghost sm" id="exp">ส่งออก JSON</button>
-    <button class="ghost sm" id="csv">ส่งออก CSV</button>
-    <button class="ghost sm" id="impBtn">นำเข้า</button>
-    <button class="ghost sm" id="clr" title="ลบข้อมูลที่จำไว้ในเบราว์เซอร์เครื่องนี้">ล้างที่จำไว้</button>
+    <details class="pe-more tm"><summary>⚙ เครื่องมือ</summary><div>
+    <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="font-size:13px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
+      <button class="ghost sm" id="exp">ส่งออก JSON</button>
+      <button class="ghost sm" id="csv">ส่งออก CSV</button>
+      <button class="ghost sm" id="impBtn">นำเข้า</button>
+      <button class="ghost sm" id="clr" title="ลบข้อมูลที่จำไว้ในเบราว์เซอร์เครื่องนี้">ล้างที่จำไว้</button>
+    </div></details>
     <input type="file" id="imp" accept=".json" hidden>
   </div>
 </div>
 </div>
 
-<nav>
-<div class="wrap navtop" id="navtop">
-  <b class="ng on" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span>ภาพรวม</b>
-  <b class="ng" data-g="mo" title="ทะเบียนผู้กู้ · ผู้ฝาก · ใบเสร็จรายเดือน"><span class="grp-ic">📒</span>รับชำระรายเดือน</b>
-  <b class="ng" data-g="ln" title="กู้ยืม + ติดตามหนี้ · ทะเบียนสัญญา · ผู้ค้ำ · ชุดฟ้องร้อง"><span class="grp-ic">🏦</span>สินเชื่อและหนี้</b>
-  <b class="ng" data-g="ac" title="ใบสรุป + ปันผล · ค่าใช้จ่ายดำเนินงาน"><span class="grp-ic">🧮</span>บัญชีและปันผล</b>
-  <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span>แผนและจำลอง</b>
-  <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span>สมาชิก</b>
-  <b id="oldbtn" class="oldbtn" title="เมนูทั้งหมดของระบบเดิม"><span class="grp-ic">🗂️</span>ระบบเก่า <span id="oldar">▾</span></b>
-</div>
-<div class="wrap navsub" id="navsub">
+<nav id="side">
+<div class="sb-brand"><span class="flag"><i></i><i></i><i></i></span><span class="sb-t">กบข.นข.<small>ระบบทะเบียนและรับชำระ</small></span></div>
+<div class="navtop" id="navtop">
+  <b class="ng on" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
   <div class="ngs" data-g="ov"><b data-t="23" class="on"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
+  <b class="ng" data-g="mo" title="ทะเบียนผู้กู้ · ผู้ฝาก · ใบเสร็จรายเดือน"><span class="grp-ic">📒</span><span class="nl">รับชำระรายเดือน<small>ทะเบียน · ใบเสร็จ · สเตทเมนท์</small></span></b>
   <div class="ngs" data-g="mo" hidden><b data-t="20"><span class="grp-ic">📗</span>ทะเบียนผู้กู้</b><b data-t="21"><span class="grp-ic">📘</span>ทะเบียนผู้ฝาก</b><b data-t="24"><span class="grp-ic">🖨</span>ใบเสร็จรายเดือน</b><b data-t="37"><span class="grp-ic">🏦</span>สเตทเมนท์ธนาคาร</b><b data-t="39"><span class="grp-ic">✅</span>ตรวจสอบการชำระ</b></div>
+  <b class="ng" data-g="ln" title="กู้ยืม + ติดตามหนี้ · ทะเบียนสัญญา · ผู้ค้ำ · ชุดฟ้องร้อง"><span class="grp-ic">🏦</span><span class="nl">สินเชื่อและหนี้<small>สัญญา · ผู้ค้ำ · ปิดหนี้</small></span></b>
   <div class="ngs" data-g="ln" hidden><b data-t="25"><span class="grp-ic">🏦</span>กู้ยืม + ติดตามหนี้</b><b data-t="30"><span class="grp-ic">📑</span>ทะเบียนสัญญากู้</b><b data-t="36"><span class="grp-ic">🗂️</span>สัญญาทั้งหมด</b><b data-t="28"><span class="grp-ic">🛡️</span>ทะเบียนคุมผู้ค้ำ</b><b data-t="29"><span class="grp-ic">⚖️</span>ชุดฟ้องร้อง</b><b data-t="35"><span class="grp-ic">💵</span>สรุปยอดเบิก</b><b data-t="40"><span class="grp-ic">🔚</span>ปิดหนี้ก่อนกำหนด</b></div>
+  <b class="ng" data-g="ac" title="ใบสรุป + ปันผล · ค่าใช้จ่ายดำเนินงาน"><span class="grp-ic">🧮</span><span class="nl">บัญชีและปันผล<small>ใบสรุป · ค่าใช้จ่าย</small></span></b>
   <div class="ngs" data-g="ac" hidden><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b></div>
+  <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
+  <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล</small></span></b>
   <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b></div>
 </div>
-<div class="wrap">
+<div class="sb-old">
+  <b id="oldbtn" class="oldbtn" title="เมนูทั้งหมดของระบบเดิม"><span class="grp-ic">🗂️</span>ระบบเก่า <span id="oldar">▾</span></b>
   <div class="oldnav" id="oldnav" hidden>
-    <span class="ngrp">ระบบเก่า</span>
     <b data-t="10"><span class="grp-ic">📝</span>กรอกรับชำระ</b>
     <b data-t="11"><span class="grp-ic">📊</span>ภาพรวม</b>
     <b data-t="9"><span class="grp-ic">👤</span>รายคน</b>
@@ -12642,12 +12697,11 @@ $("oldbtn").onclick = () => {
 const NAV_LAST = {};
 function navShow(g){
   document.querySelectorAll("#navtop .ng").forEach(x => x.classList.toggle("on", x.dataset.g === g));
-  document.querySelectorAll("#navsub .ngs").forEach(x => x.hidden = x.dataset.g !== g);
-  $("navsub").hidden = g === "old";
+  document.querySelectorAll("nav .ngs").forEach(x => x.hidden = x.dataset.g !== g);
 }
-document.querySelectorAll("#navtop .ng").forEach(b => b.onclick = () => { const g = b.dataset.g, first = document.querySelector(`#navsub .ngs[data-g="${g}"] b[data-t]`); goTab(NAV_LAST[g] || (first && first.dataset.t)); });
+document.querySelectorAll("#navtop .ng").forEach(b => b.onclick = () => { const g = b.dataset.g, first = document.querySelector(`nav .ngs[data-g="${g}"] b[data-t]`); goTab(NAV_LAST[g] || (first && first.dataset.t)); });
 document.querySelectorAll("nav b[data-t]").forEach(b => b.onclick = () => {
-  tab = +b.dataset.t;
+  tab = +b.dataset.t; document.body.classList.remove("navopen");
   const grp = b.closest(".ngs"); if(grp){ NAV_LAST[grp.dataset.g] = tab; navShow(grp.dataset.g); } else navShow("old");
   document.querySelectorAll("nav b[data-t]").forEach(x=>x.classList.toggle("on", x===b));
   $("oldbtn").classList.toggle("on", OLD_TABS.includes(tab));
@@ -12662,8 +12716,9 @@ try{ if(localStorage.getItem("kbk_bw") === "1"){ document.body.classList.add("bw
 $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.checked); try{ localStorage.setItem("kbk_bw", e.target.checked ? "1" : "0"); }catch(err){} };
 (function(){ try{
   const nv = document.querySelector("nav"); if(!nv) return;
-  const set = () => { const h = nv.offsetHeight; if(h > 20) document.documentElement.style.setProperty("--navh", h + "px"); };
-  set(); window.addEventListener("resize", set); if(typeof ResizeObserver === "function") new ResizeObserver(set).observe(nv);
+  const mb = document.createElement("button"); mb.id = "menubtn"; mb.className = "noprint"; mb.title = "เปิดเมนู"; mb.textContent = "☰";
+  mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle("navopen"); }; document.body.appendChild(mb);
+  document.addEventListener("click", e => { if(document.body.classList.contains("navopen") && !nv.contains(e.target)) document.body.classList.remove("navopen"); });
   const tb = document.createElement("button"); tb.id = "totop"; tb.className = "noprint"; tb.title = "กลับขึ้นบนสุด"; tb.textContent = "↑";
   tb.onclick = () => window.scrollTo({top:0, behavior:"smooth"}); document.body.appendChild(tb);
   window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
