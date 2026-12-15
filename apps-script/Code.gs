@@ -128,6 +128,10 @@ function doPost(e){
       case "ai":        out = JSON.parse(ai_(req.payload));      break;
       case "aiSchedule": out = JSON.parse(aiSchedule_(req.payload)); break;
       case "ping":      out = {ok:true, ai: !!aiKey_(), time: now_()}; break;
+      case "listBackups": out = bkList_();                       break;
+      case "backupNow":   out = bkNow_(req.payload);             break;
+      case "getBackup":   out = bkGet_(req.payload);             break;
+      case "saveHistory": out = logList_();                      break;
       default: throw new Error("ไม่รู้จักคำสั่ง: " + req.action);
     }
   }catch(err){
@@ -142,6 +146,10 @@ function getData(tok){ auth_(tok); return JSON.stringify(readAll_()); }         
 function saveState(payload, tok){ auth_(tok); return JSON.stringify({ok:true, saved: writeAll_(payload)}); }
 function ai(payload, tok){ auth_(tok); return ai_(payload); }
 function aiSchedule(payload, tok){ auth_(tok); return aiSchedule_(payload); }
+function listBackups(payload, tok){ auth_(tok); return JSON.stringify(bkList_()); }
+function backupNow(payload, tok){ auth_(tok); return JSON.stringify(bkNow_(payload)); }
+function getBackup(payload, tok){ auth_(tok); return JSON.stringify(bkGet_(payload)); }
+function saveHistory(payload, tok){ auth_(tok); return JSON.stringify(logList_()); }
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -157,11 +165,14 @@ function dataSheet_(create){
 }
 
 /* อ่าน JSON ก้อนใหญ่ตามที่เก็บไว้ — รูปแบบเดียวกับไฟล์สำรองที่ปุ่ม «นำเข้า» ของโปรแกรมอ่านได้ */
-function readPacked_(){
+function readText_(){
   var sh = dataSheet_(false);
-  if(!sh) return {};
+  if(!sh) return "";
   var v = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues();
-  var txt = v.map(function(r){ return r[0] || ""; }).join("");
+  return v.map(function(r){ return r[0] || ""; }).join("");
+}
+function readPacked_(){
+  var txt = readText_();
   if(!txt) return {};
   try{ return JSON.parse(txt); }
   catch(err){ throw new Error("ข้อมูลในชีท " + SHEET_DATA + " เสียหาย อ่านไม่ออก — กู้จากไฟล์สำรองใน Drive"); }
@@ -205,6 +216,9 @@ function writeAll_(payload){
   if(!lock.tryLock(20000)) throw new Error("มีคนกำลังบันทึกอยู่ ลองใหม่อีกครั้ง");
   try{
     var txt = JSON.stringify(obj);
+    var oldTxt = "", old = {};
+    try{ oldTxt = readText_(); old = oldTxt ? JSON.parse(oldTxt) : {}; }catch(err){ old = {}; }
+    try{ bkAuto_(oldTxt, old, obj); }catch(err){}            // สำรองไม่สำเร็จ ต้องไม่ขวางการบันทึก
     var sh  = dataSheet_(true);
     sh.clearContents();
     var rows = [], i;
@@ -212,9 +226,110 @@ function writeAll_(payload){
     if(!rows.length) rows = [[""]];
     sh.getRange(1, 1, rows.length, 1).setValues(rows);
     stamp_(obj, txt.length);
+    try{ if(txt !== oldTxt) logSave_(old, obj, txt.length); }catch(err){}
     autoBuild_();
     return txt.length;
   } finally { lock.releaseLock(); }
+}
+
+/* ============ สำรองข้อมูลอัตโนมัติลง Google Drive + ประวัติการบันทึก ============
+   • สำรอง 1 ไฟล์ต่อวัน (ตอนบันทึกครั้งแรกของวัน เก็บสถานะก่อนบันทึก) และสำรองทันทีถ้าข้อมูลลดลงเกิน 10%
+   • เก็บล่าสุด BK_KEEP ไฟล์ ที่เก่ากว่าย้ายลงถังขยะ Drive (กู้ได้อีก 30 วัน)
+   • ประวัติการบันทึก: ทุกครั้งที่ข้อมูลเปลี่ยน จดเวลา ผู้บันทึก และรายการที่แก้ไว้ในชีท «ประวัติการบันทึก»
+   ใช้สิทธิ์ Drive — หลังวางไฟล์นี้ ให้เลือกฟังก์ชัน setupBackup ในหน้า Apps Script แล้วกด ▶ เรียกใช้ 1 ครั้ง เพื่ออนุญาตสิทธิ์ */
+var BK_FOLDER = "กบข.นข. — สำรองข้อมูลอัตโนมัติ";
+var BK_KEEP   = 45;
+var SHEET_LOG = "ประวัติการบันทึก";
+var LOG_KEEP  = 1000;
+
+function setupBackup(){
+  var f = bkFolder_();
+  return "พร้อมแล้ว — โฟลเดอร์สำรองใน Drive: " + f.getUrl();
+}
+function bkFolder_(){
+  var it = DriveApp.getFoldersByName(BK_FOLDER);
+  return it.hasNext() ? it.next() : DriveApp.createFolder(BK_FOLDER);
+}
+function counts_(o){
+  var nw = (o && o.nw) || {};
+  return {mem:((o && o.members) || []).length, nwp:(nw.people || []).length, rows:(nw.rows || []).length, cons:(nw.cons || []).length,
+          tx:((o && o.tx) || []).length, apps:(nw.apps || []).length, fines:(nw.fines || []).length};
+}
+function bkSave_(txt, tag){
+  var f = bkFolder_();
+  var name = "kbk-" + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd-HHmm") + (tag ? "-" + tag : "") + ".json";
+  f.createFile(name, txt, MimeType.PLAIN_TEXT);
+  var all = [], it = f.getFiles();
+  while(it.hasNext()) all.push(it.next());
+  all.sort(function(a, b){ return b.getDateCreated() - a.getDateCreated(); });
+  for(var i = BK_KEEP; i < all.length; i++) all[i].setTrashed(true);
+  return name;
+}
+function bkAuto_(oldTxt, old, nu){
+  if(!oldTxt || oldTxt.length < 50) return;
+  var today = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"), done = prop_("BK_DAY") === today;
+  var a = counts_(old), b = counts_(nu), sa = a.rows + a.tx + a.mem + a.cons, sb = b.rows + b.tx + b.mem + b.cons;
+  var shrink = sa >= 20 && sb < sa * 0.9;
+  if(done && !shrink) return;
+  bkSave_(oldTxt, shrink ? "ก่อนข้อมูลลด" : "รายวัน");
+  if(!done) setProp_("BK_DAY", today);
+}
+function bkNow_(tag){
+  var txt = readText_();
+  if(!txt) throw new Error("ยังไม่มีข้อมูลให้สำรอง");
+  return {ok:true, name:bkSave_(txt, String(tag || "กดเอง").replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, "").slice(0, 20))};
+}
+function bkList_(){
+  var f = bkFolder_(), out = [], it = f.getFiles();
+  while(it.hasNext()){ var x = it.next(); out.push({id:x.getId(), name:x.getName(), time:Utilities.formatDate(x.getDateCreated(), TZ, "yyyy-MM-dd HH:mm"), ts:x.getDateCreated().getTime(), size:x.getSize()}); }
+  out.sort(function(a, b){ return b.ts - a.ts; });
+  return {ok:true, list:out.slice(0, BK_KEEP), folder:f.getUrl()};
+}
+function bkGet_(id){
+  var f = DriveApp.getFileById(String(id));
+  var folder = bkFolder_(), ok = false, ps = f.getParents();
+  while(ps.hasNext()){ if(ps.next().getId() === folder.getId()) ok = true; }
+  if(!ok) throw new Error("ไฟล์นี้ไม่ได้อยู่ในโฟลเดอร์สำรอง");
+  return {ok:true, text:f.getBlob().getDataAsString("UTF-8")};
+}
+/* เปรียบเทียบข้อมูลก่อน/หลังบันทึก → รายการที่เพิ่ม/ลบ/แก้ (ใช้คีย์ของแต่ละชนิด) */
+function diffKeys_(a, b, keyFn){
+  var ma = {}, mb = {}, add = [], del = [], chg = [], k;
+  (a || []).forEach(function(r){ ma[keyFn(r)] = JSON.stringify(r); });
+  (b || []).forEach(function(r){ mb[keyFn(r)] = JSON.stringify(r); });
+  for(k in mb){ if(!(k in ma)) add.push(k); else if(ma[k] !== mb[k]) chg.push(k); }
+  for(k in ma){ if(!(k in mb)) del.push(k); }
+  return {add:add, del:del, chg:chg};
+}
+function logSave_(old, nu, size){
+  var sh = ss_().getSheetByName(SHEET_LOG);
+  if(!sh){
+    sh = ss_().insertSheet(SHEET_LOG);
+    sh.appendRow(["เวลา", "ผู้บันทึก", "สมาชิก", "รายการทะเบียน", "สัญญา", "รายการโอน", "ขนาด", "สิ่งที่เปลี่ยน"]);
+    sh.setFrozenRows(1); sh.getRange(1, 1, 1, 8).setFontWeight("bold");
+  }
+  var nwo = (old && old.nw) || {}, nwn = (nu && nu.nw) || {}, parts = [];
+  var short_ = function(l){ return l.slice(0, 6).join(", ") + (l.length > 6 ? " …+" + (l.length - 6) : ""); };
+  var push = function(label, d){
+    if(d.add.length) parts.push(label + "เพิ่ม " + d.add.length + " (" + short_(d.add) + ")");
+    if(d.del.length) parts.push(label + "ลบ " + d.del.length + " (" + short_(d.del) + ")");
+    if(d.chg.length) parts.push(label + "แก้ " + d.chg.length + " (" + short_(d.chg) + ")");
+  };
+  push("ทะเบียน ", diffKeys_(nwo.rows, nwn.rows, function(r){ return r.no + " " + r.p + " " + r.prod; }));
+  push("สมาชิกใหม่ ", diffKeys_(nwo.people, nwn.people, function(r){ return String(r.no); }));
+  push("สัญญา ", diffKeys_(nwo.cons, nwn.cons, function(r){ return String(r.code || r.id); }));
+  push("คำขอกู้ ", diffKeys_(nwo.apps, nwn.apps, function(r){ return String(r.code || r.id); }));
+  push("โอน ", diffKeys_(old.tx, nu.tx, function(r){ return r.a + " " + r.d + " " + r.t + " " + r.m; }));
+  var c = counts_(nu);
+  sh.appendRow([now_(), userLabel_(), c.mem, c.rows, c.cons, c.tx, size, parts.join(" · ").slice(0, 1500) || "แก้ค่าอื่นๆ (ไม่เปลี่ยนจำนวนรายการ)"]);
+  var n = sh.getLastRow();
+  if(n > LOG_KEEP + 1) sh.deleteRows(2, n - LOG_KEEP - 1);
+}
+function logList_(){
+  var sh = ss_().getSheetByName(SHEET_LOG);
+  if(!sh || sh.getLastRow() < 2) return {ok:true, list:[]};
+  var n = sh.getLastRow(), from = Math.max(2, n - 59), v = sh.getRange(from, 1, n - from + 1, 8).getValues();
+  return {ok:true, list:v.reverse().map(function(r){ return {time:String(r[0]), by:String(r[1]), mem:r[2], rows:r[3], cons:r[4], tx:r[5], size:r[6], what:String(r[7])}; })};
 }
 
 /* บันทึกร่องรอยการบันทึกไว้ดูย้อนหลัง */

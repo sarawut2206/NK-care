@@ -931,7 +931,7 @@ select.ncg.miss{border-color:#C0202E;background:#FFF6F6}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-220</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-221</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -960,8 +960,8 @@ select.ncg.miss{border-color:#C0202E;background:#FFF6F6}
   <div class="ngs" data-g="ac" hidden><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b></div>
   <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
-  <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล</small></span></b>
-  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b></div>
+  <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · สำรอง</small></span></b>
+  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
 </div>
 <div class="sb-old">
   <b id="oldbtn" class="oldbtn" title="เมนูทั้งหมดของระบบเดิม"><span class="grp-ic">🗂️</span>ระบบเก่า <span id="oldar">▾</span></b>
@@ -1001,6 +1001,7 @@ select.ncg.miss{border-color:#C0202E;background:#FFF6F6}
 <section id="tab37"></section>
 <section id="tab39"></section>
 <section id="tab40"></section>
+<section id="tab41"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
 <section id="tab11"></section>
@@ -12565,14 +12566,79 @@ const GS_SHEETS = [
   ["สรุปรายคน", "สมาชิก · ชื่อ · สถานะ · ทุนเรือนหุ้น · หนี้คงเหลือ · รับเข้ารวม · ค่าทวงถามค้าง · จำนวนสัญญา · ค้ำอยู่ · ถอนทุนได้", "Apps Script สร้างให้"],
 ];
 
+
+/* ============ สำรอง / กู้คืนข้อมูล (แท็บ 41) ============
+   • ดาวน์โหลดไฟล์สำรองจากเครื่อง · สำรองอัตโนมัติรายวันลง Google Drive (ฝั่ง Apps Script) · กู้คืนจากไฟล์/จาก Drive
+   • ประวัติการบันทึก: ใครบันทึกเมื่อไหร่ แก้อะไร (จดโดย Apps Script ในชีท «ประวัติการบันทึก») */
+const BK_LS = "kbk_lastdl";
+const bkMark = () => { try{ localStorage.setItem(BK_LS, String(Date.now())); }catch(e){} };
+const bkLast = () => { try{ return +localStorage.getItem(BK_LS) || 0; }catch(e){ return 0; } };
+const bkJson = r => typeof r === "string" ? JSON.parse(r) : r;
+const bkTime = t => t ? thDay(String(t).slice(0, 10)) + " " + String(t).slice(11, 16) : "";
+const bkKB = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+const bkSum = j => { const nw = (j && j.nw) || {}; return {mem:((j && j.members) || []).length, people:(nw.people || []).length, rows:(nw.rows || []).length, cons:(nw.cons || []).length, tx:((j && j.tx) || []).length}; };
+const bkLine = o => `${o.people || o.mem} คน · ${o.rows} รายการทะเบียน · ${o.cons} สัญญา · ${o.tx} รายการโอน`;
+async function bkRestore(j, label){
+  if(!j || typeof j !== "object" || (!j.nw && !j.members && !j.contracts)){ alert("ไฟล์นี้ไม่ใช่ไฟล์สำรองของโปรแกรม"); return false; }
+  const cur = bkSum(pack()), inc = bkSum(j);
+  if(!confirm(`กู้คืนข้อมูลจาก «${label}»\n\nตอนนี้ในระบบ: ${bkLine(cur)}\nในไฟล์สำรอง: ${bkLine(inc)}\n\n⚠ ข้อมูลปัจจุบันทั้งหมดจะถูกแทนที่ด้วยข้อมูลในไฟล์สำรอง\nก่อนกู้ ระบบจะดาวน์โหลดไฟล์สำรองของข้อมูลปัจจุบันให้ 1 ไฟล์ (และสำรองลง Drive ถ้าต่อไว้) เผื่อต้องย้อนกลับ\n\nตกลง = กู้คืนเลย`)) return false;
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+  try{ dl(`kbk-ก่อนกู้คืน-${stamp}.json`, JSON.stringify(pack(), null, 1), "application/json"); bkMark(); }catch(e){}
+  if(inGAS || REMOTE){ try{ await gas("backupNow", "ก่อนกู้คืน"); }catch(e){} }
+  if(j.nw) nwMigObj(j.nw);
+  applyBackup(j); if(S) delete S._loadFailed; if(S && S.nw) NW.all(); sel = null; all();
+  const ok = await saveNow();
+  toast(ok === false ? "กู้คืนแล้ว แต่บันทึกขึ้น Sheets ไม่สำเร็จ — ลองกดบันทึกอีกครั้ง" : `กู้คืนแล้ว — ${bkLine(bkSum(pack()))}`);
+  return true;
+}
+function drawNWBk(){
+  const el = $("tab41"); if(!el) return;
+  if(tab !== 41){ el.innerHTML = ""; return; }
+  const W = S.bk || (S.bk = {list:null, hist:null, err:"", loading:false}), online = !!(inGAS || REMOTE), cur = bkSum(pack()), size = JSON.stringify(pack()).length;
+  const load = async () => { W.loading = true; W.err = "";
+    try{ const a = bkJson(await gas("listBackups", "")); W.list = a.list || []; W.folder = a.folder || ""; }catch(e){ W.list = []; W.err = String((e && e.message) || e); }
+    try{ const h = bkJson(await gas("saveHistory", "")); W.hist = h.list || []; }catch(e){ W.hist = []; }
+    W.loading = false; if(tab === 41) drawNWBk(); };
+  if(online && W.list === null && !W.loading) load();
+  const last = bkLast(), days = last ? Math.floor((Date.now() - last) / 86400000) : -1, dlCls = days < 0 ? "r" : days >= 7 ? "o" : "g";
+  const newest = W.list && W.list[0];
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ สำรอง / กู้คืนข้อมูล</span><span class="pg-n">${bkKB(size)}</span></div>
+    <div class="mhero"><div class="mh-top"><div class="mh-t">ข้อมูลในระบบตอนนี้</div><div class="mh-n"><b>${cur.people || cur.mem}</b> คน · ${cur.rows} รายการทะเบียน · ${cur.cons} สัญญา · ${cur.tx} รายการโอน</div></div>
+      <div class="mh-pills"><span class="mp ${dlCls}">${days < 0 ? "⚠ ยังไม่เคยดาวน์โหลดไฟล์สำรองจากเครื่องนี้" : days === 0 ? "✓ ดาวน์โหลดไฟล์สำรองล่าสุด: วันนี้" : `ดาวน์โหลดไฟล์สำรองล่าสุด: ${days} วันที่แล้ว${days >= 7 ? " — ควรสำรองใหม่" : ""}`}</span>
+        <span class="mp ${!online ? "o" : W.err ? "r" : newest ? "g" : ""}">${!online ? "ยังไม่ได้ต่อ Google Sheets — ไม่มีสำรองอัตโนมัติ" : W.list === null ? "กำลังตรวจสำรองบน Drive…" : W.err ? "⚠ สำรองอัตโนมัติบน Drive ยังไม่พร้อม" : newest ? "☁ สำรองอัตโนมัติล่าสุด: " + bkTime(newest.time) : "☁ ยังไม่มีไฟล์สำรองบน Drive"}</span></div>
+      <div class="rc-cta"><button class="cta" id="bk_dl">⬇ ดาวน์โหลดไฟล์สำรองตอนนี้</button>${online ? '<button class="ghost" id="bk_now">☁ สำรองลง Drive ตอนนี้</button>' : ""}<span class="hint">ไฟล์ .json เก็บไว้ในที่ปลอดภัย (Drive ส่วนตัว / แฟลชไดรฟ์) · ควรทำทุกสัปดาห์หรือก่อนแก้ข้อมูลก้อนใหญ่</span></div></div>
+    ${!online ? '<div class="keybox" style="border-left:4px solid #C4570F"><b>ตอนนี้ข้อมูลอยู่ในเครื่องนี้เท่านั้น</b> — ถ้าล้างข้อมูลเบราว์เซอร์ ข้อมูลจะหาย ให้ดาวน์โหลดไฟล์สำรองไว้เสมอ และเปิดโปรแกรมจากลิงก์ Google Sheets เพื่อให้มีสำรองอัตโนมัติ</div>' : ""}
+    ${online && W.err ? `<div class="keybox" style="border-left:4px solid #C0202E"><b>ระบบสำรองอัตโนมัติบน Drive ยังไม่ทำงาน</b> — ${esc(W.err)}<br>วิธีเปิด (ทำครั้งเดียว): ① วาง <code>Code.gs</code> ฉบับใหม่ใน Apps Script ② เลือกฟังก์ชัน <code>setupBackup</code> แล้วกด ▶ เรียกใช้ → อนุญาตสิทธิ์ Drive ③ Deploy → Manage deployments → ✏️ → New version → Deploy <button class="ghost sm" id="bk_re">ลองตรวจอีกครั้ง</button></div>` : ""}
+    <div class="card"><div class="eyebrow">☁ ไฟล์สำรองอัตโนมัติบน Google Drive${W.folder ? ` <a href="${esc(W.folder)}" target="_blank" rel="noopener" class="hint">เปิดโฟลเดอร์</a>` : ""}</div>
+      <p class="hint" style="margin:0 0 8px">ระบบสำรองให้เองวันละ 1 ไฟล์ (ตอนบันทึกครั้งแรกของวัน) และสำรองทันทีถ้าจำนวนข้อมูลลดลงผิดปกติ · เก็บ 45 ไฟล์ล่าสุด</p>
+      ${!online ? '<p class="hint">ต้องเปิดจากลิงก์ Google Sheets ก่อน</p>' : W.list === null ? '<p class="hint">กำลังโหลด…</p>' : !W.list.length ? '<p class="hint">ยังไม่มีไฟล์สำรอง</p>'
+        : `<div class="tbl" style="max-height:300px"><table><thead><tr><th class="l">วัน-เวลาที่สำรอง</th><th class="l">ชื่อไฟล์</th><th>ขนาด</th><th></th></tr></thead><tbody>${W.list.map(f => `<tr><td class="l">${bkTime(f.time)}</td><td class="l hint">${esc(f.name)}</td><td class="amt">${bkKB(f.size)}</td><td><button class="ghost sm" data-bkr="${esc(f.id)}|${esc(f.name)}">↩ กู้คืนรุ่นนี้</button></td></tr>`).join("")}</tbody></table></div>`}</div>
+    <div class="card"><div class="eyebrow">📂 กู้คืนจากไฟล์ในเครื่อง</div>
+      <p class="hint" style="margin:0 0 8px">เลือกไฟล์สำรอง .json ที่เคยดาวน์โหลดไว้ — <b>แทนที่ข้อมูลปัจจุบันทั้งหมด</b> (ระบบดาวน์โหลดสำรองปัจจุบันให้ก่อนอัตโนมัติ) · ถ้าต้องการ «รวม» ข้อมูลโดยไม่ทับ ให้ใช้ปุ่ม นำเข้า ที่แถบด้านบน</p>
+      <input type="file" id="bk_file" accept=".json,application/json" hidden><button id="bk_pick">เลือกไฟล์สำรองเพื่อกู้คืน…</button></div>
+    <div class="card"><div class="eyebrow">🕘 ประวัติการบันทึก — ใครบันทึกเมื่อไหร่ แก้อะไร</div>
+      ${!online ? '<p class="hint">มีเมื่อเปิดจากลิงก์ Google Sheets</p>' : W.hist === null ? '<p class="hint">กำลังโหลด…</p>' : !W.hist.length ? '<p class="hint">ยังไม่มีประวัติ — จะเริ่มจดหลังวาง Code.gs ฉบับใหม่และ Deploy · ดูย้อนหลังเต็มๆ ได้ในชีท «ประวัติการบันทึก» (เก็บ 1,000 ครั้งล่าสุด)</p>'
+        : `<div class="tbl" style="max-height:340px"><table><thead><tr><th class="l">เวลา</th><th class="l">ผู้บันทึก</th><th class="l">สิ่งที่เปลี่ยน</th></tr></thead><tbody>${W.hist.map(h => `<tr><td class="l" style="white-space:nowrap">${bkTime(h.time)}</td><td class="l hint">${esc(h.by)}</td><td class="l" style="white-space:normal">${esc(h.what)}</td></tr>`).join("")}</tbody></table></div>`}</div></div>`;
+  const reload = () => { W.list = null; W.hist = null; drawNWBk(); };
+  $("bk_dl").onclick = () => { dl(`kbk-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(pack(), null, 1), "application/json"); bkMark(); toast("ดาวน์โหลดไฟล์สำรองแล้ว"); drawNWBk(); };
+  if($("bk_now")) $("bk_now").onclick = async () => { try{ const r = bkJson(await gas("backupNow", "กดเอง")); toast("สำรองลง Drive แล้ว: " + (r.name || "")); }catch(e){ alert("สำรองลง Drive ไม่สำเร็จ: " + ((e && e.message) || e)); } reload(); };
+  if($("bk_re")) $("bk_re").onclick = reload;
+  el.querySelectorAll("[data-bkr]").forEach(b => b.onclick = async () => { const [id, nm] = b.dataset.bkr.split("|"); b.disabled = true; b.textContent = "กำลังโหลด…";
+    try{ const r = bkJson(await gas("getBackup", id)); await bkRestore(JSON.parse(r.text), nm); }catch(e){ alert("กู้คืนไม่สำเร็จ: " + ((e && e.message) || e)); } reload(); });
+  $("bk_pick").onclick = () => $("bk_file").click();
+  $("bk_file").onchange = e => { const f = e.target.files[0]; if(!f) return; const fr = new FileReader();
+    fr.onload = async () => { try{ await bkRestore(JSON.parse(fr.result), f.name); }catch(err){ alert("ไฟล์ไม่ถูกต้อง: " + err.message); } e.target.value = ""; reload(); };
+    fr.readAsText(f); };
+}
+
 /* ============ ส่งออก ============ */
 function dl(name, text, type){
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text],{type}));
   a.download = name; a.click();
 }
-$("exp").onclick = () => dl(`kbk-${new Date().toISOString().slice(0,10)}.json`,
-  JSON.stringify(pack(), null, 1), "application/json");
+$("exp").onclick = () => { dl(`kbk-${new Date().toISOString().slice(0,10)}.json`,
+  JSON.stringify(pack(), null, 1), "application/json"); bkMark(); };
 $("csv").onclick = () => {
   csvOut(`kbk-${new Date().toISOString().slice(0,10)}.csv`, [
     ["สมุดรับชำระ", LHEAD, ledgerSorted().map(ledgerRow)],
@@ -12649,7 +12715,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = fn === "getData" || fn === "saveState" || fn === "ai" || fn === "aiSchedule";
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
@@ -12808,7 +12874,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -12845,7 +12911,7 @@ if($("saveNow")) $("saveNow").onclick = () => saveClick($("saveNow"), null);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
