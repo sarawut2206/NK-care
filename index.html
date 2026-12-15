@@ -891,6 +891,15 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
 .pst .ks .v{color:#0F6B4A}
 .pst .k2{flex:1 1 118px;padding:9px 13px;border-top-width:1px;background:#FAFBFD}
 .pst .k2 .v{font-size:17px!important;color:var(--ink)}
+.memsum{border:1px solid #D5E0F5;border-radius:12px;background:#fff;padding:10px 14px 12px;margin:0 0 12px}
+.ms-hd{font:700 15px "Bai Jamjuree",sans-serif;color:var(--brand);margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
+.ms-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
+.ms-c{display:flex;gap:10px;align-items:flex-start;background:#F7F9FD;border:1px solid #E3EAF7;border-radius:10px;padding:9px 11px}
+.ms-c.bad{background:#FFF4F4;border-color:#F3C4C4}.ms-c.ok{background:#F1FBF6;border-color:#BFE6D1}.ms-c.d{background:#FFF8F4}.ms-c.s{background:#F4FBF7}
+.ms-i{font-size:21px;line-height:1.2;flex:none}
+.ms-t{font-weight:700;font-size:13px;color:var(--soft)}
+.ms-x{font-size:15px;line-height:1.45}.ms-x b{font-family:"Bai Jamjuree",sans-serif;font-size:17px}
+.ms-x .hint{font-size:12px}.ms-x .hint b{font-size:inherit}
 </style>
 
 <div class="topbar">
@@ -899,7 +908,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-211</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-212</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3148,9 +3157,9 @@ function nwCvPlan(a, g){
   return {list, m:t("m"), cash:t("cash"), cv:t("cv"), old:t("old")};
 }
 function nwCvInfo(a, g){
-  const P = nwCvPlan(a, g), st = nwStateA(a), after = r2(st.shares + P.old - P.cv);
+  const P = nwCvPlan(a, g), st = nwState(a.x), after = r2(st.shares + P.old - P.cv);
   return `ยอดตามงวด <b>${B(P.m)}</b> = เงินสดรับจริง <b>${B(P.cash)}</b> + หักจากทุนเรือนหุ้น <b style="color:#B4452B">${B(P.cv)}</b>
-    · ทุนเรือนหุ้นสะสม (${NW_ACCS[a.prod]}) ตอนนี้ ${B(st.shares)} → หลังบันทึก <b>${B(after)}</b>${P.list.some(o => o.over) ? ' <span class="pill red">มีเดือนที่ใส่เงินสดเกินยอดตามงวด (ถือว่าไม่มีส่วนหัก)</span>' : ""}`;
+    · ทุนเรือนหุ้นสะสมรวมของสมาชิก (ทุกสัญญารวมกัน) ตอนนี้ ${B(st.shares)} → หลังบันทึก <b>${B(after)}</b>${P.list.some(o => o.over) ? ' <span class="pill red">มีเดือนที่ใส่เงินสดเกินยอดตามงวด (ถือว่าไม่มีส่วนหัก)</span>' : ""}`;
 }
 function nwAcctView(x, kind, prod){
   const a = nwAcct(x, prod), stA = nwStateA(a), nf = nfFor(a), v = nf.vals, loanF = prod !== "free";
@@ -3277,6 +3286,26 @@ function nwAcctView(x, kind, prod){
       </div>${loanF ? `<p class="hint" style="margin:6px 0 0">หนี้ยกมารวมตามใบสรุป ${has(x.debtF) ? B(x.debtF) : "—"} · แยกไว้ตอนนี้ ${B(nwDebt0(x))} (สามัญ + ดูแลกัน ต้องรวมได้เท่ากัน)</p>` : ""}</details>`;
 }
 
+/* สรุปสมาชิกเป็นภาษาคน: หนี้ · ผ่อนเดือนละ · หุ้น · สถานะ · ถ้าปิดหนี้วันนี้ */
+function nwMemSumHTML(x, st){
+  const accs = nwAccts(x).filter(a => a.prod !== "free" && (a.debt0 > 0 || NW.rowsA(a).length || nwStateA(a).debt > 0.005)), nowP = nwCurP(), live = accs.filter(a => nwStateA(a).debt > 0.005);
+  const tl = a => { try{ return nwTimeline(a, true); }catch(e){ return {}; } };
+  const inst = r2(live.reduce((u, a) => u + (a.inst || (tl(a).plan || {}).m || 0), 0));
+  const cell = (ic, ttl, html, cls) => `<div class="ms-c ${cls || ""}"><div class="ms-i">${ic}</div><div class="ms-b"><div class="ms-t">${ttl}</div><div class="ms-x">${html}</div></div></div>`;
+  const parts = live.map(a => `${NW_ACCS[a.prod]} <b>${B(nwStateA(a).debt)}</b>`).join(" + ");
+  const ends = live.map(a => { const T = tl(a); return `${NW_ACCS[a.prod]}: ${T.payoff ? "คาดว่าหมด <b>" + thPer(T.payoff) + "</b>" : T.over ? '<span style="color:#C0202E">เกินงวดที่ ' + T.over.hz + " ยังไม่หมด</span>" : "—"}`; }).join(" · ");
+  const shM = r2(live.reduce((u, a) => u + (a.shM || 0) + num(a.shxM), 0));
+  const done = NW.has(x.no, nowP), miss = st.missed || 0;
+  let early = "";
+  if(live.length){ try{ const L = live.map(a => nwEarly(x, a.prod, nwToday(), has(S.nw.eaPct) ? +S.nw.eaPct : 50)).filter(Boolean), tot = r2(L.reduce((u, o) => u + o.base + o.fee, 0)), base = r2(L.reduce((u, o) => u + o.base, 0));
+    if(L.length) early = cell("🔚", "ถ้าปิดหนี้ทั้งหมดวันนี้", `ต้องจ่ายประมาณ <b>${B(tot)}</b> บาท <span class="hint">(เงินต้น+ดอกเบี้ย ${B(base)} + ค่าธรรมเนียมปิดก่อนกำหนด)</span> <button class="ghost sm" data-eago="${esc(x.no)}">ดูรายละเอียด</button>`); }catch(e){} }
+  return `<div class="memsum"><div class="ms-hd">📋 สรุปสมาชิกคนนี้ <span class="hint">อ่านง่ายๆ ในที่เดียว</span></div><div class="ms-g">
+    ${live.length ? cell("💳", "หนี้ที่ยังต้องผ่อน", `รวม <b>${B(st.debt)}</b> บาท <span class="hint">(${parts})</span>`, "d") : cell("🎉", "หนี้", "ไม่มีหนี้ค้างอยู่", "ok")}
+    ${live.length ? cell("🗓️", "ผ่อนเดือนละ", `<b>${B(inst)}</b> บาท <span class="hint">(รวมหุ้นรายเดือน ${B(shM)})</span><div class="hint" style="margin-top:2px">${ends}</div>`) : ""}
+    ${cell("🌱", "ทุนเรือนหุ้น", `<b>${B(st.shares)}</b> บาท <span class="hint">เป็นกองเดียวของสมาชิก ใช้หักชำระหนี้/ค่าปรับได้ทุกสัญญา (ตัวเลขหุ้นรายสัญญาในตารางเป็นแค่ยอดที่บันทึกลงสัญญานั้น อาจติดลบได้)</span>`, "s")}
+    ${live.length ? cell(miss ? "⚠️" : done ? "✅" : "⏳", "สถานะการชำระ", miss ? `<b style="color:#C0202E">ค้างชำระ ${miss} เดือน</b> <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>` : done ? `ชำระเดือนนี้ (${thPer(nowP)}) แล้ว <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>` : `ยังไม่บันทึกเดือนนี้ (${thPer(nowP)}) <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>`, miss ? "bad" : done ? "ok" : "") : ""}
+    ${early}</div></div>`;
+}
 function nwPanel(x, kind){
   const st = nwState(x), tel = (prof(x.no)||{}).tel, view = (S.npv && S.npv[x.no]) || "all", D = nwDivCfg(), sm = nwSum(x, D), by = st.by;
   const tabs = [["all", "สรุปรวม"], ...NW_ACC.map(k => [k, NW_ACCN[k]])].map(([k, l]) => `<button class="vt ${view===k?"on":""}" data-vt="${k}">${l}${
@@ -3306,6 +3335,7 @@ function nwPanel(x, kind){
         <div class="hint">หุ้น ${B0(sm.divS)} + ดอกเบี้ย ${B0(sm.divI)} · ${pct(D.rs)} / ${pct(D.ri)}</div></div>
       <div class="stat k2"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${st.last?thPer(st.last):"ยังไม่มี"}</div></div>
     </div>
+    ${nwMemSumHTML(x, st)}
     <div class="tbl" style="margin-bottom:10px">${nwBreakHTML(x, true)}</div>
     ${view === "all" ? nwAllView(x) : nwAcctView(x, kind, view)}
   </div>`;
@@ -3813,6 +3843,7 @@ function drawNW(kind){
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
   $("nw_p2").onclick = () => nwPrint(nwSumDoc(x, nwDivCfg()));
   el.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { S.npv[x.no] = b.dataset.vt; S.nf = null; drawNW(kind); });
+  el.querySelectorAll("[data-eago]").forEach(b => b.onclick = () => { S.ea = S.ea || {mode:"rule"}; S.ea.no = b.dataset.eago; goTab(40); });
   // แก้ยอดยกมา (ระดับคน: ชื่อ/หุ้นรวม · ระดับบัญชีย่อย: หนี้ หุ้น งวดละ หุ้นประจำ/เพิ่ม)
   el.querySelectorAll("[data-no]").forEach(i => i.onchange = () => {
     const k = i.dataset.no, ac = i.dataset.acc, val = k === "name" ? i.value.trim() : (i.value === "" ? 0 : +(+i.value).toFixed(2));
@@ -4820,8 +4851,8 @@ function nwPenHTML(x, a){
     <div class="bar" style="margin-top:6px;flex-wrap:wrap"><span class="hint" id="pn_info">${nwPenInfo(x, a, L, G)}</span><button id="pn_go" style="margin-left:auto">บันทึกค่าปรับ</button></div></details>`;
 }
 function nwPenInfo(x, a, L, G){
-  const add = r2(L.reduce((u, o) => { const v = has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug); return u + (v - o.pen); }, 0)), have = nwStateA(a).shares;
-  return `ค่าปรับที่จะเพิ่ม <b>${B(add)}</b> บาท · หุ้นสะสมจะเหลือ ${B(r2(have - add))}${have - add < -0.005 ? ' <span style="color:#C0202E"><b>— หุ้นไม่พอ</b></span>' : ""}`;
+  const add = r2(L.reduce((u, o) => { const v = has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug); return u + (v - o.pen); }, 0)), have = nwState(x).shares;
+  return `ค่าปรับที่จะเพิ่ม <b>${B(add)}</b> บาท · หุ้นสะสมรวมของสมาชิกจะเหลือ ${B(r2(have - add))}${have - add < -0.005 ? ' <span style="color:#C0202E"><b>— หุ้นไม่พอ</b></span>' : ""}`;
 }
 function nwPenBind(x, a, kind, el){
   const box = $("pn_box"); if(!box) return;
@@ -4832,7 +4863,7 @@ function nwPenBind(x, a, kind, el){
     const ch = L.map(o => ({...o, to:r2(has(G.v[o.p]) ? +G.v[o.p] : (o.pen > 0.005 ? o.pen : o.sug))})).filter(o => Math.abs(o.to - o.pen) > 0.005);
     if(!ch.length){ toast("ไม่มีค่าปรับที่ต้องบันทึก"); return; }
     const add = r2(ch.reduce((u, o) => u + o.to - o.pen, 0));
-    if(!confirm(`บันทึกค่าปรับผิดนัด ${ch.length} เดือน — ${x.name} (${NW_ACCN[a.prod]})\n\n${ch.map(o => thPer(o.p) + ": " + B(o.to) + " บาท").join("\n")}\n\nรวมหักจากทุนเรือนหุ้นเพิ่ม ${B(add)} บาท\nหุ้นสะสมจะเหลือ ${B(r2(nwStateA(a).shares - add))} บาท`)) return;
+    if(!confirm(`บันทึกค่าปรับผิดนัด ${ch.length} เดือน — ${x.name} (${NW_ACCN[a.prod]})\n\n${ch.map(o => thPer(o.p) + ": " + B(o.to) + " บาท").join("\n")}\n\nรวมหักจากทุนเรือนหุ้นเพิ่ม ${B(add)} บาท\nหุ้นสะสมรวมจะเหลือ ${B(r2(nwState(x).shares - add))} บาท`)) return;
     const before = JSON.stringify(NW.raw());
     ch.forEach(o => NW.set(x.no, o.p, a.prod, {pen:o.to > 0.005 ? o.to : ""}));
     S.cvUndo = {before, after:JSON.stringify(NW.raw())}; G.v = {}; save(); drawNW(kind); toast(`บันทึกค่าปรับแล้ว ${B(add)} บาท — หักจากทุนเรือนหุ้น`);
