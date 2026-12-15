@@ -909,7 +909,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-213</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-214</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3290,6 +3290,36 @@ function nwAcctView(x, kind, prod){
       </div>${loanF ? `<p class="hint" style="margin:6px 0 0">หนี้ยกมารวมตามใบสรุป ${has(x.debtF) ? B(x.debtF) : "—"} · แยกไว้ตอนนี้ ${B(nwDebt0(x))} (สามัญ + ดูแลกัน ต้องรวมได้เท่ากัน)</p>` : ""}</details>`;
 }
 
+/* สรุปการหักทุนเรือนหุ้นรายปี: หักชำระยอดงวด (cv) + ค่าปรับ (pen) ของแต่ละสมาชิก */
+function nwCvYears(x){
+  const Y = {};
+  NW.rows(x.no).forEach(r => { if(r.exp) return; const c = num(r.cv), pn = num(r.pen); if(!(c > 0.005 || pn > 0.005)) return;
+    const y = String(r.p).slice(0, 4), o = Y[y] || (Y[y] = {y, n:0, cv:0, pen:0, by:{}}); o.n++; o.cv = r2(o.cv + c); o.pen = r2(o.pen + pn); o.by[r.prod] = r2((o.by[r.prod] || 0) + c + pn); });
+  return Object.values(Y).sort((a, b) => a.y - b.y).map(o => ({...o, tot:r2(o.cv + o.pen)}));
+}
+function nwCvSumHTML(x){
+  const L = nwCvYears(x); if(!L.length) return "";
+  const t = k => r2(L.reduce((u, o) => u + o[k], 0)), tot = r2(t("cv") + t("pen")), by = k => r2(L.reduce((u, o) => u + (o.by[k] || 0), 0));
+  return `<div class="memsum cvs"><div class="ms-hd">💸 หักจากทุนเรือนหุ้น — สรุปรายปี <span class="hint">รวม ${L.reduce((u, o) => u + o.n, 0)} เดือน · รวมหักไปทั้งหมด <b>${B(tot)}</b> บาท</span></div>
+    <div class="tbl"><table><thead><tr><th class="l">ปี พ.ศ.</th><th>จำนวนเดือนที่หัก</th><th>หักชำระยอดงวด</th><th>ค่าปรับ</th><th>รวมหักจากหุ้น</th><th>สามัญ</th><th>ดูแลกัน</th></tr></thead><tbody>
+      ${L.map(o => `<tr><td class="l"><b>${o.y}</b></td><td class="amt">${o.n}</td><td class="amt">${B(o.cv)}</td><td class="amt">${o.pen > 0.005 ? B(o.pen) : "—"}</td><td class="amt"><b style="color:#B4452B">${B(o.tot)}</b></td><td class="amt">${o.by.sam ? B(o.by.sam) : "—"}</td><td class="amt">${o.by.dk ? B(o.by.dk) : "—"}</td></tr>`).join("")}
+      ${L.length > 1 ? `<tr class="orow"><td class="l"><b>รวม</b></td><td class="amt"><b>${L.reduce((u, o) => u + o.n, 0)}</b></td><td class="amt"><b>${B(t("cv"))}</b></td><td class="amt"><b>${B(t("pen"))}</b></td><td class="amt"><b style="color:#B4452B">${B(tot)}</b></td><td class="amt"><b>${B(by("sam"))}</b></td><td class="amt"><b>${B(by("dk"))}</b></td></tr>` : ""}</tbody></table></div></div>`;
+}
+/* ทุกคน: แถวละสมาชิก คอลัมน์ละปี */
+function nwCvAllData(people){
+  const R = people.map(x => ({x, L:nwCvYears(x)})).filter(o => o.L.length), ys = [...new Set(R.flatMap(o => o.L.map(q => q.y)))].sort();
+  return {R, ys, tot:r2(R.reduce((u, o) => u + o.L.reduce((v, q) => v + q.tot, 0), 0))};
+}
+function nwCvAllHTML(people){
+  const D = nwCvAllData(people), open = S.ncvall ? "open" : "";
+  const cell = (o, y) => { const q = o.L.find(z => z.y === y); return q ? B(q.tot) : "—"; };
+  return `<details class="opn" id="cv_all" ${open} style="margin:0 0 12px"><summary>💸 สรุปการหักหุ้นของทุกคน (รายปี) — ${D.R.length} คน · รวม ${B(D.tot)} บาท</summary>
+    ${D.R.length ? `<div class="tbl" style="max-height:340px;margin-top:8px"><table><thead><tr><th class="l">สมาชิก</th>${D.ys.map(y => `<th>ปี ${y}</th>`).join("")}<th>รวม</th></tr></thead><tbody>
+      ${D.R.map(o => `<tr><td class="l"><span class="no">${esc(o.x.no)}</span>${esc(o.x.name)}</td>${D.ys.map(y => `<td class="amt">${cell(o, y)}</td>`).join("")}<td class="amt"><b style="color:#B4452B">${B(o.L.reduce((u, q) => u + q.tot, 0))}</b></td></tr>`).join("")}
+      <tr class="orow"><td class="l"><b>รวมทุกคน</b></td>${D.ys.map(y => `<td class="amt"><b>${B(r2(D.R.reduce((u, o) => u + ((o.L.find(z => z.y === y) || {}).tot || 0), 0)))}</b></td>`).join("")}<td class="amt"><b>${B(D.tot)}</b></td></tr></tbody></table></div>
+      <div class="bar" style="margin:8px 0 0"><span class="hint">ยอดที่หักจากทุนเรือนหุ้นไปชำระงวดที่ขาด + ค่าปรับ แยกตามปีของงวดที่หัก</span><button class="ghost sm" id="cva_csv" style="margin-left:auto">ส่งออก CSV</button></div>`
+      : '<p class="hint" style="margin:8px 0 0">ยังไม่มีการหักหุ้นของใครเลย</p>'}</details>`;
+}
 /* สรุปสมาชิกเป็นภาษาคน: หนี้ · ผ่อนเดือนละ · หุ้น · สถานะ · ถ้าปิดหนี้วันนี้ */
 function nwMemSumHTML(x, st){
   const accs = nwAccts(x).filter(a => a.prod !== "free" && (a.debt0 > 0 || NW.rowsA(a).length || nwStateA(a).debt > 0.005)), nowP = nwCurP(), live = accs.filter(a => nwStateA(a).debt > 0.005);
@@ -3340,6 +3370,7 @@ function nwPanel(x, kind){
       <div class="stat k2"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${st.last?thPer(st.last):"ยังไม่มี"}</div></div>
     </div>
     ${nwMemSumHTML(x, st)}
+    ${nwCvSumHTML(x)}
     <div class="tbl" style="margin-bottom:10px">${nwBreakHTML(x, true)}</div>
     ${view === "all" ? nwAllView(x) : nwAcctView(x, kind, view)}
   </div>`;
@@ -3793,6 +3824,7 @@ function drawNW(kind){
     <div class="mh-bar"><i style="width:${mine.length ? Math.round(doneNow / mine.length * 100) : 0}%"></i></div>
     ${nwBulkHTML(kind)}
   </div>
+  ${kind === "loan" ? nwCvAllHTML(mine.map(a => a.x)) : ""}
   <details class="opn cal" id="nw_cal" ${S.ncal?"open":""} style="margin:0 0 12px">
     <summary>📅 ช่วงวันโอนแต่ละงวด — ปัจจุบันงวดที่ ${nwRound(nowP)} · ${nwWinLbl(nowP)}</summary>
     <div class="tbl" style="max-height:360px;margin-top:8px"><table><thead><tr><th>งวดที่</th><th class="l">เดือน</th>
@@ -3818,6 +3850,9 @@ function drawNW(kind){
   bindNwImport();
   const calTo = () => { const r = $("nw_cur"), b = r && r.closest(".tbl"); if(b) b.scrollTop = Math.max(0, r.offsetTop - b.clientHeight/2); };
   $("nw_cal").ontoggle = e => { S.ncal = e.target.open; if(e.target.open) calTo(); };
+  if($("cv_all")){ $("cv_all").ontoggle = e => { S.ncvall = e.target.open; };
+    if($("cva_csv")) $("cva_csv").onclick = () => { const D = nwCvAllData(mine.map(a => a.x));
+      csvOut("kbk-สรุปหักหุ้นรายปี.csv", [["สรุปหักหุ้นรายปี", ["เลขสมาชิก", "ชื่อ", ...D.ys.map(y => "ปี " + y), "รวม"], D.R.map(o => [o.x.no, o.x.name, ...D.ys.map(y => f2((o.L.find(z => z.y === y) || {}).tot || 0)), f2(o.L.reduce((u, q) => u + q.tot, 0))])]]); }; }
   if(S.ncal) calTo();
   $("nq").oninput = e => { S.nq = e.target.value; drawNW(kind); const i = $("nq"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   el.querySelectorAll("[data-ns]").forEach(b=>b.onclick = () => { S.nsel[kind] = b.dataset.ns; S.nf = null; drawNW(kind); });
