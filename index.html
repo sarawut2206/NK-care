@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-240</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-241</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -4732,7 +4732,7 @@ function nwNextConNo(dateISO){
 }
 const nwCodeUsed = (code, exceptId) => nwCons().concat(S.contracts).some(c => String(c.code || "").trim() === code && c.id !== exceptId) || nwApps().some(a => a.status !== "ยกเลิก" && a.code === code && a.id !== exceptId);
 const nwAppCon = a => ({id:a.cid || ("NC" + a.id), no:a.no, prod:a.prod, k:a.k, d:a.dc || "", p1:a.p1 || "", amt:a.P0, terms:a.N, inst:a.M, shareM:a.B, mode:"calc", exFix:0, g1:a.g1 || "", g2:a.g2 || "",
-  open:0, legacy:false, ben:{}, want:a.want || 0, code:a.code, codeUser:true, fromNW:true, conf:"ok"});
+  open:0, legacy:false, ben:{}, want:a.want || 0, code:a.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok"});
 const nwAppApplyDoc = a => { const ao = {no:a.no, prod:a.prod, M:a.M, Mmax:a.Mmax || a.M, B:a.B, N:a.N, i:a.i, P0:a.P0, want:a.want, cap:a.cap, g1:a.g1, g2:a.g2, code:a.code}; return docApply(ao) + docApplyConsents(ao, a.dc); };
 const nwAppFullDoc = a => nwConDocs(nwAppCon(a), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
 const nwApprN = a => new Set((a.appr || []).map(q => q.name)).size;
@@ -5201,7 +5201,7 @@ function nwConYearSum(R){
   R = R || nwConRows(); const Y = {}, T = () => ({nNew:0, aNew:0, nRef:0, aRef:0, fut:0}), at = (y, k) => ((Y[y] = Y[y] || {sam:T(), dk:T()})[k]), old = {sam:0, dk:0}, items = [];
   NW.people().forEach(x => ["sam", "dk"].forEach(k => { const a = nwAcctF(x, k), evs = nwLoanEvents(x, a), r = R.find(q => q.x.no === x.no && q.k === k);
     const lastE = evs.filter(e => e.src === "row").pop() || evs[evs.length - 1], cA = r && r.c ? +r.c.amt || 0 : 0;
-    const real = !!(r && r.c && (!r.c.fromNW || r.c.amtUser || (r.c.conf === "" && r.g && Math.abs(cA - r.g.amt) > 0.005)));              // ยอดจริงจากสัญญา/ที่ผู้ใช้แก้เอง (ร่างที่ระบบเดาจากงวดละ ไม่ถือเป็นยอดจริง)
+    const real = !!(r && r.c && (!r.c.fromNW || r.c.amtUser || r.c.fromApp || (r.c.codeUser && r.c.conf === "ok") || (r.c.conf === "" && r.g && Math.abs(cA - r.g.amt) > 0.005)));              // ยอดจริงจากสัญญา/ที่ผู้ใช้แก้เอง (ร่างที่ระบบเดาจากงวดละ ไม่ถือเป็นยอดจริง)
     const diff = cA > 0.005 && lastE && Math.abs(cA - lastE.N) > 0.005 && !evs.some(e => Math.abs(e.N - cA) <= 1), fix = diff && real;                 // ยอดในสัญญาไม่ตรงกับที่คำนวณจากทะเบียน → ใช้ยอดตามสัญญา (ตัวเลขที่ผู้ใช้เห็นในใบสัญญา) แล้วเก็บยอดเดิมไว้เทียบ
     evs.forEach(e0 => { const e = e0 === lastE && fix ? Object.assign({}, e0, {N:r2(cA), amt:e0.D > 0.005 ? Math.max(0, r2(cA - e0.D)) : r2(cA), ledN:e0.N, ledA:e0.amt}) : (e0 === lastE && diff ? Object.assign({}, e0, {draftN:r2(cA)}) : e0);
       const y = nwConYear(nwDate5(e.p)), t = at(y, k), refi = e.D > 0.005; if(refi){ t.nRef++; t.aRef = r2(t.aRef + e.amt); } else { t.nNew++; t.aNew = r2(t.aNew + e.amt); } if(e.fut) t.fut++;
