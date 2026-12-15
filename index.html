@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-235</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-236</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3135,11 +3135,11 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
     <tr class="orow"><td class="l" colspan="2"><b>ยกมา ณ 31 ธ.ค.68</b></td>
       ${loan ? '<td></td><td></td><td></td>' : ""}<td></td><td></td><td></td>${hasCv ? "<td></td>" : ""}${loan ? `<td class="${cl}"><b>${B(a.debt0)}</b></td>` : ""}
       <td class="${cl}"><b>${B(a.share0)}</b></td><td></td>${tail}</tr>
-    ${T.rows.map(rowHTML).join("")}
+    ${T.rows.filter(o => !(o.fut && pNum(o.p) > curN)).map(rowHTML).join("")}
     ${T.over ? `<tr><td colspan="${cols}" class="l" style="color:var(--danger)">⚠ ครบงวดที่ ${T.over.hz} แล้วยังเหลือหนี้ ${B(T.over.rem)} —
       ถ้าต้องการให้หมดภายในงวดที่ ${T.over.hz} ต้องส่งงวดละประมาณ <b>${B(T.over.need)}</b> (รวมหุ้น)</td></tr>` : ""}
     ${!T.rows.length ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">ยังไม่ได้บันทึกตั้งแต่ ม.ค.69</td></tr>` : ""}
-    ${T.rows.some(o => o.fut) ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">แถวสีฟ้า «ลงล่วงหน้า» = ลงไว้ก่อนถึงงวด (เช่น สัญญาใหม่ที่ปล่อยกู้หลังปิดงวดนี้) — <b>ยังไม่นับในยอดหนี้/หุ้นปัจจุบันและใบสรุป</b> · ถึงงวดแล้วรับเงินจริงให้กด «✓ รับแล้ว» รายแถว หรือ «บันทึกการชำระทุกคน» ที่ด้านบนของหน้าทะเบียน · ใช้ดูวงเงินกู้และหุ้นที่คาดการณ์แต่ละเดือน</td></tr>` : ""}
+    ${T.rows.some(o => o.fut && pNum(o.p) <= curN) ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">แถวสีฟ้า «รอยืนยันรับเงิน» = ถึงงวดแล้วแต่ยังไม่ได้ยืนยัน — <b>ยังไม่นับในยอดหนี้/หุ้นปัจจุบันและใบสรุป</b> · รับเงินจริงแล้วให้กด «✓ รับแล้ว» รายแถว หรือ «บันทึกการชำระทุกคน» ที่ด้านบนของหน้าทะเบียน</td></tr>` : ""}
   </tbody></table>`;
 }
 
@@ -3790,10 +3790,10 @@ function nwBulkPlan(kind, p){
 }
 function nwBulkHTML(kind){
   const nowP = nwCurP(), B_ = S.nbk || (S.nbk = {}); let p = B_[kind];
-  if(!p || pNum(p) > pNum(nowP) + 3 || pNum(p) < pNum(P_ANCHOR)) p = nowP;
+  if(!p || pNum(p) > pNum(nowP) || pNum(p) < pNum(P_ANCHOR)) p = nowP;
   const fut = pNum(p) > pNum(nowP), items = nwBulkPlan(kind, p), off = S.nbkOff || (S.nbkOff = {}), key = q => `${q.x.no}|${q.k}|${p}`, on = items.filter(q => q.act !== "skip" && q.act !== "have" && !off[key(q)]);
   const nC = on.filter(q => q.act === "confirm").length, nF = on.filter(q => q.act === "fill").length, nS = items.filter(q => q.act === "skip").length, nH = items.filter(q => q.act === "have").length, tot = r2(on.reduce((u, q) => u + q.m, 0));
-  const opts = (() => { const o = []; for(let n = pNum(nowP) + 3; n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); o.push(`<option value="${q}" ${q === p ? "selected" : ""}>งวดที่ ${nwRound(q)} · ${thPer(q)}${n > pNum(nowP) ? " (ล่วงหน้า)" : ""}</option>`); } return o.join(""); })();
+  const opts = (() => { const o = []; for(let n = pNum(nowP); n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); o.push(`<option value="${q}" ${q === p ? "selected" : ""}>งวดที่ ${nwRound(q)} · ${thPer(q)}${n > pNum(nowP) ? " (ล่วงหน้า)" : ""}</option>`); } return o.join(""); })();
   return `<div class="keybox" style="margin:0 0 12px;border-left:4px solid var(--gold)">
     <div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><b>💾 ${fut ? "ลงล่วงหน้า" : "บันทึกการชำระ"}${kind === "loan" ? "ผู้กู้" : "ผู้ฝาก"}ทุกคนครั้งเดียว</b>
       <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">เดือน <select id="bk_p" style="width:auto">${opts}</select></label>
@@ -5263,7 +5263,7 @@ function nwConYearHTML(U){
     ${nwConYearCharts(U)}
     <div class="tbl"><table><thead><tr><th class="l">ปี</th><th class="l">ประเภท</th><th>สัญญาใหม่ (สัญญา)</th><th>สัญญาใหม่ ยอดเต็ม (บาท)</th><th>กู้ทบ (สัญญา)</th><th>กู้ทบ เงินส่วนต่างที่ได้รับ (บาท)</th><th>รวมสัญญา</th><th>รวมยอดปล่อย (บาท)</th></tr></thead><tbody>
       ${nwConYearRows(U).map(([y, lbl, t, kind]) => { const q = all(t), st = kind === "s" ? ' style="background:var(--faint);font-weight:700"' : kind === "t" ? ' style="font-weight:700;border-top:2px solid var(--navy,#0a2a66)"' : "";
-        return `<tr${st}><td class="l">${kind === "k" && lbl === "สามัญ" ? `<b>${y}</b>` : ""}</td><td class="l">${esc(lbl)}${kind === "k" && t.fut ? ` <span class="pill amb" title="รวมที่ลงล่วงหน้า ${t.fut} สัญญา — ยังไม่ถึงงวดที่ 1">ล่วงหน้า ${t.fut}</span>` : ""}</td>
+        return `<tr${st}><td class="l">${kind === "k" && lbl === "สามัญ" ? `<b>${y}</b>` : ""}</td><td class="l">${esc(lbl)}</td>
           <td class="amt">${n(t.nNew)}</td><td class="amt">${m(t.aNew)}</td><td class="amt">${n(t.nRef)}</td><td class="amt">${m(t.aRef)}</td><td class="amt"><b>${n(q.n)}</b></td><td class="amt"><b>${m(q.a)}</b></td></tr>`; }).join("")}
       ${U.old.sam + U.old.dk ? `<tr><td class="l"><b>ก่อน พ.ค.68</b></td><td class="l">สามัญ ${U.old.sam} · ดูแลกัน ${U.old.dk}</td><td class="hint" colspan="6" style="text-align:left">สัญญา ${U.old.sam + U.old.dk} ฉบับที่ทำก่อนข้อมูลเริ่ม (พ.ค.68) และยังไม่มีวันที่จริง — นับจำนวนอย่างเดียว ไม่ใส่ยอด · ใส่วันที่ทำสัญญาในตารางด้านล่าง สัญญานั้นจะย้ายเข้าปีที่ถูกต้อง</td></tr>` : ""}</tbody></table></div>${nwConYearDetail(U)}</div>`;
 }
