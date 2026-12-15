@@ -626,6 +626,13 @@ table.cvsum td{white-space:normal;text-align:left;padding:7px 14px}
 table.cvsum td+td{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap;vertical-align:top}
 table.cvsum .hint{margin:0;font-size:12px}
 table.cvsum tr.tot td{font-weight:700;font-size:18px;background:var(--faint)}
+table.kct tr.kc-det>td{text-align:left;white-space:normal;background:#FFFBF2;padding:8px 10px;overflow:visible}
+.kc-detbox{max-width:760px}
+table.kc-dt{width:100%;font-size:13.5px;background:#fff;border:1px solid var(--rule)}
+table.kc-dt th{position:static}
+table.kc-dt th,table.kc-dt td{padding:5px 10px;text-align:right;white-space:nowrap}
+table.kc-dt th:first-child,table.kc-dt td:first-child{text-align:left;white-space:normal}
+table.kc-dt .hint{margin:0;font-size:11.5px}
 table.kct{table-layout:fixed;width:100%}
 table.kct th,table.kct td{padding:5px 2px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 table.kct th.l,table.kct td.l{text-align:left;padding-left:6px}
@@ -763,7 +770,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-197</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-198</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -6606,6 +6613,18 @@ async function nwPdfText(buf, name){
 }
 /* ---------- ชำระย้อนหลัง · แบ่ง/ย้ายเงินโอน ---------- */
 /* งวดของบัญชีนี้ที่ยังไม่มีรายการชำระ (ถึง toP) — คิดยอดจากหนี้ที่ค้างจริง สมมติชำระเรียงจากงวดเก่าสุด · คืน {p, m, int, pri, sh, shx, sv, bal, plan} */
+/* งวดกู้ของเดือน p รวมเงินฝากหุ้นไว้แล้วหรือไม่ — "inc" รวมแล้ว (ไม่เรียกฝากหุ้นแยกซ้ำ) · "ask" มีงวดกู้แต่ไม่มีรายละเอียดหุ้น (ให้แทรกตารางผ่อน ไม่นับว่าค้าง) · "" ไม่เกี่ยวกับงวดกู้ */
+function nwFreeCover(x, p){
+  let res = "";
+  for(const k of ["sam", "dk"]){
+    const r = NW.row(x.no, p, k);
+    if(r && (num(r.m) > 0.005 || nwSh(r) > 0.005)){ if(num(r.sh) + num(r.shx) > 0.005) return "inc"; res = "ask"; continue; }
+    if(r) continue;
+    const a = nwAcct(x, k); if(!(nwBefore(a, p).debt > 0.005)) continue;
+    const pl = nwPlan(a, true); if(pl.sh + pl.shx > 0.005) return "inc"; res = "ask";
+  }
+  return res;
+}
 function nwUnpaid(x, k, toP){
   const a = nwAcct(x, k), pl = nwPlan(a, true), byP = {}, out = [], joinP = x.join ? nwPOfDate(x.join) : "";
   NW.rowsAll(a).forEach(r => byP[r.p] = r);
@@ -6617,7 +6636,7 @@ function nwUnpaid(x, k, toP){
     if(r && !r.exp && (num(r.m) > 0.005 || nwSh(r) > 0.005 || r.relief)){ d = step(r); continue; }
     if(r && r.exp){ out.push({p, m:num(r.m) || nwSh(r), int:num(r.int), pri:num(r.pri), sh:num(r.sh), shx:num(r.shx), sv:num(r.sv), bal:num(r.bal), plan:true}); adj = 0; d = nwStep(d, r); continue; }
     if(joinP && pNum(p) < pNum(joinP)) { if(r) d = step(r); continue; }
-    if(k === "free"){ const m = r2((+a.shM || 0) + (+a.shxM || 0) + (+a.svM || 0)); out.push({p, m, int:0, pri:0, sh:+a.shM || 0, shx:+a.shxM || 0, sv:+a.svM || 0, bal:0}); continue; }
+    if(k === "free"){ if(nwFreeCover(x, p)) continue; const m = r2((+a.shM || 0) + (+a.shxM || 0) + (+a.svM || 0)); out.push({p, m, int:0, pri:0, sh:+a.shM || 0, shx:+a.shxM || 0, sv:+a.svM || 0, bal:0}); continue; }
     if(d > 0.005 && pl.m){
       const int = r2(d * RATE), m0 = Math.min(pl.m, r2(d + int + pl.sh + pl.shx)), pri = r2(Math.max(0, Math.min(d, m0 - int - pl.sh - pl.shx))), m = r2(int + pri + pl.sh + pl.shx + pl.sv);
       if(r) d = step(r);
@@ -6671,6 +6690,7 @@ function nwStExp(x, p){
     if(r){ const m = num(r.m) || nwSh(r); exp += m; if(r.exp){ items.push({k, a, act:"confirm", m}); pend++; } else { rec += m; done++; items.push({k, a, act:"have", m}); } return; }
     if(pNum(p) < pNum(nwCurP())){ const u = nwUnpaid(x, k, p).find(q => q.p === p); if(u){ exp += u.m; items.push({k, a, act:"back", m:u.m, o:u}); pend++; } return; }   // งวดที่ผ่านมาแล้วยังไม่จ่าย (ชำระย้อนหลังได้)
     if(k === "free" ? !(+a.shM || +a.shxM || +a.svM) : !(nwStateA(a).debt > 0.005)) return;
+    if(k === "free" && nwFreeCover(x, p)) return;
     if(k === "free" && !NW.row(x.no, pFrom(pNum(p) - 1), k) && nwState(x).shares >= SHARE_CAP - 0.005) return;      // หุ้นครบเพดานและหยุดฝากแล้ว
     const o = nwTimeline(a, true).rows.find(q => q.p === p && q.proj);
     if(o){ const m = num(o.proj.m); exp += m; items.push({k, a, act:"fill", m}); pend++; } });
@@ -6828,7 +6848,41 @@ function drawNWStmt(){
 }
 /* ============ ตรวจสอบการชำระ (แท็บ 39) ============
    ตารางรายคน × รายเดือนของปี: ชำระแล้ว / โอนเข้าแล้วรอลงรับ / ชำระบางส่วน / ยังไม่มีรายการ + ยอดค้างสะสม · S.chk = {y, p, f, q} */
-const NW_CHK = {paid:["✓", "#0F6B4A", "ชำระแล้ว"], cv:["หุ้น", "#8A5A00", "หักจากทุนเรือนหุ้น"], relief:["ผ่อน", "#5A6B8C", "ผ่อนผัน"], wait:["รอลง", "#2F6FDE", "โอนเข้าแล้ว รอลงรับ"], part:["½", "#C4570F", "ชำระบางส่วน"], miss:["✗", "#C0202E", "ยังไม่มีรายการชำระ"], due:["…", "#8A94A8", "ยังไม่ถึงกำหนด"], none:["–", "#B8C0CE", "ไม่มียอดต้องชำระ"]};
+const NW_CHK = {paid:["✓", "#0F6B4A", "ชำระแล้ว"], cv:["หุ้น", "#8A5A00", "หักจากทุนเรือนหุ้น"], relief:["ผ่อน", "#5A6B8C", "ผ่อนผัน"], wait:["รอลง", "#2F6FDE", "โอนเข้าแล้ว รอลงรับ"], part:["½", "#C4570F", "ชำระบางส่วน"], miss:["✗", "#C0202E", "ยังไม่มีรายการชำระ"], ask:["?", "#8A5A00", "ชำระแล้ว แต่ไม่มีรายละเอียดหุ้น"], due:["…", "#8A94A8", "ยังไม่ถึงกำหนด"], none:["–", "#B8C0CE", "ไม่มียอดต้องชำระ"]};
+/* รายละเอียดของ (สมาชิก, งวด): แต่ละบัญชีต้องชำระอะไร ชำระแล้วอะไร ขาดเท่าไร */
+function nwChkDetail(x, q, c){
+  const lines = [], need = [], cur = nwCurP(), curE = q === cur ? nwStExp(x, cur) : null;
+  const parts = r => [["ดอกเบี้ย", num(r.int)], ["เงินต้น", num(r.pri)], ["ฝากหุ้น", r2(num(r.sh) + num(r.shx) + num(r.sv))]].filter(a => a[1] > 0.005).map(a => `${a[0]} ${B(a[1])}`).join(" · ");
+  NW_ACC.forEach(k => {
+    const r = NW.row(x.no, q, k), nm = k === "free" ? "ฝากหุ้นแยก" : "สินเชื่อ" + NLP[k]; let want = 0, paid = 0, src = null;
+    if(r && !r.exp){ paid = num(r.m) || nwSh(r); want = paid; src = r; }
+    else if(r){ want = num(r.m) || nwSh(r); src = r; }
+    else { const it = curE && curE.items.find(i => i.k === k && (i.act === "fill" || i.act === "back")), u = it ? null : nwUnpaid(x, k, cur).find(w => w.p === q);
+      if(it){ want = it.m; const o = it.o || (nwTimeline(it.a, true).rows.find(w => w.p === q && w.proj) || {}).proj; src = o || null; }
+      else if(u){ want = u.m; src = u; } }
+    if(want > 0.005 || paid > 0.005){
+      const det = src ? parts(src) : "";
+      if(k !== "free" && !det) need.push(k);
+      lines.push({nm, det:det || "ไม่มีรายละเอียด ดอกเบี้ย / เงินต้น / ฝากหุ้น", want:r2(want), paid:r2(paid), short:r2(Math.max(0, want - paid))});
+    } else if(k === "free"){
+      const fa = nwAcct(x, "free"), shM = r2((+fa.shM || 0) + (+fa.shxM || 0)), cov = shM > 0 ? nwFreeCover(x, q) : "";
+      if(cov === "inc") lines.push({nm, det:`รวมอยู่ในงวดกู้แล้ว — ไม่เรียกซ้ำ (ตั้งฝากไว้ ${B(shM)})`, note:true});
+      else if(cov === "ask") need.push("free");
+    }
+  });
+  const extra = r2(Math.max(0, c.got - c.paid));
+  return {lines, need, extra, want:r2(lines.reduce((u, l) => u + (l.want || 0), 0)), paid:c.paid, short:r2(Math.max(0, lines.reduce((u, l) => u + (l.short || 0), 0) - extra))};
+}
+function nwChkDetailHTML(x, q, c){
+  const D = nwChkDetail(x, q, c);
+  return `<div class="kc-detbox"><div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><b>${esc(x.name)} · ${thPer(q)}</b>
+      <span style="color:${NW_CHK[c.st][1]};font-weight:700">${NW_CHK[c.st][2]}</span><button class="ghost sm" data-kdx="1" style="margin-left:auto">ปิด</button></div>
+    ${D.lines.length ? `<table class="kc-dt"><thead><tr><th>รายการ</th><th>ต้องชำระ</th><th>ชำระแล้ว</th><th>ขาด</th></tr></thead><tbody>
+      ${D.lines.map(l => `<tr><td><b>${esc(l.nm)}</b><div class="hint">${l.det}</div></td>${l.note ? '<td>—</td><td>—</td><td>—</td>' : `<td>${B(l.want)}</td><td>${l.paid ? B(l.paid) : "—"}</td><td${l.short ? ' style="color:#C0202E;font-weight:700"' : ""}>${l.short ? B(l.short) : "—"}</td>`}</tr>`).join("")}
+      </tbody></table>` : '<p class="hint" style="margin:0">ไม่มียอดต้องชำระในงวดนี้</p>'}
+    ${D.extra > 0.005 ? `<p class="hint" style="margin:4px 0 0">เงินโอนในสเตทเมนท์ที่ยังไม่ได้ลงรับ: <b>${B(D.extra)}</b></p>` : ""}
+    ${D.need.length ? `<p class="msg bad" style="margin:6px 0 0">⚠ ไม่มีตารางผ่อนที่บอกว่างวดนี้รวมเงินฝากหุ้นหรือไม่ — กรุณาแทรกตารางผ่อนของคนนี้ (ระบบไม่นับว่าค้างเงินฝากหุ้น) <button class="sm" data-kimp="${esc(x.no)}">📷 แทรกตารางผ่อน</button></p>` : ""}</div>`;
+}
 function nwChkData(year){
   const cur = nwCurP(), months = [], got = {}, last = {};
   for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const q = pFrom(n); if(q.slice(0, 4) === year) months.push(q); }
@@ -6849,6 +6903,8 @@ function nwChkData(year){
         if(extra >= exp - 0.5){ st = "wait"; nWait++; }
         else { st = (paid > 0.005 || extra > 0.5) ? "part" : nwDue(q) ? "miss" : "due"; if(nwDue(q)){ short = r2(exp - extra); owe = r2(owe + short); nMiss++; } }
       } else st = done ? (cv > 0.005 ? "cv" : "paid") : relief ? "relief" : "none";
+      const fa = nwAcct(x, "free"), ask = st === "paid" && num(fa.shM) + num(fa.shxM) > 0 && !NW.row(x.no, q, "free") && nwFreeCover(x, q) === "ask";
+      if(ask) st = "ask";
       cells[q] = {st, exp, paid, cv:r2(cv), got:got[key] || 0, short, d:d || last[key] || ""};
     }
     return {x, cells, owe, nMiss, nWait, loan:nwState(x).debt > 0.005};
@@ -6880,7 +6936,8 @@ function drawNWChk(){
   const tick = W.tick || (W.tick = {}); Object.keys(tick).forEach(k => { if(!open(cellOf(k))) delete tick[k]; });
   const F = {all:a => true, owe:a => a.owe > 0.005, wait:a => a.nWait > 0, ok:a => !(a.owe > 0.005) && !a.nWait};
   const q = (W.q || "").trim().toLowerCase(), list = D.rows.filter(a => (F[W.f] || F.all)(a) && (!q || `${a.x.no} ${a.x.name}`.toLowerCase().includes(q)));
-  const inP = st => D.rows.filter(a => st.includes(a.cells[p].st)), nPaid = inP(["paid", "cv"]).length, nWait = inP(["wait"]).length, nMiss = inP(["miss", "part"]).length, nDue = inP(["due"]).length;
+  const askList = D.rows.filter(a => D.months.some(m => a.cells[m].st === "ask"));
+  const inP = st => D.rows.filter(a => st.includes(a.cells[p].st)), nPaid = inP(["paid", "cv", "ask"]).length, nWait = inP(["wait"]).length, nMiss = inP(["miss", "part"]).length, nDue = inP(["due"]).length;
   const totOwe = r2(D.rows.reduce((u, a) => u + a.owe, 0)), nOwe = D.rows.filter(F.owe).length;
   const waitKeys = []; D.rows.forEach(a => D.months.forEach(m => { if(a.cells[m].st === "wait") waitKeys.push(a.x.no + "|" + m); }));
   const canUndo = W.undo && JSON.stringify(NW.raw()) === W.undo.after;
@@ -6888,7 +6945,7 @@ function drawNWChk(){
   const sym = st => st === "wait" ? "รอ" : NW_CHK[st][0];
   const cell = (a, m) => { const c = a.cells[m], key = a.x.no + "|" + m;
     return open(c) ? `<button type="button" class="kc-b kc-${c.st}" data-kt="${esc(key)}" title="${esc(nwChkTip(m, c))} — กดเพื่อติ๊กรับเงิน">${sym(c.st)}</button>`
-      : `<span title="${esc(nwChkTip(m, c))}" style="font-weight:700;color:${NW_CHK[c.st][1]}">${c.st === "relief" ? "ผ" : NW_CHK[c.st][0]}</span>`; };
+      : `<span data-kd="${esc(key)}" title="${esc(nwChkTip(m, c))} — กดดูรายละเอียด" style="cursor:pointer;display:inline-block;min-width:24px;font-weight:700;color:${NW_CHK[c.st][1]}">${c.st === "relief" ? "ผ" : NW_CHK[c.st][0]}</span>`; };
   el.innerHTML = `<div class="nwscreen">
     <div class="card"><div class="eyebrow">✅ ตรวจสอบการชำระ — ติ๊กรับเงินได้จากตารางนี้</div>
       <div class="bar" style="margin:0;flex-wrap:wrap"><label class="hint" style="display:flex;align-items:center;gap:6px">ปี <select id="kc_y" style="width:auto">${years.map(y => `<option ${y === year ? "selected" : ""}>${y}</option>`).join("")}</select></label>
@@ -6899,6 +6956,7 @@ function drawNWChk(){
       <div class="shx-card" style="border-top-color:#2F6FDE"><div class="k">🔵 โอนแล้ว รอลงรับ</div><div class="v">${nWait} <small>คน</small></div></div>
       <div class="shx-card" style="border-top-color:#C0202E"><div class="k">✗ ยังไม่ชำระ / ไม่ครบ</div><div class="v">${nMiss} <small>คน</small></div>${nDue ? `<div class="h">ยังไม่ถึงกำหนด ${nDue} คน</div>` : ""}</div>
       <div class="shx-card" style="border-top-color:#C4570F"><div class="k">ยอดค้างสะสมทุกงวด</div><div class="v">${B0(totOwe)} <small>บาท</small></div><div class="h">${nOwe} คน</div></div></div>
+    ${askList.length ? `<div class="keybox" style="margin:0 0 8px;border-left:4px solid #C4570F"><b>ยังไม่มีรายละเอียดตารางผ่อน ${askList.length} คน</b> (ไม่รู้ว่างวดรวมเงินฝากหุ้นหรือไม่ — ไม่นับว่าค้าง) กดชื่อเพื่อแทรกตาราง: ${askList.map(a => `<button class="ghost sm" data-kimp="${esc(a.x.no)}">📷 ${esc(a.x.name)}</button>`).join(" ")}</div>` : ""}
     <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap">${chip("all", "ทุกคน")}${chip("owe", "มียอดค้าง")}${chip("wait", "รอลงรับ")}${chip("ok", "ไม่ค้าง")}
         <input id="kc_q" placeholder="ค้นชื่อ / เลขสมาชิก" value="${esc(W.q || "")}" style="max-width:220px;margin-left:auto"></div>
       <div class="kc-act"><span>ติ๊กไว้ <b id="kc_n">0</b> รายการ · รวม <b id="kc_sum">0.00</b> บาท</span>
@@ -6912,8 +6970,8 @@ function drawNWChk(){
             <td class="l"><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b><div class="hint">${amt ? `ต้องชำระ ${B(amt)}` : "ไม่มียอด"}${c.paid ? ` · ชำระแล้ว ${B(c.paid)}${c.d ? " " + thDay(c.d) : ""}` : ""}${c.cv ? ` · หักหุ้น ${B(c.cv)}` : ""}</div></td>
             ${D.months.map(m => `<td>${cell(a, m)}</td>`).join("")}
             <td class="amt">${a.owe ? `<b style="color:#C0202E">${B(a.owe)}</b><div class="hint">${a.nMiss} งวด</div>` : "—"}</td>
-            <td>${a.owe ? `<button type="button" class="kc-f" data-kfind="${esc(a.x.no)}" title="หาเงินโอนในสเตทเมนท์มาใส่ให้คนนี้ (เช่น เพื่อนโอนแทน)">🔎</button>` : ""}</td></tr>`; }).join("") || `<tr><td colspan="${D.months.length + 4}" class="hint" style="text-align:left">ไม่พบ</td></tr>`}</tbody></table></div>
-      <p class="hint" style="margin:6px 0 0">กดช่องที่เป็นปุ่ม (✗ ½ รอ) เพื่อติ๊กรับเงินงวดนั้น หรือติ๊กช่องหน้าชื่อสำหรับเดือนที่ตรวจ แล้วกด «บันทึกรับเงิน» (ลงเต็มยอดตามงวด)<br>✓ ชำระแล้ว · รอ โอนเข้าแล้วรอลงรับ · ½ บางส่วน · ✗ ยังไม่มีรายการ · หุ้น หักจากทุนเรือนหุ้น · ผ ผ่อนผัน · – ไม่มียอด</p></div></div><div class="nwdoc" id="nwdoc"></div>`;
+            <td>${a.owe ? `<button type="button" class="kc-f" data-kfind="${esc(a.x.no)}" title="หาเงินโอนในสเตทเมนท์มาใส่ให้คนนี้ (เช่น เพื่อนโอนแทน)">🔎</button>` : ""}</td></tr>${W.det && W.det.startsWith(a.x.no + "|") && a.cells[W.det.split("|")[1]] ? `<tr class="kc-det"><td colspan="${D.months.length + 4}">${nwChkDetailHTML(a.x, W.det.split("|")[1], a.cells[W.det.split("|")[1]])}</td></tr>` : ""}`; }).join("") || `<tr><td colspan="${D.months.length + 4}" class="hint" style="text-align:left">ไม่พบ</td></tr>`}</tbody></table></div>
+      <p class="hint" style="margin:6px 0 0">กดช่องไหนก็เห็นว่าชำระอะไรแล้ว ขาดอะไร · กดช่องที่เป็นปุ่ม (✗ ½ รอ) เพื่อติ๊กรับเงินงวดนั้น หรือติ๊กช่องหน้าชื่อสำหรับเดือนที่ตรวจ แล้วกด «บันทึกรับเงิน» (ลงเต็มยอดตามงวด)<br>✓ ชำระแล้ว · ? ชำระแล้วแต่ไม่มีรายละเอียดหุ้น · รอ โอนเข้าแล้วรอลงรับ · ½ บางส่วน · ✗ ยังไม่มีรายการ · หุ้น หักจากทุนเรือนหุ้น · ผ ผ่อนผัน · – ไม่มียอด</p></div></div><div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY, t = el.querySelector(".tbl"), ty = t ? t.scrollTop : 0; drawNWChk(); window.scrollTo(0, y); const t2 = el.querySelector(".tbl"); if(t2) t2.scrollTop = ty; };
   const sync = () => {
     el.querySelectorAll("[data-kt]").forEach(b => { const on = !!tick[b.dataset.kt]; b.classList.toggle("on", on); b.textContent = on ? "✓" : sym(cellOf(b.dataset.kt).st); });
@@ -6922,7 +6980,12 @@ function drawNWChk(){
     $("kc_n").textContent = keys.length; $("kc_sum").textContent = B(r2(keys.reduce((u, k) => u + cellOf(k).exp, 0))); $("kc_save").disabled = !keys.length;
     $("kc_all").checked = !!boxes.length && boxes.every(i => i.checked); };
   const flip = (key, on) => { if(on) tick[key] = 1; else delete tick[key]; sync(); };
-  el.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => flip(b.dataset.kt, !tick[b.dataset.kt]));
+  const show = key => { W.det = key; redraw(); };
+  el.querySelectorAll("[data-kt]").forEach(b => b.onclick = () => { const k = b.dataset.kt, on = !tick[k]; if(on) tick[k] = 1; else delete tick[k]; show(on ? k : ""); });
+  el.querySelectorAll("[data-kd]").forEach(b => b.onclick = () => show(W.det === b.dataset.kd ? "" : b.dataset.kd));
+  el.querySelectorAll("[data-kdx]").forEach(b => b.onclick = () => show(""));
+  el.querySelectorAll("[data-kimp]").forEach(b => b.onclick = () => { const x = NW.person(b.dataset.kimp); if(!x) return; const kind = nwState(x).kind, T = kind === "loan" ? 20 : 21;
+    if(!S.nsel) S.nsel = {}; S.nsel[kind] = x.no; S.nf = null; S.nimpOpen = true; goTab(T); const c = $("ni_box"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-kr]").forEach(i => i.onchange = () => flip(i.dataset.kr, i.checked));
   $("kc_all").onchange = e => { el.querySelectorAll("[data-kr]").forEach(i => { if(e.target.checked) tick[i.dataset.kr] = 1; else delete tick[i.dataset.kr]; }); sync(); };
   $("kc_clr").onclick = () => { Object.keys(tick).forEach(k => delete tick[k]); sync(); };
