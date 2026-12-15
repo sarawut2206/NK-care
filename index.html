@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-239</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-240</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5260,10 +5260,38 @@ function nwConYearDetail(U){
       ${grp.map(y => `<tr><td colspan="7" class="l" style="background:var(--faint);font-weight:700">${y ? "ปี " + y : "ก่อน พ.ค.68 — ไม่ทราบวันที่ทำสัญญา (นับจำนวน ไม่มียอด)"}</td></tr>${L.filter(i => i.y === y).map(row).join("")}`).join("")}
       </tbody></table></div></details>`;
 }
+/* ยอดคงเหลือปัจจุบัน: หนี้ที่อยู่กับผู้กู้ทุกคน + ทุนเรือนหุ้นสะสม แล้วเทียบกับแดชบอร์ด «ภาพรวมรายเดือน» / ทะเบียนสัญญา ว่าตรงกันหรือไม่ — อ่านอย่างเดียว */
+function nwNowData(){
+  const D = nwDashData(), ppl = NW.people(), rows = ppl.map(x => ({x, st:nwState(x)})), bor = rows.filter(o => o.st.debt > 0.005);
+  const sum = (L, f) => r2(L.reduce((u, o) => u + f(o), 0)), last = D.tot.length ? D.tot[D.tot.length - 1] : {sh:0, dbt:0, p:D.end}, con = nwConRows();
+  const my = {debt:sum(rows, o => o.st.debt), sh:sum(rows, o => o.st.shares)};
+  const chk = [["แดชบอร์ด ① ② (การ์ดบนสุด)", D.shNow, D.dbNow], ["แดชบอร์ด กราฟ «ภาพรวมรายเดือน» จุดล่าสุด (" + thPer(last.p) + ")", last.sh, last.dbt], ["ทะเบียนสัญญา (ผลรวมหนี้ของ " + con.length + " สัญญา)", null, sum(con, r => r.st.debt)]]
+    .map(([t, sh, dbt]) => ({t, sh, dbt, okD:Math.abs(dbt - my.debt) < 0.015, okS:sh === null || Math.abs(sh - my.sh) < 0.015}));
+  return {D, rows, bor, my, chk, ok:chk.every(c => c.okD && c.okS), shBor:sum(bor, o => o.st.shares), by:{sam:sum(rows, o => o.st.by.sam.debt), dk:sum(rows, o => o.st.by.dk.debt)}, nCon:con.length};
+}
+function nwNowHTML(){
+  const N = nwNowData(), D = N.D, m = v => B(v), tag = ok => ok ? '<span class="pill grn">✓ ตรงกัน</span>' : '<span class="pill red">✗ ไม่ตรง</span>';
+  const diff = (a, b) => { const d = r2(a - b); return Math.abs(d) < 0.015 ? "" : ` <span class="hint" style="color:#B91C1C">ต่าง ${d > 0 ? "+" : "−"}${B(Math.abs(d))}</span>`; };
+  const list = N.bor.slice().sort((u, v) => String(u.x.no).localeCompare(String(v.x.no), "th", {numeric:true}));
+  return `<div class="card"><div class="eyebrow">📌 ยอดคงเหลือปัจจุบัน — หนี้ที่อยู่กับผู้กู้ และทุนเรือนหุ้น (ถึง ${thPer(D.end)})</div>
+    <div class="ds-kpis" style="margin:8px 0">
+      <div class="ds-kpi" style="border-top-color:${DSH.dbt}"><div class="k">หนี้คงเหลือรวม (ผู้กู้ ${N.bor.length} คน · ${N.nCon} สัญญา)</div><div class="v">${B0(N.my.debt)} <small>บาท</small></div><div class="s">สามัญ ${B0(N.by.sam)} · ดูแลกัน ${B0(N.by.dk)}</div></div>
+      <div class="ds-kpi" style="border-top-color:${DSH.sh}"><div class="k">ทุนเรือนหุ้นสะสมรวม (สมาชิก ${D.n} คน)</div><div class="v">${B0(N.my.sh)} <small>บาท</small></div><div class="s">ผู้กู้ ${B0(N.shBor)} · ผู้ไม่มีหนี้ ${B0(r2(N.my.sh - N.shBor))}</div></div></div>
+    <div class="tbl"><table class="ctb"><thead><tr><th class="l">เทียบกับ</th><th>หุ้นสะสม (บาท)</th><th>หนี้คงเหลือ (บาท)</th><th class="l">ผล</th></tr></thead><tbody>
+      <tr style="background:var(--faint);font-weight:700"><td class="l">ผลรวมรายคนในทะเบียน (ตารางนี้)</td><td class="amt">${m(N.my.sh)}</td><td class="amt">${m(N.my.debt)}</td><td class="l"></td></tr>
+      ${N.chk.map(c => `<tr><td class="l">${esc(c.t)}</td><td class="amt">${c.sh === null ? "—" : m(c.sh) + diff(c.sh, N.my.sh)}</td><td class="amt">${m(c.dbt)}${diff(c.dbt, N.my.debt)}</td><td class="l">${tag(c.okD && c.okS)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="hint" style="margin:6px 0">${N.ok ? "✅ ยอดหนี้และหุ้นตรงกันทุกหน้า" : "⚠ มีหน้าที่ยอดไม่ตรงกัน — ตรวจแถวสีแดงด้านบน (ส่วนต่างมักมาจากสัญญาที่ยังไม่ได้ลงทะเบียน หรือเดือนที่เลือกต่างกัน)"}</p>
+    <details class="opn"><summary><b>รายชื่อผู้กู้ทั้งหมด</b> (${list.length} คน)</summary>
+      <div class="tbl" style="max-height:420px;margin-top:6px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th>หนี้สามัญ</th><th>หนี้ดูแลกัน</th><th>หนี้รวม</th><th>หุ้นสะสม</th></tr></thead><tbody>
+        ${list.map(o => `<tr><td class="l"><span class="no">${esc(o.x.no)}</span><b>${esc(o.x.name)}</b></td><td class="amt">${o.st.by.sam.debt > 0.005 ? m(o.st.by.sam.debt) : "—"}</td><td class="amt">${o.st.by.dk.debt > 0.005 ? m(o.st.by.dk.debt) : "—"}</td><td class="amt"><b>${m(o.st.debt)}</b></td><td class="amt">${m(o.st.shares)}</td></tr>`).join("")}
+        <tr style="background:#EEF4FF;font-weight:700"><td class="l">รวมผู้กู้ ${list.length} คน</td><td class="amt">${m(N.by.sam)}</td><td class="amt">${m(N.by.dk)}</td><td class="amt">${m(N.my.debt)}</td><td class="amt">${m(N.shBor)}</td></tr>
+        <tr><td class="l hint">สมาชิกที่ไม่มีหนี้ ${D.n - list.length} คน</td><td></td><td></td><td></td><td class="amt hint">${m(r2(N.my.sh - N.shBor))}</td></tr>
+        <tr style="background:var(--faint);font-weight:700"><td class="l">รวมทุกคน ${D.n} คน</td><td></td><td></td><td class="amt">${m(N.my.debt)}</td><td class="amt">${m(N.my.sh)}</td></tr></tbody></table></div></details></div>`;
+}
 function nwConYearHTML(U){
-  U = U || nwConYearSum(); if(!U.ys.length && !(U.old.sam + U.old.dk)) return "";
+  U = U || nwConYearSum(); if(!U.ys.length && !(U.old.sam + U.old.dk)) return nwNowHTML();
   const n = (v, f) => v ? v : "—", m = v => v ? B(v) : "—", all = t => ({n:t.nNew + t.nRef, a:r2(t.aNew + t.aRef)});
-  return `<div class="card"><div class="eyebrow">สรุปรายปี — สัญญาที่ทำและยอดเงินปล่อยสินเชื่อ</div>
+  return nwNowHTML() + `<div class="card"><div class="eyebrow">สรุปรายปี — สัญญาที่ทำและยอดเงินปล่อยสินเชื่อ</div>
     <p class="hint" style="margin:0 0 8px"><b>อ่านอย่างไร:</b> แต่ละปีแยกตามประเภทสินเชื่อ · <b>สัญญาใหม่</b> = กู้ครั้งแรก นับยอดเต็ม · <b>กู้ทบ</b> = กู้เพิ่มทับหนี้เดิม นับเฉพาะ<b>เงินส่วนต่างที่ได้รับจริง</b> (ยอดกู้ใหม่ − หนี้เก่าที่หักออก) · ปี = ปีของวันที่ส่งงวดที่ 1 · กู้ทบ ๑ ครั้ง = ๑ สัญญา · ระบบตรวจกู้ทบจากหนี้ที่เพิ่มขึ้น</p>
     ${nwConYearCharts(U)}
     <div class="tbl"><table><thead><tr><th class="l">ปี</th><th class="l">ประเภท</th><th>สัญญาใหม่ (สัญญา)</th><th>สัญญาใหม่ ยอดเต็ม (บาท)</th><th>กู้ทบ (สัญญา)</th><th>กู้ทบ เงินส่วนต่างที่ได้รับ (บาท)</th><th>รวมสัญญา</th><th>รวมยอดปล่อย (บาท)</th></tr></thead><tbody>
