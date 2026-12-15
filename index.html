@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-244</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-245</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5171,13 +5171,25 @@ function nwConSync(c, g){
   c.p1 = g.p1; c.d = d0; return true;
 }
 const nwConDSrc = r => !r.c ? "auto" : r.c.dUser ? "user" : nwConAutoD(r.c) ? "auto" : r.c.fromNW ? "app" : "old";
+/* ยึดยอดใบเสร็จรับเงิน (ทะเบียนผู้กู้) เป็นหลัก: ร่างสัญญาที่ระบบสร้างเอง (ไม่ได้มาจากคำขอกู้/ผู้ใช้ไม่ได้แก้วงเงิน) ถอดค่า วงเงิน·งวดละ·หุ้น·จำนวนงวด ตามทะเบียนใหม่ทุกครั้งที่ทะเบียนเปลี่ยน
+   สัญญาที่ผู้ใช้กรอก/มาจากคำขอกู้ ไม่แก้เอง — แค่ติดป้ายว่าตรงหรือไม่ตรงใบเสร็จ (ปุ่ม «ปรับวงเงิน…» แก้ให้เมื่อสั่ง) */
+function nwConFitSync(r){
+  const c = r.c; if(!c || lockedRows(c)) return;
+  const real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok")), f = nwConAmtFit(r);
+  if(f && f.good && !real){
+    ["amt", "inst", "shareM", "mode", "exFix"].forEach(k => { if(f[k] !== undefined && c[k] !== f[k]) c[k] = f[k]; }); if(f.terms) c.terms = f.terms;
+    if(f.p1 && f.p1 !== c.p1 && nwConAutoD(c)){ c.p1 = f.p1; c.d = nwConPrev(f.p1); c.dAuto = true; }
+    c.conf = "ok"; c.fitSt = "ok"; return; }
+  c.fitSt = !f || !f.good ? "none" : (f.cur !== null && f.cur <= NW_FITTOL && Math.abs(f.amt - (+c.amt || 0)) < 1 ? "ok" : "fix");
+}
 function nwConRows(){
   const R = [];
   NW.people().forEach(x => ["sam", "dk"].forEach(k => { const a = nwAcct(x, k), st = nwStateA(a), hasF = nwFutPend(x, k) || NW.futA(a).length > 0;
     if(!(st.debt > 0.005) && !hasF) return;
     const g = nwConGuess(x, k); if(!(st.debt > 0.005) && !g.fut) return;                       // ไม่มีหนี้ตอนนี้ และไม่มีสัญญาที่ลงล่วงหน้า = ไม่ลงทะเบียน
     const c = nwCon(x.no, NLP[k]); nwConSync(c, g);
-    R.push({x, k, a, st, c, g, fut:!!g.fut, fd:(c && !nwConAutoD(c) && c.p1) || g.p1 || "", fsrc:c && !nwConAutoD(c) && c.p1 ? "ตามสัญญา/คำขอกู้" : g.p1src, d: (c && c.d) || g.d || ""}); }));
+    const row = {x, k, a, st, c, g, fut:!!g.fut, fd:"", fsrc:"", d:""}; nwConFitSync(row);
+    Object.assign(row, {fd:(c && !nwConAutoD(c) && c.p1) || g.p1 || "", fsrc:c && !nwConAutoD(c) && c.p1 ? "ตามสัญญา/คำขอกู้" : g.p1src, d: (c && c.d) || g.d || ""}); R.push(row); }));
   return R.sort(nwConCmp);
 }
 function nwConNumber(){
@@ -5359,7 +5371,7 @@ function nwConDashHTML(){
           <input class="ce cen" type="text" data-ncn="${key}" value="${esc((c && c.code) || "")}" placeholder="— ยังไม่มีเลขที่สัญญา —" style="width:150px;margin-top:3px">${r.off ? '<div class="hint" style="color:var(--danger)" title="เลขที่ไม่ตรงลำดับตามวันที่ทำสัญญา — กด «ออกเลขที่สัญญา» เพื่อเรียงใหม่ (เลขที่พิมพ์เองไม่ถูกแตะ)">⚠ ไม่ตรงลำดับวันที่</div>' : ""}</td>
         <td class="l" style="background:#F4FBF7">${Array.from({length:P.guar}, (_, i) => { const v = r.raw[i] || "", fo = v && nwGuarFromOld(x.no, pk, i); return `<div class="gl"><span class="gn">${i + 1}</span>${gSel(key, i, v)}${gBadge(v)}${fo ? '<span class="gb" title="ผู้ค้ำนี้มาจากสัญญาระบบเก่า ยังไม่ได้บันทึกลงสัญญาใหม่ — กด «ใช้ผู้ค้ำจากข้อมูลเดิม» ด้านบน หรือเลือกใหม่">ข้อมูลเดิม</span>' : ""}</div>`; }).join("")}</td>
         <td class="l"><input class="ce ced" type="date" data-nct="${key}" value="${esc((c && c.d) || r.d || "")}">${c ? "" : '<div class="hint">ประมาณ</div>'}<div class="hint">งวดที่ 1: ${r.fd ? thDayS(r.fd) : "—"} ${srcPill(r)}${r.fut ? ' <span class="pill amb" title="ลงล่วงหน้าไว้ ยังไม่ถึงงวดที่ 1 — ยังไม่นับในยอดปัจจุบัน">ล่วงหน้า</span>' : ""}</div>${old(r) ? '<div class="hint" style="color:var(--danger)">⚠ ควรเป็นเดือน ${thPer(pFrom(pNum(nwIsoPer(r.fd)) - 1))} (เดือนก่อนงวดที่ 1) <button class="ghost sm" data-ncfix="${key}">แก้ให้</button></div>' : ""}</td>
-        <td class="amt">${c ? B(c.amt) : "—"}<div class="hint">${c ? `${c.terms} งวด · งวดละ ${B(a.inst || c.inst)}` : ""}</div></td>
+        <td class="amt">${c ? B(c.amt) : "—"}<div class="hint">${c ? `${c.terms} งวด · งวดละ ${B(c.inst || a.inst)}` : ""}</div>${c ? (c.fitSt === "ok" ? '<div><span class="pill grn" title="ผ่อนตามสัญญานี้แล้ว หนี้ตรงกับใบเสร็จรับเงินในทะเบียนผู้กู้ทุกเดือน">✓ ตรงใบเสร็จ</span></div>' : c.fitSt === "fix" ? '<div><span class="pill amb" title="วงเงิน/งวด/งวดละ ในสัญญานี้ ผ่อนแล้วหนี้ไม่ตรงกับใบเสร็จรับเงิน — กด ⋯ เครื่องมือ → 🔧 ปรับ ให้ตรงตามทะเบียน">⚠ ไม่ตรงใบเสร็จ</span></div>' : '<div class="hint" title="ไม่พบวงเงิน/งวดละที่ผ่อนแล้วตรงกับใบเสร็จรับเงินทุกเดือน (อาจมีโปะ/ชำระพิเศษ) — ตรวจทะเบียนผู้กู้">ตรวจทะเบียน</div>') : ""}</td>
         <td class="amt"><b>${B(st.debt)}</b><div>${nwConStat(r)}</div></td>
         <td style="white-space:nowrap">${c ? `<button class="ghost sm" data-ncx="${esc(c.id)}">พิมพ์</button> <button class="ghost sm" data-ncw="${esc(c.id)}" title="บันทึกเป็นไฟล์ Word (.docx)">Word</button>` : `<button class="ghost sm" data-ncmk="${key}">สร้างร่าง</button>`}</td></tr>`; }).join("")
         || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่พบสัญญาตามตัวกรองนี้</td></tr>'}</tbody></table></div></div>
@@ -5455,9 +5467,18 @@ function nwConDraft(x, k){
    แล้วดูว่ายอดไหนผ่อนด้วยงวดละ-จำนวนงวด-หุ้น ของสัญญานี้แล้ว หนี้ ณ งวดล่าสุดตรงกับที่ทะเบียนมากที่สุด (ต้องคลาดไม่เกิน NW_FITTOL บาท) — อ่านอย่างเดียว */
 const NW_FITTOL = 30;
 function nwConLast(x, k){ const evs = nwLoanEvents(x, nwAcctF(x, k)); return evs.filter(e => e.src === "row").pop() || evs[evs.length - 1] || null; }
+const _nwFitMemo = {};
 function nwConAmtFit(r){
-  const c = r.c; if(!c || !c.p1 || lockedRows(c)) return null;
-  const per = nwIsoPer(c.p1); if(!per) return null;
+  const c = r.c; if(!c || lockedRows(c)) return null;
+  const sig = [r.st.debt, r.st.last, NW.rowsAll(r.a).length, c.p1, r.g && r.g.p1, c.amt, c.inst, c.shareM, c.mode, c.exFix, c.prod].join("|"), m = _nwFitMemo[c.id];
+  if(m && m.sig === sig) return m.f;
+  const ps = [c.p1]; if(r.g && r.g.p1 && r.g.p1 !== c.p1) ps.push(r.g.p1); let best = null;
+  ps.forEach(q => { const f = nwConAmtFit1(r, q); if(f && (!best || f.err < best.err - 1)) best = f; });
+  _nwFitMemo[c.id] = {sig, f:best}; return best;
+}
+function nwConAmtFit1(r, p1){
+  const c = r.c; if(!c || !p1) return null;
+  const per = nwIsoPer(p1); if(!per) return null;
   const e = nwConLast(r.x, r.k), N = e ? e.N : 0, cA = +c.amt || 0, real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok"));
   const paid = NW.rowsAll(r.a).filter(q => pNum(q.p) >= pNum(per) && pNum(q.p) <= pNum(nwCurP()) && !q.exp).sort((u, v) => pNum(u.p) - pNum(v.p)), lr = paid[paid.length - 1];
   const instR = lr ? (num(lr.m) || r2(num(lr.pri) + num(lr.int) + nwSh(lr))) : 0, shR = lr ? num(lr.sh) : 0;                      // งวดละ/หุ้นประจำที่ชำระจริงล่าสุดในทะเบียน
@@ -5485,7 +5506,7 @@ function nwConAmtFit(r){
   const mn = Math.min(...ok.map(q => q.err)), best = ok.filter(q => q.err <= mn + 1).sort((u, v) => (u.vi - v.vi) || (u.pr - v.pr))[0];
   const cur = ok.find(q => q.vi === 0 && q.via === "contract");
   const sc = schedule(T(best.v0, best.v)), mxT = PROD[c.prod].maxTerms || 72, rl = sc.rows.length, terms = sc.ok && rl >= 1 ? (rl <= mxT ? rl : (sc.rows[mxT - 1] && sc.rows[mxT - 1].bal < best.v0.inst ? mxT : 0)) : 0;       // จำนวนงวดที่ผ่อนหมดพอดีด้วยงวดละนี้ (เศษสตางค์หลังงวดสุดท้ายนับรวมงวดสุดท้าย)
-  return {amt:best.v, inst:best.v0.inst, shareM:best.v0.shareM, mode:best.v0.mode, exFix:best.v0.mode === "calc" ? 0 : best.v0.exFix, terms, via:best.via, err:best.err, good:best.err <= NW_FITTOL, cur:cur ? cur.err : null, curAmt:cA, ledN:N, np:pts.length};
+  return {p1, amt:best.v, inst:best.v0.inst, shareM:best.v0.shareM, mode:best.v0.mode, exFix:best.v0.mode === "calc" ? 0 : best.v0.exFix, terms, via:best.via, err:best.err, good:best.err <= NW_FITTOL, cur:cur ? cur.err : null, curAmt:cA, ledN:N, np:pts.length};
 }
 function nwConCheck(c){
   const x = NW.person(c.no); if(!x) return null; const a = nwAcct(x, c.k || (c.prod === "ดูแลกัน" ? "dk" : "sam")), per = nwIsoPer(c.p1); if(!per) return null;
