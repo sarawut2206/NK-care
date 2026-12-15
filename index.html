@@ -862,6 +862,35 @@ h1{font-size:19px}
 #tab20>.nwscreen>.stats .stat,#tab21>.nwscreen>.stats .stat{display:flex;align-items:baseline;gap:8px;padding:5px 13px;border-radius:999px;flex:0 0 auto}
 #tab20>.nwscreen>.stats .stat .v,#tab21>.nwscreen>.stats .stat .v{font-size:16px;margin:0}
 #tab20>.nwscreen>.stats .stat .hint,#tab21>.nwscreen>.stats .stat .hint{display:none}
+/* ===== หน้าทะเบียน: มีจุดเด่น ดูง่าย ===== */
+.pg-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.pg-t{font:700 24px/1.1 "Bai Jamjuree",sans-serif;color:var(--brand)}
+.pg-n{font:600 13px "Bai Jamjuree",sans-serif;background:var(--faint);border:1px solid var(--rule);color:var(--soft);padding:3px 11px;border-radius:999px}
+.mhero{background:linear-gradient(135deg,#F1F6FF 0%,#FFFFFF 70%);border:1px solid #C9DAF8;border-left:6px solid var(--brand2);border-radius:14px;padding:14px 18px 12px;margin:0 0 12px;box-shadow:0 3px 12px rgba(11,44,107,.08)}
+.mh-top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.mh-t{font:700 21px/1.2 "Bai Jamjuree",sans-serif;color:var(--brand)}
+.mh-s{color:var(--soft);font-size:13.5px}
+.mh-n{margin-left:auto;font-size:15px;color:var(--ink)}
+.mh-n b{font:700 20px "Bai Jamjuree",sans-serif;color:var(--brand)}
+.mh-n.ok{color:#0F6B4A;font-weight:700}
+.mh-bar{height:10px;border-radius:99px;background:#DCE6F7;overflow:hidden;margin:8px 0 10px}
+.mh-bar i{display:block;height:100%;background:linear-gradient(90deg,#1E5BC6,#2E9E6B);border-radius:99px;transition:width .3s}
+.mhero .keybox{background:transparent;border:0;border-top:1px dashed #C9DAF8;border-radius:0;padding:10px 0 0;margin:0!important;box-shadow:none}
+.mhero .keybox #bk_go{padding:11px 22px;font-size:15.5px}
+.bk-help{margin:6px 0 0}.bk-help>summary{cursor:pointer;color:var(--soft);font-size:12.5px}.bk-help p{margin:4px 0 0}
+details.cal{background:transparent;border:0;padding:2px 4px}
+details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
+.pst{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:12px}
+.pst .stat{margin:0}
+.pst .k1{flex:2 1 190px;padding:13px 18px;border-top-width:5px}
+.pst .k1 .v{font-size:31px;line-height:1.15;margin-top:2px}
+.pst .k1 .k{font-size:13.5px;font-weight:700;color:var(--ink)}
+.pst .kd{border-top-color:#C0202E;background:linear-gradient(180deg,#FFF6F6,#fff)}
+.pst .kd .v{color:#B4281F}
+.pst .ks{border-top-color:#2E9E6B;background:linear-gradient(180deg,#F1FBF6,#fff)}
+.pst .ks .v{color:#0F6B4A}
+.pst .k2{flex:1 1 118px;padding:9px 13px;border-top-width:1px;background:#FAFBFD}
+.pst .k2 .v{font-size:17px!important;color:var(--ink)}
 </style>
 
 <div class="topbar">
@@ -870,7 +899,7 @@ h1{font-size:19px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-210</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-211</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3266,16 +3295,16 @@ function nwPanel(x, kind){
           <button class="ghost sm" id="nw_out" style="color:var(--danger)" title="ลบออกจากทะเบียน — กู้คืนได้">ลาออก / ลบสมาชิก</button></div></details></span></div>
     <div class="vtabs">${tabs}<span class="pj" id="pe_jump"></span></div>
     </div>
-    <div class="stats" style="margin-bottom:10px">
-      <div class="stat"><div class="k">หนี้คงเหลือรวม</div><div class="v">${B(st.debt)}</div>
+    <div class="stats pst">
+      <div class="stat k1 kd"><div class="k">💳 หนี้คงเหลือรวม</div><div class="v">${B(st.debt)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(by.sam.debt)} · ${NW_ACCS.dk} ${B0(by.dk.debt)}</div></div>
-      <div class="stat"><div class="k">ทุนเรือนหุ้นสะสมรวม</div><div class="v">${B(st.shares)}</div>
+      <div class="stat k1 ks"><div class="k">🌱 ทุนเรือนหุ้นสะสมรวม</div><div class="v">${B(st.shares)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(by.sam.shares)} · ${NW_ACCS.dk} ${B0(by.dk.shares)} · อื่น ${B0(by.free.shares)}</div></div>
-      <div class="stat"><div class="k">ดอกเบี้ยที่ชำระรวม (${nwRangeShort(D)})</div><div class="v">${B(sm.int)}</div>
+      <div class="stat k2"><div class="k">ดอกเบี้ยที่ชำระรวม (${nwRangeShort(D)})</div><div class="v">${B(sm.int)}</div>
         <div class="hint">${NW_ACCS.sam} ${B0(sm.byType.sam.int)} · ${NW_ACCS.dk} ${B0(sm.byType.dk.int)}${sm.histInt ? ` · ก่อนแยก ${B0(sm.histInt)}` : ""}</div></div>
-      <div class="stat" style="border-top-color:var(--green)"><div class="k">เงินคืนสิ้นปี (ปันผลหุ้น + คืนดอกเบี้ย)</div><div class="v" style="color:var(--green)">${B(sm.tot)}</div>
+      <div class="stat k2"><div class="k">เงินคืนสิ้นปี (ปันผลหุ้น + คืนดอกเบี้ย)</div><div class="v" style="color:var(--green)">${B(sm.tot)}</div>
         <div class="hint">หุ้น ${B0(sm.divS)} + ดอกเบี้ย ${B0(sm.divI)} · ${pct(D.rs)} / ${pct(D.ri)}</div></div>
-      <div class="stat"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${st.last?thPer(st.last):"ยังไม่มี"}</div></div>
+      <div class="stat k2"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${st.last?thPer(st.last):"ยังไม่มี"}</div></div>
     </div>
     <div class="tbl" style="margin-bottom:10px">${nwBreakHTML(x, true)}</div>
     ${view === "all" ? nwAllView(x) : nwAcctView(x, kind, view)}
@@ -3657,7 +3686,7 @@ function nwBulkHTML(kind){
       <div class="tbl" style="max-height:260px;margin-top:6px"><table><thead><tr><th style="width:36px"></th><th class="l">สมาชิก</th><th class="l">บัญชี</th><th class="l">การทำ</th><th>ยอดชำระรวม</th></tr></thead><tbody>
       ${items.map(q => `<tr${q.act === "skip" ? ' style="opacity:.5"' : ""}><td class="c"><input type="checkbox" data-bkx="${esc(key(q))}" ${q.act === "skip" || q.act === "have" ? "disabled" : off[key(q)] ? "" : "checked"}></td><td class="l"><span class="no">${esc(q.x.no)}</span>${esc(q.x.name)}</td><td class="l">${NW_ACCS[q.k]}</td>
         <td class="l">${q.act === "confirm" ? '<span class="pill grn">ยืนยันรับเงิน (ลงตามตารางไว้แล้ว)</span>' : q.act === "fill" ? `<span class="pill">${fut ? "ลงล่วงหน้าตามคาดการณ์" : "ลงตามคาดการณ์"}</span>` : q.act === "have" ? '<span class="pill grn">ลงล่วงหน้าไว้แล้ว</span>' : '<span class="pill amb">ข้าม</span>'}</td><td class="amt">${q.m ? B(q.m) : "—"}</td></tr>`).join("")}</tbody></table></div></details>` : '<p class="hint" style="margin:0">ไม่มีรายการให้บันทึกในเดือนนี้ (ลงครบแล้ว หรือยังไม่มียอดคาดการณ์)</p>'}
-    <p class="hint" style="margin:6px 0 0">${fut ? "เดือนล่วงหน้า = ลงยอดคาดการณ์ไว้ก่อน (สีฟ้า) ยังไม่นับในยอดปัจจุบัน — ถึงงวดแล้วกลับมากดบันทึกอีกครั้งเพื่อยืนยันรับเงินทุกคน · " : "ใช้เมื่อรับเงินครบตามตารางแล้ว · "}คนที่มีแถวจริงของเดือนนี้แล้วไม่ถูกแตะ · วันที่รับตั้งเป็นวันที่ 5 ของเดือน (แก้ได้ในตาราง) · ผิดพลาดแก้/ลบทีละแถวได้</p></div>`;
+    <details class="bk-help"><summary>ℹ️ วิธีใช้</summary><p class="hint" style="margin:6px 0 0">${fut ? "เดือนล่วงหน้า = ลงยอดคาดการณ์ไว้ก่อน (สีฟ้า) ยังไม่นับในยอดปัจจุบัน — ถึงงวดแล้วกลับมากดบันทึกอีกครั้งเพื่อยืนยันรับเงินทุกคน · " : "ใช้เมื่อรับเงินครบตามตารางแล้ว · "}คนที่มีแถวจริงของเดือนนี้แล้วไม่ถูกแตะ · วันที่รับตั้งเป็นวันที่ 5 ของเดือน (แก้ได้ในตาราง) · ผิดพลาดแก้/ลบทีละแถวได้</p></details></div>`;
 }
 function nwBulkBind(kind, el, redraw){
   const sel = $("bk_p"); if(!sel) return;
@@ -3705,28 +3734,32 @@ function drawNW(kind){
   const tot = k => +mine.reduce((s,a)=>s + a.st[k], 0).toFixed(2);
 
   el.innerHTML = `<div class="nwscreen">
-  <div class="bar" style="margin:0 0 4px">
-    <span class="eyebrow" style="margin:0;flex:0 0 auto">${T}</span>
-    <span class="hint">เริ่มจาก ${esc(S.nw.file||"ใบสรุป")} · ยกมา ณ 31 ธ.ค.68</span>
-    <button class="ghost sm" id="nw_all" style="margin-left:auto">พิมพ์${T}ทั้งหมด</button>
-    <button class="ghost sm" id="nw_csv">ส่งออก CSV</button>
-    <button class="ghost sm" id="nw_ni" title="เลือกรูปตารางผ่อนได้หลายคนพร้อมกัน ระบบดูเลขสมาชิกในรูปแล้วจับคู่ให้">📷 นำเข้าตารางผ่อน (หลายคนได้)</button>
-    <input type="file" id="nw_nifile" accept="image/\u002a,application/pdf" multiple hidden>
+  <div class="pg-hd">
+    <span class="pg-t">${T}</span><span class="pg-n">${mine.length} คน</span>
     <span class="hint" id="nw_nimsg"></span>
-    <button class="ghost sm" id="nw_imp" title="อ่านใบสรุปใหม่ — เพิ่มคนใหม่และประวัติใบสรุป คนเดิมคงยอดที่ตั้งไว้ รายการที่บันทึกแล้วอยู่ครบ">นำเข้าใบสรุปใหม่</button>
+    <span style="margin-left:auto"></span>
+    <button class="sm" id="nw_ni" title="เลือกรูปตารางผ่อนได้หลายคนพร้อมกัน ระบบดูเลขสมาชิกในรูปแล้วจับคู่ให้">📷 นำเข้าตารางผ่อน</button>
+    <details class="pe-more"><summary>⋯ เครื่องมืออื่น</summary><div>
+      <button class="ghost sm" id="nw_all">พิมพ์${T}ทั้งหมด</button>
+      <button class="ghost sm" id="nw_csv">ส่งออก CSV</button>
+      <button class="ghost sm" id="nw_imp" title="อ่านใบสรุปใหม่ — เพิ่มคนใหม่และประวัติใบสรุป คนเดิมคงยอดที่ตั้งไว้ รายการที่บันทึกแล้วอยู่ครบ">นำเข้าใบสรุปใหม่</button>
+    </div></details>
+    <input type="file" id="nw_nifile" accept="image/\u002a,application/pdf" multiple hidden>
     <input type="file" id="nw_file" accept=".html,.htm,text/html" hidden>
   </div>
   <div class="stats">
-    <div class="stat"><div class="k">${kind==="loan"?"ผู้กู้":"ผู้ฝาก"}</div><div class="v">${mine.length} <small>คน</small></div></div>
     ${kind==="loan" ? `<div class="stat"><div class="k">หนี้คงเหลือรวม</div><div class="v">${B0(tot("debt"))} <small>บาท</small></div></div>` : ""}
     <div class="stat"><div class="k">ทุนเรือนหุ้นสะสมรวม</div><div class="v">${B0(tot("shares"))} <small>บาท</small></div></div>
-    <div class="stat"><div class="k">บันทึกงวดที่ ${nwRound(nowP)} (${thPer(nowP)}) แล้ว</div><div class="v">${doneNow} <small>/ ${mine.length} คน</small></div>
-      <div class="hint">โอน ${nwWinLbl(nowP)}</div></div>
     ${kind==="loan" ? `<div class="stat" style="border-top-color:${late.length?"var(--red)":"var(--green)"}"><div class="k">ค้างชำระ</div>
       <div class="v" style="color:${late.length?"var(--red)":"var(--green)"}">${late.length} <small>คน</small></div></div>` : ""}
   </div>
-  ${nwBulkHTML(kind)}
-  <details class="opn" id="nw_cal" ${S.ncal?"open":""} style="margin:0 0 12px">
+  <div class="mhero">
+    <div class="mh-top"><div class="mh-t">📅 งวดที่ ${nwRound(nowP)} · ${thPer(nowP)}</div><div class="mh-s">โอนได้ ${nwWinLbl(nowP)}</div>
+      <div class="mh-n ${doneNow === mine.length ? "ok" : ""}">${doneNow === mine.length ? "✓ ครบทุกคนแล้ว" : `บันทึกแล้ว <b>${doneNow}</b> / ${mine.length} คน · เหลือ <b>${mine.length - doneNow}</b>`}</div></div>
+    <div class="mh-bar"><i style="width:${mine.length ? Math.round(doneNow / mine.length * 100) : 0}%"></i></div>
+    ${nwBulkHTML(kind)}
+  </div>
+  <details class="opn cal" id="nw_cal" ${S.ncal?"open":""} style="margin:0 0 12px">
     <summary>📅 ช่วงวันโอนแต่ละงวด — ปัจจุบันงวดที่ ${nwRound(nowP)} · ${nwWinLbl(nowP)}</summary>
     <div class="tbl" style="max-height:360px;margin-top:8px"><table><thead><tr><th>งวดที่</th><th class="l">เดือน</th>
       <th class="l">ช่วงวันโอน</th><th class="l">สถานะ</th></tr></thead><tbody>${cal}</tbody></table></div>
