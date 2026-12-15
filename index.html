@@ -941,7 +941,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-228</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-229</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -12866,17 +12866,25 @@ function drawNWAud(){
    เงินในบัญชี = ยอดที่กรอกจริง (ถ้ามี) ไม่งั้นประมาณจากทะเบียน = ทุนเรือนหุ้น + ดอกเบี้ย/ค่าปรับสะสม − ค่าใช้จ่าย − หนี้ค้าง ± ยอดปรับ
    ยอดปรับ (S.nw.cashpos.adj) ตั้งเมื่อกรอกยอดบัญชีจริง: ปรับให้ประมาณการตรงกับยอดจริง ณ ตอนนั้น แล้วเดินตามทะเบียนต่อ
    พร้อมปล่อย = เงินในบัญชี − เงินสำรองสภาพคล่อง (% ของทุนเรือนหุ้น) */
-function nwCashCfg(){ const L = (S.nw && S.nw.cashpos) || {}; return {adj:+L.adj || 0, bank:has(L.bank) && L.bank !== "" ? +L.bank : null, bankD:L.bankD || "", pct:has(L.pct) && L.pct !== "" ? Math.max(0, +L.pct) : 10, inflow:!!L.inflow, drift:has(L.drift) ? +L.drift : null, driftD:L.driftD || ""}; }
+/* ภาระที่ต้องเตรียมเงินไว้: ปันผลสะสมถึงตอนนี้ (ประมาณตามอัตราในแท็บ ใบสรุป + ปันผล) ที่ยังไม่ได้จ่าย และเงินทุนของสมาชิกที่ลาออกที่ยังไม่ได้คืน
+   กรอก «จ่ายปันผลแล้ว» / «คืนทุนแล้ว» ได้ที่หน้า งบ · ความเสี่ยง · จำลอง แท็บ ① */
+function nwObl(){
+  const K = (S.nw && S.nw.risk) || {}, cur = nwCurP(), D0 = nwDivCfg(), D = {from:D0.from, to:pNum(cur) < pNum(D0.to) ? cur : D0.to, rs:D0.rs, ri:D0.ri};
+  const divAcc = r2(NW.people().reduce((u, x) => u + nwSum(x, D).tot, 0)), divPaid = Math.max(0, +K.divPaid || 0);
+  const capOut = r2(NW.everyone().filter(x => x.out).reduce((u, x) => u + nwState(x).shares, 0)), capPaid = Math.max(0, +K.capPaid || 0);
+  return {divAcc, divPaid, divDue:r2(Math.max(0, divAcc - divPaid)), capOut, capPaid, capDue:r2(Math.max(0, capOut - capPaid)), D};
+}
+function nwCashCfg(){ const L = (S.nw && S.nw.cashpos) || {}; return {adj:+L.adj || 0, bank:has(L.bank) && L.bank !== "" ? +L.bank : null, bankD:L.bankD || "", pct:has(L.pct) && L.pct !== "" ? Math.max(0, +L.pct) : 10, inflow:!!L.inflow, dv:L.dv !== false, cp:L.cp !== false, drift:has(L.drift) ? +L.drift : null, driftD:L.driftD || ""}; }
 function nwCashData(){
   const C = nwCashCfg(), all = NW.everyone(), shares = r2(all.reduce((u, x) => u + nwState(x).shares, 0)), debt = r2(all.reduce((u, x) => u + nwState(x).debt, 0));
   const intr = r2(NW.all().reduce((u, r) => u + num(r.int), 0)), fines = r2(nwFines().reduce((u, f) => u + num(f.amt), 0)), exps = nwExpSum("2568-05", "2599-12");
   const est0 = r2(shares + intr + fines - exps - debt), est = r2(est0 + C.adj), cash = est, reserve = r2(shares * C.pct / 100);
   const F = nwFcstData(6), nxt = F.tot[0] || {m:0, loan:0}, inflow = C.inflow ? r2(nxt.m - nxt.loan - nwExpFc()) : 0;
-  const avail = r2(cash - reserve + inflow);
+  const O = nwObl(), dvAmt = C.dv ? O.divDue : 0, cpAmt = C.cp ? O.capDue : 0, avail = r2(cash - reserve - dvAmt - cpAmt + inflow);
   const reqs = nwApps().filter(a => a.status === "ขอกู้").slice().sort((u, v) => String(u.at || "").localeCompare(String(v.at || ""))); let left = avail;
   const queue = reqs.map(a => { const amt = num(a.P0); left = r2(left - amt); return {a, amt, left, ok:left >= 0}; });
-  let c = cash; const proj = F.tot.map((t, i) => { const ex = nwExpFc(); c = r2(c + t.m - t.loan - ex); return {p:t.p, inn:t.m, loan:t.loan, ex, cash:c, avail:r2(c - reserve)}; });
-  return {C, shares, debt, intr, fines, exps, est0, est, cash, reserve, inflow, nxt, avail, queue, proj, reqTot:r2(reqs.reduce((u, a) => u + num(a.P0), 0))};
+  let c = cash; const proj = F.tot.map((t, i) => { const ex = nwExpFc(); c = r2(c + t.m - t.loan - ex); return {p:t.p, inn:t.m, loan:t.loan, ex, cash:c, avail:r2(c - reserve - dvAmt - cpAmt)}; });
+  return {C, O, dvAmt, cpAmt, shares, debt, intr, fines, exps, est0, est, cash, reserve, inflow, nxt, avail, queue, proj, reqTot:r2(reqs.reduce((u, a) => u + num(a.P0), 0))};
 }
 function drawNWCash(){
   const el = $("tab44"); if(!el) return;
@@ -12897,6 +12905,8 @@ function drawNWCash(){
     <div class="card"><div class="eyebrow">② คิดจากอะไร</div>
       ${row("เงินในบัญชี" + (C.bank !== null ? "" : " (ประมาณ)"), B(D.cash), "", C.bank !== null ? "ยอดจริงที่กรอก ปรับตามรายการที่ลงทะเบียนหลังจากนั้น" : "ทุนเรือนหุ้น + ดอกเบี้ย/ค่าปรับ − ค่าใช้จ่าย − หนี้ค้าง")}
       ${row("หัก เงินสำรองสภาพคล่อง " + C.pct + "%", "− " + B(D.reserve), "neg", "กันไว้คืนทุน/จ่ายฉุกเฉิน ปรับ % ได้ด้านบน")}
+      <label class="hint" style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed #D8E2F5"><input id="ld_dv" type="checkbox" style="width:auto;flex:0 0 auto" ${C.dv ? "checked" : ""}> หัก ปันผลที่ต้องเตรียมจ่าย (สะสมถึงตอนนี้ ประมาณ ${B0(D.O.divAcc)}${D.O.divPaid ? ` − จ่ายแล้ว ${B0(D.O.divPaid)}` : ""})<b style="margin-left:auto;color:#B4452B;white-space:nowrap">${C.dv ? "− " + B(D.O.divDue) : "ไม่หัก"}</b></label>
+      <label class="hint" style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed #D8E2F5"><input id="ld_cp" type="checkbox" style="width:auto;flex:0 0 auto" ${C.cp ? "checked" : ""}> หัก เงินทุนที่ต้องคืนสมาชิกที่ลาออก (${B0(D.O.capOut)}${D.O.capPaid ? ` − คืนแล้ว ${B0(D.O.capPaid)}` : ""})<b style="margin-left:auto;color:#B4452B;white-space:nowrap">${C.cp ? "− " + B(D.O.capDue) : "ไม่หัก"}</b></label>
       <label class="hint" style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed #D8E2F5"><input id="ld_in" type="checkbox" style="width:auto;flex:0 0 auto" ${C.inflow ? "checked" : ""}> นับเงินที่คาดว่าจะเข้าเดือน ${thPer(D.nxt.p || pFrom(pNum(nwCurP()) + 1))} (ค่างวดทั้งหมด − เงินกู้ที่ลงไว้ − ค่าใช้จ่ายเฉลี่ย)<b style="margin-left:auto;color:#0F6B4A;white-space:nowrap">${C.inflow ? "+ " + B(D.inflow) : "ไม่นับ"}</b></label>
       ${row("= เงินพร้อมปล่อยกู้", B(D.avail), "tot")}
       <details class="bk-help" style="margin:8px 0 0"><summary>ดูตัวเลขที่ใช้ประมาณ</summary><div class="hint" style="line-height:1.8">ทุนเรือนหุ้นรวม ${B(D.shares)} · ดอกเบี้ยสะสม ${B(D.intr)} · ค่าปรับ/ธรรมเนียม ${B(D.fines)} · ค่าใช้จ่ายสะสม ${B(D.exps)} · หนี้คงเหลือ ${B(D.debt)}<br>ประมาณจากทะเบียน ${B(D.est0)}${C.adj ? ` · ยอดปรับ ${C.adj > 0 ? "+" : "−"}${B(Math.abs(C.adj))}` : ""} <button class="ghost sm" id="ld_clear" ${C.adj || C.bank !== null ? "" : "disabled"}>ล้างยอดที่กรอก</button></div></details></div>
@@ -12904,21 +12914,23 @@ function drawNWCash(){
       ${D.queue.length ? `<div class="tbl"><table class="ctb"><thead><tr><th class="l">ผู้ขอกู้</th><th class="l">ประเภท</th><th>ยอดขอ</th><th>เงินพร้อมปล่อยที่เหลือ</th><th class="l">สถานะ</th></tr></thead><tbody>${D.queue.map(q => `<tr><td class="l"><span class="no">${esc(q.a.no)}</span><b>${esc(nwNmOf(q.a.no))}</b><div class="hint">${esc(q.a.code || "")} · ขอเมื่อ ${thDayS(q.a.at)}</div></td><td class="l">${esc(q.a.prod || "")}</td><td class="amt">${B(q.amt)}</td><td class="amt" style="color:${q.ok ? "#0F6B4A" : "#C0202E"}"><b>${q.left < 0 ? "−" + B(-q.left) : B(q.left)}</b></td><td class="l"><span class="pill ${q.ok ? "grn" : "red"}">${q.ok ? "พอปล่อย" : "เงินไม่พอ"}</span></td></tr>`).join("")}</tbody></table></div><p class="hint" style="margin:6px 0 0">เรียงตามวันที่ขอ หักยอดทีละราย</p>` : '<p class="hint" style="margin:0">ไม่มีคำขอกู้ค้างอนุมัติ</p>'}</div>
     <div class="card"><div class="eyebrow">④ คาดการณ์เงินคงเหลือ 6 เดือนข้างหน้า</div>
       <div class="tbl"><table class="ctb"><thead><tr><th class="l">งวด</th><th>เงินเข้า (ค่างวด+หุ้น)</th><th>เงินกู้ที่ลงไว้ล่วงหน้า</th><th>ค่าใช้จ่ายเฉลี่ย</th><th>เงินในบัญชี</th><th>พร้อมปล่อย</th></tr></thead><tbody>${D.proj.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b></td><td class="amt">${B(r.inn)}</td><td class="amt">${r.loan ? "− " + B(r.loan) : "—"}</td><td class="amt">${r.ex ? "− " + B(r.ex) : "—"}</td><td class="amt">${B(r.cash)}</td><td class="amt" style="color:${r.avail > 0 ? "#0F6B4A" : "#C0202E"}"><b>${B(r.avail)}</b></td></tr>`).join("")}</tbody></table></div>
-      <p class="hint" style="margin:6px 0 0">คำนวณจากตารางผ่อนของสัญญาที่มีอยู่ + สัญญาที่ลงล่วงหน้า · ยังไม่รวมการคืนทุนสมาชิก เงินปันผล และคำขอกู้ใหม่</p></div></div>`;
+      <p class="hint" style="margin:6px 0 0">คำนวณจากตารางผ่อนของสัญญาที่มีอยู่ + สัญญาที่ลงล่วงหน้า · ยังไม่รวมคำขอกู้ใหม่ · ปันผลและเงินคืนทุนที่หักไว้ในข้อ ② ถูกกันไว้แล้ว (ตัวเลข «พร้อมปล่อย» หักให้แล้ว)</p></div></div>`;
   const save2 = () => { save(); const y = window.scrollY; drawNWCash(); window.scrollTo(0, y); };
   $("ld_save").onclick = () => { const v = $("ld_bank").value; if(v === "" || !(+v >= 0)){ alert("กรอกยอดเงินในบัญชีก่อน"); return; }
     const c0 = nwCashCfg(), d0 = nwCashData(), drift = r2(+v - d0.est); L.adj = r2(c0.adj + drift); L.bank = +v; L.bankD = nwToday(); L.drift = drift; L.driftD = nwToday(); save2(); toast("บันทึกยอดบัญชีจริงแล้ว"); };
   $("ld_pct").onchange = e => { L.pct = Math.max(0, Math.min(100, +e.target.value || 0)); save2(); };
   $("ld_in").onchange = e => { L.inflow = e.target.checked; save2(); };
+  $("ld_dv").onchange = e => { L.dv = e.target.checked; save2(); };
+  $("ld_cp").onchange = e => { L.cp = e.target.checked; save2(); };
   $("ld_clear").onclick = () => { if(!confirm("ล้างยอดบัญชีจริงที่กรอก? ระบบจะกลับไปประมาณจากทะเบียนอย่างเดียว")) return; delete L.adj; delete L.bank; delete L.bankD; delete L.drift; delete L.driftD; save2(); };
 }
 
 /* ============ งบ · ความเสี่ยง · จำลอง (แท็บ 45) ============
    ① งบฐานะการเงิน ② เงินสำรองความเสี่ยง (ค่าเผื่อหนี้ค้าง) ③ วิเคราะห์ความเสี่ยง ④ จำลอง 12-60 เดือน ⑤ อนุมัติสองกรรมการ */
-const NW_RK = {t1:2, t2:20, t3:50, gen:1, have:0, prof:10};
+const NW_RK = {t1:2, t2:20, t3:50, gen:1, have:0, prof:10, divPaid:0, capPaid:0};
 const nwRkCfg = () => Object.assign({}, NW_RK, (S.nw && S.nw.risk) || {});
 function nwRkData(){
-  const K = nwRkCfg(), C = nwCashData(), ppl = NW.people(), arr = nwArrears(), byNo = {}; arr.forEach(o => { byNo[o.x.no] = byNo[o.x.no] || {debt:0, missed:0}; byNo[o.x.no].debt += o.debt; byNo[o.x.no].missed = Math.max(byNo[o.x.no].missed, o.missed); });
+  const K = nwRkCfg(), C = nwCashData(), O = nwObl(), ppl = NW.people(), arr = nwArrears(), byNo = {}; arr.forEach(o => { byNo[o.x.no] = byNo[o.x.no] || {debt:0, missed:0}; byNo[o.x.no].debt += o.debt; byNo[o.x.no].missed = Math.max(byNo[o.x.no].missed, o.missed); });
   const tier = m => m >= 6 ? K.t3 : m >= 3 ? K.t2 : K.t1;
   const arrDebt = r2(arr.reduce((u, o) => u + o.debt, 0)), prov = r2(arr.reduce((u, o) => u + o.debt * tier(o.missed) / 100, 0) + Math.max(0, C.debt - arrDebt) * K.gen / 100);
   const gc = {}; nwConRows().forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g) gc[g] = (gc[g] || 0) + 1; }));
@@ -12927,14 +12939,18 @@ function nwRkData(){
     const gsh = r2([...gs].reduce((u, g) => u + (sh[g] || 0) / Math.max(1, gc[g] || 1), 0)), cover = r2(st.shares + gsh), unsec = r2(Math.max(0, st.debt - cover)), A = byNo[x.no];
     return {x, debt:st.debt, own:st.shares, gsh, cover, unsec, ng:gs.size, miss:A ? A.missed : 0}; }).filter(Boolean).sort((u, v) => v.debt - u.debt);
   const top5 = r2(exp.slice(0, 5).reduce((u, e) => u + e.debt, 0));
-  return {K, C, arr, arrDebt, prov, exp, top5, unsecTot:r2(exp.reduce((u, e) => u + e.unsec, 0)), nUnsec:exp.filter(e => e.unsec > 0.5).length};
+  return {K, C, O, arr, arrDebt, prov, exp, top5, unsecTot:r2(exp.reduce((u, e) => u + e.unsec, 0)), nUnsec:exp.filter(e => e.unsec > 0.5).length};
 }
-function nwRkSim(h, X, rate){
-  const F = nwFcstData(h), C = nwCashData(), ex = nwExpFc(), i = RATE, coh = []; let cash = C.cash, debt = F.base.debt, shares = F.base.shares; const rows = [], pmt = X > 0 ? X * i / (1 - Math.pow(1 + i, -60)) : 0;
+function nwRkSim(h, X, dv){
+  const F = nwFcstData(h), C = nwCashData(), ex = nwExpFc(), i = RATE, coh = [], O = nwObl(), D0 = nwDivCfg(), yInt = {}, curY = nwCurP().split("-")[0]; let cash = C.cash, debt = F.base.debt, shares = F.base.shares, paidY = O.divPaid; const rows = [];
+  yInt[curY] = r2(NW.all().filter(r => r.p.startsWith(curY) && pNum(r.p) <= pNum(nwCurP())).reduce((u, r) => u + num(r.int), 0));
+  const pmt = X > 0 ? X * i / (1 - Math.pow(1 + i, -60)) : 0;
   F.tot.forEach((t, k) => { let nInt = 0, nPri = 0; coh.forEach(c => { if(c.n > 0){ const it = c.b * i, pr = Math.min(c.b, pmt - it); nInt += it; nPri += pr; c.b -= pr; c.n--; } });
     if(X > 0) coh.push({b:X, n:60}); const loanOut = X; const dep = t.dep, inn = t.m + nInt + nPri;
-    cash = r2(cash + inn - t.loan - loanOut - ex); debt = r2(t.debt + coh.reduce((u, c) => u + c.b, 0)); shares = t.shares;
-    rows.push({p:t.p, int:r2(t.int + nInt), pri:r2(t.pri + nPri), dep, loan:r2(t.loan + loanOut), debt, shares, cash}); });
+    const y = t.p.split("-")[0]; yInt[y] = r2((yInt[y] || 0) + t.int + nInt);
+    let dvp = 0; if(dv && t.p.endsWith("-12")){ dvp = r2(Math.max(0, t.shares * D0.rs / 100 + yInt[y] * D0.ri / 100 - paidY)); paidY = 0; }
+    cash = r2(cash + inn - t.loan - loanOut - ex - dvp); debt = r2(t.debt + coh.reduce((u, c) => u + c.b, 0)); shares = t.shares;
+    rows.push({p:t.p, int:r2(t.int + nInt), pri:r2(t.pri + nPri), dep, loan:r2(t.loan + loanOut), dv:dvp, debt, shares, cash}); });
   return {rows, F};
 }
 function drawNWRisk(){
@@ -12948,11 +12964,12 @@ function drawNWRisk(){
   const nI = (id, v, w) => `<input id="${id}" type="number" step="any" min="0" value="${v}" style="width:${w || 80}px">`;
   const dl = (S.nw.dual = S.nw.dual || {on:false, names:[]}), apps = nwApps().filter(a => a.status === "ขอกู้");
   let body = "";
-  if(W.tab === "bs") body = `<div class="card"><div class="eyebrow">📒 งบฐานะการเงิน ณ ${thDay(nwToday())}</div><div class="bar" style="gap:24px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:300px"><b style="color:#0B2A66">สินทรัพย์</b>
-      ${line("เงินในบัญชีธนาคาร" + (C.C.bank !== null ? "" : " (ประมาณ)"), B(C.cash))}${line("เงินให้สมาชิกกู้ยืมคงเหลือ", B(C.debt))}${line("หัก ค่าเผื่อหนี้ค้างชำระ (ดูแท็บ ②)", "− " + B(R.prov), {ind:1})}${line("รวมสินทรัพย์", B(r2(C.cash + C.debt - R.prov)), {top:1})}</div>
-      <div style="flex:1;min-width:300px"><b style="color:#0B2A66">ทุนและส่วนของสมาชิก</b>
-      ${line("ทุนเรือนหุ้นของสมาชิก", B(C.shares))}${line("กำไรสะสม (ดอกเบี้ย+ค่าปรับ−ค่าใช้จ่าย ±ยอดปรับ)", B(r2(C.cash + C.debt - C.shares)))}${line("หัก ค่าเผื่อหนี้ค้างชำระ", "− " + B(R.prov), {ind:1})}${line("รวมทุนและส่วนของสมาชิก", B(r2(C.cash + C.debt - R.prov)), {top:1})}</div></div>
-      <p class="hint" style="margin:8px 0 0">กำไรสะสมคำนวณจากส่วนต่างเพื่อให้งบสมดุล · ยอดเงินในบัญชีจริงกรอกที่หน้า «เงินพร้อมปล่อยกู้» · ปีนี้กำไรสุทธิ ${B(netY)} บาท (ยังไม่หักปันผล) · ยังไม่รวมปันผลค้างจ่ายและเงินที่ต้องคืนสมาชิกที่ลาออก</p></div>`;
+  if(W.tab === "bs"){ const O = R.O, equity = r2(C.cash + C.debt - R.prov - O.divDue), tot = r2(C.cash + C.debt - R.prov); body = `<div class="card"><div class="eyebrow">📒 งบฐานะการเงิน ณ ${thDay(nwToday())}</div><div class="bar" style="gap:24px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:300px"><b style="color:#0B2A66">สินทรัพย์</b>
+      ${line("เงินในบัญชีธนาคาร" + (C.C.bank !== null ? "" : " (ประมาณ)"), B(C.cash))}${line("เงินให้สมาชิกกู้ยืมคงเหลือ", B(C.debt))}${line("หัก ค่าเผื่อหนี้ค้างชำระ (แท็บ ②)", "− " + B(R.prov), {ind:1})}${line("รวมสินทรัพย์", B(tot), {top:1})}</div>
+      <div style="flex:1;min-width:300px"><b style="color:#0B2A66">หนี้สินและทุน</b>
+      ${line("ปันผลค้างจ่าย (ประมาณถึงปัจจุบัน)", B(O.divDue))}${line("ทุนเรือนหุ้นของสมาชิก", B(C.shares))}${O.capOut ? line("ในจำนวนนี้ ของผู้ที่ลาออก รอคืน", B(O.capDue), {ind:1}) : ""}${line("กำไรสะสมหลังหักปันผลและค่าเผื่อ", B(r2(equity - C.shares)))}${line("รวมหนี้สินและทุน", B(tot), {top:1})}</div></div>
+      <div class="bar" style="gap:14px;flex-wrap:wrap;margin-top:10px;border-top:1px dashed #D8E2F5;padding-top:8px"><label class="hint">ปันผลที่จ่ายไปแล้ว (ปีนี้) ${nI("rk_divpaid", K.divPaid, 120)} บาท</label><label class="hint">เงินคืนทุนสมาชิกที่ลาออกคืนไปแล้ว ${nI("rk_cappaid", K.capPaid, 120)} บาท</label></div>
+      <p class="hint" style="margin:8px 0 0">ปันผลประมาณ = ทุนเรือนหุ้น × ${nwDivCfg().rs}% + ดอกเบี้ยที่ได้ × ${nwDivCfg().ri}% ตามเดือนที่ผ่านมา (ตั้งอัตราที่แท็บ «ใบสรุป + ปันผล») · กำไรสะสมคำนวณจากส่วนต่างเพื่อให้งบสมดุล · ยอดเงินในบัญชีจริงกรอกที่หน้า «เงินพร้อมปล่อยกู้» · ปีนี้กำไรสุทธิ ${B(netY)} บาท</p></div>`; }
   else if(W.tab === "rs") body = `<div class="mhero" style="border-left-color:${need > 0 ? "#C4570F" : "#0F6B4A"}"><div class="mh-top"><div class="mh-t">🛡️ เงินสำรองความเสี่ยง ${need > 0 ? "ยังขาด " + B0(need) + " บาท" : "เพียงพอ"}</div><div class="mh-n">หนี้ค้างชำระ ${R.arr.length} สัญญา ${B0(R.arrDebt)} บาท</div></div>
       <div class="mh-pills"><span class="mp o">ควรสำรอง <b>${B0(R.prov)}</b></span><span class="mp g">สำรองไว้แล้ว <b>${B0(K.have)}</b></span><span class="mp ${need > 0 ? "r" : "g"}">${need > 0 ? "ขาด" : "เกิน"} <b>${B0(Math.abs(r2(R.prov - K.have)))}</b></span></div></div>
     <div class="card"><div class="eyebrow">กฎการตั้งสำรอง (ปรับได้)</div><div class="bar" style="gap:14px;flex-wrap:wrap"><label class="hint">ค้าง 1–2 งวด ${nI("rk_t1", K.t1, 60)} %</label><label class="hint">ค้าง 3–5 งวด ${nI("rk_t2", K.t2, 60)} %</label><label class="hint">ค้าง 6 งวดขึ้นไป ${nI("rk_t3", K.t3, 60)} %</label><label class="hint">หนี้ปกติ ${nI("rk_gen", K.gen, 60)} %</label></div>
@@ -12963,13 +12980,13 @@ function drawNWRisk(){
     body = `<div class="mhero"><div class="mh-top"><div class="mh-t">⚖️ วิเคราะห์ความเสี่ยง</div><div class="mh-n">ลูกหนี้ ${R.exp.length} ราย</div></div><div class="mh-pills"><span class="mp ${C.debt > C.shares * 1.2 ? "o" : "g"}">หนี้ต่อทุนเรือนหุ้น <b>${pct(C.debt, C.shares)}</b></span><span class="mp ${C.cash < C.reserve ? "r" : "g"}">เงินสดต่อทุนเรือนหุ้น <b>${pct(C.cash, C.shares)}</b></span><span class="mp ${R.arrDebt > C.debt * 0.1 ? "r" : "g"}">หนี้ค้างชำระ <b>${pct(R.arrDebt, C.debt)}</b></span><span class="mp ${R.top5 > C.debt * 0.5 ? "o" : "g"}">ลูกหนี้ 5 รายใหญ่ <b>${pct(R.top5, C.debt)}</b></span><span class="mp ${R.nUnsec ? "o" : "g"}">ส่วนที่หุ้นไม่ครอบคลุม <b>${B0(R.unsecTot)}</b> (${R.nUnsec} ราย)</span></div></div>
     <div class="card"><div class="eyebrow">ลูกหนี้เรียงตามหนี้ — หุ้นตัวเอง + หุ้นผู้ค้ำ (แบ่งตามจำนวนที่ค้ำ) ครอบคลุมหนี้พอหรือไม่</div><div class="tbl" style="max-height:460px"><table class="ctb"><thead><tr><th class="l">ลูกหนี้</th><th>หนี้คงเหลือ</th><th>หุ้นตัวเอง</th><th>หุ้นผู้ค้ำ (ส่วนแบ่ง)</th><th>ส่วนที่ไม่ครอบคลุม</th><th class="l">ระดับ</th></tr></thead><tbody>
       ${R.exp.slice(0, 40).map(e => `<tr><td class="l"><span class="no">${esc(e.x.no)}</span><b>${esc(e.x.name)}</b><div class="hint">ผู้ค้ำ ${e.ng} คน</div></td><td class="amt">${B(e.debt)}</td><td class="amt">${B(e.own)}</td><td class="amt">${B(e.gsh)}</td><td class="amt" style="color:${e.unsec > 0.5 ? "#C0202E" : "#0F6B4A"}"><b>${e.unsec > 0.5 ? B(e.unsec) : "ครอบคลุม"}</b></td><td class="l"><span class="pill ${e.miss >= 3 ? "red" : e.miss || e.unsec > 0.5 ? "amb" : "grn"}">${e.miss >= 3 ? "เสี่ยงสูง" : e.miss ? "ค้างชำระ" : e.unsec > 0.5 ? "ควรระวัง" : "ปกติ"}</span></td></tr>`).join("")}</tbody></table></div><p class="hint" style="margin:6px 0 0">หุ้นผู้ค้ำนับส่วนแบ่ง = หุ้นของผู้ค้ำ ÷ จำนวนสัญญาที่เขาค้ำอยู่ · ไม่รวมหลักประกันอื่น</p></div>`; }
-  else if(W.tab === "sm"){ const S0 = nwRkSim(W.h, W.X || 0), rs = S0.rows, q = []; for(let i = 0; i < rs.length; i += 3){ const g = rs.slice(i, i + 3), l = g[g.length - 1]; q.push({p:g[0].p, e:l.p, int:r2(g.reduce((u, r) => u + r.int, 0)), pri:r2(g.reduce((u, r) => u + r.pri, 0)), dep:r2(g.reduce((u, r) => u + r.dep, 0)), loan:r2(g.reduce((u, r) => u + r.loan, 0)), debt:l.debt, shares:l.shares, cash:l.cash}); }
+  else if(W.tab === "sm"){ const S0 = nwRkSim(W.h, W.X || 0, !!W.dv), rs = S0.rows, q = []; for(let i = 0; i < rs.length; i += 3){ const g = rs.slice(i, i + 3), l = g[g.length - 1]; q.push({p:g[0].p, e:l.p, int:r2(g.reduce((u, r) => u + r.int, 0)), pri:r2(g.reduce((u, r) => u + r.pri, 0)), dep:r2(g.reduce((u, r) => u + r.dep, 0)), loan:r2(g.reduce((u, r) => u + r.loan, 0)), dv:r2(g.reduce((u, r) => u + r.dv, 0)), debt:l.debt, shares:l.shares, cash:l.cash}); }
     const last = rs[rs.length - 1] || {}, sumInt = r2(rs.reduce((u, r) => u + r.int, 0));
     body = `<div class="mhero"><div class="mh-top"><div class="mh-t">🔮 จำลองข้างหน้า</div><div class="mh-n"><select id="rk_h" style="width:auto">${[12, 24, 36, 60].map(h => `<option value="${h}" ${W.h === h ? "selected" : ""}>${h} เดือน</option>`).join("")}</select></div></div>
       <div class="mh-pills"><span class="mp g">ดอกเบี้ยรับรวม <b>${B0(sumInt)}</b></span><span class="mp g">หนี้คงเหลือสิ้นสุด <b>${B0(last.debt)}</b></span><span class="mp g">ทุนเรือนหุ้นสิ้นสุด <b>${B0(last.shares)}</b></span><span class="mp ${last.cash >= 0 ? "g" : "r"}">เงินในบัญชีสิ้นสุด <b>${B0(last.cash)}</b></span></div></div>
-    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap;gap:10px"><label class="hint">ปล่อยกู้ใหม่เดือนละ ${nI("rk_x", W.X || 0, 120)} บาท (ผ่อน 60 งวด ดอกเบี้ย ${(RATE * 100).toFixed(2)}%/เดือน)</label><span class="hint">ใส่ 0 = ไม่มีการปล่อยกู้ใหม่ ดูเฉพาะสัญญาที่มีอยู่</span></div>
-      <div class="tbl" style="max-height:480px"><table class="ctb"><thead><tr><th class="l">ไตรมาส</th><th>ดอกเบี้ยรับ</th><th>เงินต้นรับคืน</th><th>หุ้นฝากเพิ่ม</th><th>ปล่อยกู้ (ลงไว้+ใหม่)</th><th>หนี้คงเหลือ</th><th>ทุนเรือนหุ้น</th><th>เงินในบัญชี</th></tr></thead><tbody>${q.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b>${r.e !== r.p ? `<div class="hint">ถึง ${thPer(r.e)}</div>` : ""}</td><td class="amt">${B0(r.int)}</td><td class="amt">${B0(r.pri)}</td><td class="amt">${B0(r.dep)}</td><td class="amt">${r.loan ? "− " + B0(r.loan) : "—"}</td><td class="amt">${B0(r.debt)}</td><td class="amt">${B0(r.shares)}</td><td class="amt" style="color:${r.cash >= 0 ? "#0F6B4A" : "#C0202E"}"><b>${B0(r.cash)}</b></td></tr>`).join("")}</tbody></table></div>
-      <p class="hint" style="margin:6px 0 0">คำนวณจากตารางผ่อนของสัญญาปัจจุบัน + สัญญาที่ลงล่วงหน้า · หักค่าใช้จ่ายเฉลี่ยรายเดือน · ไม่รวมการคืนทุนสมาชิก ปันผล หนี้ค้างชำระที่จะไม่ได้รับ</p></div>`; }
+    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap;gap:10px"><label class="hint">ปล่อยกู้ใหม่เดือนละ ${nI("rk_x", W.X || 0, 120)} บาท (ผ่อน 60 งวด ดอกเบี้ย ${(RATE * 100).toFixed(2)}%/เดือน)</label><label class="hint" style="display:flex;align-items:center;gap:6px"><input id="rk_dv" type="checkbox" style="width:auto" ${W.dv ? "checked" : ""}> จ่ายปันผลทุกสิ้นปี (ธ.ค.)</label><span class="hint">ใส่ 0 = ไม่มีการปล่อยกู้ใหม่ ดูเฉพาะสัญญาที่มีอยู่</span></div>
+      <div class="tbl" style="max-height:480px"><table class="ctb"><thead><tr><th class="l">ไตรมาส</th><th>ดอกเบี้ยรับ</th><th>เงินต้นรับคืน</th><th>หุ้นฝากเพิ่ม</th><th>ปล่อยกู้ (ลงไว้+ใหม่)</th><th>ปันผลจ่าย</th><th>หนี้คงเหลือ</th><th>ทุนเรือนหุ้น</th><th>เงินในบัญชี</th></tr></thead><tbody>${q.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b>${r.e !== r.p ? `<div class="hint">ถึง ${thPer(r.e)}</div>` : ""}</td><td class="amt">${B0(r.int)}</td><td class="amt">${B0(r.pri)}</td><td class="amt">${B0(r.dep)}</td><td class="amt">${r.loan ? "− " + B0(r.loan) : "—"}</td><td class="amt">${r.dv ? "− " + B0(r.dv) : "—"}</td><td class="amt">${B0(r.debt)}</td><td class="amt">${B0(r.shares)}</td><td class="amt" style="color:${r.cash >= 0 ? "#0F6B4A" : "#C0202E"}"><b>${B0(r.cash)}</b></td></tr>`).join("")}</tbody></table></div>
+      <p class="hint" style="margin:6px 0 0">คำนวณจากตารางผ่อนของสัญญาปัจจุบัน + สัญญาที่ลงล่วงหน้า · หักค่าใช้จ่ายเฉลี่ยรายเดือน · ปันผลสิ้นปี ≈ หุ้น × อัตราปันผลหุ้น + ดอกเบี้ยทั้งปี × อัตราปันผลดอกเบี้ย (ตามแท็บ ใบสรุป + ปันผล) · ไม่รวมการคืนทุนสมาชิกที่จะลาออกใหม่ และหนี้ค้างชำระที่จะไม่ได้รับ</p></div>`; }
   else body = `<div class="card"><div class="eyebrow">⚙️ ตั้งค่า</div><label class="hint" style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="dl_on" style="width:auto" ${dl.on ? "checked" : ""}> บังคับให้กรรมการอนุมัติครบ 2 คนก่อน «อนุมัติและบันทึกสัญญา»</label>
       <div style="margin-top:8px"><label class="hint">รายชื่อกรรมการ (1 คนต่อ 1 บรรทัด)</label><textarea id="dl_names" rows="4" style="width:100%;max-width:420px" placeholder="ชื่อ-สกุล กรรมการ">${esc((dl.names || []).join("\n"))}</textarea><button class="ghost sm" id="dl_savenames">บันทึกรายชื่อ</button></div>
       <p class="hint" style="margin:8px 0 0">ระบบไม่มีบัญชีผู้ใช้ จึงยืนยันตัวตนไม่ได้ — เป็นการบันทึกว่ากรรมการ 2 คนที่ระบุชื่อเห็นชอบ (ใช้เป็นหลักฐานประกอบ) กรรมการเลือกชื่อตัวเองและกดบันทึกเอง</p></div>
@@ -12981,8 +12998,9 @@ function drawNWRisk(){
   const redraw = () => { const y = window.scrollY; drawNWRisk(); window.scrollTo(0, y); };
   el.querySelectorAll("[data-rkt]").forEach(b => b.onclick = () => { W.tab = b.dataset.rkt; window.scrollTo(0, 0); drawNWRisk(); });
   const setK = (id, f) => { const i = $(id); if(i) i.onchange = () => { S.nw.risk = Object.assign({}, nwRkCfg(), {[f]:Math.max(0, +i.value || 0)}); save(); redraw(); }; };
-  setK("rk_t1", "t1"); setK("rk_t2", "t2"); setK("rk_t3", "t3"); setK("rk_gen", "gen"); setK("rk_have", "have"); setK("rk_prof", "prof");
+  setK("rk_t1", "t1"); setK("rk_t2", "t2"); setK("rk_t3", "t3"); setK("rk_gen", "gen"); setK("rk_have", "have"); setK("rk_prof", "prof"); setK("rk_divpaid", "divPaid"); setK("rk_cappaid", "capPaid");
   if($("rk_h")) $("rk_h").onchange = e => { W.h = +e.target.value; redraw(); };
+  if($("rk_dv")) $("rk_dv").onchange = e => { W.dv = e.target.checked; redraw(); };
   if($("rk_x")) $("rk_x").onchange = e => { W.X = Math.max(0, +e.target.value || 0); redraw(); };
   if($("dl_on")) $("dl_on").onchange = e => { dl.on = e.target.checked; save(); redraw(); };
   if($("dl_savenames")) $("dl_savenames").onclick = () => { dl.names = [...new Set(($("dl_names").value || "").split("\n").map(t => t.trim()).filter(Boolean))]; save(); redraw(); toast("บันทึกรายชื่อกรรมการแล้ว"); };
