@@ -929,7 +929,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-217</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-218</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -6149,24 +6149,31 @@ function drawNWLoanDash(){
   const acc = k => people.map(x => nwStateA(nwAcct(x, k))), sam = acc("sam"), dk = acc("dk");
   const sum = a => r2(a.reduce((u, v) => u + v.debt, 0)), nB = a => a.filter(v => v.debt > 0.005).length;
   const tot = r2(R.reduce((u, o) => u + o.short, 0)), left = Math.max(0, PROD["ดูแลกัน"].quota - sum(dk));
-  el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">ระบบกู้ยืมและติดตามหนี้</div>
-      <div class="hint">ขอกู้สามัญ/ดูแลกัน · ติดตามหนี้ค้าง · ทะเบียนสัญญา — ตัวเลขหนี้จากทะเบียนใหม่ ข้อมูลสัญญาจากระบบเก่า</div></div>
-      <div class="ds-ctl"><button class="ghost sm" data-nlg="nl_sam">ขอกู้สามัญ</button><button class="ghost sm" data-nlg="nl_dk">ขอกู้ดูแลกัน</button><button class="ghost sm" data-nlg="nl_apps">คำขอกู้</button><button class="ghost sm" data-nlg="nl_trk">ติดตามหนี้</button><button class="ghost sm" data-nlg="nl_ret">ทำสัญญาย้อนหลัง</button><button class="ghost sm" data-nlg="nl_con">ทะเบียนสัญญา</button></div></div>
-    <div class="ds-kpis">
-      <div class="ds-kpi" style="border-top-color:#2a78d6"><div class="k">สินเชื่อสามัญ</div><div class="v">${nB(sam)} <small>ราย</small></div><div class="s">หนี้คงเหลือ ${B0(sum(sam))} บาท</div></div>
-      <div class="ds-kpi" style="border-top-color:#eb6834"><div class="k">สินเชื่อดูแลกัน</div><div class="v">${nB(dk)} <small>/ ${PROD["ดูแลกัน"].slots} ราย</small></div><div class="s">หนี้ ${B0(sum(dk))} · โควตาเหลือ ${B0(left)}</div></div>
-      <div class="ds-kpi" style="border-top-color:${nwGuarData().alerts.length ? "#B4452B" : "#1baf7a"}"><div class="k">แจ้งเตือนผู้ค้ำ</div><div class="v" style="color:${nwGuarData().alerts.length ? "#B4452B" : "#0F6B4A"}">${nwGuarData().alerts.length} <small>รายการ</small></div><div class="s"><button class="ghost sm" data-gog="1">เปิดทะเบียนคุมผู้ค้ำ</button></div></div>
-      <div class="ds-kpi" style="border-top-color:${R.length ? "#B4452B" : "#1baf7a"}"><div class="k">ค้างชำระ</div><div class="v" style="color:${R.length ? "#B4452B" : "#0F6B4A"}">${R.length} <small>สัญญา</small></div><div class="s">ยอดค้าง ${B0(tot)} บาท</div></div></div>
-    ${nwLoanCardHTML("sam")}${nwLoanCardHTML("dk")}
-    <div class="card" id="nl_apps"><div class="eyebrow">คำขอกู้และสัญญาใหม่ — รออนุมัติ → ลงทะเบียน${nwApps().filter(a => a.status === "ขอกู้").length ? ` <span class="pill amb">รอดำเนินการ ${nwApps().filter(a => a.status === "ขอกู้").length}</span>` : ""}</div>${nwAppsHTML()}</div>
-    <div class="card" id="nl_trk"><div class="eyebrow">ติดตามหนี้ค้าง</div>${nwTrackHTML(R)}</div>
-    <div class="card" id="nl_ret"><div class="eyebrow">ทำสัญญาย้อนหลัง — ผู้กู้ที่ยังไม่มีสัญญา</div>${nwRetroHTML()}</div>
-    <div class="card" id="nl_con"><div class="eyebrow">ทะเบียนสัญญา</div><div class="bar"><span class="hint">ทะเบียนสัญญากู้ย้ายไปเป็นแดชบอร์ดของตัวเองแล้ว — เลขที่สัญญาเรียงตามวันที่ทำสัญญา (วันที่ส่งงวดที่ 1)</span><button data-gocon style="margin-left:auto">📑 เปิดทะเบียนสัญญากู้ (${nwConRows().length} ฉบับ)</button></div></div></div>
+  const W = S.nlv || (S.nlv = {}), nPend = nwApps().filter(a => a.status === "ขอกู้").length, nGuar = nwGuarData().alerts.length;
+  if(!W.tab) W.tab = nPend ? "apps" : R.length ? "trk" : "req";
+  if(!W.k) W.k = "sam";
+  const tabB = (k, ic, t, n, red) => `<button class="stp-t ${W.tab === k ? "on" : ""}" data-nlv="${k}"><span class="stp-i">${ic}</span><span>${t}</span>${n ? `<span class="stp-n" ${red ? "" : 'style="background:#C4570F"'}>${n}</span>` : ""}</button>`;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🏦 กู้ยืม + ติดตามหนี้</span>
+      <details class="bk-help" style="margin:0"><summary>ℹ️ ใช้ยังไง</summary><div class="hint" style="max-width:520px">ขอกู้สามัญ/ดูแลกัน · ติดตามหนี้ค้าง · ทะเบียนสัญญา — ตัวเลขหนี้จากทะเบียนใหม่ ข้อมูลสัญญาจากระบบเก่า</div></details>
+      <button data-gocon style="margin-left:auto">📑 ทะเบียนสัญญากู้ (${nwConRows().length} ฉบับ)</button></div>
+    <div class="mhero" style="padding:12px 16px"><div class="mh-pills" style="margin:0">
+      <span class="mp b">สินเชื่อสามัญ <b>${nB(sam)}</b> ราย · หนี้ ${B0(sum(sam))}</span>
+      <span class="mp o">ดูแลกัน <b>${nB(dk)}</b>/${PROD["ดูแลกัน"].slots} ราย · หนี้ ${B0(sum(dk))} · โควตาเหลือ ${B0(left)}</span>
+      <span class="mp ${R.length ? "r" : "g"}">${R.length ? "⚠️ ค้างชำระ" : "✓ ไม่มีค้างชำระ"} <b>${R.length}</b> สัญญา${R.length ? ` · ${B0(tot)} บาท` : ""}</span>
+      <span class="mp ${nGuar ? "r" : "g"}">ผู้ค้ำ ${nGuar ? "แจ้งเตือน" : "ปกติ"} <b>${nGuar}</b> <button class="ghost sm" data-gog="1" style="padding:1px 8px">เปิดทะเบียนคุมผู้ค้ำ</button></span></div></div>
+    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
+    <div class="stp" data-stp="req" ${W.tab === "req" ? "" : "hidden"}>
+      <div class="bar" style="margin:0 0 8px"><span class="hint">เลือกประเภทสินเชื่อ</span><button class="${W.k === "sam" ? "" : "ghost "}sm" data-nlk="sam">สินเชื่อสามัญ</button><button class="${W.k === "dk" ? "" : "ghost "}sm" data-nlk="dk">สินเชื่อดูแลกัน</button></div>
+      ${nwLoanCardHTML(W.k)}</div>
+    <div class="stp" data-stp="apps" ${W.tab === "apps" ? "" : "hidden"}><div class="card" id="nl_apps"><div class="eyebrow">คำขอกู้และสัญญาใหม่ — รออนุมัติ → ลงทะเบียน${nwApps().filter(a => a.status === "ขอกู้").length ? ` <span class="pill amb">รอดำเนินการ ${nwApps().filter(a => a.status === "ขอกู้").length}</span>` : ""}</div>${nwAppsHTML()}</div></div>
+    <div class="stp" data-stp="trk" ${W.tab === "trk" ? "" : "hidden"}><div class="card" id="nl_trk"><div class="eyebrow">ติดตามหนี้ค้าง</div>${nwTrackHTML(R)}</div></div>
+    <div class="stp" data-stp="ret" ${W.tab === "ret" ? "" : "hidden"}><div class="card" id="nl_ret"><div class="eyebrow">ทำสัญญาย้อนหลัง — ผู้กู้ที่ยังไม่มีสัญญา</div>${nwRetroHTML()}</div></div></div>
     <div class="nwdoc" id="nwdoc"></div>`;
+  el.querySelectorAll("[data-nlv]").forEach(b => b.onclick = () => { S.nlv.tab = b.dataset.nlv; window.scrollTo(0, 0); drawNWLoanDash(); });
+  el.querySelectorAll("[data-nlk]").forEach(b => b.onclick = () => { S.nlv.k = b.dataset.nlk; drawNWLoanDash(); });
   const redraw = () => { const y = window.scrollY; drawNWLoanDash(); window.scrollTo(0, y); };
   el.querySelectorAll("[data-gog]").forEach(b => b.onclick = () => goTab(28));
   el.querySelectorAll("[data-gocon]").forEach(b => b.onclick = () => goTab(30));
-  el.querySelectorAll("[data-nlg]").forEach(b => b.onclick = () => { const t = $(b.dataset.nlg); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-nlf]").forEach(i => i.addEventListener("change", () => { const [k, f] = i.dataset.nlf.split("|"), g = S.nlc[k];
     g[f] = i.type === "checkbox" ? i.checked : i.type === "number" ? (i.value === "" ? "" : +i.value) : i.value; if(f === "cons"){ redraw(); return; }
     if(f === "no"){ const x = NW.person(g.no); if(x && nwAcct(x, k).shM) g.B = nwAcct(x, k).shM; else if(x && nwAcct(x, k === "sam" ? "dk" : "sam").shM) g.B = nwAcct(x, k === "sam" ? "dk" : "sam").shM; g.go = false; redraw(); } }));
@@ -6186,7 +6193,7 @@ function drawNWLoanDash(){
       for(const [i, v] of [g.g1, g.g2].slice(0, P.guar).entries()) if(v && !nwGuarCheck(g.no, PK, i, v)) return;
       if(!confirm(`บันทึกคำขอกู้สินเชื่อ${PK}\nผู้ขอกู้: ${g.no} ${nwNmOf(g.no)}\nวงเงิน ${B(C.P0)} บาท · ${C.N} งวด · ผ่อนเดือนละ ${B(C.Mpay)} บาท\nเลขที่สัญญา: ${code}\n\nยังไม่ใช่การอนุมัติ — ผู้ขอกู้และผู้ค้ำต้องกรอก/ลงนามเอกสารคำขอ แล้วรออนุมัติก่อนพิมพ์สัญญาฉบับเต็ม`)) return;
       const rec = {id:"A" + Math.random().toString(36).slice(2, 8), status:"ขอกู้", no:g.no, k, prod:PK, P0:C.P0, N:C.N, M:C.Mpay, Mmax:C.M, B:C.B, i:C.i, want:C.want, cap:C.cap, g1:g.g1 || "", g2:g.g2 || "", p1, dc:g.d || "", code, at:nwToday()};
-      nwApps().push(rec); g.code = ""; save(); redraw(); const t = $("nl_apps"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
+      nwApps().push(rec); g.code = ""; S.nlv.tab = "apps"; save(); redraw(); const t = $("nl_apps"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
       toast(`บันทึกคำขอกู้แล้ว — เลขที่สัญญา ${code}`); } });
   // คำขอกู้ → สัญญาฉบับเต็ม → ลงทะเบียน
   el.querySelectorAll("[data-napa]").forEach(i => i.addEventListener("change", () => { const [id, f] = i.dataset.napa.split("|"), a = nwApps().find(q => q.id === id); if(!a || a.status === "สำเร็จ") return;
