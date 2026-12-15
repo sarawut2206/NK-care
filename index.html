@@ -899,6 +899,12 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
 .stp-t.on .stp-i{background:#fff}
 .stp-n{background:#C0202E;color:#fff;border-radius:99px;padding:1px 9px;font-size:13px;min-width:22px;text-align:center}
 .stp[hidden]{display:none}
+.rc-grid{display:grid;grid-template-columns:minmax(380px,5fr) 6fr;gap:12px;align-items:start;margin:0 0 12px}
+.rc-pv{position:sticky;top:64px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(11,44,107,.08)}
+.rc-pvb{overflow:auto;max-height:calc(100vh - 170px);background:#F4F6FA;border-radius:8px;padding:8px}
+.rc-cta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #C9DAF8;padding-top:10px;margin-top:6px}
+.rc-cta .cta{padding:11px 22px;font-size:15.5px}
+@media(max-width:1100px){.rc-grid{grid-template-columns:1fr}.rc-pv{position:static}}
 .mh-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 4px}
 .mp{background:#fff;border:1px solid var(--rule);border-radius:99px;padding:4px 13px;font-size:13.5px;color:var(--ink)}
 .mp b{font:700 16px "Bai Jamjuree",sans-serif;margin-left:3px}
@@ -923,7 +929,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-216</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-217</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8461,56 +8467,46 @@ function drawNWRc(){
   if(!S.rcv || !list.some(a => a.x.no === S.rcv)) S.rcv = (withR[0] || list[0] || {x:{}}).x.no;
   const cur = NW.person(S.rcv), pages = chosen.length;
   const mo = []; for(let n = pNum(P_ANCHOR); n <= hiN; n++){ const q2 = pFrom(n); mo.push(`<option value="${q2}" ${q2 === p ? "selected" : ""}>${nwPFull(q2)} · งวด ${nwRound(q2)}</option>`); }
+  const nLoan = all.filter(a => a.c.loan && (a.c.has || a.c.stat)).length, nSave = all.filter(a => !a.c.loan && (a.c.has || a.c.stat)).length, nEveryone = all.filter(a => a.c.has || a.c.stat).length;
   el.innerHTML = `<div class="nwscreen">
-  <div class="card">
-    <div class="eyebrow">ใบเสร็จรายเดือน — ผู้กู้และผู้ฝาก</div>
-    <div class="pf">
-      <div><label>เดือนที่ต้องการพิมพ์</label><div style="display:flex;gap:6px"><button class="ghost sm" id="rc_prev" title="เดือนก่อนหน้า">◀</button>
-        <select id="rc_m">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div></div>
-      <div style="align-self:end;display:flex;gap:6px;flex-wrap:wrap"><button class="ghost" id="rg_print" ${withR.length ? "" : "disabled"}>🗂 พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)}</button><button class="ghost" id="rg_w" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rg_i" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นรูป PNG">บันทึกเป็นรูป</button></div>
-    </div>
-    <p class="hint" style="margin:8px 0 0">ดึงจากรายการที่กรอกไว้ในทะเบียนเดือน ${nwPFull(p)} · ใบเสร็จ 1 คนต่อ 1 หน้า A4 · ยอดยกมา/คงเหลือคือยอด ณ สิ้นเดือน · คนที่ไม่มีรายการในเดือนนี้จะไม่ถูกพิมพ์ ยกเว้นผู้ที่ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาทและไม่ฝากต่อ ระบบจะออก «ใบสรุปสถานะทุนเรือนหุ้น» แสดงยอดหุ้นสะสมปัจจุบันให้ · ทะเบียนคุมรวมทุกใบที่ออกในเดือนนี้ พร้อมช่องลงชื่อผู้รับใบเสร็จ</p>
-  </div>
-  <div class="stats">
-    <div class="stat"><div class="k">ใบเสร็จเดือนนี้</div><div class="v">${withR.length} <small>ใบ</small></div><div class="hint">จาก ${list.length} คน${nStat ? ` · รวมใบสรุปสถานะหุ้นครบ ${nStat} ใบ` : ""}</div></div>
-    <div class="stat"><div class="k">รวมรับเดือนนี้ (เงินสด)</div><div class="v">${B0(r2(T("m") - T("cv")))}</div>${T("cv") > 0 ? `<div class="hint">หักจากทุนเรือนหุ้น ${B0(T("cv"))}</div>` : ""}</div>
-    <div class="stat"><div class="k">ดอกเบี้ย</div><div class="v">${B0(T("int"))}</div></div>
-    <div class="stat"><div class="k">เงินต้น</div><div class="v">${B0(T("pri"))}</div></div>
-    <div class="stat"><div class="k">ฝากหุ้น</div><div class="v">${B0(r2(T("sh") + T("shx") + T("sv")))}</div></div>
-  </div>
-  <div class="card">
-    <div class="bar" style="margin:0 0 8px">
-      <select id="rc_f" style="width:auto"><option value="all">ทุกคน</option><option value="loan" ${f === "loan" ? "selected" : ""}>ผู้กู้</option><option value="save" ${f === "save" ? "selected" : ""}>ผู้ฝาก</option></select>
-      <input id="rc_q" placeholder="ค้นชื่อ / เลขสมาชิก" value="${esc(S.rcq || "")}" style="max-width:260px">
-      <button class="ghost sm" id="rc_all">เลือกทั้งหมด</button><button class="ghost sm" id="rc_none">ไม่เลือก</button>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button><button class="ghost" id="rc_w" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rc_i" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นรูป PNG (หลายใบ = ไฟล์ ZIP)">บันทึกเป็นรูป</button></span>
-    </div>
-    <div class="tbl" style="max-height:440px"><table><thead><tr><th></th><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">สถานะ</th>
-      <th>ดอกเบี้ย</th><th>เงินต้น</th><th>ฝากหุ้น</th><th>รวมรับ</th><th>หุ้นสะสม</th><th>หนี้คงเหลือ</th></tr></thead><tbody>
-      ${list.map(({x, c}) => `<tr data-rc="${esc(x.no)}" style="cursor:pointer${x.no === S.rcv ? ";background:var(--faint)" : ""}${c.has || c.stat ? "" : ";opacity:.5"}">
+  <div class="pg-hd"><span class="pg-t">🧾 ใบเสร็จรายเดือน</span><span class="pg-n">${nwPFull(p)}</span><span style="margin-left:auto"></span>
+    <details class="pe-more"><summary>⋯ ทะเบียนคุมใบเสร็จ</summary><div><button class="ghost" id="rg_print" ${withR.length ? "" : "disabled"}>🗂 พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)}</button><button class="ghost" id="rg_w" ${withR.length ? "" : "disabled"} title="บันทึกทะเบียนคุมใบเสร็จเป็นไฟล์ Word (.docx)">Word</button></div></details></div>
+  <div class="mhero">
+    <div class="mh-top"><div style="display:flex;gap:6px;align-items:center"><button class="ghost sm" id="rc_prev" title="เดือนก่อนหน้า">◀</button>
+        <select id="rc_m" style="width:auto;font-size:17px;font-weight:700">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div>
+      <div class="mh-n">ใบเสร็จเดือนนี้ <b>${withR.length}</b> ใบ <span class="hint">จาก ${list.length} คน${nStat ? ` · รวมใบสรุปสถานะ ${nStat} ใบ` : ""}</span></div></div>
+    <div class="mh-pills"><span class="mp g">💵 รับเงินสด <b>${B0(r2(T("m") - T("cv")))}</b>${T("cv") > 0 ? ` <span class="hint">(+หักหุ้น ${B0(T("cv"))})</span>` : ""}</span><span class="mp o">ดอกเบี้ย <b>${B0(T("int"))}</b></span><span class="mp b">เงินต้น <b>${B0(T("pri"))}</b></span><span class="mp">ฝากหุ้น <b>${B0(r2(T("sh") + T("shx") + T("sv")))}</b></span></div>
+    <div class="rc-cta"><button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
+      <button class="ghost" id="rc_w" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rc_i" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นรูป PNG (หลายใบ = ไฟล์ ZIP)">บันทึกเป็นรูป</button>
+      <details class="bk-help" style="margin:0 0 0 auto"><summary>ℹ️ ใช้ยังไง</summary><div style="max-width:520px"><div class="hint">ดึงจากรายการที่กรอกไว้ในทะเบียนเดือน ${nwPFull(p)} · ใบเสร็จ 1 คนต่อ 1 หน้า A4 · ยอดยกมา/คงเหลือคือยอด ณ สิ้นเดือน · คนที่ไม่มีรายการในเดือนนี้จะไม่ถูกพิมพ์ ยกเว้นผู้ที่ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาทและไม่ฝากต่อ ระบบจะออก «ใบสรุปสถานะทุนเรือนหุ้น» แสดงยอดหุ้นสะสมปัจจุบันให้ · ทะเบียนคุมรวมทุกใบที่ออกในเดือนนี้ พร้อมช่องลงชื่อผู้รับใบเสร็จ</div></div></details></div></div>
+  <div class="stp-bar" style="top:0"><button class="stp-t ${f === "all" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="all"><span>👥</span><span>ทุกคน</span><span class="stp-n" style="background:${f === "all" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nEveryone}</span></button><button class="stp-t ${f === "loan" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="loan"><span>💳</span><span>ผู้กู้</span><span class="stp-n" style="background:${f === "loan" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nLoan}</span></button><button class="stp-t ${f === "save" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="save"><span>🐷</span><span>ผู้ฝาก</span><span class="stp-n" style="background:${f === "save" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nSave}</span></button>
+    <input id="rc_q" placeholder="🔍 ค้นชื่อ / เลขสมาชิก" value="${esc(S.rcq || "")}" style="max-width:230px;margin-left:auto;align-self:center">
+    <button class="ghost sm" id="rc_all" style="align-self:center">เลือกทั้งหมด</button><button class="ghost sm" id="rc_none" style="align-self:center">ไม่เลือก</button></div>
+  <div class="rc-grid">
+    <div class="card" style="margin:0"><div class="tbl" style="max-height:calc(100vh - 190px)"><table><thead><tr><th></th><th class="l">สมาชิก · รายการเดือนนี้</th><th>รวมรับ</th><th>หนี้คงเหลือ</th></tr></thead><tbody>
+      ${list.map(({x, c}) => `<tr data-rc="${esc(x.no)}" style="cursor:pointer${x.no === S.rcv ? ";background:#EAF1FF;box-shadow:inset 4px 0 0 var(--brand2)" : ""}${c.has || c.stat ? "" : ";opacity:.5"}">
         <td><input type="checkbox" data-rcs="${esc(x.no)}" ${c.has || c.stat ? "" : "disabled"} ${(c.has || c.stat) && !S.rcun[x.no] ? "checked" : ""}></td>
-        <td class="l">${esc(x.no)}</td><td class="l"><b>${esc(x.name)}</b></td><td class="l"><span class="pill ${c.loan ? "" : "grn"}">${c.loan ? "ผู้กู้" : "ผู้ฝาก"}</span></td>
-        ${c.has ? `<td class="amt">${B(c.t.int)}</td><td class="amt">${B(c.t.pri)}</td><td class="amt">${B(r2(c.t.sh + c.t.shx + c.t.sv))}</td><td class="amt"><b>${B(r2(c.t.m - c.t.cv))}</b>${c.t.cv > 0 ? `<div class="hint">+หักหุ้น ${B(c.t.cv)}</div>` : ""}</td>`
-          : c.stat ? `<td colspan="4" style="text-align:left"><span class="pill grn">ใบสรุปสถานะ</span> <span class="hint">ทุนครบเพดาน ไม่ฝากต่อ — แสดงยอดหุ้นปัจจุบัน</span></td>`
-          : `<td class="hint" colspan="4" style="text-align:left">ไม่มีรายการเดือนนี้</td>`}
-        <td class="amt">${B(c.shares)}</td><td class="amt">${B(c.debt)}</td></tr>`).join("") || '<tr><td colspan="10" class="hint" style="text-align:left">ไม่พบ</td></tr>'}
-      </tbody></table></div>
+        <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b> <span class="pill ${c.loan ? "" : "grn"}">${c.loan ? "ผู้กู้" : "ผู้ฝาก"}</span>
+          <div class="hint" style="margin:0">${c.has ? `ดอกเบี้ย ${B(c.t.int)} · ต้น ${B(c.t.pri)} · หุ้น ${B(r2(c.t.sh + c.t.shx + c.t.sv))}${c.t.cv > 0 ? ` · หักหุ้น ${B(c.t.cv)}` : ""}` : c.stat ? "ใบสรุปสถานะทุนเรือนหุ้น (ครบเพดาน)" : "ไม่มีรายการเดือนนี้"}</div></td>
+        <td class="amt">${c.has ? `<b>${B(r2(c.t.m - c.t.cv))}</b>` : "—"}</td>
+        <td class="amt hint">${c.loan ? B(c.debt) : ""}</td></tr>`).join("") || '<tr><td colspan="4" class="hint" style="text-align:left">ไม่พบ</td></tr>'}
+      </tbody></table></div></div>
+    ${cur ? `<div class="rc-pv"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><span class="eyebrow" style="margin:0">👁 ตัวอย่าง · ${esc(cur.no)} ${esc(cur.name)}</span>
+      <span style="margin-left:auto;display:flex;gap:6px"><button class="sm" id="rc_p1">🖨 พิมพ์ใบนี้</button><button class="ghost sm" id="rc_p1w" title="บันทึกใบเสร็จใบนี้เป็นไฟล์ Word (.docx)">Word</button><button class="ghost sm" id="rc_p1i" title="บันทึกใบเสร็จใบนี้เป็นรูป PNG">รูป</button></span></div><div class="rc-pvb">${nwRcDoc(cur, p)}</div></div>` : '<div class="rc-pv hint">กดเลือกชื่อทางซ้ายเพื่อดูตัวอย่างใบเสร็จ</div>'}
   </div>
-  ${cur ? `<div class="card"><div class="bar" style="margin:0 0 8px"><span class="eyebrow" style="margin:0">ตัวอย่างใบเสร็จ · ${esc(cur.no)} ${esc(cur.name)}</span>
-      <span style="margin-left:auto;display:flex;gap:6px"><button class="ghost sm" id="rc_p1">พิมพ์ใบนี้</button><button class="ghost sm" id="rc_p1w" title="บันทึกใบเสร็จใบนี้เป็นไฟล์ Word (.docx)">Word</button><button class="ghost sm" id="rc_p1i" title="บันทึกใบเสร็จใบนี้เป็นรูป PNG">บันทึกเป็นรูป</button></span></div>${nwRcDoc(cur, p)}</div>` : ""}
-  ${withR.length ? `<details class="card" style="overflow-x:auto"><summary class="eyebrow" style="cursor:pointer;margin:0">ตัวอย่างทะเบียนคุมใบเสร็จ ${nwPFull(p)}</summary>${nwRgDoc(p)}</details>` : ""}
+    ${withR.length ? `<details class="card rc-reg" style="overflow-x:auto"><summary class="eyebrow" style="cursor:pointer;margin:0">ตัวอย่างทะเบียนคุมใบเสร็จ ${nwPFull(p)}</summary>${nwRgDoc(p)}</details>` : ""}
   </div>
   <div class="nwdoc" id="nwdoc"></div>`;
   const redo = () => drawNWRc(), shift = d => { const n = pNum(p) + d; if(n >= pNum(P_ANCHOR) && n <= hiN){ S.rcm = pFrom(n); redo(); } };
   $("rc_m").onchange = e => { S.rcm = e.target.value; redo(); };
   $("rc_prev").onclick = () => shift(-1); $("rc_next").onclick = () => shift(1);
   $("rg_print").onclick = () => { if(!withR.length) return; if(!confirm(`พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)} (${all.filter(a => a.c.has).length} ฉบับ)?`)) return; nwPrint(nwRgDoc(p)); };
-  $("rc_f").onchange = e => { S.rcf = e.target.value; redo(); };
+  el.querySelectorAll("[data-rcf]").forEach(b => b.onclick = () => { S.rcf = b.dataset.rcf; redo(); });
   $("rc_q").oninput = e => { S.rcq = e.target.value; redo(); const i = $("rc_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   $("rc_all").onclick = () => { withR.forEach(a => delete S.rcun[a.x.no]); redo(); };
   $("rc_none").onclick = () => { withR.forEach(a => S.rcun[a.x.no] = true); redo(); };
   el.querySelectorAll("[data-rcs]").forEach(i => i.onclick = ev => { ev.stopPropagation(); if(i.checked) delete S.rcun[i.dataset.rcs]; else S.rcun[i.dataset.rcs] = true; redo(); });
-  el.querySelectorAll("[data-rc]").forEach(tr => tr.onclick = () => { S.rcv = tr.dataset.rc; redo(); const c = $("rc_p1"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
+  el.querySelectorAll("[data-rc]").forEach(tr => tr.onclick = () => { S.rcv = tr.dataset.rc; const y = window.scrollY, t = el.querySelector(".tbl"), ty = t ? t.scrollTop : 0; redo(); window.scrollTo(0, y); const t2 = el.querySelector(".tbl"); if(t2) t2.scrollTop = ty; });
   const go = arr => nwPrint(arr.map(x => nwRcDoc(x, p)).join(""));
   if($("rc_p1")) $("rc_p1").onclick = () => go([cur]);
   if($("rc_p1w")) $("rc_p1w").onclick = () => nwxRun("ใบเสร็จ → Word", () => nwxDocx(nwRcDoc(cur, p), `ใบเสร็จ-${p}-${cur.no}-${cur.name}`, NWX_ONE));
