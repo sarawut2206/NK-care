@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-237</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-238</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5200,8 +5200,11 @@ function nwConStat(r){
 function nwConYearSum(R){
   R = R || nwConRows(); const Y = {}, T = () => ({nNew:0, aNew:0, nRef:0, aRef:0, fut:0}), at = (y, k) => ((Y[y] = Y[y] || {sam:T(), dk:T()})[k]), old = {sam:0, dk:0}, items = [];
   NW.people().forEach(x => ["sam", "dk"].forEach(k => { const a = nwAcctF(x, k), evs = nwLoanEvents(x, a), r = R.find(q => q.x.no === x.no && q.k === k);
-    evs.forEach(e => { const y = nwConYear(nwDate5(e.p)), t = at(y, k), refi = e.D > 0.005; if(refi){ t.nRef++; t.aRef = r2(t.aRef + e.amt); } else { t.nNew++; t.aNew = r2(t.aNew + e.amt); } if(e.fut) t.fut++;
-      items.push({y, d:nwDate5(e.p), x, k, kind:refi ? "refi" : "new", N:e.N, D:e.D, amt:e.amt, fut:!!e.fut}); });
+    const lastE = evs.filter(e => e.src === "row").pop() || evs[evs.length - 1], cA = r && r.c ? +r.c.amt || 0 : 0;
+    const fix = cA > 0.005 && lastE && Math.abs(cA - lastE.N) > 0.005 && !evs.some(e => Math.abs(e.N - cA) <= 1);                 // ยอดในสัญญาไม่ตรงกับที่คำนวณจากทะเบียน → ใช้ยอดตามสัญญา (ตัวเลขที่ผู้ใช้เห็นในใบสัญญา) แล้วเก็บยอดเดิมไว้เทียบ
+    evs.forEach(e0 => { const e = e0 === lastE && fix ? Object.assign({}, e0, {N:r2(cA), amt:e0.D > 0.005 ? Math.max(0, r2(cA - e0.D)) : r2(cA), ledN:e0.N, ledA:e0.amt}) : e0;
+      const y = nwConYear(nwDate5(e.p)), t = at(y, k), refi = e.D > 0.005; if(refi){ t.nRef++; t.aRef = r2(t.aRef + e.amt); } else { t.nNew++; t.aNew = r2(t.aNew + e.amt); } if(e.fut) t.fut++;
+      items.push({y, d:nwDate5(e.p), x, k, kind:refi ? "refi" : "new", N:e.N, D:e.D, amt:e.amt, fut:!!e.fut, ledN:e.ledN, ledA:e.ledA}); });
     if(evs.length){ if(evs[0].D > 0.005){ old[k]++; items.push({y:0, d:"", x, k, kind:"before", N:0, D:0, amt:0, fut:false}); } }                  // สัญญาเดิมก่อนกู้ทบครั้งแรก — ทำก่อน พ.ค.68
     else if(r){ const c = r.c;
       if(c && !nwConAutoD(c) && c.d){ const y = nwConYear(c.d), t = at(y, k); t.nNew++; t.aNew = r2(t.aNew + (+c.amt || 0)); if(r.fut) t.fut++;      // มีสัญญาจริง/วันที่ที่กรอกเอง
@@ -5249,9 +5252,9 @@ function nwConYearDetail(U){
   const grp = [...new Set(L.map(i => i.y))], m = v => v ? B(v) : "—";
   const row = i => `<tr><td class="l" style="white-space:nowrap">${i.d ? thDayS(i.d) : "—"}</td><td class="l"><span class="no">${esc(i.x.no)}</span><b>${esc(i.x.name)}</b></td><td class="l">${NLP[i.k]}</td>
       <td class="l"><span class="pill ${i.kind === "refi" ? "amb" : i.kind === "new" ? "grn" : ""}">${NW_KIND[i.kind]}</span>${i.fut ? ' <span class="pill amb">ล่วงหน้า</span>' : ""}</td>
-      <td class="amt">${i.kind === "before" || i.kind === "single" ? "—" : m(i.N)}</td><td class="amt">${i.kind === "refi" ? m(i.D) : "—"}</td><td class="amt"><b>${i.kind === "before" || i.kind === "single" ? "—" : m(i.amt)}</b></td></tr>`;
+      <td class="amt">${i.kind === "before" || i.kind === "single" ? "—" : m(i.N)}${i.ledN ? `<div class="hint" style="margin:0;color:#B45309" title="ยอดที่คำนวณจากรายการในทะเบียนไม่ตรงกับยอดในสัญญา — ตรวจยอดคงเหลือเดือนที่กู้ในทะเบียน">ทะเบียนคำนวณได้ ${B(i.ledN)}</div>` : ""}</td><td class="amt">${i.kind === "refi" ? m(i.D) : "—"}</td><td class="amt"><b>${i.kind === "before" || i.kind === "single" ? "—" : m(i.amt)}</b>${i.ledN ? `<div class="hint" style="margin:0;color:#B45309">ทะเบียน ${B(i.ledA)}</div>` : ""}</td></tr>`;
   return `<details class="opn" open style="margin-top:12px"><summary><b>รายละเอียดแต่ละสัญญา</b> (${L.filter(i => i.y).length} สัญญา${L.some(i => !i.y) ? ` · ก่อน พ.ค.68 ${L.filter(i => !i.y).length} ราย` : ""})</summary>
-    <p class="hint" style="margin:6px 0">เรียงตามวันที่ส่งงวดที่ 1 · <b>กู้ทบ</b>: ยอดสัญญาใหม่ − หนี้เก่าที่หักออก = เงินที่ได้รับจริง · <b>สัญญาใหม่</b>: ได้รับยอดเต็ม</p>
+    <p class="hint" style="margin:6px 0">เรียงตามวันที่ส่งงวดที่ 1 · ยอดสัญญาของสัญญาปัจจุบันใช้ตามใบสัญญา (ถ้าต่างจากที่คำนวณจากทะเบียนจะมีบรรทัดสีส้มแสดงยอดเดิม) · <b>กู้ทบ</b>: ยอดสัญญาใหม่ − หนี้เก่าที่หักออก = เงินที่ได้รับจริง · <b>สัญญาใหม่</b>: ได้รับยอดเต็ม</p>
     <div class="tbl" style="max-height:420px"><table><thead><tr><th class="l">วันที่ส่งงวดที่ 1</th><th class="l">ผู้กู้</th><th class="l">ประเภทสินเชื่อ</th><th class="l">ชนิด</th><th>ยอดสัญญา (บาท)</th><th>หักหนี้เก่า (บาท)</th><th>เงินที่ได้รับ (บาท)</th></tr></thead><tbody>
       ${grp.map(y => `<tr><td colspan="7" class="l" style="background:var(--faint);font-weight:700">${y ? "ปี " + y : "ก่อน พ.ค.68 — ไม่ทราบวันที่ทำสัญญา (นับจำนวน ไม่มียอด)"}</td></tr>${L.filter(i => i.y === y).map(row).join("")}`).join("")}
       </tbody></table></div></details>`;
