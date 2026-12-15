@@ -66,6 +66,7 @@ function claude_(key, body){
 var PAGES_URL = "https://sarawut2206.github.io/NK-care/";   // ที่เปิดสำรอง ถ้ายังไม่ได้วางไฟล์ index
 
 function doGet(e){
+  if(e && e.parameter && e.parameter.form) return formPage_();          // ลิงก์ให้สมาชิกกรอกข้อมูลเอง (?form=1)
   var TITLE = "กบข.นข. — ระบบทะเบียนสัญญาและรับชำระ", why = [];
   // 1) ดึงโปรแกรมล่าสุดจาก GitHub Pages — push เมื่อไหร่ ลิงก์ /exec ได้ของใหม่ทันที ไม่ต้องวางไฟล์ index เอง
   try{
@@ -132,6 +133,8 @@ function doPost(e){
       case "backupNow":   out = bkNow_(req.payload);             break;
       case "getBackup":   out = bkGet_(req.payload);             break;
       case "saveHistory": out = logList_();                      break;
+      case "memberInbox": out = memberInbox_();                  break;
+      case "memberMark":  out = memberMark_(req.payload);        break;
       default: throw new Error("ไม่รู้จักคำสั่ง: " + req.action);
     }
   }catch(err){
@@ -150,6 +153,8 @@ function listBackups(payload, tok){ auth_(tok); return JSON.stringify(bkList_())
 function backupNow(payload, tok){ auth_(tok); return JSON.stringify(bkNow_(payload)); }
 function getBackup(payload, tok){ auth_(tok); return JSON.stringify(bkGet_(payload)); }
 function saveHistory(payload, tok){ auth_(tok); return JSON.stringify(logList_()); }
+function memberInbox(payload, tok){ auth_(tok); return JSON.stringify(memberInbox_()); }
+function memberMark(payload, tok){ auth_(tok); return JSON.stringify(memberMark_(payload)); }
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -229,6 +234,116 @@ function writeAll_(payload){
     try{ if(txt !== oldTxt) logSave_(old, obj, txt.length); }catch(err){}
     autoBuild_();
     return txt.length;
+  } finally { lock.releaseLock(); }
+}
+
+/* ============ 4) แบบฟอร์มให้สมาชิกกรอกข้อมูลเอง ============
+   • ลิงก์ /exec?form=1 เปิดแบบฟอร์ม (ไฟล์ member-form.html จาก GitHub Pages) — ไม่เห็นข้อมูลการเงินของใคร เห็นแค่รายชื่อสมาชิกให้เลือกชื่อตัวเอง
+   • สมาชิกกดส่ง → เก็บเป็นแถวใหม่ในชีท «ข้อมูลสมาชิกกรอกเอง» สถานะ «รอตรวจ» (ยังไม่เข้าฐานข้อมูลสมาชิก)
+   • เหรัญญิกกด «ดึงข้อมูลที่สมาชิกกรอก» ในโปรแกรม → ตรวจเทียบของเดิม → นำเข้า → สถานะเปลี่ยนเป็น «นำเข้าแล้ว» */
+var SHEET_FORM = "ข้อมูลสมาชิกกรอกเอง";
+var FORM_COLS = [["cid","เลขบัตรประชาชน"],["dob","วันเกิด"],["pos","ตำแหน่ง"],["svc","อายุราชการ (ปี)"],["sal","เงินเดือน"],
+  ["addr","ที่อยู่ตามทะเบียนบ้าน"],["addr2","ที่อยู่ปัจจุบัน"],["tel","โทรศัพท์"],["line","LINE ID"],["email","อีเมล"],
+  ["bank","ธนาคาร"],["bno","เลขที่บัญชี"],["bname","ชื่อบัญชี"],
+  ["ben.name","ผู้รับผลประโยชน์"],["ben.rel","ความสัมพันธ์"],["ben.cid","เลขบัตรผู้รับผลประโยชน์"],["ben.tel","โทรผู้รับผลประโยชน์"],
+  ["ec.name","ผู้ติดต่อฉุกเฉิน"],["ec.tel","โทรผู้ติดต่อฉุกเฉิน"],["note","หมายเหตุ"]];
+var FORM_FIX = 4, FORM_ST = FORM_FIX + FORM_COLS.length;      // คอลัมน์: รหัส · เวลา · เลขสมาชิก · ชื่อ · (ข้อมูล…) · สถานะ · ผู้ส่ง · เวลานำเข้า
+
+function formPage_(){
+  var TITLE = "แบบฟอร์มข้อมูลสมาชิก กบข.นข.";
+  try{
+    var r = UrlFetchApp.fetch(PAGES_URL + "member-form.html?t=" + Date.now(), {muteHttpExceptions:true, followRedirects:true});
+    var t = r.getResponseCode() === 200 ? r.getContentText("UTF-8") : "";
+    if(t.indexOf("google.script") >= 0)
+      return HtmlService.createHtmlOutput(t).setTitle(TITLE).addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }catch(err){}
+  try{
+    return HtmlService.createHtmlOutputFromFile("member-form").setTitle(TITLE).addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }catch(err){
+    return HtmlService.createHtmlOutput('<meta charset="utf-8"><p style="font-family:sans-serif;padding:20px">เปิดแบบฟอร์มไม่ได้ในขณะนี้ ลองใหม่อีกครั้งภายหลัง หรือแจ้งเหรัญญิกกลุ่ม</p>').setTitle(TITLE);
+  }
+}
+
+function formSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_FORM);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_FORM);
+    var head = ["รหัส","เวลาที่ส่ง","เลขสมาชิก","ชื่อ"].concat(FORM_COLS.map(function(c){ return c[1]; })).concat(["สถานะ","ผู้ส่ง (อีเมลระบบ)","เวลานำเข้า"]);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold").setBackground("#EAF1FB");
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat("@");          // เก็บเป็นข้อความ — เลขศูนย์นำหน้าไม่หาย และไม่ถูกตีเป็นสูตร
+  }
+  return sh;
+}
+
+function formMembers_(){
+  var cache = CacheService.getScriptCache(), hit = cache.get("formMembers");
+  if(hit){ try{ return JSON.parse(hit); }catch(err){} }
+  var nw = (readPacked_().nw || {}), out = (nw.people || []).filter(function(x){ return x && !x.out && x.no; })
+    .map(function(x){ return {no:String(x.no), name:String(x.name || "")}; })
+    .sort(function(a, b){ return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
+  try{ cache.put("formMembers", JSON.stringify(out), 300); }catch(err){}
+  return out;
+}
+
+/* ฟังก์ชันสาธารณะ — แบบฟอร์มเรียกโดยไม่ต้องใช้รหัส ส่งออกเฉพาะเลขสมาชิก+ชื่อ */
+function memberFormInfo(){ return JSON.stringify({members: formMembers_()}); }
+
+function fClean_(v, max){ return String(v == null ? "" : v).replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 200); }
+function fCidOK_(c){
+  c = String(c || "").replace(/\D/g, ""); if(c.length !== 13) return false;
+  var s = 0, i; for(i = 0; i < 12; i++) s += +c.charAt(i) * (13 - i);
+  return (11 - s % 11) % 10 === +c.charAt(12);
+}
+
+function memberSubmit(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload;
+  if(!o || typeof o !== "object") throw new Error("ข้อมูลที่ส่งมาไม่ถูกรูปแบบ");
+  var no = fClean_(o.no, 20), who = formMembers_().filter(function(m){ return m.no === no; })[0];
+  if(!who) throw new Error("ไม่พบสมาชิกเลขที่นี้ — เลือกชื่อใหม่อีกครั้ง");
+  var v = {};
+  FORM_COLS.forEach(function(c){ v[c[0]] = fClean_(o[c[0]], (c[0] === "addr" || c[0] === "addr2") ? 400 : 120); });
+  if(!fCidOK_(v.cid)) throw new Error("เลขบัตรประชาชนไม่ถูกต้อง");
+  v.cid = v.cid.replace(/\D/g, "");
+  if(v["ben.cid"]){ if(!fCidOK_(v["ben.cid"])) throw new Error("เลขบัตรผู้รับผลประโยชน์ไม่ถูกต้อง"); v["ben.cid"] = v["ben.cid"].replace(/\D/g, ""); }
+  if(v.dob && !/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) v.dob = "";
+  ["svc", "sal"].forEach(function(k){ if(v[k] !== "" && !(isFinite(+v[k]) && +v[k] >= 0)) v[k] = ""; });
+  ["tel", "ben.tel", "ec.tel"].forEach(function(k){ v[k] = v[k].replace(/[^0-9+\-() ]/g, ""); });
+  v.bno = v.bno.replace(/[^0-9\-]/g, "");
+  var lock = LockService.getScriptLock();
+  if(!lock.tryLock(20000)) throw new Error("ระบบกำลังรับข้อมูลคนอื่นอยู่ กดส่งอีกครั้ง");
+  try{
+    var sh = formSheet_(true), last = sh.getLastRow(), n = 0, today = now_().slice(0, 10);
+    if(last > 1){ sh.getRange(2, 2, last - 1, 2).getValues().forEach(function(r){ if(String(r[1]) === no && String(r[0]).slice(0, 10) === today) n++; }); }
+    if(n >= 10) throw new Error("ส่งข้อมูลซ้ำหลายครั้งในวันนี้แล้ว ถ้าต้องการแก้ไขอีก แจ้งเหรัญญิกกลุ่ม");
+    var id = Utilities.getUuid().slice(0, 8), em = "";
+    try{ em = Session.getActiveUser().getEmail() || ""; }catch(err){}
+    var row = [id, now_(), no, who.name].concat(FORM_COLS.map(function(c){ return v[c[0]]; })).concat(["รอตรวจ", em, ""]);
+    sh.getRange(last + 1, 1, 1, row.length).setValues([row]);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ok:true, id:id});
+  } finally { lock.releaseLock(); }
+}
+
+/* ฝั่งเหรัญญิก (ต้องมีรหัสเชื่อมต่อ) */
+function memberInbox_(){
+  var sh = formSheet_(false); if(!sh || sh.getLastRow() < 2) return {list:[]};
+  var vals = sh.getRange(2, 1, sh.getLastRow() - 1, FORM_ST + 3).getValues(), list = [];
+  vals.forEach(function(r){
+    if(String(r[FORM_ST]) !== "รอตรวจ") return;
+    var f = {}; FORM_COLS.forEach(function(c, i){ f[c[0]] = String(r[FORM_FIX + i] == null ? "" : r[FORM_FIX + i]); });
+    list.push({id:String(r[0]), ts:String(r[1]), no:String(r[2]), name:String(r[3]), by:String(r[FORM_ST + 1] || ""), f:f});
+  });
+  return {list:list};
+}
+function memberMark_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, ids = (o && o.ids) || [], st = (o && o.status === "ข้าม") ? "ข้าม" : "นำเข้าแล้ว";
+  var sh = formSheet_(false); if(!sh || sh.getLastRow() < 2) return {ok:true, n:0};
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) throw new Error("ระบบกำลังรับข้อมูลอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), n = 0;
+    vals.forEach(function(r, i){ if(ids.indexOf(String(r[0])) >= 0){ sh.getRange(i + 2, FORM_ST + 1).setValue(st); sh.getRange(i + 2, FORM_ST + 3).setValue(now_()); n++; } });
+    return {ok:true, n:n};
   } finally { lock.releaseLock(); }
 }
 

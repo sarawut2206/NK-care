@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>แบบฟอร์มข้อมูลสมาชิก กบข.นข.</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F1F5FB;color:#12264F;font-family:"Sarabun","TH Sarabun New","IBM Plex Sans Thai",system-ui,sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+.hd{background:linear-gradient(135deg,#0B2C6B,#1A4BA0);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.hd h1{margin:0 0 2px;font-size:22px}.hd p{margin:0;font-size:15px;opacity:.92}
+.card{background:#fff;border:1px solid #D7E1F2;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:18px;color:#0B2C6B;display:flex;align-items:center;gap:8px}
+.card h2 .n{background:#F4B31D;color:#0B2C6B;border-radius:999px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+label{display:block;font-size:15px;font-weight:600;margin:10px 0 3px}
+label .o{font-weight:400;color:#6A7A99;font-size:13px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border:1.5px solid #B9C7E2;border-radius:10px;background:#fff;color:#12264F}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#1A4BA0;box-shadow:0 0 0 3px #D8E6FF}
+textarea{min-height:76px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.hint{font-size:13px;color:#5A6B8C;margin:3px 0 0}
+.ok{color:#0F6B4A;font-weight:600}.bad{color:#C0202E;font-weight:600}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:10px 0 0;font-weight:400;font-size:15px}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 18px;cursor:pointer;width:100%;font-size:18px}
+button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor:wait}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.e{background:#FDECEE;border:1px solid #F3B4BA;color:#8A1B24}
+.msg.i{background:#EAF3FF;border:1px solid #BCD3F5;color:#0B2C6B}
+.done{text-align:center;padding:30px 16px}.done .big{font-size:56px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><h1>แบบฟอร์มข้อมูลสมาชิก กบข.นข.</h1><p>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p></div>
+
+  <div id="boot" class="msg i">กำลังโหลดแบบฟอร์ม…</div>
+  <div id="fatal" class="msg e hide"></div>
+
+  <div id="done" class="card done hide">
+    <div class="big">✅</div>
+    <h2 style="justify-content:center">ส่งข้อมูลเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ</h2>
+    <p>เหรัญญิกจะตรวจสอบและบันทึกเข้าฐานข้อมูลสมาชิกต่อไป<br>ถ้ากรอกผิดหรืออยากแก้ไข เปิดลิงก์นี้ส่งใหม่ได้เลย (ระบบใช้ข้อมูลที่ส่งล่าสุด)</p>
+    <button type="button" class="go" id="again" style="max-width:320px;margin:10px auto 0">ส่งอีกครั้ง / แก้ไขข้อมูล</button>
+  </div>
+
+  <form id="f" class="hide" autocomplete="off" novalidate>
+    <div class="card"><h2><span class="n">1</span>เลือกชื่อของท่าน</h2>
+      <label for="no">ชื่อ – สกุล</label>
+      <select id="no"><option value="">— เลือกชื่อของท่าน —</option></select>
+      <div class="hint">ไม่พบชื่อของท่าน? แจ้งเหรัญญิกกลุ่มก่อน แล้วค่อยกรอก</div>
+    </div>
+
+    <div class="card"><h2><span class="n">2</span>ข้อมูลส่วนตัว</h2>
+      <label for="cid">เลขบัตรประชาชน 13 หลัก <span id="cidm"></span></label>
+      <input id="cid" inputmode="numeric" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x">
+      <div class="row2">
+        <div><label for="dob">วันเกิด <span class="o">(เลือกจากปฏิทิน)</span></label><input id="dob" type="date"></div>
+        <div><label for="svc">อายุราชการ (ปี) <span class="o">ไม่บังคับ</span></label><input id="svc" type="number" min="0" step="1" inputmode="numeric"></div>
+      </div>
+      <label for="pos">ตำแหน่ง / วิทยฐานะ <span class="o">เช่น ครู ค.ศ.3, ครูผู้ช่วย, พนักงานราชการ</span></label>
+      <input id="pos">
+      <label for="sal">เงินเดือนปัจจุบัน (บาท) <span class="o">ไม่บังคับ</span></label>
+      <input id="sal" type="number" min="0" step="0.01" inputmode="decimal">
+    </div>
+
+    <div class="card"><h2><span class="n">3</span>ที่อยู่และช่องทางติดต่อ</h2>
+      <label for="addr">ที่อยู่ตามทะเบียนบ้าน</label>
+      <textarea id="addr" placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+      <label class="chk"><input type="checkbox" id="same" checked> ที่อยู่ปัจจุบันเหมือนทะเบียนบ้าน</label>
+      <div id="addr2w" class="hide"><label for="addr2">ที่อยู่ปัจจุบัน</label><textarea id="addr2"></textarea></div>
+      <div class="row2">
+        <div><label for="tel">โทรศัพท์มือถือ</label><input id="tel" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx"></div>
+        <div><label for="line">LINE ID <span class="o">ไม่บังคับ</span></label><input id="line"></div>
+      </div>
+      <label for="email">อีเมล <span class="o">ไม่บังคับ</span></label>
+      <input id="email" type="email" inputmode="email">
+    </div>
+
+    <div class="card"><h2><span class="n">4</span>บัญชีธนาคาร <span class="o" style="font-size:13px;font-weight:400">(ใช้โอนเงินกู้ / เงินคืน)</span></h2>
+      <label for="bank">ธนาคาร</label>
+      <select id="bank"><option value="">— เลือกธนาคาร —</option>
+        <option>กรุงไทย</option><option>ออมสิน</option><option>กรุงเทพ</option><option>กสิกรไทย</option><option>ไทยพาณิชย์</option>
+        <option>กรุงศรีอยุธยา</option><option>ทหารไทยธนชาต (ttb)</option><option>ธ.ก.ส.</option><option>อาคารสงเคราะห์</option>
+        <option>ซีไอเอ็มบี ไทย</option><option>ยูโอบี</option><option>อื่น ๆ</option></select>
+      <div class="row2">
+        <div><label for="bno">เลขที่บัญชี</label><input id="bno" inputmode="numeric" placeholder="เฉพาะตัวเลข"></div>
+        <div><label for="bname">ชื่อบัญชี</label><input id="bname" placeholder="ตรงกับหน้าสมุดบัญชี"></div>
+      </div>
+    </div>
+
+    <div class="card"><h2><span class="n">5</span>ผู้รับผลประโยชน์เงินฝากสะสม</h2>
+      <div class="hint" style="margin:0 0 4px">บุคคลที่ท่านระบุให้รับเงินแทน ในกรณีที่ท่านเสียชีวิต (ใช้ในสัญญาข้อ 6.5)</div>
+      <label for="bn">ชื่อ – สกุล</label><input id="bn">
+      <div class="row2">
+        <div><label for="br">ความสัมพันธ์ <span class="o">เช่น คู่สมรส บุตร มารดา</span></label><input id="br"></div>
+        <div><label for="bt">โทรศัพท์</label><input id="bt" type="tel" inputmode="tel"></div>
+      </div>
+      <label for="bc">เลขบัตรประชาชนผู้รับผลประโยชน์ <span class="o">ไม่บังคับ</span> <span id="bcm"></span></label>
+      <input id="bc" inputmode="numeric" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x">
+    </div>
+
+    <div class="card"><h2><span class="n">6</span>ผู้ติดต่อฉุกเฉิน</h2>
+      <div class="row2">
+        <div><label for="en">ชื่อ – สกุล</label><input id="en"></div>
+        <div><label for="et">โทรศัพท์</label><input id="et" type="tel" inputmode="tel"></div>
+      </div>
+      <label for="note">หมายเหตุอื่น ๆ <span class="o">ไม่บังคับ</span></label>
+      <input id="note">
+    </div>
+
+    <div class="card">
+      <label class="chk" style="margin-top:0"><input type="checkbox" id="ok"> ข้าพเจ้ายินยอมให้ กบข.นข. เก็บและใช้ข้อมูลนี้เพื่อจัดทำสัญญาเงินกู้ เอกสารสมาชิก และการติดต่อเกี่ยวกับกลุ่มเท่านั้น และรับรองว่าข้อมูลเป็นความจริง</label>
+      <div id="err" class="msg e hide"></div>
+      <div style="margin-top:12px"><button type="submit" class="go" id="send">ส่งข้อมูล</button></div>
+    </div>
+  </form>
+</div>
+
+<script>
+var $ = function(id){ return document.getElementById(id); };
+function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
+function digits(s){ return String(s || "").replace(/\D/g, ""); }
+function cidFmt(v){ v = digits(v).slice(0, 13); return v.replace(/^(\d)(\d{0,4})(\d{0,5})(\d{0,2})(\d{0,1}).*$/, function(m, a, b, c, d, e){ return [a, b, c, d, e].filter(Boolean).join("-"); }); }
+function cidOK(c){ c = digits(c); if(c.length !== 13) return false; var s = 0, i; for(i = 0; i < 12; i++) s += +c[i] * (13 - i); return (11 - s % 11) % 10 === +c[12]; }
+function cidNote(inp, out, optional){ var v = digits(inp.value); out.className = ""; out.textContent = "";
+  if(!v){ return; } if(v.length < 13){ out.textContent = "(พิมพ์แล้ว " + v.length + "/13 หลัก)"; return; }
+  if(cidOK(v)){ out.className = "ok"; out.textContent = "✓ ถูกต้อง"; } else { out.className = "bad"; out.textContent = "⚠ เลขไม่ถูกต้อง ตรวจอีกครั้ง"; } }
+function fatal(t){ show("boot", false); show("f", false); $("fatal").textContent = t; show("fatal", true); }
+
+function init(res){
+  var info; try{ info = typeof res === "string" ? JSON.parse(res) : res; }catch(e){ info = null; }
+  if(!info || !info.members){ fatal("โหลดรายชื่อไม่สำเร็จ ลองเปิดลิงก์ใหม่อีกครั้ง"); return; }
+  var sel = $("no");
+  info.members.forEach(function(m){ var o = document.createElement("option"); o.value = m.no; o.textContent = m.name; sel.appendChild(o); });
+  show("boot", false); show("f", true);
+}
+if(typeof google === "undefined" || !google.script || !google.script.run){
+  fatal("เปิดแบบฟอร์มนี้ไม่ได้จากหน้านี้ — กรุณาเปิดจากลิงก์ที่เหรัญญิกส่งให้ (ลิงก์ที่ลงท้ายด้วย ?form=1)");
+} else {
+  google.script.run.withSuccessHandler(init).withFailureHandler(function(e){ fatal("โหลดไม่สำเร็จ: " + ((e && e.message) || e)); }).memberFormInfo();
+}
+
+$("cid").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("cidm")); });
+$("bc").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("bcm"), true); });
+$("same").addEventListener("change", function(){ show("addr2w", !this.checked); });
+$("again").addEventListener("click", function(){ show("done", false); show("f", true); window.scrollTo(0, 0); });
+
+function problem(msg, id){ var e = $("err"); e.textContent = msg; show("err", true); if(id){ var el = $(id); if(el){ el.scrollIntoView({behavior: "smooth", block: "center"}); try{ el.focus(); }catch(x){} } } return false; }
+function val(id){ return String($(id).value || "").trim(); }
+
+$("f").addEventListener("submit", function(ev){
+  ev.preventDefault(); show("err", false);
+  if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
+  if(!cidOK(val("cid"))) return problem("เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)", "cid");
+  if(!val("pos")) return problem("กรุณากรอกตำแหน่ง", "pos");
+  if(!val("addr")) return problem("กรุณากรอกที่อยู่ตามทะเบียนบ้าน", "addr");
+  if(digits(val("tel")).length < 9) return problem("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", "tel");
+  if(val("bc") && !cidOK(val("bc"))) return problem("เลขบัตรประชาชนของผู้รับผลประโยชน์ไม่ถูกต้อง (หรือเว้นว่างไว้)", "bc");
+  if(!$("ok").checked) return problem("กรุณาติ๊กยินยอมการใช้ข้อมูลก่อนส่ง", "ok");
+  var p = {no: val("no"), cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: val("pos"), sal: val("sal"),
+    addr: val("addr"), addr2: $("same").checked ? "" : val("addr2"), tel: val("tel"), line: val("line"), email: val("email"),
+    bank: val("bank"), bno: digits(val("bno")), bname: val("bname"),
+    "ben.name": val("bn"), "ben.rel": val("br"), "ben.cid": digits(val("bc")), "ben.tel": val("bt"),
+    "ec.name": val("en"), "ec.tel": val("et"), note: val("note")};
+  var b = $("send"); b.disabled = true; b.textContent = "กำลังส่ง…";
+  google.script.run.withSuccessHandler(function(){ b.disabled = false; b.textContent = "ส่งข้อมูล"; show("f", false); show("done", true); window.scrollTo(0, 0); })
+    .withFailureHandler(function(e){ b.disabled = false; b.textContent = "ส่งข้อมูล"; problem("ส่งไม่สำเร็จ: " + ((e && e.message) || e) + " — ลองกดส่งอีกครั้ง"); })
+    .memberSubmit(JSON.stringify(p));
+});
+</script>
+</body>
+</html>

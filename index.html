@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-234</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-235</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5695,6 +5695,77 @@ function nwMdbEditor(no){
     <p class="hint" style="margin:10px 0 0">บันทึกให้เองทุกครั้งที่ออกจากช่อง · ข้อมูลนี้ถูกดึงไปใช้ในสัญญาเงินกู้ สัญญาค้ำ หนังสือยินยอม แบบคำขอกู้ และหนังสือเตือนโดยอัตโนมัติ
       ${myCons.length ? ` · สัญญาของเขา: ${myCons.map(c => esc(c.prod) + " " + esc(c.code || "")).join(", ")}` : ""}${gOf.length ? ` · ค้ำให้: ${gOf.map(c => esc(c.no) + " " + esc(nwNmOf(c.no))).join(", ")}` : ""}</p></div>`;
 }
+/* ============ ให้สมาชิกกรอกข้อมูลเอง → เหรัญญิกกดดึงเข้าฐานข้อมูลสมาชิก ============
+   แบบฟอร์มอยู่ที่ลิงก์ /exec?form=1 (ไฟล์ member-form.html) · คำตอบเก็บในชีท «ข้อมูลสมาชิกกรอกเอง» ของ Google Sheets
+   ปุ่มดึงข้อมูล = อ่านคำตอบที่ยังรอตรวจ → เทียบกับข้อมูลเดิม → ติ๊กเลือกแล้วนำเข้า (ช่องที่ว่างอยู่เติมให้ทันที ช่องที่ต่างจากเดิมต้องติ๊กเอง) */
+const NW_MFI = [["cid", "เลขบัตรประชาชน"], ["dob", "วันเกิด"], ["pos", "ตำแหน่ง"], ["svc", "อายุราชการ (ปี)"], ["sal", "เงินเดือน"], ["addr", "ที่อยู่ตามทะเบียนบ้าน"], ["addr2", "ที่อยู่ปัจจุบัน"],
+  ["tel", "โทรศัพท์"], ["line", "LINE ID"], ["email", "อีเมล"], ["bank", "ธนาคาร"], ["bno", "เลขที่บัญชี"], ["bname", "ชื่อบัญชี"], ["ben.name", "ผู้รับผลประโยชน์"], ["ben.rel", "ความสัมพันธ์"],
+  ["ben.cid", "เลขบัตรผู้รับผลประโยชน์"], ["ben.tel", "โทรผู้รับผลประโยชน์"], ["ec.name", "ผู้ติดต่อฉุกเฉิน"], ["ec.tel", "โทรผู้ติดต่อฉุกเฉิน"], ["note", "หมายเหตุ"]];
+function nwMfiLink(){ const b = String((S.nw && S.nw.formUrl) || GAS_URL).trim().replace(/[?#].*$/, ""); return b + "?form=1"; }
+function nwMfiShow(k, v){ v = String(v == null ? "" : v); return (k === "cid" || k === "ben.cid") ? (mfCid(v) || v) : v; }
+const nwMfiSame = (k, a, b) => String(a == null ? "" : a).replace(/\s+/g, " ").trim() === String(b == null ? "" : b).replace(/\s+/g, " ").trim() || (/cid|tel|bno/.test(k) && String(a).replace(/\D/g, "") === String(b).replace(/\D/g, "") && String(a).replace(/\D/g, ""));
+/* รวมคำตอบรอตรวจเป็นรายคน (ใช้ล่าสุด) + จัดแต่ละช่องเป็น ใหม่ / ต่างจากเดิม / ตรงเดิม */
+function nwMfiGroups(){
+  const by = {}; ((S.mfi && S.mfi.list) || []).forEach(r => { (by[r.no] = by[r.no] || []).push(r); });
+  return Object.keys(by).map(no => { const rs = by[no].slice().sort((u, v) => String(u.ts).localeCompare(String(v.ts))), r = rs[rs.length - 1], x = NW.person(no);
+    const rows = NW_MFI.filter(([k]) => String(r.f[k] || "").trim() !== "").map(([k, lbl]) => { const nv = String(r.f[k]).trim(), ov = mfGet(no, k), same = ov !== "" && nwMfiSame(k, ov, nv);
+      return {k, lbl, nv, ov:String(ov), st: same ? "same" : (ov === "" ? "new" : "diff")}; });
+    return {no, name:(x && x.name) || r.name, known:!!x, r, ids:rs.map(q => q.id), rows}; }).sort((u, v) => String(u.no).localeCompare(String(v.no), "th", {numeric:true}));
+}
+function nwMfiHTML(){
+  const M = S.mfi || (S.mfi = {list:null, busy:false, err:"", pick:{}}), miss = NW.people().filter(x => nwMdbMiss(x.no).length).length, G = M.list ? nwMfiGroups() : [];
+  const pickOf = (g, q) => { const key = g.no + "|" + q.k; return key in M.pick ? M.pick[key] : q.st === "new"; };
+  const btn = (id, t, cls) => `<button class="${cls || "ghost"} sm" id="${id}">${t}</button>`;
+  return `<div class="card" id="mfi_card" style="border-left:4px solid #0F6B4A"><div class="eyebrow">📨 ให้สมาชิกกรอกข้อมูลเอง <span class="hint" style="margin-left:8px">ส่งลิงก์ให้กรอก → กดดึงข้อมูลเข้ามา · ยังขาดข้อมูล ${miss} คน</span></div>
+    <div style="display:grid;gap:10px">
+      <div><b>① ส่งลิงก์นี้ให้สมาชิก</b> <span class="hint">(วางใน LINE กลุ่ม หรือแจกตอนรับปันผล)</span>
+        <div class="bar" style="margin:4px 0 0;gap:8px;flex-wrap:wrap"><input id="mfi_url" value="${esc(nwMfiLink())}" readonly style="flex:1;min-width:260px" onfocus="this.select()">
+          ${btn("mfi_copy", "📋 คัดลอกลิงก์", "cta")}${btn("mfi_msg", "💬 คัดลอกเป็นข้อความพร้อมส่ง")}${btn("mfi_open", "👁 ลองเปิดดูแบบฟอร์ม")}</div>
+        <details class="bk-help" style="margin:4px 0 0"><summary>ใช้ลิงก์อื่น (เช่น ลิงก์ที่เปิดโปรแกรมของโรงเรียน)</summary><div class="bar" style="margin:6px 0 0"><input id="mfi_base" value="${esc((S.nw && S.nw.formUrl) || "")}" placeholder="วางลิงก์ที่เปิดโปรแกรม (ลงท้ายด้วย /exec) แล้วระบบต่อ ?form=1 ให้เอง" style="flex:1;min-width:260px"></div></details></div>
+      <div><b>② เมื่อสมาชิกกรอกแล้ว กดปุ่มนี้</b> ${btn("mfi_pull", M.busy ? "กำลังดึง…" : "⬇ ดึงข้อมูลที่สมาชิกกรอก", "cta")}
+        <span class="hint">${M.err ? `<b style="color:#C0202E">${esc(M.err)}</b>` : M.list ? (G.length ? `มีข้อมูลรอตรวจ <b>${G.length}</b> คน` : "ไม่มีข้อมูลใหม่ที่รอตรวจ") : "ระบบจะอ่านคำตอบจาก Google Sheets (ชีท «ข้อมูลสมาชิกกรอกเอง»)"}</span></div>
+      ${G.length ? `<div><div class="bar" style="margin:0 0 6px">${btn("mfi_all", "✓ นำเข้าทุกคน (เฉพาะช่องที่ติ๊ก)", "cta")}<span class="hint">ช่องที่ว่างอยู่เดิมติ๊กให้แล้ว · ช่องที่ข้อมูลต่างจากเดิมต้องติ๊กเองถ้าจะทับ</span></div>
+        <div style="max-height:460px;overflow:auto;border:1px solid #D7E1F2;border-radius:10px">${G.map((g, gi) => { const nNew = g.rows.filter(q => q.st === "new").length, nDiff = g.rows.filter(q => q.st === "diff").length, bad = g.rows.some(q => q.k === "cid" && !cidOK(q.nv));
+          return `<details ${G.length <= 3 || gi === 0 ? "open" : ""} style="border-bottom:1px solid #E6ECF7"><summary style="cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(g.no)} ${esc(g.name)}</b>
+            ${nNew ? `<span class="pill grn">เติมใหม่ ${nNew} ช่อง</span>` : ""}${nDiff ? `<span class="pill amb">ต่างจากเดิม ${nDiff} ช่อง</span>` : ""}${!nNew && !nDiff ? '<span class="pill">ตรงกับที่มีอยู่แล้ว</span>' : ""}${bad ? '<span class="pill red">เลขบัตรไม่ถูกต้อง</span>' : ""}${g.known ? "" : '<span class="pill red">ไม่พบในทะเบียน</span>'}
+            <span class="hint" style="margin-left:auto">ส่งเมื่อ ${esc(String(g.r.ts).slice(0, 16))}</span></summary>
+            <div style="padding:0 12px 10px"><table class="ctb" style="width:100%"><thead><tr><th class="l" style="width:26px"></th><th class="l">ช่อง</th><th class="l">ข้อมูลเดิม</th><th class="l">ที่สมาชิกกรอก</th></tr></thead><tbody>
+              ${g.rows.map(q => `<tr style="${q.st === "diff" ? "background:#FFF8EE" : q.st === "new" ? "background:#F1FBF6" : ""}"><td>${q.st === "same" ? "✓" : `<input type="checkbox" style="width:auto" data-mfip="${esc(g.no + "|" + q.k)}" ${pickOf(g, q) ? "checked" : ""}>`}</td>
+                <td class="l">${esc(q.lbl)}</td><td class="l hint" style="white-space:normal">${q.ov ? esc(nwMfiShow(q.k, q.ov)) : "—"}</td><td class="l" style="white-space:normal"><b>${esc(nwMfiShow(q.k, q.nv))}</b>${q.k === "cid" && !cidOK(q.nv) ? ' <span class="pill red">ไม่ถูกต้อง</span>' : ""}</td></tr>`).join("")}</tbody></table>
+              <div class="bar" style="margin:6px 0 0">${g.known ? `<button class="cta sm" data-mfig="${esc(g.no)}">นำเข้าของ ${esc(g.name)}</button>` : ""}<button class="ghost sm" data-mfis="${esc(g.no)}">ข้าม (ไม่นำเข้า)</button></div></div></details>`; }).join("")}</div></div>` : ""}
+    </div></div>`;
+}
+function nwMfiCopy(text, ok){
+  const fb = () => { const t = document.createElement("textarea"); t.value = text; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); let r = false; try{ r = document.execCommand("copy"); }catch(e){} t.remove(); toast(r ? ok : "คัดลอกไม่สำเร็จ — กดที่ช่องลิงก์แล้ว Ctrl+C"); };
+  try{ if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(() => toast(ok), fb); return; } }catch(e){}
+  fb();
+}
+function nwMfiBind(el, redraw){
+  const M = S.mfi || (S.mfi = {list:null, busy:false, err:"", pick:{}});
+  const msg = () => `เรียน สมาชิก กบข.นข. ทุกท่าน\nรบกวนกรอกข้อมูลส่วนตัว (บัตรประชาชน ที่อยู่ เบอร์โทร บัญชีธนาคาร ผู้รับผลประโยชน์) ผ่านลิงก์นี้ ใช้เวลาประมาณ 3 นาที เพื่อใช้จัดทำสัญญาและเอกสารของกลุ่ม\n${nwMfiLink()}`;
+  $("mfi_copy").onclick = () => nwMfiCopy(nwMfiLink(), "คัดลอกลิงก์แล้ว");
+  $("mfi_msg").onclick = () => nwMfiCopy(msg(), "คัดลอกข้อความพร้อมลิงก์แล้ว — ไปวางใน LINE ได้เลย");
+  $("mfi_open").onclick = () => window.open(nwMfiLink(), "_blank", "noopener");
+  $("mfi_base").onchange = e => { if(!S.nw) return; const v = e.target.value.trim(); if(v) S.nw.formUrl = v; else delete S.nw.formUrl; save(); redraw(); };
+  $("mfi_pull").onclick = async () => { if(M.busy) return; M.busy = true; M.err = ""; redraw();
+    try{ const r = bkJson(await gas("memberInbox", "")); M.list = (r && r.list) || []; M.pick = {}; }
+    catch(e){ M.err = "ดึงข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; }
+    M.busy = false; redraw(); };
+  el.querySelectorAll("[data-mfip]").forEach(i => i.onchange = () => { M.pick[i.dataset.mfip] = i.checked; });
+  const done = async (gs, status) => { const ids = [].concat(...gs.map(g => g.ids));
+    try{ await gas("memberMark", {ids, status}); }catch(e){ toast("นำเข้าแล้ว แต่ทำเครื่องหมายในชีทไม่สำเร็จ: " + String((e && e.message) || e)); }
+    const gone = new Set(ids); M.list = (M.list || []).filter(r => !gone.has(r.id)); };
+  const put = g => { let n = 0; g.rows.forEach(q => { if(q.st === "same") return; const key = g.no + "|" + q.k, on = key in M.pick ? M.pick[key] : q.st === "new"; if(!on) return;
+    let v = q.nv; if(q.k === "cid" || q.k === "ben.cid") v = v.replace(/\D/g, ""); mfSet(g.no, q.k, v); n++; }); return n; };
+  el.querySelectorAll("[data-mfig]").forEach(b => b.onclick = async () => { const g = nwMfiGroups().find(z => z.no === b.dataset.mfig); if(!g) return;
+    const n = put(g); save(); await done([g], "นำเข้าแล้ว"); redraw(); toast(`นำเข้าข้อมูลของ ${g.name} แล้ว ${n} ช่อง`); });
+  el.querySelectorAll("[data-mfis]").forEach(b => b.onclick = async () => { const g = nwMfiGroups().find(z => z.no === b.dataset.mfis); if(!g) return;
+    if(!confirm(`ข้ามข้อมูลที่ ${g.name} กรอก (ไม่นำเข้า)?`)) return; await done([g], "ข้าม"); redraw(); });
+  if($("mfi_all")) $("mfi_all").onclick = async () => { const gs = nwMfiGroups().filter(g => g.known); if(!gs.length) return;
+    if(!confirm(`นำเข้าข้อมูลของ ${gs.length} คน (เฉพาะช่องที่ติ๊กไว้)?`)) return;
+    let n = 0; gs.forEach(g => { n += put(g); }); save(); await done(gs, "นำเข้าแล้ว"); redraw(); toast(`นำเข้าแล้ว ${gs.length} คน รวม ${n} ช่อง`); };
+}
+
 function drawNWMdb(){
   const el = $("tab27"); if(!el) return;
   if(tab !== 27){ el.innerHTML = ""; return; }
@@ -5705,7 +5776,7 @@ function drawNWMdb(){
   const list = all.filter(x => (!q || `${x.no} ${x.name}`.toLowerCase().includes(q)) && okF(x));
   if(!S.mdbSel || !NW.person(S.mdbSel)) S.mdbSel = (list[0] || all[0] || {}).no;
   const sel = S.mdbSel, idx = list.findIndex(x => x.no === sel);
-  el.innerHTML = `<div class="nwscreen"><div class="card"><div class="eyebrow">ฐานข้อมูลสมาชิก — ข้อมูลบุคคลสำหรับสัญญาและเอกสาร</div>
+  el.innerHTML = `<div class="nwscreen">${nwMfiHTML()}<div class="card"><div class="eyebrow">ฐานข้อมูลสมาชิก — ข้อมูลบุคคลสำหรับสัญญาและเอกสาร</div>
       <div class="stats" style="margin-bottom:8px"><div class="stat"><div class="k">สมาชิก</div><div class="v">${all.length} <small>คน</small></div></div>
         <div class="stat" style="border-top-color:var(--green)"><div class="k">ข้อมูลครบ (บัตร ตำแหน่ง โทร ที่อยู่)</div><div class="v" style="color:var(--green)">${full}</div></div>
         <div class="stat" style="border-top-color:${all.length - full ? "var(--red)" : "var(--green)"}"><div class="k">ยังขาดข้อมูล</div><div class="v" style="color:${all.length - full ? "var(--red)" : "var(--green)"}">${all.length - full}</div></div></div>
@@ -5718,6 +5789,7 @@ function drawNWMdb(){
           <td class="l" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(p.addr || "—")}</td><td class="l" data-mpill="${esc(x.no)}">${nwMdbPill(x.no)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่พบ</td></tr>'}</tbody></table></div></div>
     ${sel ? nwMdbEditor(sel) : ""}</div>`;
   nwBindMf(el); if(sel) nwBindOcr(el, sel);
+  nwMfiBind(el, () => { const y = window.scrollY; drawNWMdb(); window.scrollTo(0, y); });
   const go = d => { const j = idx + d; if(list[j]){ S.mdbSel = list[j].no; drawNWMdb(); const e = $("mdb_ed"); if(e) e.scrollIntoView({block:"start"}); } };
   if($("mdb_prev")) $("mdb_prev").onclick = () => go(-1); if($("mdb_next")) $("mdb_next").onclick = () => go(1);
   el.querySelectorAll("[data-mdbr]").forEach(tr => tr.onclick = () => { S.mdbSel = tr.dataset.mdbr; drawNWMdb(); const e = $("mdb_ed"); if(e) e.scrollIntoView({behavior:"smooth", block:"start"}); });
@@ -13242,7 +13314,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
