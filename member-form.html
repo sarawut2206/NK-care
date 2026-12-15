@@ -61,17 +61,22 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
         <div><label for="dob">วันเกิด <span class="o">(เลือกจากปฏิทิน)</span></label><input id="dob" type="date"></div>
         <div><label for="svc">อายุราชการ (ปี) <span class="o">ไม่บังคับ</span></label><input id="svc" type="number" min="0" step="1" inputmode="numeric"></div>
       </div>
-      <label for="pos">ตำแหน่ง / วิทยฐานะ <span class="o">เช่น ครู ค.ศ.3, ครูผู้ช่วย, พนักงานราชการ</span></label>
-      <input id="pos">
+      <label for="pos">ตำแหน่ง / วิทยฐานะ <span class="o">เลือกจากรายการ</span></label>
+      <select id="pos"><option value="">— เลือกตำแหน่ง —</option>
+        <option>ผู้อำนวยการ</option><option>รองผู้อำนวยการ</option>
+        <option>ครูผู้ช่วย</option><option>ครู ค.ศ.1</option><option>ครู ค.ศ.2 (ชำนาญการ)</option><option>ครู ค.ศ.3 (ชำนาญการพิเศษ)</option><option>ครู ค.ศ.4 (เชี่ยวชาญ)</option><option>ครู ค.ศ.5 (เชี่ยวชาญพิเศษ)</option>
+        <option>ครูอัตราจ้าง</option><option>พนักงานราชการ</option><option>ลูกจ้างประจำ</option><option>เจ้าหน้าที่ / บุคลากรโรงเรียน</option>
+        <option value="__other">อื่น ๆ (พิมพ์เอง)</option></select>
+      <input id="pos2" class="hide" placeholder="พิมพ์ตำแหน่งของท่าน" style="margin-top:8px">
       <label for="sal">เงินเดือนปัจจุบัน (บาท) <span class="o">ไม่บังคับ</span></label>
       <input id="sal" type="number" min="0" step="0.01" inputmode="decimal">
     </div>
 
     <div class="card"><h2><span class="n">3</span>ที่อยู่และช่องทางติดต่อ</h2>
-      <label for="addr">ที่อยู่ตามทะเบียนบ้าน</label>
-      <textarea id="addr" placeholder="บ้านเลขที่ หมู่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์"></textarea>
+      <div style="font-weight:700;margin-top:4px">ที่อยู่ตามทะเบียนบ้าน</div>
+      <div id="a1"></div><div class="hint" id="a1p"></div>
       <label class="chk"><input type="checkbox" id="same" checked> ที่อยู่ปัจจุบันเหมือนทะเบียนบ้าน</label>
-      <div id="addr2w" class="hide"><label for="addr2">ที่อยู่ปัจจุบัน</label><textarea id="addr2"></textarea></div>
+      <div id="addr2w" class="hide"><div style="font-weight:700;margin-top:8px">ที่อยู่ปัจจุบัน</div><div id="a2"></div><div class="hint" id="a2p"></div></div>
       <div class="row2">
         <div><label for="tel">โทรศัพท์มือถือ</label><input id="tel" type="tel" inputmode="tel" placeholder="08x-xxx-xxxx"></div>
         <div><label for="line">LINE ID <span class="o">ไม่บังคับ</span></label><input id="line"></div>
@@ -129,6 +134,54 @@ function cidOK(c){ c = digits(c); if(c.length !== 13) return false; var s = 0, i
 function cidNote(inp, out, optional){ var v = digits(inp.value); out.className = ""; out.textContent = "";
   if(!v){ return; } if(v.length < 13){ out.textContent = "(พิมพ์แล้ว " + v.length + "/13 หลัก)"; return; }
   if(cidOK(v)){ out.className = "ok"; out.textContent = "✓ ถูกต้อง"; } else { out.className = "bad"; out.textContent = "⚠ เลขไม่ถูกต้อง ตรวจอีกครั้ง"; } }
+var PROV = "กรุงเทพมหานคร,กระบี่,กาญจนบุรี,กาฬสินธุ์,กำแพงเพชร,ขอนแก่น,จันทบุรี,ฉะเชิงเทรา,ชลบุรี,ชัยนาท,ชัยภูมิ,ชุมพร,เชียงราย,เชียงใหม่,ตรัง,ตราด,ตาก,นครนายก,นครปฐม,นครพนม,นครราชสีมา,นครศรีธรรมราช,นครสวรรค์,นนทบุรี,นราธิวาส,น่าน,บึงกาฬ,บุรีรัมย์,ปทุมธานี,ประจวบคีรีขันธ์,ปราจีนบุรี,ปัตตานี,พระนครศรีอยุธยา,พะเยา,พังงา,พัทลุง,พิจิตร,พิษณุโลก,เพชรบุรี,เพชรบูรณ์,แพร่,ภูเก็ต,มหาสารคาม,มุกดาหาร,แม่ฮ่องสอน,ยโสธร,ยะลา,ร้อยเอ็ด,ระนอง,ระยอง,ราชบุรี,ลพบุรี,ลำปาง,ลำพูน,เลย,ศรีสะเกษ,สกลนคร,สงขลา,สตูล,สมุทรปราการ,สมุทรสงคราม,สมุทรสาคร,สระแก้ว,สระบุรี,สิงห์บุรี,สุโขทัย,สุพรรณบุรี,สุราษฎร์ธานี,สุรินทร์,หนองคาย,หนองบัวลำภู,อ่างทอง,อำนาจเจริญ,อุดรธานี,อุตรดิตถ์,อุทัยธานี,อุบลราชธานี".split(",");
+var BKK = "กรุงเทพมหานคร";
+/* ที่อยู่แยกช่อง: บ้านเลขที่ หมู่ หมู่บ้าน ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์ — ประกอบเป็นข้อความที่อยู่ให้อัตโนมัติ */
+function mkAddr(px){
+  var box = $(px), h = "";
+  h += '<div class="row2"><div><label for="' + px + '_no">บ้านเลขที่</label><input id="' + px + '_no" placeholder="เช่น 52 หรือ 7/100"></div>';
+  h += '<div><label for="' + px + '_mu">หมู่ที่ <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_mu" inputmode="numeric" placeholder="เช่น 7"></div></div>';
+  h += '<label for="' + px + '_vil">ชื่อหมู่บ้าน / อาคาร / คอนโด <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_vil">';
+  h += '<div class="row2"><div><label for="' + px + '_soi">ซอย <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_soi"></div>';
+  h += '<div><label for="' + px + '_rd">ถนน <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_rd"></div></div>';
+  h += '<label for="' + px + '_pv">จังหวัด</label><select id="' + px + '_pv"><option value="">— เลือกจังหวัด —</option>' + PROV.map(function(n){ return "<option>" + n + "</option>"; }).join("") + "</select>";
+  h += '<div class="row2"><div><label for="' + px + '_dis" id="' + px + '_disl">อำเภอ</label><input id="' + px + '_dis"></div>';
+  h += '<div><label for="' + px + '_sub" id="' + px + '_subl">ตำบล</label><input id="' + px + '_sub"></div></div>';
+  h += '<label for="' + px + '_zip">รหัสไปรษณีย์</label><input id="' + px + '_zip" inputmode="numeric" maxlength="5" placeholder="5 หลัก">';
+  box.innerHTML = h;
+  var ids = ["no", "mu", "vil", "soi", "rd", "pv", "dis", "sub", "zip"];
+  function upd(){
+    var bk = $(px + "_pv").value === BKK;
+    $(px + "_disl").textContent = bk ? "เขต" : "อำเภอ"; $(px + "_subl").textContent = bk ? "แขวง" : "ตำบล";
+    var t = addrStr(px); $(px + "p").textContent = t ? "ที่อยู่ที่จะบันทึก: " + t : "";
+  }
+  ids.forEach(function(k){ var el = $(px + "_" + k); el.addEventListener("input", upd); el.addEventListener("change", upd); });
+  $(px + "_zip").addEventListener("input", function(){ this.value = digits(this.value).slice(0, 5); });
+  upd();
+}
+function addrV(px, k){ return String($(px + "_" + k).value || "").trim(); }
+function addrStr(px){
+  var bk = addrV(px, "pv") === BKK, o = [];
+  if(addrV(px, "no")) o.push("บ้านเลขที่ " + addrV(px, "no"));
+  if(addrV(px, "mu")) o.push("หมู่ที่ " + addrV(px, "mu"));
+  if(addrV(px, "vil")) o.push(addrV(px, "vil"));
+  if(addrV(px, "soi")) o.push("ซอย" + addrV(px, "soi"));
+  if(addrV(px, "rd")) o.push("ถนน" + addrV(px, "rd"));
+  if(addrV(px, "sub")) o.push((bk ? "แขวง" : "ตำบล") + addrV(px, "sub"));
+  if(addrV(px, "dis")) o.push((bk ? "เขต" : "อำเภอ") + addrV(px, "dis"));
+  if(addrV(px, "pv")) o.push(bk ? BKK : "จังหวัด" + addrV(px, "pv"));
+  if(addrV(px, "zip")) o.push(addrV(px, "zip"));
+  return o.join(" ");
+}
+function addrMiss(px){
+  var bk = addrV(px, "pv") === BKK;
+  if(!addrV(px, "no")) return [px + "_no", "บ้านเลขที่"];
+  if(!addrV(px, "pv")) return [px + "_pv", "จังหวัด"];
+  if(!addrV(px, "dis")) return [px + "_dis", bk ? "เขต" : "อำเภอ"];
+  if(!addrV(px, "sub")) return [px + "_sub", bk ? "แขวง" : "ตำบล"];
+  if(addrV(px, "zip").length !== 5) return [px + "_zip", "รหัสไปรษณีย์ 5 หลัก"];
+  return null;
+}
 function fatal(t){ show("boot", false); show("f", false); $("fatal").textContent = t; show("fatal", true); }
 
 function init(res){
@@ -146,7 +199,9 @@ if(typeof google === "undefined" || !google.script || !google.script.run){
 
 $("cid").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("cidm")); });
 $("bc").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("bcm"), true); });
+mkAddr("a1"); mkAddr("a2");
 $("same").addEventListener("change", function(){ show("addr2w", !this.checked); });
+$("pos").addEventListener("change", function(){ show("pos2", this.value === "__other"); });
 $("again").addEventListener("click", function(){ show("done", false); show("f", true); window.scrollTo(0, 0); });
 
 function problem(msg, id){ var e = $("err"); e.textContent = msg; show("err", true); if(id){ var el = $(id); if(el){ el.scrollIntoView({behavior: "smooth", block: "center"}); try{ el.focus(); }catch(x){} } } return false; }
@@ -156,13 +211,15 @@ $("f").addEventListener("submit", function(ev){
   ev.preventDefault(); show("err", false);
   if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
   if(!cidOK(val("cid"))) return problem("เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)", "cid");
-  if(!val("pos")) return problem("กรุณากรอกตำแหน่ง", "pos");
-  if(!val("addr")) return problem("กรุณากรอกที่อยู่ตามทะเบียนบ้าน", "addr");
+  var pos = val("pos") === "__other" ? val("pos2") : val("pos");
+  if(!pos) return problem("กรุณาเลือกตำแหน่ง", val("pos") === "__other" ? "pos2" : "pos");
+  var m1 = addrMiss("a1"); if(m1) return problem("กรุณากรอกที่อยู่ตามทะเบียนบ้านให้ครบ: " + m1[1], m1[0]);
+  if(!$("same").checked){ var m2 = addrMiss("a2"); if(m2) return problem("กรุณากรอกที่อยู่ปัจจุบันให้ครบ: " + m2[1], m2[0]); }
   if(digits(val("tel")).length < 9) return problem("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", "tel");
   if(val("bc") && !cidOK(val("bc"))) return problem("เลขบัตรประชาชนของผู้รับผลประโยชน์ไม่ถูกต้อง (หรือเว้นว่างไว้)", "bc");
   if(!$("ok").checked) return problem("กรุณาติ๊กยินยอมการใช้ข้อมูลก่อนส่ง", "ok");
-  var p = {no: val("no"), cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: val("pos"), sal: val("sal"),
-    addr: val("addr"), addr2: $("same").checked ? "" : val("addr2"), tel: val("tel"), line: val("line"), email: val("email"),
+  var p = {no: val("no"), cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: pos, sal: val("sal"),
+    addr: addrStr("a1"), addr2: $("same").checked ? "" : addrStr("a2"), tel: val("tel"), line: val("line"), email: val("email"),
     bank: val("bank"), bno: digits(val("bno")), bname: val("bname"),
     "ben.name": val("bn"), "ben.rel": val("br"), "ben.cid": digits(val("bc")), "ben.tel": val("bt"),
     "ec.name": val("en"), "ec.tel": val("et"), note: val("note")};
