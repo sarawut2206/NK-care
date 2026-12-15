@@ -783,7 +783,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-205</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-206</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -810,7 +810,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 <div class="wrap navsub" id="navsub">
   <div class="ngs" data-g="ov"><b data-t="23" class="on"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
   <div class="ngs" data-g="mo" hidden><b data-t="20"><span class="grp-ic">📗</span>ทะเบียนผู้กู้</b><b data-t="21"><span class="grp-ic">📘</span>ทะเบียนผู้ฝาก</b><b data-t="24"><span class="grp-ic">🖨</span>ใบเสร็จรายเดือน</b><b data-t="37"><span class="grp-ic">🏦</span>สเตทเมนท์ธนาคาร</b><b data-t="39"><span class="grp-ic">✅</span>ตรวจสอบการชำระ</b></div>
-  <div class="ngs" data-g="ln" hidden><b data-t="25"><span class="grp-ic">🏦</span>กู้ยืม + ติดตามหนี้</b><b data-t="30"><span class="grp-ic">📑</span>ทะเบียนสัญญากู้</b><b data-t="36"><span class="grp-ic">🗂️</span>สัญญาทั้งหมด</b><b data-t="28"><span class="grp-ic">🛡️</span>ทะเบียนคุมผู้ค้ำ</b><b data-t="29"><span class="grp-ic">⚖️</span>ชุดฟ้องร้อง</b><b data-t="35"><span class="grp-ic">💵</span>สรุปยอดเบิก</b></div>
+  <div class="ngs" data-g="ln" hidden><b data-t="25"><span class="grp-ic">🏦</span>กู้ยืม + ติดตามหนี้</b><b data-t="30"><span class="grp-ic">📑</span>ทะเบียนสัญญากู้</b><b data-t="36"><span class="grp-ic">🗂️</span>สัญญาทั้งหมด</b><b data-t="28"><span class="grp-ic">🛡️</span>ทะเบียนคุมผู้ค้ำ</b><b data-t="29"><span class="grp-ic">⚖️</span>ชุดฟ้องร้อง</b><b data-t="35"><span class="grp-ic">💵</span>สรุปยอดเบิก</b><b data-t="40"><span class="grp-ic">🔚</span>ปิดหนี้ก่อนกำหนด</b></div>
   <div class="ngs" data-g="ac" hidden><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b></div>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
   <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b></div>
@@ -852,6 +852,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 <section id="tab36"></section>
 <section id="tab37"></section>
 <section id="tab39"></section>
+<section id="tab40"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
 <section id="tab11"></section>
@@ -6894,15 +6895,82 @@ function nwPayoffSave(x, o, intNow, d){                                   // ค
   NW.rowsAll(a).filter(r => r.exp && pNum(r.p) > pNum(o.P)).forEach(r => NW.drop(x.no, r.p, o.k));   // ตารางล่วงหน้าหลังปิดหนี้ไม่ใช้แล้ว
   return adds;
 }
+/* ปิดหนี้ก่อนกำหนด ณ วันที่ d: เงินต้นคงเหลือ + ดอกเบี้ยค้าง + ดอกเบี้ยงวดที่ปิด + ค่าธรรมเนียม (pct% ของดอกเบี้ยที่เหลือตามตาราง)
+   ตรวจเพดานดอกเบี้ย 15%/ปี: ดอกเบี้ยรวม + ค่าธรรมเนียม ÷ (เงินต้นคงค้างถัวเฉลี่ย × ปี) ตั้งแต่เริ่มสัญญา */
+function nwEarly(x, k, d, pct){
+  const po = nwPayoff(x, k, d); if(!po) return null;
+  const a = nwAcct(x, k), pl = nwPlan(a, true), P = po.P, r = NW.row(x.no, P, k), c = nwShort(r), paidP = !!r && !r.exp && (num(r.m) > 0.005 || !!r.relief) && !c;
+  const fut = {}; NW.futA(a).forEach(w => fut[w.p] = w);                  // ตารางผ่อนที่แทรกไว้ (ลงล่วงหน้า) ใช้ตัวเลขตามตารางก่อน
+  let D = r2(po.debt - po.arr.reduce((u, w) => u + w.pri, 0)), R = 0, n = 0;
+  if(!paidP){ const f0 = fut[P] || (r && r.exp ? r : null);
+    if(f0 && has(f0.bal)) D = num(f0.bal);
+    else { const int = r2(D * RATE), pri = Math.max(0, Math.min(D, r2(pl.m - int - pl.sh - pl.shx))); D = r2(D - pri); } }
+  const Dn = D, lastF = Math.max(0, ...Object.keys(fut).map(pNum));
+  for(let q = pNum(P) + 1; q <= pNum(P) + 600 && n < 600; q++){ const f = fut[pFrom(q)];
+    if(f){ R = r2(R + num(f.int)); n++; D = has(f.bal) ? num(f.bal) : r2(Math.max(0, D - num(f.pri))); continue; }
+    if(!(D > 0.005) && q > lastF) break;
+    const int = r2(D * RATE), pri = r2(Math.min(D, pl.m - int - pl.sh - pl.shx)); if(!(pri > 0)) break; R = r2(R + int); D = r2(D - pri); n++; }
+  const fee = r2(R * pct / 100), ss = nwStarts(a).filter(q => pNum(q) <= pNum(P)).pop() || P0(), from = Math.max(pNum(ss), pNum(P_ANCHOR));
+  let PY = 0, I = 0; for(let m = from; m <= pNum(P); m++){ PY += nwBefore(a, pFrom(m)).debt / 12; const w = NW.row(x.no, pFrom(m), k); if(w && !w.exp) I += num(w.int); }
+  PY = r2(PY); I = r2(I + po.intArr + po.intNow);
+  return {k, P, debt:po.debt, arr:po.arr, intArr:po.intArr, intNow:po.intNow, Dn, R, n, fee, I, PY, eff:PY > 0 ? (I + fee) / PY * 100 : 0, effNo:PY > 0 ? I / PY * 100 : 0, capFee:r2(Math.max(0, 0.15 * PY - I)),
+    base:r2(po.debt + po.intArr + po.intNow)};
+}
+const P0 = () => P_ANCHOR;
+function drawNWEarly(){
+  const el = $("tab40"); if(!el) return;
+  if(tab !== 40){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("ปิดหนี้ก่อนกำหนด"); bindNwImport(); return; }
+  const E = S.ea || (S.ea = {no:"", d:"", mode:"rule"}), pct = has(S.nw.eaPct) ? +S.nw.eaPct : 50, d = E.d || nwToday();
+  const loans = NW.people().filter(x => nwState(x).debt > 0.005);
+  const calc = x => { const L = ["sam", "dk"].map(k => nwEarly(x, k, d, pct)).filter(Boolean); if(!L.length) return null;
+    const feeOf = o => E.mode === "cap" ? Math.min(o.fee, o.capFee) : o.fee, tot = r2(L.reduce((u, o) => u + o.base + feeOf(o), 0));
+    return {x, L, feeOf, tot, base:r2(L.reduce((u, o) => u + o.base, 0)), fee:r2(L.reduce((u, o) => u + feeOf(o), 0)), feeRule:r2(L.reduce((u, o) => u + o.fee, 0)), R:r2(L.reduce((u, o) => u + o.R, 0)), debt:r2(L.reduce((u, o) => u + o.debt, 0))}; };
+  const all = loans.map(calc).filter(Boolean), sel = all.find(c => c.x.no === E.no) || null;
+  const detail = c => { const x = c.x, over = c.L.some(o => o.eff > 15.0001);
+    return `<div class="card" id="ea_res" style="border-left:4px solid var(--navy,#0B2C6B)"><div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><div class="ds-ttl" style="margin:0">🔚 ${esc(x.no)} ${esc(x.name)} — ปิดหนี้ ณ ${thDay(d)}</div><button class="ghost sm" id="ea_pr" style="margin-left:auto">🖨 พิมพ์ใบแจ้งยอด</button></div>
+      <div class="tbl"><table class="pdt-po"><thead><tr><th>รายการ</th>${c.L.map(o => `<th>สินเชื่อ${NLP[o.k]}</th>`).join("")}${c.L.length > 1 ? "<th>รวม</th>" : ""}</tr></thead><tbody>
+        ${[["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยที่ค้างชำระ (งวดก่อนๆ)", o => o.intArr], [`ดอกเบี้ยงวด ${thPer(c.L[0].P)}`, o => o.intNow], ["ดอกเบี้ยที่เหลือตามตาราง (ถ้าผ่อนต่อ)", o => o.R, 1], [`ค่าธรรมเนียมปิดก่อนกำหนด ${E.mode === "cap" ? "(ไม่เกินเพดาน)" : pct + "% ของดอกเบี้ยที่เหลือ"}`, o => c.feeOf(o)]].map(([t, f, g]) => `<tr${g ? ' style="color:#5A6B8C"' : ""}><td>${t}${g ? ' <span class="hint">(ไม่ต้องจ่าย)</span>' : ""}</td>${c.L.map(o => `<td>${B(f(o))}</td>`).join("")}${c.L.length > 1 ? `<td>${B(r2(c.L.reduce((u, o) => u + f(o), 0)))}</td>` : ""}</tr>`).join("")}
+        <tr class="tot"><td><b>รวมต้องชำระเพื่อปิดหนี้</b></td>${c.L.map(o => `<td><b>${B(r2(o.base + c.feeOf(o)))}</b></td>`).join("")}${c.L.length > 1 ? `<td><b>${B(c.tot)}</b></td>` : ""}</tr></tbody></table></div>
+      <p class="hint" style="margin:6px 0 0">ถ้าผ่อนต่อตามตาราง ยังต้องจ่ายดอกเบี้ยอีกประมาณ <b>${B(c.R)}</b> (${Math.max(...c.L.map(o => o.n))} งวดถัดไป) · ปิดตอนนี้ประหยัดดอกเบี้ย <b>${B(r2(c.R - c.fee))}</b> · ทุนเรือนหุ้นของสมาชิก ${B(nwState(x).shares)} บาท ไม่ถูกนำมาหัก</p>
+      <div class="keybox" style="margin:8px 0 0;border-left:4px solid ${over ? "var(--red)" : "var(--green)"}"><b>ตรวจเพดานดอกเบี้ย 15% ต่อปี (ป.พ.พ. ม.654 · พ.ร.บ.ห้ามเรียกดอกเบี้ยเกินอัตรา พ.ศ. 2560 — ค่าธรรมเนียมที่เรียกเพิ่มนับเป็นดอกเบี้ย)</b>
+        ${c.L.map(o => `<div style="margin-top:4px">สินเชื่อ${NLP[o.k]}: ดอกเบี้ยปกติถัวเฉลี่ย ${o.effNo.toFixed(2)}%/ปี → รวมค่าธรรมเนียมตามระเบียบเป็น <b style="color:${o.eff > 15.0001 ? "#C0202E" : "#0F6B4A"}">${o.eff.toFixed(2)}%/ปี</b>${o.eff > 15.0001 ? ` — เกินเพดาน · ค่าธรรมเนียมที่ไม่ทำให้เกิน 15% ได้ไม่เกิน <b>${B(o.capFee)}</b> (ตามระเบียบ ${B(o.fee)})` : " — ไม่เกินเพดาน"}</div>`).join("")}
+        ${over ? `<div style="margin-top:6px;color:#C0202E"><b>ส่วนที่เกินเพดานอาจเรียกไม่ได้และศาลลดได้ (ม.383) — ควรปรึกษาผู้รู้กฎหมาย หรือกำหนดข้อตกลงใหม่ให้ชัด</b> เลือกโหมด «ไม่เกินเพดาน 15%» ด้านบนเพื่อดูยอดที่ปลอดภัยกว่า</div>` : ""}</div>
+      <p class="hint" style="margin:8px 0 0">เป็นยอดประมาณการ ณ วันที่เลือก · เมื่อสมาชิกโอนเงินมา ให้ลงที่หน้า «สเตทเมนท์» ปุ่ม 💰 ปิดยอดหนี้ (ใส่ค่าธรรมเนียมได้ในกล่องนั้น)</p></div>`; };
+  el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">🔚 ปิดหนี้ก่อนกำหนด — คำนวณยอดที่ต้องชำระ</div>
+      <div class="hint">เลือกสมาชิกและวันที่ ระบบคิด เงินต้นคงเหลือ + ดอกเบี้ยค้าง + ดอกเบี้ยงวดนี้ + ค่าธรรมเนียมปิดก่อนกำหนด (ตามระเบียบ ${pct}% ของดอกเบี้ยที่เหลือตามตาราง) · เป็นการคำนวณเท่านั้น ไม่บันทึกอะไรเข้าทะเบียน</div></div></div>
+    <div class="card"><div class="bar" style="margin:0;flex-wrap:wrap"><label>สมาชิก <select id="ea_no" style="min-width:240px"><option value="">— เลือกผู้กู้ —</option>${all.map(c => `<option value="${esc(c.x.no)}" ${c.x.no === E.no ? "selected" : ""}>${esc(c.x.no)} · ${esc(c.x.name)}</option>`).join("")}</select></label>
+      <label>ปิด ณ วันที่ <input type="date" id="ea_d" value="${esc(d)}"></label><label>ค่าธรรมเนียม % ของดอกเบี้ยที่เหลือ <input type="number" id="ea_pct" min="0" max="100" step="1" value="${pct}" style="width:80px"></label>
+      <label class="rlf"><input type="radio" name="ea_m" value="rule" ${E.mode === "cap" ? "" : "checked"}> ตามระเบียบ (${pct}%)</label><label class="rlf"><input type="radio" name="ea_m" value="cap" ${E.mode === "cap" ? "checked" : ""}> ไม่เกินเพดานดอกเบี้ย 15%/ปี</label></div></div>
+    ${sel ? detail(sel) : '<p class="hint">เลือกสมาชิกด้านบน หรือกดชื่อในตารางด้านล่าง</p>'}
+    <div class="card"><div class="ds-ttl">📋 ผู้กู้ทั้งหมด — ยอดปิดหนี้ ณ ${thDay(d)}</div><div class="tbl" style="max-height:480px"><table class="pdt-po"><thead><tr><th>สมาชิก</th><th>เงินต้นคงเหลือ</th><th>ดอกเบี้ยค้าง + งวดนี้</th><th>ดอกเบี้ยที่เหลือ</th><th>ค่าธรรมเนียม</th><th>รวมปิดหนี้</th><th></th></tr></thead><tbody>
+      ${all.map(c => `<tr><td><b>${esc(c.x.name)}</b> <span class="hint">${esc(c.x.no)}</span></td><td>${B(c.debt)}</td><td>${B(r2(c.base - c.debt))}</td><td>${B(c.R)}</td><td>${B(c.fee)}${c.fee < c.feeRule - 0.005 ? `<div class="hint">ตามระเบียบ ${B(c.feeRule)}</div>` : ""}</td><td><b>${B(c.tot)}</b></td><td><button class="ghost sm" data-eapick="${esc(c.x.no)}">ดู</button></td></tr>`).join("") || '<tr><td colspan="7">ไม่มีผู้กู้</td></tr>'}</tbody></table></div></div><div class="nwdoc" id="nwdoc"></div></div>`;
+  const redraw = () => { const y = window.scrollY; drawNWEarly(); window.scrollTo(0, y); };
+  $("ea_no").onchange = e => { E.no = e.target.value; redraw(); };
+  $("ea_d").onchange = e => { E.d = e.target.value; redraw(); };
+  $("ea_pct").onchange = e => { S.nw.eaPct = Math.min(100, Math.max(0, +e.target.value || 0)); save(); redraw(); };
+  el.querySelectorAll('input[name="ea_m"]').forEach(i => i.onchange = () => { E.mode = i.value; redraw(); });
+  el.querySelectorAll("[data-eapick]").forEach(b => b.onclick = () => { E.no = b.dataset.eapick; redraw(); const c = $("ea_res"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
+  if($("ea_pr") && sel) $("ea_pr").onclick = () => { const c = sel, rows = [["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยค้างชำระ", o => o.intArr], ["ดอกเบี้ยงวดปัจจุบัน", o => o.intNow], ["ค่าธรรมเนียมปิดก่อนกำหนด", o => c.feeOf(o)]];
+    nwPrint(`<div class="receipt nwr nwrc"><div class="rc-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="rc-hd"><div class="org">${ORGF} (กบข.นข.)</div><div class="title">ใบแจ้งยอดปิดหนี้ก่อนกำหนด</div></div></div>
+      <div class="rc-info"><div><b>วันที่คำนวณ</b> ${thDay(d)}</div><div><b>ปิดหนี้ ณ</b> ${thDay(d)}</div><div style="grid-column:1/-1"><b>สมาชิกเลขที่</b> ${esc(c.x.no)} &nbsp; <b>ชื่อ</b> ${esc(c.x.name)}</div></div>
+      <table><thead><tr><th style="text-align:left">รายการ</th>${c.L.map(o => `<th>สินเชื่อ${NLP[o.k]}</th>`).join("")}${c.L.length > 1 ? "<th>รวม</th>" : ""}</tr></thead><tbody>
+        ${rows.map(([t, f]) => `<tr><td>${t}</td>${c.L.map(o => `<td class="n">${B(f(o))}</td>`).join("")}${c.L.length > 1 ? `<td class="n">${B(r2(c.L.reduce((u, o) => u + f(o), 0)))}</td>` : ""}</tr>`).join("")}
+        <tr class="tt"><td>รวมต้องชำระ</td>${c.L.map(o => `<td class="n"><b>${B(r2(o.base + c.feeOf(o)))}</b></td>`).join("")}${c.L.length > 1 ? `<td class="n"><b>${B(c.tot)}</b></td>` : ""}</tr></tbody></table>
+      <div class="rc-note" style="color:#000">เป็นยอดประมาณการ ณ วันที่ระบุ ค่าธรรมเนียมปิดก่อนกำหนดคิดตามระเบียบของกลุ่ม ยอดจริงอาจเปลี่ยนตามวันที่ชำระ</div>
+      <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`, `ใบแจ้งยอดปิดหนี้-${c.x.no}`); };
+}
 function nwStPoHTML(a, W, span){
   const M = W.po; if(!M || M.key !== a.key) return "";
   const part = a.parts.find(q => q.no === M.from && q.p === M.fp), x = part && NW.person(M.from); if(!x) return "";
   const list = ["sam", "dk"].map(k => nwPayoff(x, k, a.t.d)).filter(Boolean), off = M.off || {}, iv = M.int || {};
   const rows = list.map(o => { const now = has(iv[o.k]) ? +iv[o.k] : o.intNow; return {o, now, total:r2(o.debt + o.intArr + now), on:!off[o.k]}; });
-  const tot = r2(rows.reduce((u, r) => u + (r.on ? r.total : 0), 0)), have = part.left || 0, diff = r2(have - tot);
+  const pct = has(S.nw.eaPct) ? +S.nw.eaPct : 50, feeRule = r2(["sam", "dk"].reduce((u, k) => { const e = nwEarly(x, k, a.t.d, pct); return u + (e && !off[k] ? e.fee : 0); }, 0)), fee = has(M.fee) ? +M.fee : 0;
+  const tot = r2(rows.reduce((u, r) => u + (r.on ? r.total : 0), 0) + fee), have = part.left || 0, diff = r2(have - tot);
   return `<tr id="pd_po"><td colspan="${span || 5}" class="pd-mvbox"><b>💰 ปิดยอดหนี้ ${esc(x.name)} ณ วันที่ ${thDay(a.t.d)}</b>
     <div class="tbl" style="margin-top:6px"><table class="pdt-po"><thead><tr><th>สัญญา</th><th>เงินต้นคงเหลือ</th><th>ดอกเบี้ยค้าง</th><th>ดอกเบี้ยงวดที่ปิด (แก้ได้)</th><th>รวมปิดหนี้</th></tr></thead><tbody>
       ${rows.map(r => `<tr><td><label class="rlf"><input type="checkbox" data-poon="${r.o.k}" ${r.on ? "checked" : ""}> สินเชื่อ${NLP[r.o.k]}</label></td><td>${B(r.o.debt)}</td><td>${r.o.intArr ? B(r.o.intArr) : "—"}</td><td><input type="number" step="0.01" min="0" data-point="${r.o.k}" value="${r.now}" style="width:110px"></td><td><b>${B(r.total)}</b></td></tr>`).join("") || '<tr><td colspan="5">ไม่มีหนี้คงเหลือ</td></tr>'}</tbody></table></div>
+    <div class="bar" style="margin:6px 0 0;flex-wrap:wrap"><label>ค่าธรรมเนียมปิดก่อนกำหนด <input type="number" step="0.01" min="0" id="po_fee" value="${fee}" style="width:120px"></label><button class="ghost sm" id="po_feeR" title="${pct}% ของดอกเบี้ยที่เหลือตามตาราง · ดูเพดานดอกเบี้ยที่แท็บปิดหนี้ก่อนกำหนด">ใส่ตามระเบียบ ${B(feeRule)}</button><span class="hint">บันทึกเป็นรายได้ของกลุ่ม (ค่าปรับ/ค่าธรรมเนียม) · ว่าง = ไม่เก็บ</span></div>
     <p style="margin:6px 0"><b>ต้องใช้ ${B(tot)}</b> · เงินรายการนี้ ${B(have)} · ${diff >= -0.5 ? `เหลือ ${B(Math.max(0, diff))}` : `<b style="color:#C0202E">ขาด ${B(-diff)}</b>`}</p>
     <p class="hint" style="margin:0 0 6px">ทุนเรือนหุ้นไม่ถูกนำมาหัก · เงินที่เหลือจะยังอยู่ในกล่องนี้ให้จัดต่อ</p>
     <div class="bar" style="margin:0"><button class="sm" id="po_save" style="margin-left:auto" ${tot > 0 && diff >= -0.5 ? "" : "disabled"}>บันทึกปิดหนี้</button><button class="ghost sm" id="po_x">ยกเลิก</button></div></td></tr>`;
@@ -6913,13 +6981,16 @@ function nwStPoBind(el, W, redraw){
   el.querySelectorAll("[data-poon]").forEach(i => i.onchange = () => { M.off[i.dataset.poon] = !i.checked; redraw(); });
   el.querySelectorAll("[data-point]").forEach(i => i.onchange = () => { M.int[i.dataset.point] = r2(Math.max(0, +i.value || 0)); redraw(); });
   $("po_x").onclick = () => { W.po = null; redraw(); };
+  $("po_fee").onchange = e => { M.fee = r2(Math.max(0, +e.target.value || 0)); redraw(); };
+  $("po_feeR").onclick = () => { const pct = has(S.nw.eaPct) ? +S.nw.eaPct : 50; M.fee = r2(["sam", "dk"].reduce((u, k) => { const e = !M.off[k] && nwEarly(x, k, a.t.d, pct); return u + (e ? e.fee : 0); }, 0)); redraw(); };
   $("po_save").onclick = () => {
     const list = ["sam", "dk"].map(k => nwPayoff(x, k, a.t.d)).filter(o => o && !M.off[o.k]).map(o => ({o, now:has(M.int[o.k]) ? +M.int[o.k] : o.intNow}));
-    const tot = r2(list.reduce((u, r) => u + r.o.debt + r.o.intArr + r.now, 0));
+    const fee = has(M.fee) ? +M.fee : 0, tot = r2(list.reduce((u, r) => u + r.o.debt + r.o.intArr + r.now, 0) + fee);
     if(!list.length || tot > part.left + 0.5){ toast("เงินไม่พอปิดหนี้"); return; }
-    if(!confirm(`ปิดยอดหนี้ ${x.name} ณ วันที่ ${thDay(a.t.d)}\n${list.map(r => `สินเชื่อ${NLP[r.o.k]} ${B(r2(r.o.debt + r.o.intArr + r.now))}`).join("\n")}\nรวม ${B(tot)} บาท`)) return;
+    if(!confirm(`ปิดยอดหนี้ ${x.name} ณ วันที่ ${thDay(a.t.d)}\n${list.map(r => `สินเชื่อ${NLP[r.o.k]} ${B(r2(r.o.debt + r.o.intArr + r.now))}`).join("\n")}\n${fee > 0 ? `\nค่าธรรมเนียมปิดก่อนกำหนด ${B(fee)}` : ""}\nรวม ${B(tot)} บาท`)) return;
     const snap = nwStSnap(a.t), adds = []; list.forEach(r => adds.push(...nwPayoffSave(x, r.o, r.now, a.t.d)));
-    nwStRealloc(a.t, M.from, M.fp, adds); nwStDone(W, a.t, snap); W.po = null; save(); redraw(); toast(`ปิดหนี้ ${x.name} แล้ว ${B(tot)} บาท`); };
+    nwStRealloc(a.t, M.from, M.fp, adds);
+    if(fee > 0){ if(!S.nw.fines) S.nw.fines = []; S.nw.fines.push({id:"F" + Date.now().toString(36), no:x.no, p:list[0].o.P, fp:M.fp, amt:fee, d:a.t.d, tx:txKey(a.t), note:"ค่าธรรมเนียมปิดหนี้ก่อนกำหนด"}); } nwStDone(W, a.t, snap); W.po = null; save(); redraw(); toast(`ปิดหนี้ ${x.name} แล้ว ${B(tot)} บาท`); };
 }
 const nwPerOpts = sel => { const o = []; for(let n = pNum(nwCurP()) + 1; n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); o.push(`<option value="${q}" ${q === sel ? "selected" : ""}>${thPer(q)}</option>`); } return o.join(""); };
 function nwStFnHTML(a, W, span){
@@ -12444,7 +12515,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -12481,7 +12552,7 @@ if($("saveNow")) $("saveNow").onclick = () => saveClick($("saveNow"), null);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
