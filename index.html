@@ -891,6 +891,14 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
 .pst .ks .v{color:#0F6B4A}
 .pst .k2{flex:1 1 118px;padding:9px 13px;border-top-width:1px;background:#FAFBFD}
 .pst .k2 .v{font-size:17px!important;color:var(--ink)}
+.stp-bar{display:flex;gap:8px;position:sticky;top:0;z-index:14;background:var(--paper);padding:8px 0 10px;margin:0 0 6px}
+.stp-t{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;color:var(--ink);border:2px solid var(--rule);border-radius:12px;padding:11px 14px;font:700 16px "Bai Jamjuree",sans-serif;box-shadow:0 1px 3px rgba(11,44,107,.06)}
+.stp-t:hover{border-color:var(--brand2);filter:none;background:var(--faint)}
+.stp-t.on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(11,44,107,.3)}
+.stp-i{width:26px;height:26px;border-radius:50%;background:var(--faint);color:var(--brand);display:grid;place-items:center;font-size:14px}
+.stp-t.on .stp-i{background:#fff}
+.stp-n{background:#C0202E;color:#fff;border-radius:99px;padding:1px 9px;font-size:13px;min-width:22px;text-align:center}
+.stp[hidden]{display:none}
 .memsum{border:1px solid #D5E0F5;border-radius:12px;background:#fff;padding:10px 14px 12px;margin:0 0 12px}
 .ms-hd{font:700 15px "Bai Jamjuree",sans-serif;color:var(--brand);margin:0 0 8px;display:flex;gap:8px;align-items:baseline}
 .ms-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:8px}
@@ -909,7 +917,7 @@ details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-214</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-215</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -7498,16 +7506,27 @@ function drawNWStmt(){
   const wdP = nwWdP(nwToday()), wdItems = ((nwWdpM(wdP).items) || []);
   const chip = (k, t, n) => `<button class="${W.f === k ? "" : "ghost "}sm" data-sf="${k}">${t} (${n})</button>`;
   const dayLbl = iso => thDay(iso).replace(/ 25(\d\d)$/, " $1");
-  el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">🏦 สเตทเมนท์ธนาคาร — อัปโหลดแล้วอ่านให้อัตโนมัติ</div>
-      <div class="hint">อัปโหลด PDF สเตทเมนท์รายเดือน → ระบบดึงรายการเงินเข้า จับคู่กับสมาชิก แล้วเทียบกับยอดที่ต้องโอนของแต่ละงวด · อ่านในเครื่องคุณเท่านั้น ไม่ส่งไฟล์ออกไปไหน</div></div></div>
-    <div class="card" id="st_drop" style="border:2px dashed var(--rule);text-align:center;padding:22px 14px">
-      <div style="font-size:34px;line-height:1">📄</div>
-      <div style="font-weight:700;margin:4px 0">ลากไฟล์ PDF สเตทเมนท์มาวางตรงนี้ หรือ</div>
-      <input type="file" id="st_in" accept="application/pdf" multiple hidden><button id="st_btn">เลือกไฟล์ PDF (หลายเดือนพร้อมกันได้)</button>
-      <div class="msg" id="st_msg" style="margin-top:8px"></div>
-      <p class="hint" style="margin:6px 0 0">ไฟล์ที่มีรหัสผ่านจะมีหน้าต่างให้ใส่รหัส (ไม่เก็บรหัสไว้) · รายการซ้ำไม่นับซ้ำ · มีข้อมูลในระบบแล้ว <b>${allTx}</b> รายการ${allTx ? ` · ล่าสุด ${dayLbl((S.tx || []).map(t => t.d).filter(Boolean).sort().pop() || "")}` : ""}</p></div>
+  const pendLive = (() => { try{ return nwStPending().filter(q => !q.t.skip && q.st !== "done").length; }catch(e){ return 0; } })();
+  if(!W.tab) W.tab = pendLive ? "pend" : allTx ? "cmp" : "up";
+  const lastTx = (S.tx || []).map(t => t.d).filter(Boolean).sort().pop() || "", tabB = (k, ic, t, n) => `<button class="stp-t ${W.tab === k ? "on" : ""}" data-stp-t="${k}"><span class="stp-i">${ic}</span><span>${t}</span>${n ? `<span class="stp-n">${n}</span>` : ""}</button>`;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🏦 สเตทเมนท์ธนาคาร</span><span class="pg-n">${allTx} รายการ</span>${lastTx ? `<span class="hint">ล่าสุด ${dayLbl(lastTx)}</span>` : ""}
+      <details class="bk-help" style="margin:0"><summary>ℹ️ ใช้ยังไง</summary><div class="hint" style="max-width:560px">อัปโหลด PDF สเตทเมนท์รายเดือน → ระบบดึงรายการเงินเข้า จับคู่กับสมาชิก แล้วเทียบกับยอดที่ต้องโอนของแต่ละงวด · อ่านในเครื่องคุณเท่านั้น ไม่ส่งไฟล์ออกไปไหน</div></details>
+      <input type="file" id="st_in" accept="application/pdf" multiple hidden><button id="st_btn" style="margin-left:auto">📄 เพิ่มไฟล์สเตทเมนท์ (PDF)</button></div>
+    <div class="stp-bar">${tabB("up", "①", "นำเข้า", "")}${tabB("pend", "②", "จัดเงินโอน", pendLive)}${tabB("cmp", "③", "เทียบรายงวด", "")}</div>
+    <div class="msg" id="st_msg" style="margin:0 0 8px"></div>
+    <div class="stp" data-stp="up" ${W.tab === "up" ? "" : "hidden"}>
+    <div class="card" id="st_drop" style="border:2px dashed var(--rule);text-align:center;padding:30px 14px">
+      <div style="font-size:42px;line-height:1">📄</div>
+      <div style="font-weight:700;font-size:17px;margin:6px 0">ลากไฟล์ PDF สเตทเมนท์มาวางตรงนี้</div>
+      <button data-stbtn="1">หรือเลือกไฟล์ PDF (หลายเดือนพร้อมกันได้)</button>
+      <p class="hint" style="margin:10px 0 0">ไฟล์ที่มีรหัสผ่านจะมีหน้าต่างให้ใส่รหัส (ไม่เก็บรหัสไว้) · รายการซ้ำไม่นับซ้ำ · มีข้อมูลในระบบแล้ว <b>${allTx}</b> รายการ${allTx ? ` · ล่าสุด ${dayLbl(lastTx)}` : ""}</p>
+      <p class="hint" style="margin:6px 0 0">อ่านเสร็จแล้วระบบพาไปขั้น <b>② จัดเงินโอน</b> ให้เอง</p></div>
+    </div>
+    <div class="stp" data-stp="pend" ${W.tab === "pend" ? "" : "hidden"}>
     ${nwStPendHTML(W, dayLbl)}
     ${nwStSplitHTML(W, dayLbl)}
+    </div>
+    <div class="stp" data-stp="cmp" ${W.tab === "cmp" ? "" : "hidden"}>
     <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><label class="hint" style="display:flex;align-items:center;gap:6px">เลือกงวด <select id="st_p" style="width:auto">${opts.join("")}</select></label>
       <span class="hint">นับเงินโอนวันที่ ${nwWinLbl(p)}</span>
       <button style="margin-left:auto" id="st_okall" ${okRows.length ? "" : "disabled"} title="ยืนยันรับเงินเข้าทะเบียนให้ทุกคนที่โอนตรงยอด">✓ ยืนยันรับเงินทุกคนที่ตรงยอด (${okRows.length})</button><button class="ghost sm" id="st_csv">📥 CSV</button></div>
@@ -7526,8 +7545,9 @@ function drawNWStmt(){
             <td class="l" style="white-space:normal">${can && (r.st === "ok" || r.st === "over") ? `<button class="ghost sm" data-sc="${esc(r.x.no)}" title="ยืนยันรับเงินตามยอดที่ต้องชำระ ลงวันที่โอนตามสเตทเมนท์">✓ ยืนยันรับเงิน</button> ` : ""}${r.st === "over" && r.want > 0.005 ? (sent ? '<span class="pill grn">ส่งไปคืนเงินแล้ว</span>' : `<button class="ghost sm" data-sr="${esc(r.x.no)}|${r.diff}" title="เพิ่มเป็นรายการคืนเงินที่โอนเกินในแท็บสรุปยอดเบิก">↩ คืนส่วนเกิน ${B(r.diff)}</button>`) : ""}${r.st === "short" ? `<span class="hint">ขาด ${B(-r.diff)} — แก้ที่ทะเบียนผู้กู้/ผู้ฝาก</span>` : ""}${r.st === "extra" ? '<span class="hint">เช่น ฝากหุ้นเพิ่ม/ชำระแทน — ตรวจที่ทะเบียน</span>' : ""}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่มีรายการ — อัปโหลดสเตทเมนท์ หรือเลือกงวดอื่น</td></tr>'}</tbody></table></div>
       <p class="hint" style="margin:6px 0 0">ยอดที่ต้องชำระ = ยอดตามตาราง/คาดการณ์ของงวด (หรือยอดที่บันทึกแล้ว) · «ยืนยันรับเงิน» ลงรายการเข้าทะเบียนตามยอดที่ต้องชำระ ใช้วันที่โอนจริง · ส่วนที่โอนเกินให้กด «คืนส่วนเกิน» เพื่อส่งไปรายการเบิกคืนในแท็บสรุปยอดเบิก (เดือน ${nwPFull(wdP)}) · ไม่ปรับยอดทะเบียนให้อัตโนมัติถ้าโอนไม่ตรง</p></div>
     <details class="shx-d" data-shd="stx"${S.shcOpen && S.shcOpen.stx ? " open" : ""}><summary>🧾 รายการเงินโอนเข้าทั้งหมดในงวดนี้ (${R.tx.length})</summary><div class="in"><div class="tbl" style="max-height:340px"><table><thead><tr><th class="l">วันที่</th><th class="l">เวลา</th><th>ยอด</th><th class="l">บัญชี</th><th class="l">ชื่อในสเตทเมนท์</th><th class="l">สมาชิก</th><th class="l">แบ่ง/ย้าย</th></tr></thead><tbody>
-      ${R.tx.slice().sort((u, v) => String(u.d + u.t).localeCompare(v.d + v.t)).map(t => { const no = memOf(t); return `<tr><td class="l">${dayLbl(t.d)}</td><td class="l">${esc(t.t || "")}</td><td class="amt">${B(t.m)}</td><td class="l"><code>${esc(t.a)}</code></td><td class="l">${esc(t.nm || (DB.anames && DB.anames[t.a]) || "")}</td><td class="l">${no ? `<span class="no">${esc(no)}</span>${esc(nwNmOf(no))}` : '<span class="pill amb">ไม่รู้จัก</span>'}</td><td class="l"><button class="ghost sm" data-al="${esc(txKey(t))}">✂ แบ่ง/ย้าย</button>${t.al ? `<div class="hint">${t.al.map(a => `${esc(nwNmOf(a.no))} ${thPer(a.p)} ${B(a.amt)}`).join("<br>")}</div>` : ""}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่มีรายการ</td></tr>'}</tbody></table></div></div></details></div><div class="nwdoc" id="nwdoc"></div>`;
+      ${R.tx.slice().sort((u, v) => String(u.d + u.t).localeCompare(v.d + v.t)).map(t => { const no = memOf(t); return `<tr><td class="l">${dayLbl(t.d)}</td><td class="l">${esc(t.t || "")}</td><td class="amt">${B(t.m)}</td><td class="l"><code>${esc(t.a)}</code></td><td class="l">${esc(t.nm || (DB.anames && DB.anames[t.a]) || "")}</td><td class="l">${no ? `<span class="no">${esc(no)}</span>${esc(nwNmOf(no))}` : '<span class="pill amb">ไม่รู้จัก</span>'}</td><td class="l"><button class="ghost sm" data-al="${esc(txKey(t))}">✂ แบ่ง/ย้าย</button>${t.al ? `<div class="hint">${t.al.map(a => `${esc(nwNmOf(a.no))} ${thPer(a.p)} ${B(a.amt)}`).join("<br>")}</div>` : ""}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่มีรายการ</td></tr>'}</tbody></table></div></div></details></div></div><div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY; drawNWStmt(); window.scrollTo(0, y); };
+  el.querySelectorAll("[data-stp-t]").forEach(b => b.onclick = () => { S.stm.tab = b.dataset.stpT; window.scrollTo(0, 0); drawNWStmt(); });
   $("st_p").onchange = e => { S.stm.p = e.target.value; redraw(); };
   el.querySelectorAll("[data-sf]").forEach(b => b.onclick = () => { S.stm.f = b.dataset.sf; redraw(); });
   el.querySelectorAll("details[data-shd]").forEach(d => d.addEventListener("toggle", () => { S.shcOpen = S.shcOpen || {}; S.shcOpen[d.dataset.shd] = d.open; }));
@@ -7543,9 +7563,11 @@ function drawNWStmt(){
       }catch(err){ bad.push(`${f.name} (${/destroyed|cancel/i.test(String(err && err.message)) ? "ยกเลิกใส่รหัส" : (err && err.message) || err})`); } }
     const auto = typeof autoMatch === "function" ? autoMatch() : 0; if(add || named || auto){ save(); }
     const nm = [...new Set(S.tx.filter(t => !memOf(t) && nwStParts(t).length).map(t => t.a))].length;
+    if(add) S.stm.tab = "pend";
     redraw(); const m2 = $("st_msg"); if(m2){ m2.className = "msg " + (bad.length || nm ? "bad" : "ok"); m2.textContent = `อ่าน ${ok} ไฟล์ · เพิ่ม ${add} รายการ · ซ้ำ ${dup}${auto ? ` · จับคู่อัตโนมัติ ${auto} บัญชี` : ""}${nm ? ` · ⚠ ยังไม่รู้จัก ${nm} บัญชี` : ""}${bad.length ? " · ไม่สำเร็จ: " + bad.join(", ") : ""}`; }
   };
   $("st_btn").onclick = () => $("st_in").click();
+  el.querySelectorAll("[data-stbtn]").forEach(b => b.onclick = () => $("st_in").click());
   $("st_in").onchange = e => readFiles(e.target.files);
   const dz = $("st_drop"); ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.background = "var(--faint)"; })); ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.style.background = ""; }));
   dz.addEventListener("drop", e => readFiles(e.dataTransfer.files));
@@ -7743,7 +7765,7 @@ function drawNWChk(){
   $("kc_print").onclick = () => nwPrint(nwChkDoc(D, list, year));
   $("kc_csv").onclick = () => csvOut(`kbk-ตรวจสอบการชำระ-${year}.csv`, [[`ตรวจสอบการชำระ ปี ${year}`, ["เลขสมาชิก", "ชื่อ"].concat(D.months.map(thPer), ["ค้าง (งวด)", "ยอดค้าง"]),
     list.map(a => [a.x.no, a.x.name].concat(D.months.map(m => NW_CHK[a.cells[m].st][2]), [a.nMiss, f2(a.owe)]))]]);
-  el.querySelectorAll("[data-kfind]").forEach(b => b.onclick = () => { S.stm = S.stm || {p:"", f:"all"}; S.stm.al = ""; S.stm.find = b.dataset.kfind; const t = document.querySelector('[data-t="37"]'); if(t) t.click(); const c = $("st_split"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
+  el.querySelectorAll("[data-kfind]").forEach(b => b.onclick = () => { S.stm = S.stm || {p:"", f:"all"}; S.stm.al = ""; S.stm.tab = "pend"; S.stm.find = b.dataset.kfind; const t = document.querySelector('[data-t="37"]'); if(t) t.click(); const c = $("st_split"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
   sync();
 }
 /* ============ สมัครสมาชิก (แท็บ 38) ============
