@@ -638,6 +638,8 @@ table.pdt th,table.pdt td{text-align:left;white-space:normal;vertical-align:top;
 table.pdt td.amt{text-align:right}
 table.pdt .hint{margin:0;font-size:11.5px}
 table.pdt .pd-act{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+table.pdt select.pd-mv{display:block;max-width:100%;width:auto;font-size:12px;padding:3px 6px;margin:3px 0}
+table.pdt td.pd-mvbox{background:#FFF8EC;border:2px solid var(--gold);padding:10px 12px}
 table.kct{table-layout:fixed;width:100%}
 table.kct th,table.kct td{padding:5px 2px;text-align:center;overflow:hidden;text-overflow:ellipsis}
 table.kct th.l,table.kct td.l{text-align:left;padding-left:6px}
@@ -775,7 +777,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-200</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-201</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <label title="พิมพ์เอกสารเป็นขาวดำ (ประหยัดหมึก) — ปกติพิมพ์สี" style="color:#fff;font-size:12px;display:flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap"><input type="checkbox" id="bwTog" style="width:auto"> พิมพ์ขาวดำ</label>
@@ -6791,35 +6793,88 @@ function nwStPending(){
     if(g.left > 0.5){ const x = NW.person(g.no), E = x ? nwStExp(x, g.p) : null;
       g.due = E ? E.items.filter(i => i.act !== "have" && i.m > 0.005) : []; g.need = r2(g.due.reduce((u, i) => u + i.m, 0)); }
   });
-  return items.map(it => { const parts = it.parts.filter(q => q.left > 0.5); if(!parts.length) return null;
+  return items.map(it => { if(!it.parts.length) return null; const parts = it.parts.filter(q => q.left > 0.5); if(!parts.length) return {...it, gs:[], st:"done", left:0};
     const unk = parts.some(q => !q.no), gs = parts.filter(q => q.no).map(q => ({q, g:groups[q.no + "|" + q.p]}));
     const st = unk ? "unk" : gs.some(o => o.g.need > 0 && o.g.left >= o.g.need - 0.5) ? "ready" : gs.some(o => o.g.need > 0) ? "short" : "over";
     return {...it, parts, gs, st, left:r2(parts.reduce((u, q) => u + q.left, 0))}; }).filter(Boolean).reverse();
 }
-const NW_PEND = {unk:["ยังไม่รู้ว่าใคร", "#B4452B"], ready:["พร้อมลงรับ", "#0F6B4A"], short:["โอนไม่ครบ", "#8A5A00"], over:["เกิน / ไม่มียอดค้างงวดนั้น", "#2F6FDE"]};
+const NW_PEND = {unk:["ยังไม่รู้ว่าใคร", "#B4452B"], ready:["พร้อมลงรับ", "#0F6B4A"], short:["โอนไม่ครบ", "#8A5A00"], over:["เกิน / ไม่มียอดค้างงวดนั้น", "#2F6FDE"], done:["ลงรับครบแล้ว", "#5A6B8C"]};
 function nwStPendHTML(W, dayLbl){
-  const all = nwStPending(), hid = all.filter(a => a.t.skip), live = all.filter(a => !a.t.skip), f = W.pf || "all", q = (W.pq || "").trim().toLowerCase();
+  const all = nwStPending(), hid = all.filter(a => a.t.skip), live = all.filter(a => !a.t.skip && a.st !== "done"), done = all.filter(a => !a.t.skip && a.st === "done"), f = W.pf || "all", q = (W.pq || "").trim().toLowerCase();
   const who = a => a.t.nm || (DB.anames && DB.anames[a.t.a]) || a.t.a;
-  const list = (W.phid ? hid : live.filter(a => f === "all" || a.st === f)).filter(a => !q || `${who(a)} ${a.t.a} ${a.t.m} ${a.parts.map(p => p.no + " " + nwNmOf(p.no)).join(" ")}`.toLowerCase().includes(q));
-  const chip = (k, t) => `<button class="${!W.phid && f === k ? "" : "ghost "}sm" data-pf="${k}">${t} (${k === "all" ? live.length : live.filter(a => a.st === k).length})</button>`;
+  const list = (W.phid ? hid : f === "done" ? done : live.filter(a => f === "all" || a.st === f)).filter(a => !q || `${who(a)} ${a.t.a} ${a.t.m} ${a.parts.map(p => p.no + " " + nwNmOf(p.no)).join(" ")}`.toLowerCase().includes(q));
+  const chip = (k, t) => `<button class="${!W.phid && f === k ? "" : "ghost "}sm" data-pf="${k}">${t} (${k === "all" ? live.length : k === "done" ? done.length : live.filter(a => a.st === k).length})</button>`;
   const opts = `<option value="">— เลือกสมาชิก —</option>${NW.people().map(x => `<option value="${esc(x.no)}">${esc(x.no)} · ${esc(x.name)}</option>`).join("")}`;
   const row = a => { const t = a.t;
-    const to = a.parts.map(p => { if(!p.no) return `<select data-sua="${esc(t.a)}" style="max-width:100%" title="เลือกแล้วระบบจำบัญชีนี้ไว้">${opts}</select>`;
-      const g = a.gs.find(o => o.q === p).g;
-      return `<b>${esc(nwNmOf(p.no))}</b> · ${thPer(p.p)}<div class="hint">ค้างจัด ${B(p.left)}${g.need ? ` · ยอดที่ยังไม่ลงรับ ${g.due.map(i => (i.k === "free" ? "ฝากหุ้น " : NLP[i.k] + " ") + B(i.m)).join(" + ")}${g.left < g.need - 0.5 ? ` · <b style="color:#8A5A00">ขาด ${B(r2(g.need - g.left))}</b>` : g.left > g.need + 0.5 ? ` · <b style="color:#2F6FDE">เกิน ${B(r2(g.left - g.need))}</b>` : ""}` : " · งวดนี้ไม่มียอดค้างแล้ว"}</div>`; }).join("");
+    const mvSel = p => `<select class="pd-mv" data-mv="${esc(a.key)}" data-mf="${esc(p.no)}" data-mp="${esc(p.p)}"><option value="">⇄ ${p.no ? "ย้ายให้คนอื่น…" : "ใส่ให้คนนี้เฉพาะครั้งนี้…"}</option>${NW.people().filter(x => x.no !== p.no).map(x => `<option value="${esc(x.no)}" ${W.mv && W.mv.key === a.key && W.mv.from === p.no && W.mv.fp === p.p && W.mv.to === x.no ? "selected" : ""}>${esc(x.no)} · ${esc(x.name)}</option>`).join("")}</select>`;
+    const to = a.parts.map(p => { if(!p.no) return `<select data-sua="${esc(t.a)}" style="max-width:100%" title="เลือกแล้วระบบจำบัญชีนี้ไว้">${opts}</select>${mvSel(p)}`;
+      const g = (a.gs.find(o => o.q === p) || {}).g;
+      return `<b>${esc(nwNmOf(p.no))}</b> · ${thPer(p.p)}<div class="hint">${!g ? `ลงรับแล้ว ${B(p.amt)}` : `ค้างจัด ${B(p.left)}${g.need ? ` · ยอดที่ยังไม่ลงรับ ${g.due.map(i => (i.k === "free" ? "ฝากหุ้น " : NLP[i.k] + " ") + B(i.m)).join(" + ")}${g.left < g.need - 0.5 ? ` · <b style="color:#8A5A00">ขาด ${B(r2(g.need - g.left))}</b>` : g.left > g.need + 0.5 ? ` · <b style="color:#2F6FDE">เกิน ${B(r2(g.left - g.need))}</b>` : ""}` : " · งวดนี้ไม่มียอดค้างแล้ว"}`}</div>${mvSel(p)}`; }).join("");
     const acts = a.gs.map(({q:p, g}) => !g.need ? "" : g.left >= g.need - 0.5 ? `<button class="sm" data-pc="${esc(p.no + "|" + p.p)}">✓ ลงรับ ${thPer(p.p)} ${B(g.need)}</button>`
       : g.due.length > 1 ? g.due.filter(i => i.m <= g.left + 0.5).map(i => `<button class="ghost sm" data-pc="${esc(p.no + "|" + p.p + "|" + i.k)}">✓ ลงรับเฉพาะ${i.k === "free" ? "ฝากหุ้น" : NLP[i.k]} ${B(i.m)}</button>`).join("") : "").join("");
     return `<tr><td>${dayLbl(t.d)}<div class="hint">${esc(t.t && t.t !== "--:--" ? t.t : "")}</div></td><td class="amt"><b>${B(t.m)}</b>${a.left < t.m - 0.5 ? `<div class="hint">ค้างจัด ${B(a.left)}</div>` : ""}</td>
       <td>${esc(who(a))}<div class="hint">${esc(t.a)}</div></td><td>${to}</td>
-      <td><span style="font-weight:700;color:${NW_PEND[a.st][1]}">${NW_PEND[a.st][0]}</span><div class="pd-act">${acts}<button class="ghost sm" data-al="${esc(a.key)}">✂ เลือกคน/แบ่งยอด</button><button class="ghost sm" data-skip="${esc(a.key)}">${t.skip ? "เอากลับ" : "ซ่อน"}</button></div></td></tr>`; };
+      <td><span style="font-weight:700;color:${NW_PEND[a.st][1]}">${NW_PEND[a.st][0]}</span><div class="pd-act">${acts}<button class="ghost sm" data-al="${esc(a.key)}">✂ เลือกคน/แบ่งยอด</button><button class="ghost sm" data-skip="${esc(a.key)}">${t.skip ? "เอากลับ" : "ซ่อน"}</button></div></td></tr>${nwStMvHTML(a, W)}`; };
   return `<div class="card" id="st_pend" style="border-left:4px solid #B4452B"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><div class="ds-ttl" style="margin:0">📥 เงินโอนที่ยังไม่ได้จัด / ยังไม่ลงรับ (ทุกงวด)</div>
       <input id="pd_q" placeholder="ค้นชื่อ / ยอดเงิน" value="${esc(W.pq || "")}" style="max-width:200px;margin-left:auto"></div>
-    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap">${chip("all", "ทั้งหมด")}${chip("unk", "ยังไม่รู้ว่าใคร")}${chip("ready", "พร้อมลงรับ")}${chip("short", "โอนไม่ครบ")}${chip("over", "เกิน/ไม่มียอด")}
-      ${hid.length ? `<button class="${W.phid ? "" : "ghost "}sm" id="pd_hid">ที่ซ่อนไว้ (${hid.length})</button>` : ""}${W.undo && JSON.stringify(NW.raw()) === W.undo.after ? '<button class="ghost sm" id="pd_undo">↩ ยกเลิกการลงรับครั้งล่าสุด</button>' : ""}</div>
+    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap">${chip("all", "ทั้งหมด")}${chip("unk", "ยังไม่รู้ว่าใคร")}${chip("ready", "พร้อมลงรับ")}${chip("short", "โอนไม่ครบ")}${chip("over", "เกิน/ไม่มียอด")}${chip("done", "ลงรับครบแล้ว")}
+      ${hid.length ? `<button class="${W.phid ? "" : "ghost "}sm" id="pd_hid">ที่ซ่อนไว้ (${hid.length})</button>` : ""}${nwStCanUndo(W) ? '<button class="ghost sm" id="pd_undo">↩ ยกเลิกครั้งล่าสุด</button>' : ""}</div>
     ${list.length ? `<div class="tbl" style="max-height:520px"><table class="pdt"><colgroup><col style="width:11%"><col style="width:11%"><col style="width:20%"><col style="width:30%"><col style="width:28%"></colgroup><thead><tr><th>วันที่โอน</th><th>ยอด</th><th>ผู้โอน</th><th>จัดให้</th><th>สถานะ / ทำรายการ</th></tr></thead><tbody>${list.slice(0, 150).map(row).join("")}</tbody></table></div>${list.length > 150 ? `<p class="hint" style="margin:6px 0 0">แสดง 150 จาก ${list.length} รายการ — จัดรายการบนๆ แล้วรายการถัดไปจะขึ้นมา หรือใช้ช่องค้นหา</p>` : ""}`
       : `<p class="hint" style="margin:0">${(S.tx || []).length ? "ไม่มีรายการค้างจัด" : "ยังไม่มีรายการโอน — อัปโหลดสเตทเมนท์ก่อน"}</p>`}</div>`;
 }
+/* ย้ายเงินโอน (บางส่วน/ทั้งหมด) จากคนหนึ่งไปให้สมาชิกอีกคน · W.mv = {key, from, fp, to, p, amt, conf, drop} */
+function nwStMv(a, M){
+  const part = a.parts.find(q => q.no === M.from && q.p === M.fp), x = NW.person(M.to); if(!part || !x) return null;
+  const tp = nwPOfDate(a.t.d), owe = nwStOwe(x, a.key), p = M.p || (owe.find(o => o.p === tp) || owe[0] || {}).p || tp;
+  const old = M.from ? NW_ACC.map(k => ({k, r:NW.row(M.from, M.fp, k)})).filter(o => o.r && !o.r.exp && !num(o.r.cv) && o.r.d === a.t.d) : [];
+  const free = part.left > 0.005 && a.st !== "done" ? part.left : 0, amt = M.amt != null ? M.amt : (M.drop || !free ? part.amt : free);
+  return {part, x, owe, p, old, free, amt};
+}
+function nwStMvHTML(a, W){
+  if(!W.mv || W.mv.key !== a.key) return "";
+  const M = W.mv, v = nwStMv(a, M); if(!v) return "";
+  const has0 = new Set(v.owe.map(o => o.p)), per = [];
+  for(let n = pNum(nwCurP()) + 1; n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); if(!has0.has(q)) per.push(`<option value="${q}" ${q === v.p ? "selected" : ""}>${thPer(q)}</option>`); }
+  const src = M.from ? nwNmOf(M.from) : (a.t.nm || a.t.a);
+  return `<tr id="pd_mv"><td colspan="5" class="pd-mvbox"><b>⇄ ย้ายเงินจาก ${esc(src)} ไปให้ ${esc(v.x.name)}</b>
+    <div class="bar" style="margin:6px 0;flex-wrap:wrap"><label>งวดของ ${esc(v.x.name)} <select id="mv_p" style="width:auto">${v.owe.map(o => `<option value="${o.p}" ${o.p === v.p ? "selected" : ""}>${thPer(o.p)} · ค้าง ${B(o.owe)}</option>`).join("")}${per.join("")}</select></label>
+      <label>จำนวนเงิน <input id="mv_amt" type="number" step="0.01" min="0" max="${v.part.amt}" value="${v.amt}" style="width:130px"></label></div>
+    ${v.old.length ? `<label class="rlf"><input type="checkbox" id="mv_drop" ${M.drop ? "checked" : ""}> ลบรายการลงรับของ ${esc(src)} งวด ${thPer(M.fp)} ออกด้วย (${v.old.map(o => `${o.k === "free" ? "ฝากหุ้น" : NLP[o.k]} ${B(num(o.r.m) || nwSh(o.r))}`).join(" + ")}) — ติ๊กเมื่อลงบัญชีผิดคน</label>` : ""}
+    ${v.amt > v.free + 0.5 && M.from && !M.drop ? `<p class="hint" style="color:#8A5A00">ยอดนี้รวมส่วนที่ลงบัญชีของ ${esc(src)} ไปแล้ว — รายการในทะเบียนของ ${esc(src)} ยังอยู่</p>` : ""}
+    <div class="bar" style="margin:6px 0 0;flex-wrap:wrap"><label class="rlf"><input type="checkbox" id="mv_conf" ${M.conf === false ? "" : "checked"}> ลงรับเข้าทะเบียนของ ${esc(v.x.name)} ให้เลย ถ้าเงินครบยอดงวดนั้น</label>
+      <button class="sm" id="mv_save" style="margin-left:auto">บันทึกการย้าย</button><button class="ghost sm" id="mv_x">ยกเลิก</button></div></td></tr>`;
+}
+function nwStCanUndo(W){
+  const u = W.undo; if(!u || JSON.stringify(NW.raw()) !== u.after) return false;
+  if(!u.key) return true;
+  const t = (S.tx || []).find(q => txKey(q) === u.key); return !!t && JSON.stringify(t.al || null) === u.alAfter;
+}
+function nwStMvBind(el, W, redraw){
+  el.querySelectorAll("[data-mv]").forEach(i => i.addEventListener("change", () => { W.mv = i.value ? {key:i.dataset.mv, from:i.dataset.mf, fp:i.dataset.mp, to:i.value} : null; redraw(); const b = $("pd_mv"); if(b) b.scrollIntoView({behavior:"smooth", block:"nearest"}); }));
+  const M = W.mv, a = M && nwStPending().find(q => q.key === M.key), v = a && nwStMv(a, M); if(!v) return;
+  $("mv_p").onchange = e => { M.p = e.target.value; redraw(); };
+  $("mv_amt").onchange = e => { M.amt = r2(+e.target.value || 0); redraw(); };
+  $("mv_conf").onchange = e => { M.conf = e.target.checked; };
+  if($("mv_drop")) $("mv_drop").onchange = e => { M.drop = e.target.checked; delete M.amt; redraw(); };
+  $("mv_x").onclick = () => { W.mv = null; redraw(); };
+  $("mv_save").onclick = () => {
+    const t = a.t, amt = r2(+v.amt);
+    if(!(amt > 0.005) || amt > v.part.amt + 0.005){ toast(`จำนวนเงินต้องมากกว่า 0 และไม่เกิน ${B(v.part.amt)}`); return; }
+    const before = JSON.stringify(NW.raw()), prev = JSON.stringify(t.al || null), list = [];
+    const add = (no, p, m) => { const o = list.find(u => u.no === no && u.p === p); if(o) o.amt = r2(o.amt + m); else list.push({no, p, amt:r2(m)}); };
+    nwStParts(t).forEach(q => { if(q.no) add(q.no, q.p, q.amt); });
+    if(M.from) add(M.from, M.fp, -amt);
+    add(M.to, v.p, amt);
+    t.al = list.filter(q => q.amt > 0.005);
+    if(M.drop) v.old.forEach(o => NW.drop(M.from, M.fp, o.k));
+    let got = "";
+    if(M.conf !== false){ const E = nwStExp(v.x, v.p);
+      if(E.pend){ if(nwStGot(M.to, v.p) >= E.exp - 0.5){ nwStConfirm(v.x, v.p, t.d); got = " · ลงรับเข้าทะเบียนแล้ว"; } else got = " · เงินยังไม่ครบยอด จึงยังไม่ลงรับ"; } }
+    W.undo = {before, after:JSON.stringify(NW.raw()), key:txKey(t), al:prev, alAfter:JSON.stringify(t.al)};
+    W.mv = null; save(); redraw(); toast(`ย้าย ${B(amt)} บาทให้ ${v.x.name} งวด ${thPer(v.p)} แล้ว${got}`); };
+}
 function nwStPendBind(el, W, redraw){
+  nwStMvBind(el, W, redraw);
   el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { W.pf = b.dataset.pf; W.phid = false; redraw(); });
   if($("pd_hid")) $("pd_hid").onclick = () => { W.phid = !W.phid; redraw(); };
   if($("pd_q")) $("pd_q").onchange = e => { W.pq = e.target.value; redraw(); };
@@ -6828,7 +6883,9 @@ function nwStPendBind(el, W, redraw){
     const E = nwStExp(x, p), due = E.items.filter(i => i.act !== "have" && (!k || i.k === k)), d = (S.tx || []).filter(t => t.d && nwStParts(t).some(q => q.no === no && q.p === p)).map(t => t.d).sort().pop() || nwDate5(p);
     if(!due.length || !confirm(`ลงรับเข้าทะเบียน ${x.no} ${x.name}\nงวด ${thPer(p)} · ${due.map(i => (i.k === "free" ? "ฝากหุ้น " : NLP[i.k] + " ") + B(i.m)).join(" + ")}\nลงวันที่โอน ${thDay(d)}`)) return;
     const before = JSON.stringify(NW.raw()); nwStConfirm(x, p, d, k); W.undo = {before, after:JSON.stringify(NW.raw())}; save(); redraw(); toast("ลงรับเข้าทะเบียนแล้ว"); });
-  if($("pd_undo")) $("pd_undo").onclick = () => { if(!W.undo || !confirm("ยกเลิกการลงรับครั้งล่าสุด?")) return; S.nw.rows = JSON.parse(W.undo.before); W.undo = null; save(); redraw(); toast("ยกเลิกแล้ว"); };
+  if($("pd_undo")) $("pd_undo").onclick = () => { const u = W.undo; if(!u || !confirm("ยกเลิกการทำรายการครั้งล่าสุด?")) return; S.nw.rows = JSON.parse(u.before);
+    if(u.key){ const t = (S.tx || []).find(q => txKey(q) === u.key), al = JSON.parse(u.al); if(t){ if(al) t.al = al; else delete t.al; } }
+    W.undo = null; save(); redraw(); toast("ยกเลิกแล้ว"); };
 }
 const NW_STL = {ok:["ตรงยอด", "grn"], over:["โอนเกิน", "red"], short:["โอนไม่ครบ", "amb"], none:["ยังไม่พบเงินโอน", ""], extra:["ไม่มียอดตามตาราง", "amb"]};
 function drawNWStmt(){
