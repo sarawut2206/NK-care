@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-243</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-244</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5349,7 +5349,7 @@ function nwConDashHTML(){
       <details class="pe-more"><summary>⋯ เครื่องมือ</summary><div>
         <button id="nc_num" ${noCode || nOff || all.some(r => nwConAuto(r.c)) ? "" : "disabled"} title="ออกเลขเรียงตามวันที่ทำสัญญา (เก่าสุดเลขแรก) · ไม่แตะเลขที่พิมพ์เองหรือมาจากระบบเก่า">ออกเลขที่สัญญาให้ทุกฉบับ</button>
         <button class="ghost sm" id="nc_sync" title="ตั้งวันที่ทำสัญญาทุกฉบับ (ที่ระบบสร้างร่าง) = เดือนก่อนงวดที่ 1 ล้างวันที่ที่กำหนดเอง">ใช้เดือนก่อนงวดที่ 1 ทุกฉบับ</button>
-        <button class="ghost sm" id="nc_fit" title="หายอดวงเงินที่ผ่อนตามตารางแล้วหนี้ตรงกับยอดที่ชำระมาล่าสุด แล้วปรับให้ทุกฉบับที่ยอดยังไม่ตรง">🔧 ปรับวงเงินให้ตรงตารางผ่อน</button>
+        <button class="ghost sm" id="nc_fit" title="หาวงเงิน จำนวนงวด และงวดละ ที่ผ่อนตามตารางแล้วหนี้ตรงกับยอดที่ชำระมาล่าสุด แล้วปรับให้ทุกฉบับที่ยังไม่ตรง">🔧 ปรับวงเงิน/งวด/งวดละ ให้ตรงตารางผ่อน</button>
         <button class="ghost sm" id="nc_pr">🖨 พิมพ์ทะเบียนสัญญา</button><button class="ghost sm" id="nc_prw">Word</button><button class="ghost sm" id="nc_csv">ส่งออก CSV</button></div></details>
       <details class="bk-help" style="margin:0"><summary>ℹ️ ใช้ยังไง</summary><div class="hint" style="max-width:640px"><b>วันที่ทำสัญญา = วันที่ส่งงวดที่ 1 ของสัญญาล่าสุด</b> (วันที่ 5 ของเดือนงวดที่ 1) — ระบบดูจากยอดหนี้: <b>หนี้เพิ่มขึ้น = กู้ทบ/กู้ใหม่</b> เดือนนั้นคืองวดที่ 1 ของสัญญาใหม่ · <b>หนี้ลดลงอย่างเดียว = สัญญาเดียวตั้งแต่ต้น</b> · ถ้าตั้งงวดที่ 1 ไว้ในทะเบียนผู้กู้หรือบันทึกกู้ทับไว้ ใช้ตามนั้น · <b>เลขที่ กบขนข-ปี/ลำดับ</b> ออกเรียงตามวันที่ทำสัญญา เก่าสุดได้เลข 001 ลำดับเริ่มใหม่ทุกปี ใช้รูปแบบเดียวกันทั้งสามัญและดูแลกัน · ผู้กู้ที่กู้ทับ/ทบหนี้ใช้เฉพาะสัญญาล่าสุด · แก้เลขที่และวันที่ในตารางได้เลย</div></details></div>
     <div class="tbl" style="max-height:calc(100vh - 150px)"><table class="ctb"><thead><tr><th>#</th><th class="l">สัญญา</th><th class="l" style="background:#0F6B4A;min-width:330px">🤝 ผู้ค้ำ (เลือกที่นี่) · ค้ำกี่สัญญาแล้ว</th><th class="l">วันที่ทำสัญญา</th><th>วงเงิน</th><th>หนี้คงเหลือ</th><th></th></tr></thead><tbody>
@@ -5456,19 +5456,36 @@ function nwConDraft(x, k){
 const NW_FITTOL = 30;
 function nwConLast(x, k){ const evs = nwLoanEvents(x, nwAcctF(x, k)); return evs.filter(e => e.src === "row").pop() || evs[evs.length - 1] || null; }
 function nwConAmtFit(r){
-  const c = r.c; if(!c || !(+c.terms > 0) || !(+c.inst > 0) || !c.p1) return null;
+  const c = r.c; if(!c || !c.p1 || lockedRows(c)) return null;
+  const per = nwIsoPer(c.p1); if(!per) return null;
   const e = nwConLast(r.x, r.k), N = e ? e.N : 0, cA = +c.amt || 0, real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok"));
-  const cand = []; const add = (v, via, pr) => { v = r2(v); if(v > 0.005 && !cand.some(q => Math.abs(q.v - v) < 0.005)) cand.push({v, via, pr}); };
-  if(cA > 0) add(cA, "contract", real ? 0 : 4);
-  let As = 0; { const k1 = nwConCheck(Object.assign({}, c, {amt:100000})), k2 = nwConCheck(Object.assign({}, c, {amt:200000}));                 // หนี้ ณ งวดล่าสุดเป็นเส้นตรงของวงเงิน → แก้สมการหายอดที่ตารางผ่อนตรงกับทะเบียนพอดี
-    if(k1 && k2 && Math.abs(k2.sched - k1.sched) > 1) As = 100000 + (k1.reg - k1.sched) * 100000 / (k2.sched - k1.sched); }
-  [As, N].forEach((b, j) => { if(!(b > 0)) return; [1000, 500, 100].forEach((u, i) => { const v = Math.round(b / u) * u; if(v > 0 && Math.abs(v - b) <= Math.max(u * 0.2, b * 0.03)) add(v, "round", 1 + j * 0.5 + i * 0.1); }); });
-  if(As > 0) add(As, "solve", 2.8); if(N > 0) add(N, "ledger", 3);
-  if(r.g && r.g.amt > 0) add(r.g.amt, "fit", 5);
-  cand.forEach(q => { const ck = nwConCheck(Object.assign({}, c, {amt:q.v})); q.err = ck ? Math.abs(ck.sched - ck.reg) : 1e9; q.ck = ck; });
-  const ok = cand.filter(q => q.err < 1e8); if(!ok.length) return null;
-  const mn = Math.min(...ok.map(q => q.err)), best = ok.filter(q => q.err <= mn + 1).sort((u, v) => u.pr - v.pr)[0], cur = ok.find(q => q.via === "contract");
-  return {amt:best.v, via:best.via, err:best.err, good:best.err <= NW_FITTOL, cur:cur ? cur.err : null, curAmt:cA, ledN:N, ck:best.ck};
+  const paid = NW.rowsAll(r.a).filter(q => pNum(q.p) >= pNum(per) && pNum(q.p) <= pNum(nwCurP()) && !q.exp).sort((u, v) => pNum(u.p) - pNum(v.p)), lr = paid[paid.length - 1];
+  const instR = lr ? (num(lr.m) || r2(num(lr.pri) + num(lr.int) + nwSh(lr))) : 0, shR = lr ? num(lr.sh) : 0;                      // งวดละ/หุ้นประจำที่ชำระจริงล่าสุดในทะเบียน
+  const base = {inst:+c.inst || 0, shareM:+c.shareM || 0, mode:c.mode, exFix:+c.exFix || 0};
+  const vars = [base]; const addV = v => { if(v.inst > 0 && !vars.some(q => q.inst === v.inst && q.shareM === v.shareM && q.mode === v.mode)) vars.push(v); };
+  addV(Object.assign({}, base, {mode:"calc", exFix:0}));
+  if(instR > 0){ addV(Object.assign({}, base, {inst:instR})); addV({inst:instR, shareM:shR || base.shareM, mode:c.mode, exFix:base.exFix}); addV({inst:instR, shareM:shR || base.shareM, mode:"calc", exFix:0}); }
+  const T = (v, amt) => Object.assign({}, c, v, {amt, terms:120});                                                               // ยอดคงเหลือหลังผ่อน n งวดไม่ขึ้นกับจำนวนงวด จึงใช้ 120 ตรวจได้
+  const pts = [], sd = {}; { let d = r.a.debt0; NW.rowsAll(r.a).slice().sort((u, v) => pNum(u.p) - pNum(v.p)).forEach(q => { d = nwStep(d, q); sd[q.p] = d; }); }
+  Object.keys(sd).forEach(q => { const n = pNum(q) - pNum(per) + 1; if(n >= 1 && pNum(q) <= pNum(nwCurP())) pts.push({n, bal:sd[q]}); });
+  const kel = pNum(P_ANCHOR) - pNum(per); if(kel >= 1 && r.a.debt0 > 0.005) pts.push({n:kel, bal:r.a.debt0});
+  if(!pts.length) return null; pts.sort((u, v) => u.n - v.n);
+  const E = cc => { const sc = schedule(cc); let mx = 0; for(const q of pts){ const rw = sc.rows[q.n - 1]; mx = Math.max(mx, Math.abs((rw ? rw.bal : 0) - q.bal)); } return mx; };      // คลาดสูงสุดทุกเดือนที่ชำระแล้ว
+  const out = [];
+  vars.forEach((v, vi) => {
+    const cand = []; const add = (x, via, pr) => { x = r2(x); if(x > 0.005 && !cand.some(q => Math.abs(q.v - x) < 0.005)) cand.push({v:x, via, pr}); };
+    if(cA > 0) add(cA, "contract", real ? 0 : 4);
+    let As = 0; const L = pts[pts.length - 1], b1 = schedule(T(v, 100000)).rows[L.n - 1], b2 = schedule(T(v, 200000)).rows[L.n - 1];       // หนี้ ณ งวดล่าสุดเป็นเส้นตรงของวงเงิน → แก้สมการหายอดที่ตรงพอดี
+    if(b1 && b2 && Math.abs(b2.bal - b1.bal) > 1) As = 100000 + (L.bal - b1.bal) * 100000 / (b2.bal - b1.bal);
+    [As, N].forEach((b, j) => { if(!(b > 0)) return; [1000, 500, 100].forEach((u, i) => { const x = Math.round(b / u) * u; if(x > 0 && Math.abs(x - b) <= Math.max(u * 0.2, b * 0.03)) add(x, "round", 1 + j * 0.5 + i * 0.1); }); });
+    if(As > 0) add(As, "solve", 2.8); if(N > 0) add(N, "ledger", 2.5); if(r.g && r.g.amt > 0) add(r.g.amt, "fit", 5);
+    cand.forEach(q => { q.err = E(T(v, q.v)); q.v0 = v; q.vi = vi; out.push(q); });
+  });
+  const ok = out.filter(q => q.err < 1e8); if(!ok.length) return null;
+  const mn = Math.min(...ok.map(q => q.err)), best = ok.filter(q => q.err <= mn + 1).sort((u, v) => (u.vi - v.vi) || (u.pr - v.pr))[0];
+  const cur = ok.find(q => q.vi === 0 && q.via === "contract");
+  const sc = schedule(T(best.v0, best.v)), mxT = PROD[c.prod].maxTerms || 72, rl = sc.rows.length, terms = sc.ok && rl >= 1 ? (rl <= mxT ? rl : (sc.rows[mxT - 1] && sc.rows[mxT - 1].bal < best.v0.inst ? mxT : 0)) : 0;       // จำนวนงวดที่ผ่อนหมดพอดีด้วยงวดละนี้ (เศษสตางค์หลังงวดสุดท้ายนับรวมงวดสุดท้าย)
+  return {amt:best.v, inst:best.v0.inst, shareM:best.v0.shareM, mode:best.v0.mode, exFix:best.v0.mode === "calc" ? 0 : best.v0.exFix, terms, via:best.via, err:best.err, good:best.err <= NW_FITTOL, cur:cur ? cur.err : null, curAmt:cA, ledN:N, np:pts.length};
 }
 function nwConCheck(c){
   const x = NW.person(c.no); if(!x) return null; const a = nwAcct(x, c.k || (c.prod === "ดูแลกัน" ? "dk" : "sam")), per = nwIsoPer(c.p1); if(!per) return null;
@@ -6755,11 +6772,19 @@ function drawNWCon(){
     if(!R.length){ toast("ไม่มีสัญญาที่ปรับวันที่ได้"); return; }
     if(!confirm(`ตั้งวันที่ทำสัญญา = เดือนก่อนงวดที่ 1 (วันเดียวกัน) ให้สัญญาที่ระบบสร้างร่าง ${R.length} ฉบับ\n(วันที่ที่คุณกำหนดเองจะถูกแทนที่ · สัญญาจากคำขอกู้และระบบเก่าไม่ถูกแตะ)\n\nเลขที่ที่ออกอัตโนมัติไว้แล้วอาจเรียงใหม่ได้ด้วย «ออกเลขที่สัญญา» ดำเนินการหรือไม่?`)) return;
     let n = 0; R.forEach(r => { const fd = r.g.p1; if(fd){ const d0 = nwConPrev(fd); r.c.p1 = fd; if(r.c.d !== d0) n++; r.c.d = d0; r.c.dAuto = true; delete r.c.dUser; } }); save(); redraw(); toast(`ปรับวันที่ทำสัญญา ${n} ฉบับ`); };
-  if($("nc_fit")) $("nc_fit").onclick = () => { const L = nwConRows().map(r => ({r, f:nwConAmtFit(r)})).filter(o => o.f && o.f.good && Math.abs(o.f.amt - o.f.curAmt) > 0.005 && (o.f.cur === null || o.f.err < o.f.cur - 0.5));
-    if(!L.length){ toast("ทุกฉบับที่ตรวจได้ วงเงินตรงกับตารางผ่อนแล้ว"); return; }
-    const t = L.slice(0, 12).map(o => `• ${o.r.x.name} (${NLP[o.r.k]}) ${B(o.f.curAmt)} → ${B(o.f.amt)}`).join("\n") + (L.length > 12 ? `\n… และอีก ${L.length - 12} ฉบับ` : "");
-    if(!confirm(`ปรับวงเงิน ${L.length} ฉบับ ให้เป็นยอดที่ผ่อนตามตารางแล้วหนี้ตรงกับที่ชำระมาล่าสุด\n\n${t}\n\nดำเนินการต่อหรือไม่?`)) return;
-    L.forEach(o => { o.r.c.amt = o.f.amt; o.r.c.amtUser = true; o.r.c.conf = ""; }); save(); redraw(); toast(`ปรับวงเงิน ${L.length} ฉบับแล้ว`); };
+  if($("nc_fit")) $("nc_fit").onclick = () => {
+    const L = nwConRows().map(r => { const f = nwConAmtFit(r); if(!f || !f.good) return null; const c = r.c, imp = f.cur === null || f.err < f.cur - 0.5, ch = {};
+      if(imp && Math.abs(f.amt - (+c.amt || 0)) > 0.005) ch.amt = f.amt;
+      if(imp && Math.abs(f.inst - (+c.inst || 0)) > 0.005) ch.inst = f.inst;
+      if(imp && Math.abs(f.shareM - (+c.shareM || 0)) > 0.005) ch.shareM = f.shareM;
+      if(imp && f.mode !== c.mode) ch.mode = f.mode;
+      if(f.terms && f.terms !== (+c.terms || 0)) ch.terms = f.terms;
+      return Object.keys(ch).length ? {r, f, ch} : null; }).filter(Boolean);
+    if(!L.length){ toast("ทุกฉบับที่ตรวจได้ วงเงิน/งวด/งวดละ ตรงกับตารางผ่อนแล้ว"); return; }
+    const d = o => { const c = o.r.c, p = []; if(o.ch.amt !== undefined) p.push(`วงเงิน ${B(+c.amt || 0)} → ${B(o.ch.amt)}`); if(o.ch.terms !== undefined) p.push(`${+c.terms || 0} → ${o.ch.terms} งวด`); if(o.ch.inst !== undefined) p.push(`งวดละ ${B(+c.inst || 0)} → ${B(o.ch.inst)}`); if(o.ch.shareM !== undefined || o.ch.mode !== undefined) p.push("หุ้นตามสูตร"); return `• ${o.r.x.name} (${NLP[o.r.k]}) ${p.join(" · ")}`; };
+    const t = L.slice(0, 12).map(d).join("\n") + (L.length > 12 ? `\n… และอีก ${L.length - 12} ฉบับ` : "");
+    if(!confirm(`ปรับสัญญา ${L.length} ฉบับ ให้ผ่อนตามตารางแล้วหนี้ตรงกับที่ชำระมาล่าสุด\n\n${t}\n\nดำเนินการต่อหรือไม่?`)) return;
+    L.forEach(o => { const c = o.r.c; Object.assign(c, o.ch); if(o.ch.mode === "calc") c.exFix = 0; if(o.ch.amt !== undefined) c.amtUser = true; c.conf = ""; }); save(); redraw(); toast(`ปรับสัญญา ${L.length} ฉบับแล้ว`); };
   if($("nc_num")) $("nc_num").onclick = () => { const R = nwConRows(), noCon = R.filter(r => !r.c).length, auto = R.filter(r => r.c && nwConAuto(r.c) && r.c.code).length;
     if(!confirm(`ออกเลขที่สัญญาให้ผู้กู้ที่ยังมีหนี้ ${R.length} ฉบับ เรียงตามวันที่ทำสัญญา (เก่าสุดได้เลขแรก)\nรูปแบบ กบขนข-ปี/ลำดับ ใช้เหมือนกันทั้งสามัญและดูแลกัน\n${noCon ? `• สร้างร่างสัญญาให้ที่ยังไม่มี ${noCon} ฉบับ\n` : ""}${auto ? `• เลขที่ระบบเคยออกให้เองไว้ ${auto} ฉบับ จะออกใหม่ทับ\n` : ""}• เลขที่คุณพิมพ์เองหรือมาจากระบบเก่าไม่ถูกแตะ\n\nดำเนินการหรือไม่?`)) return;
     const o = nwConNumber(); save(); redraw(); toast(`ออกเลขที่สัญญาแล้ว ${o.n} ฉบับ${o.made ? ` (สร้างร่าง ${o.made})` : ""}`); };
