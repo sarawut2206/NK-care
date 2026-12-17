@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>กบข.นข. — ตรวจสอบยอดของสมาชิก</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#F1F5FB;color:#12264F;font-family:"Sarabun","TH Sarabun New","IBM Plex Sans Thai",system-ui,sans-serif;font-size:17px;line-height:1.5}
-.wrap{max-width:640px;margin:0 auto;padding:14px 12px 40px}
+.wrap{max-width:860px;margin:0 auto;padding:14px 12px 40px}
 .hd{background:linear-gradient(135deg,#0B2C6B,#1A4BA0);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:12px}
 .hd h1{margin:0 0 2px;font-size:21px}.hd p{margin:0;font-size:14px;opacity:.92}
 .card{background:#fff;border:1px solid #D7E1F2;border-radius:14px;padding:14px 16px;margin-bottom:12px}
@@ -40,7 +42,192 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:#0B2C6B;font-size:15p
 .rcn{font-size:13px;color:#5A6B8C}
 .mo{border-bottom:1px solid #E4EAF4;padding:7px 0}.mo b{display:flex;justify-content:space-between}.mo small{color:#5A6B8C;font-size:13px}
 .neg{color:#B4452B}.pos{color:#0F6B4A}
-@media print{body{background:#fff}.hd,.tabs,.who button,.noprint,button{display:none!important}.card{border:0;padding:0}.wrap{max-width:none;padding:0}}
+html,body{overflow-x:hidden}.dwrap{max-width:100%;background:#fff;border:1px solid #D7E1F2;border-radius:10px;overflow:hidden;margin-bottom:10px}
+.dwrap .pdoc{transform-origin:0 0;width:210mm}
+.hint2{font-size:13px;color:#5A6B8C;margin:0 2px 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bar button{flex:1 1 140px}
+.ov{position:fixed;inset:0;background:rgba(10,20,50,.86);z-index:50;overflow:auto;padding:12px;text-align:center}
+.ov img{max-width:100%;height:auto;background:#fff;border-radius:6px}
+.ov .t{color:#fff;font-size:15px;margin:6px 0 10px}.ov button{width:auto;display:inline-block;margin:0 4px 10px}
+@media print{body{background:#fff}.hd,.tabs,.who,.noprint,.bar,button{display:none!important}.card{border:0;padding:0}.wrap{max-width:none;padding:0}
+  .dwrap{border:0;overflow:visible;height:auto!important;margin:0}.dwrap .pdoc{transform:none!important}@page{size:A4;margin:0}}
+/*DOC-CSS-BEGIN*/
+.pdoc{--ink:#0B2C6B;--brand:#0B2C6B;--brand2:#1E5BC6;--accent:#F2B01E;--accent-ink:#7A5200;--soft:#5A6B8C;--paper:#F4F7FC;--card:#fff;--rule:#D3DEEF;--faint:#EAF1FB;--gold:#F2B01E;--green:#1B7A4B;--danger:#C0202E;--red:#C0202E;color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;font-size:15.5px;line-height:1.5;}
+.pdoc *{box-sizing:border-box;margin:0;padding:0}
+.pdoc table{border-collapse:collapse;width:100%;font-size:13.5px}
+.pdoc th,.pdoc td{padding:8px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--faint)}
+.pdoc th{position:sticky;top:0;background:var(--brand);font-family:"Bai Jamjuree",sans-serif;font-size:11.5px;
+letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--brand);z-index:2}
+.pdoc .receipt{background:#fff;border:1px solid var(--rule);border-radius:9px;padding:20px;margin-top:16px}
+.pdoc .receipt table{margin-bottom:2px}
+.pdoc .receipt table{margin-bottom:2px;border:1px solid var(--rule)}
+.pdoc .receipt th{background:#F4F1EA;position:static;border-bottom:1px solid var(--ink);
+  border-left:1px solid var(--rule);font-size:9.5px;padding:5px 7px;text-align:center;color:var(--ink)}
+.pdoc .receipt th.l{text-align:left}
+.pdoc .receipt td{border-left:1px solid var(--faint);padding:5px 7px}
+.pdoc .receipt tbody tr:nth-child(even) td{background:#FCFBF8}
+.pdoc .receipt tbody tr:hover td{background:#F7F4EC}
+.pdoc .receipt tr.miss td{background:#FFF6F5!important;color:var(--red)}
+.pdoc .receipt tr.newloan td{background:#FDF6E3!important}
+.pdoc .receipt tr.tot td{background:#F4F1EA!important;border-top:1.5px solid var(--ink)}
+.pdoc .nwr .r-lg{display:flex;align-items:center;gap:14px;flex:1 1 300px;min-width:0}
+.pdoc .nwr .r-lg .lgi{height:18mm;margin:0;flex:none}
+.pdoc .nwr{color:#111827;font-size:13px}
+.pdoc .nwr .r-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:10px}
+.pdoc .nwr .org{font-weight:800;font-size:14px}
+.pdoc .nwr .title{font-weight:800;font-size:18px;margin-top:4px}
+.pdoc .nwr .meta{font-size:12px;color:#374151;text-align:right}
+.pdoc .nwr .meta div{margin:2px 0}
+.pdoc .nwr .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.pdoc .nwr .badge{display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid #d1d5db;font-size:12px;font-weight:800;background:#f8fafc;color:#111827}
+.pdoc .nwr .b-borrow{background:#fff7ed;border-color:#fed7aa}
+.pdoc .nwr .b-save{background:#ecfeff;border-color:#a5f3fc}
+.pdoc .nwr .info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 12px}
+.pdoc .nwr .tb{border:1px solid #e5e7eb;border-radius:12px;overflow:hidden}
+.pdoc .nwr .trow{display:grid;grid-template-columns:140px 1fr 1fr 1fr 1fr;gap:10px;padding:7px 12px;border-top:1px solid #e5e7eb;align-items:center}
+.pdoc .nwr .trow:first-child{border-top:none;background:#f8fafc;font-weight:800}
+.pdoc .nwr .amount{text-align:right;font-variant-numeric:tabular-nums}
+.pdoc .nwr .sumBox{border:1px solid #e5e7eb;border-radius:12px;padding:10px 12px;margin-top:10px}
+.pdoc .nwr .sumRow{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.pdoc .nwr .sumRow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pdoc .nwr .sumRow.big{font-size:14px}
+.pdoc .nwr .hr{border:none;border-top:1px solid #e5e7eb;margin:8px 0}
+.pdoc .nwr .note{margin-top:10px;font-size:12px;color:#374151}
+.pdoc .nwr .sign{display:flex;justify-content:flex-end;margin-top:18px}
+.pdoc .nwr .signbox{min-width:280px;text-align:center;font-size:12px;color:#374151}
+.pdoc .nwr .signline{border-bottom:1px solid #9ca3af;margin:34px 0 6px}
+.pdoc .ovp{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.2;color:#000;text-align:left}
+.pdoc .ovp .ov-top{display:flex;align-items:center;gap:14px;border-bottom:1.5px solid #000;padding-bottom:7px;margin-bottom:12px}
+.pdoc .ovp .ov-top img{height:17mm;width:auto;display:block}
+.pdoc .ovp .ov-hd{flex:1}
+.pdoc .ovp .ov-kpis.ov-k2{grid-template-columns:repeat(2,1fr)}
+.pdoc .ovp .ov-k2 .ov-kpi{padding:5px 12px 7px}
+.pdoc .ovp .ov-k2 .ov-kl{font-size:15pt}
+.pdoc .ovp .ov-k2 .ov-kv{font-size:28pt;line-height:1.05}
+.pdoc .ovp .ov-k2 .ov-kv small{font-size:15pt;font-weight:600}
+.pdoc .ovp .ov-k2 .ov-kc{font-size:14pt;line-height:1.2}
+.pdoc .ovp .ov-k2 .ov-kc b{font-size:15pt}
+.pdoc .ovp .ov-k2 .ov-kn{font-size:11.5pt;margin-top:1px}
+.pdoc .ovp .ov-t2{font-size:17pt;font-weight:700;line-height:1.1}
+.pdoc .ovp .ov-org{font-size:14pt;font-weight:600}
+.pdoc .ovp .ov-title{font-size:21pt;font-weight:700;line-height:1.1}
+.pdoc .ovp .ov-sub{font-size:14pt}
+.pdoc .ovp .ov-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pdoc .ovp .ov-kpi{border:1px solid #000;padding:3px 8px 5px;min-width:0}
+.pdoc .ovp .ov-kl{font-size:14pt;font-weight:600}
+.pdoc .ovp .ov-kv{font-size:24pt;font-weight:700;line-height:1.05}
+.pdoc .ovp .ov-kc{font-size:12.5pt;line-height:1.15}
+.pdoc .ovp .ov-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pdoc .ovp .ov-row3{display:grid;grid-template-columns:5fr 7fr;gap:8px;margin-bottom:10px}
+.pdoc .ovp .ov-row3 .ov-box{margin-bottom:0}
+.pdoc .ovp .ov-dl{font-size:13pt;line-height:1.15;margin-top:2px}
+.pdoc .ovp .ov-box{border:1px solid #000;padding:4px 8px 6px;min-width:0;margin-bottom:0}
+.pdoc .ovp .ov-row .ov-box{margin-bottom:0}
+.pdoc .ovp>.ov-box{margin-bottom:12px}
+.pdoc .ovp .ov-h{font-size:15pt;font-weight:700;margin-bottom:3px}
+.pdoc .ovp .ov-pie{width:21mm;margin:2px auto 2px}
+.pdoc .ovp .ov-leg>div{display:grid;grid-template-columns:12px 1fr auto 52px;gap:6px;align-items:center;font-size:13pt;padding:0;border-top:1px dotted #888}
+.pdoc .ovp .ov-leg i{display:block;width:10px;height:10px}
+.pdoc .ovp .ov-leg b{text-align:right;font-weight:600}
+.pdoc .ovp .ov-leg em{font-style:normal;text-align:right}
+.pdoc .ovp .ov-mini{font-size:13pt;line-height:1.15}
+.pdoc .ovp .ov-mini>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-top:1px dotted #888}
+.pdoc .ovp .ov-mini b{font-size:14pt}
+.pdoc .ovp .ov-h small{font-size:11.5pt;font-weight:400}
+.pdoc .ovp .dv-kp{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:6px}
+.pdoc .ovp .dv-kp .ov-kpi{padding:2px 8px 3px}
+.pdoc .ovp .dv-kp .ov-kl{font-size:11.5pt;line-height:1.1}
+.pdoc .ovp .dv-kp .ov-kv{font-size:15pt}
+.pdoc .ovp .dv-kp .ov-kv small{font-size:12pt;font-weight:600}
+.pdoc .ovp .dvt{width:100%;border-collapse:collapse;font-size:10.5pt;line-height:1.05;margin-bottom:6px}
+.pdoc .ovp .dvt th,.pdoc .ovp .dvt td{border:1px solid #000;padding:0 4px;text-align:right;white-space:nowrap}
+.pdoc .ovp .dvt th{font-weight:700;background:#E6EAF2;font-size:10pt;line-height:1.05;padding:1px 3px}
+.pdoc .ovp .dvt td.c,.pdoc .ovp .dvt th.c{text-align:center}
+.pdoc .ovp .dvt tfoot td{font-weight:700;background:#E6EAF2}
+.pdoc .ovp .dvt tr{page-break-inside:avoid}
+.pdoc .ovp .ov-foot{font-size:12.5pt;margin:4px 0 4px}
+.pdoc .ovp .sg{border:1px solid #000;border-left:6px solid #1F3A68;padding:5px 12px 6px;margin-bottom:8px;display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center}
+.pdoc .ovp .sg-l{min-width:0}
+.pdoc .ovp .sg-t{font-size:15pt;font-weight:700}
+.pdoc .ovp .sg-c{font-size:13pt;line-height:1.2}
+.pdoc .ovp .sg-v{font-size:28pt;font-weight:700;line-height:1.05;text-align:right;white-space:nowrap}
+.pdoc .ovp .sg-v small{font-size:14pt;font-weight:600}
+.pdoc .ovp .ov-sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:center;font-size:14pt}
+.pdoc .ovp .ov-sig .ln{border-bottom:1px dotted #000;margin:14px 10px 2px}
+.pdoc .ovp .ov-dt{grid-column:1/-1;text-align:left;font-size:12pt}
+.pdoc .nwrc,.pdoc .nwrg{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.25;color:#000}
+.pdoc .nwrc .rc-top,.pdoc .nwrg .rc-top{display:flex;align-items:center;gap:16px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}
+.pdoc .nwrc .rc-top img,.pdoc .nwrg .rc-top img{height:24mm;width:auto;display:block}
+.pdoc .nwrc .rc-hd,.pdoc .nwrg .rc-hd{flex:1}
+.pdoc .nwrc .org,.pdoc .nwrg .org{font-size:15pt;font-weight:600}
+.pdoc .nwrc .title,.pdoc .nwrg .title{font-size:22pt;font-weight:700;line-height:1.15}
+.pdoc .nwrc .rc-info{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;margin-bottom:10px}
+.pdoc .nwrc .rc-info b,.pdoc .nwrg .rc-info b{font-weight:600;margin-right:4px}
+.pdoc .nwrc table,.pdoc .nwrg table{width:100%;border-collapse:collapse;margin-top:8px;border:1px solid #000}
+.pdoc .nwrc th,.pdoc .nwrc td,.pdoc .nwrg th,.pdoc .nwrg td{border:1px solid #000;padding:3px 7px;font-family:inherit;font-size:15pt;font-weight:400;line-height:1.2;letter-spacing:0;text-transform:none}
+.pdoc .nwrc th,.pdoc .nwrg th{text-align:center;font-weight:700;position:static;background:#eef0f4}
+.pdoc .nwrc td.n,.pdoc .nwrg td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pdoc .nwrc td:first-child{text-align:left}
+.pdoc .nwrc tr.tt td,.pdoc .nwrg tr.tt td{font-weight:700;background:#f4f5f8}
+.pdoc .nwrc tr.sub td{font-size:14pt}
+.pdoc .nwrc tr.sub td:first-child{padding-left:18px}
+.pdoc .nwrc .sm{font-size:12.5pt;font-weight:400}
+.pdoc .nwrg.nwchk th,.pdoc .nwrg.nwchk td{font-size:11pt;padding:2px 3px;text-align:center}
+.pdoc .nwrg.nwchk td.l{text-align:left;white-space:nowrap}
+.pdoc .nwrg.nwchk td.n{text-align:right}
+.pdoc .nwrc .rc-none{margin:10px 0;padding:14px;border:1px dashed #000;text-align:center}
+.pdoc .nwrc .rc-bal{margin-top:14px}
+.pdoc .nwrc .rc-sig,.pdoc .nwrg .rc-sig{display:flex;gap:30px;margin-top:10px;font-size:15pt;text-align:center}
+.pdoc .nwrc .rc-sig>div,.pdoc .nwrg .rc-sig>div{flex:1}
+.pdoc .nwrc .rc-sig .ln,.pdoc .nwrg .rc-sig .ln{border-bottom:1px dotted #000;margin:44px 10px 4px}
+.pdoc .nwrc .rc-note,.pdoc .nwrg .rc-note{font-size:13pt;margin-top:8px}
+.pdoc .nwrg{font-size:13pt}
+.pdoc .nwrg .title{font-size:20pt}
+.pdoc .nwrg .rc-top img{height:20mm}
+.pdoc .nwrg .dvpg{page-break-after:always;break-after:page}
+.pdoc .nwrg .dvpg:last-child{page-break-after:auto;break-after:auto}
+.pdoc .nwrg .dvs{border:1.5px solid #000;border-radius:2mm;padding:2.5mm 5mm 2mm;margin:0 0 4mm;page-break-inside:avoid;break-inside:avoid;font-size:13pt;line-height:1.15}
+.pdoc .nwrg .dvs .dv-hd{display:flex;align-items:center;gap:8px;border-bottom:1.3px solid #000;padding-bottom:3px;margin-bottom:4px}
+.pdoc .nwrg .dvs .dv-hd img{height:11mm;width:auto}
+.pdoc .nwrg .dvs .dv-hd .org{font-size:10.5pt;font-weight:600;line-height:1.1}
+.pdoc .nwrg .dvs .dv-hd .title{font-size:15pt;font-weight:700;line-height:1.1}
+.pdoc .nwrg .dvs .dv-mem{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
+.pdoc .nwrg .dvs table{margin-top:2px}
+.pdoc .nwrg .dvs th,.pdoc .nwrg .dvs td{font-size:13pt;padding:0 6px;line-height:1.2}
+.pdoc .nwrg .dvs td.l{text-align:left}
+.pdoc .nwrg .dvs .dv-ok{margin:3px 0 0;font-size:12pt}
+.pdoc .nwrg .dvs .dv-sg{display:flex;gap:18px;text-align:center;font-size:12pt}
+.pdoc .nwrg .dvs .dv-sg>div{flex:1}
+.pdoc .nwrg .dvs .dv-sg .ln{border-bottom:1px dotted #000;margin:14px 6px 1px}
+.pdoc .nwrg .dvs.big{padding:8mm 9mm 6mm;margin-bottom:10mm;font-size:16pt;line-height:1.3}
+.pdoc .nwrg .dvs.big .dv-hd{padding-bottom:5px;margin-bottom:8px}
+.pdoc .nwrg .dvs.big .dv-hd img{height:15mm}
+.pdoc .nwrg .dvs.big .dv-hd .org{font-size:12pt}
+.pdoc .nwrg .dvs.big .dv-hd .title{font-size:21pt}
+.pdoc .nwrg .dvs.big .dv-mem{margin-bottom:5px}
+.pdoc .nwrg .dvs.big th,.pdoc .nwrg .dvs.big td{font-size:16pt;padding:4px 9px}
+.pdoc .nwrg .dvs.big .dv-ok{margin-top:10px;font-size:15pt}
+.pdoc .nwrg .dvs.big .dv-sg{font-size:15pt}
+.pdoc .nwrg .dvs.big .dv-sg .ln{margin:40px 8px 2px}
+.pdoc .nwrg.nwdvt th,.pdoc .nwrg.nwdvt td{font-size:12.5pt;padding:2px 4px}
+.pdoc .nwrg.nwdvt td.l{text-align:left}
+.pdoc .nwrg.nwdvt td.c{text-align:center}
+.pdoc .nwrg td.sg{height:9mm;min-width:38mm}
+.pdoc .nwrg .rg-meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-bottom:6px;font-size:13pt}
+.pdoc .nwrg .rg-meta b{font-weight:600}
+.pdoc .nwrg th,.pdoc .nwrg td{font-size:12.5pt;padding:2px 5px}
+.pdoc .nwrg.cv th,.pdoc .nwrg.cv td{font-size:11pt;padding:2px 3px}
+.pdoc .nwrg td.l{text-align:left}
+.pdoc .nwrg td.c{text-align:center}
+.pdoc .nwrg tr{page-break-inside:avoid}
+.pdoc .nwrg thead{display:table-header-group}
+.pdoc .nwrg td.sg{height:9mm}
+.pdoc .nwrg .rg-sum{margin-top:12px;page-break-inside:avoid}
+.pdoc>*{box-sizing:border-box;margin:0!important;border-radius:0!important;box-shadow:none!important;background:#fff}
+.pdoc>.receipt{border:0!important;padding:8mm 6mm 8mm 16mm!important}.pdoc>.ovp{padding:8mm 6mm 8mm 16mm!important}
+.pdoc .ovp .ov-stack span{color:#fff!important}
+/*DOC-CSS-END*/
 </style>
 </head>
 <body>
@@ -98,21 +285,37 @@ function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logou
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
 
 function start(){
-  var m = D.me || {}; $("wn").textContent = m.name || ""; $("wa").textContent = "สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
+  var m = D.me || {}; LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
   show("login", false); show("app", true); touch(); tab("st"); drawSt(); drawRc(); drawDv();
 }
-function tab(t){ ["st", "rc", "dv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); }
+function tab(t){ ["st", "rc", "dv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
+var LOGO = "";
+function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO); }
+function wrapDoc(h, id){ return '<div class="dwrap" id="' + id + '"><div class="pdoc">' + docHtml(h) + '</div></div>'; }
+function fit(){
+  document.querySelectorAll(".dwrap").forEach(function(w){
+    var d = w.firstChild; if(!w.offsetParent) return;
+    d.style.transform = "none"; var W = w.clientWidth, dw = d.offsetWidth || 794, s = Math.min(1, W / dw);
+    d.style.transform = s < 1 ? "scale(" + s + ")" : "none"; w.style.height = (d.offsetHeight * s) + "px";
+  });
+}
+window.addEventListener("resize", fit);
+
 function drawSt(){
-  var g = D.group, h = '<div class="card"><h2>สถานะ กบข.นข.' + (g && g.at ? ' <span class="rcn">· ข้อมูล ณ ' + esc(g.at) + '</span>' : '') + '</h2>';
-  if(!g || (!(g.items || []).length && !g.text)){ $("v_st").innerHTML = h + '<p class="hint">ยังไม่มีข้อมูลสถานะ</p></div>'; return; }
-  if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile"><div class="l">' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div></div>'; }).join("") + '</div>';
-  if(g.text) h += '<div class="note">' + esc(g.text) + '</div>';
-  $("v_st").innerHTML = h + '</div>';
+  var g = D.group, h = "";
+  if(!g || (!(g.items || []).length && !g.text && !g.doc)){ $("v_st").innerHTML = '<div class="card"><h2>สถานะ กบข.นข.</h2><p class="hint">ยังไม่มีข้อมูลสถานะ</p></div>'; return; }
+  if(g.text || (g.items || []).length){
+    h += '<div class="card"><h2>ประกาศ / สถานะล่าสุด' + (g.at ? ' <span class="rcn">· ข้อมูล ณ ' + esc(g.at) + '</span>' : '') + '</h2>';
+    if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile"><div class="l">' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div></div>'; }).join("") + '</div>';
+    if(g.text) h += '<div class="note">' + esc(g.text) + '</div>';
+    h += '</div>';
+  }
+  if(g.doc) h += '<div class="bar noprint"><button class="gh" data-img="d_st" data-nm="สรุปสถานะ กบข.นข.">💾 บันทึกเป็นรูป</button><button class="gh" onclick="window.print()">🖨 พิมพ์ / PDF</button></div><div class="hint2 noprint">เอกสารย่อให้พอดีจอ — กด «บันทึกเป็นรูป» เพื่อดูเต็มขนาดและขยายอ่านได้</div>' + wrapDoc(g.doc, "d_st");
+  $("v_st").innerHTML = h; bindImg("v_st");
 }
 
-var RCOL = [["int", "ดอกเบี้ย"], ["pri", "เงินต้น"], ["sh", "หุ้นประจำ"], ["shx", "ฝากหุ้นเพิ่ม"], ["sv", "สะสมเพิ่ม (สมัครใจ)"]];
 function drawRc(){
   var L = (D.me.rc || []).slice().sort(function(a, b){ return a.p < b.p ? 1 : -1; });
   if(!L.length){ $("v_rc").innerHTML = '<div class="card"><h2>ใบเสร็จรายเดือน</h2><p class="hint">ยังไม่มีใบเสร็จ</p></div>'; return; }
@@ -120,32 +323,8 @@ function drawRc(){
   $("rcs").onchange = function(){ one(L[+$("rcs").value]); }; one(L[0]);
 }
 function one(r){
-  var h = '<div class="card"><h2>' + (r.st ? "ใบสรุปสถานะทุนเรือนหุ้น" : "ใบเสร็จรับเงินประจำเดือน" + esc(r.full)) + '</h2>'
-    + '<div class="rcn">เลขที่ ' + esc(r.no) + ' · ' + esc(D.me.name) + ' (สมาชิกเลขที่ ' + esc(D.me.no) + ')</div>';
-  if(r.st){ h += '<p>ไม่มีรายการรับชำระในเดือนนี้ เนื่องจากทุนเรือนหุ้นสะสมครบเพดานแล้วและไม่ฝากต่อ</p>'; }
-  else if(!(r.items || []).length){ h += '<p>ไม่มีรายการรับชำระในเดือนนี้</p>'; }
-  else {
-    r.items.forEach(function(it){
-      h += '<div class="sec">' + esc(it.n) + (it.s ? ' <span class="rcn">(' + esc(it.s) + ')</span>' : '') + '</div>';
-      RCOL.forEach(function(c){ if(+it.c[c[0]]) h += '<div class="ln"><span>' + c[1] + '</span><b>' + B(it.c[c[0]]) + '</b></div>'; });
-      h += '<div class="ln"><span><b>รวมรายการนี้</b></span><b>' + B(it.m) + '</b></div>';
-    });
-    var t = r.t || {};
-    h += '<div class="ln tot"><span>' + (+t.cv > 0 ? "ยอดตามงวดเดือนนี้" : "รวมรับเดือนนี้") + '</span><b>' + B(t.m) + ' บาท</b></div>';
-    if(+t.cv > 0) h += '<div class="ln"><span>รับเงินสดจริง</span><b>' + B(t.m - t.cv) + '</b></div><div class="ln"><span>หักจากทุนเรือนหุ้น (ชำระส่วนที่ขาด)</span><b>' + B(t.cv) + '</b></div>';
-    if(+t.pen > 0) h += '<div class="ln"><span>ค่าปรับผิดนัด (หักจากทุนเรือนหุ้น)</span><b>' + B(t.pen) + '</b></div>';
-    if(+r.loanGot > 0) h += '<div class="rcn" style="margin-top:6px">เงินกู้ที่ได้รับเดือนนี้ ' + B(r.loanGot) + ' บาท</div>';
-  }
-  if((r.bal || []).length){
-    h += '<div class="sec">สรุปยอดสะสม</div>';
-    r.bal.forEach(function(b){ var d = Math.round((b[2]) * 100) / 100;
-      h += '<div class="ln' + (b[4] ? ' sub' : '') + '"><span>' + esc(b[0]) + '<br><span class="rcn">ยกมา ' + B(b[1]) + ' · เดือนนี้ ' + (d > 0 ? '+' + B(d) : d < 0 ? '−' + B(-d) : '–') + '</span></span><b>' + B(b[3]) + '</b></div>'; });
-  }
-  if(+r.ytd > 0) h += '<div class="rcn" style="margin-top:8px">ดอกเบี้ยที่ชำระสะสมตั้งแต่ ม.ค. ถึงเดือนนี้ รวม ' + B(r.ytd) + ' บาท</div>';
-  if(r.note) h += '<div class="rcn" style="margin-top:4px">หมายเหตุ — ' + esc(r.note) + '</div>';
-  h += '<div class="rcn" style="margin-top:10px">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>'
-    + '<div class="noprint" style="margin-top:10px"><button class="gh" onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button></div></div>';
-  $("rcv").innerHTML = h;
+  $("rcv").innerHTML = '<div class="bar noprint"><button class="gh" data-img="d_rc" data-nm="ใบเสร็จ ' + esc(r.full) + '">💾 บันทึกเป็นรูป</button><button class="gh" onclick="window.print()">🖨 พิมพ์ / PDF</button></div><div class="hint2 noprint">เอกสารย่อให้พอดีจอ — กด «บันทึกเป็นรูป» เพื่อดูเต็มขนาดและขยายอ่านได้</div>' + wrapDoc(r.html, "d_rc");
+  bindImg("rcv"); fit();
 }
 
 function drawDv(){
@@ -155,22 +334,36 @@ function drawDv(){
   $("dvs").onchange = function(){ dvOne(L[+$("dvs").value]); }; dvOne(L[0]);
 }
 function dvOne(r){
-  var h = '<div class="card"><h2>ใบสรุปชำระรายเดือน + สรุปปันผล</h2><div class="rcn">' + esc(r.lbl) + ' (' + r.months + ' เดือน) · ' + esc(D.me.name) + ' (สมาชิกเลขที่ ' + esc(D.me.no) + ')</div>'
-    + '<div class="sec">สรุป</div>'
-    + '<div class="ln"><span>หุ้นสะสม (ล่าสุดในช่วง)</span><b>' + B(r.shares) + '</b></div>'
-    + '<div class="ln"><span>หนี้คงค้าง (ล่าสุดในช่วง)</span><b>' + B(r.debt) + '</b></div>'
-    + '<div class="ln"><span>รวมดอกเบี้ยที่ชำระแล้ว</span><b>' + B(r.int) + '</b></div>'
-    + '<div class="ln"><span>รวมฝากหุ้น</span><b>' + B(r.sh) + '</b></div>'
-    + '<div class="ln"><span>รวมยอดชำระทั้งหมด</span><b>' + B(r.pay) + '</b></div>'
-    + '<div class="sec">ปันผล</div>'
-    + '<div class="ln"><span>ปันผลเงินฝาก/หุ้น<br><span class="rcn">หุ้นสะสมล่าสุด × ' + r.rs + '% × ' + r.months + '/12</span></span><b>' + B(r.divS) + '</b></div>'
-    + '<div class="ln"><span>ปันผลดอกเบี้ยเงินกู้<br><span class="rcn">ดอกเบี้ยที่ชำระแล้วรวม × ' + r.ri + '% × ' + r.months + '/12</span></span><b>' + B(r.divI) + '</b></div>'
-    + '<div class="ln tot"><span>รายรับที่ต้องรับ (รวมปันผล)</span><b class="pos">' + B(r.tot) + ' บาท</b></div>'
-    + '<div class="sec">รายเดือนในรอบนี้</div>';
-  (r.rows || []).forEach(function(m){ h += '<div class="mo"><b><span>' + esc(m[0]) + '</span><span>ชำระ ' + B(m[3]) + '</span></b><small>ดอกเบี้ย ' + B(m[1]) + ' · หุ้น ' + B(m[2]) + ' · หนี้คงค้าง ' + B(m[4]) + '</small></div>'; });
-  if(!(r.rows || []).length) h += '<p class="hint">ไม่มีรายการในช่วงนี้</p>';
-  h += '<div class="noprint" style="margin-top:10px"><button class="gh" onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button></div></div>';
-  $("dvv").innerHTML = h;
+  $("dvv").innerHTML = '<div class="bar noprint"><button class="gh" data-img="d_dv" data-nm="สรุปปันผล ' + esc(r.lbl) + '">💾 บันทึกเป็นรูป</button><button class="gh" onclick="window.print()">🖨 พิมพ์ / PDF</button></div><div class="hint2 noprint">เอกสารย่อให้พอดีจอ — กด «บันทึกเป็นรูป» เพื่อดูเต็มขนาดและขยายอ่านได้</div>' + wrapDoc(r.html, "d_dv");
+  bindImg("dvv"); fit();
+}
+
+/* บันทึกเป็นรูป: ถ่ายเอกสารเต็มขนาด A4 (ไม่ย่อ) แล้วเปิดให้ดาวน์โหลด / กดค้างที่รูปเพื่อบันทึก */
+var H2C = null;
+function loadH2C(cb){
+  if(window.html2canvas) return cb(null);
+  var s = document.createElement("script"); s.src = "https:\/\/cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+  s.onload = function(){ cb(null); }; s.onerror = function(){ cb("โหลดตัวสร้างรูปไม่สำเร็จ ลองใช้ปุ่มพิมพ์/PDF แทน"); }; document.head.appendChild(s);
+}
+function bindImg(box){
+  document.querySelectorAll("#" + box + " [data-img]").forEach(function(b){ b.onclick = function(){
+    var src = $(b.dataset.img), nm = (D.me.name || "สมาชิก") + " - " + b.dataset.nm, old = b.textContent; b.disabled = true; b.textContent = "กำลังสร้างรูป…";
+    function done(msg){ b.disabled = false; b.textContent = old; if(msg) alert(msg); }
+    loadH2C(function(err){
+      if(err) return done(err);
+      var st = document.createElement("div"); st.style.cssText = "position:fixed;left:-12000px;top:0;width:210mm;background:#fff"; var inner = src.firstChild.cloneNode(true); inner.style.transform = "none"; st.appendChild(inner); document.body.appendChild(st);
+      (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function(){
+        return window.html2canvas(inner, {scale:2, backgroundColor:"#ffffff", logging:false});
+      }).then(function(cv){
+        st.remove(); var url = cv.toDataURL("image/png"); done(); showImg(url, nm);
+      }).catch(function(e){ st.remove(); done("สร้างรูปไม่สำเร็จ: " + ((e && e.message) || e)); });
+    });
+  }; });
+}
+function showImg(url, nm){
+  var o = document.createElement("div"); o.className = "ov";
+  o.innerHTML = '<div class="t">' + esc(nm) + '<br>กดค้างที่รูปแล้วเลือก «บันทึกรูป» หรือกดปุ่มดาวน์โหลด</div><a id="ovdl" download="' + esc(nm) + '.png" href="' + url + '"><button class="go">⬇ ดาวน์โหลดรูป</button></a><button class="gh" id="ovx">ปิด</button><br><img src="' + url + '" alt="' + esc(nm) + '">';
+  document.body.appendChild(o); $("ovx").onclick = function(){ o.remove(); };
 }
 </script>
 </body>

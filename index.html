@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-249</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-250</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13386,9 +13386,11 @@ function nwPtlDvOf(x, d){
   return {id:d.id, lbl:nwRangeLbl(D), from:d.from, to:d.to, rs:D.rs, ri:D.ri, months:s.months, shares:s.shares, debt:s.debt, int:s.int, sh:s.sh, pay:s.pay, divS:s.divS, divI:s.divI, tot:s.tot,
     rows:s.rows.map(r => [`งวด ${nwRound(r.p)} · ${thPer(r.p)}`, r.int, r.sh, r.pay, r.debt])};
 }
+const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
 function nwPtlMember(x, C, upto){
-  const rc = []; for(let n = pNum(P_ANCHOR); n <= pNum(upto); n++){ const o = nwPtlRcOf(x, pFrom(n)); if(o) rc.push(o); }
-  return {no:x.no, name:x.name, at:thDay(nwToday()), rc, dv:C.dv.map(d => nwPtlDvOf(x, d))};
+  const rc = []; for(let n = pNum(P_ANCHOR); n <= pNum(upto); n++){ const p = pFrom(n), c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); }
+  const dv = C.dv.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
+  return {no:x.no, name:x.name, at:thDay(nwToday()), rc, dv};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -13400,7 +13402,8 @@ function nwPtlGroup(C){
   if(o.rate && C.dv.length){ const d = C.dv.slice().sort((u, v) => pNum(v.to) - pNum(u.to))[0]; items.push({l:"อัตราปันผล (" + nwRangeLbl(d) + ")", v:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`}); }
   if(o.lastp) items.push({l:"ข้อมูลล่าสุด ณ งวด", v:thPer(nwCurP())});
   C.rows.forEach(r => { if(String(r.l || "").trim() && String(r.v || "").trim()) items.push({l:String(r.l).trim(), v:String(r.v).trim()}); });
-  return {at:thDay(nwToday()), text:C.text, items};
+  let doc = ""; try{ doc = nwPtlMin(nwStatusDoc()); }catch(e){ doc = ""; }
+  return {at:thDay(nwToday()), text:C.text, items, doc, logo:NW_LOGO};
 }
 async function nwPtlPublish(silent){
   const C = nwPtlCfg(), upto = C.upto && pNum(C.upto) <= pNum(nwCurP()) ? C.upto : nwCurP();
