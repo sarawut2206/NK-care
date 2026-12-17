@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-256</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-257</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13378,32 +13378,36 @@ function drawNWDvp(){
   $("dp_csv").onclick = () => csvOut(`ปันผล-${nwAdYm(D.from)}-${nwAdYm(D.to)}.csv`, [["", ["รหัส", "ชื่อ", "ทุนหุ้น", "ปันผลหุ้น", "เฉลี่ยคืนดอกเบี้ย", "ปรับ", "ยอดก่อนปัด", "ยอดจ่าย", "วิธีจ่าย"].concat(dns.map(d => String(d))), X.rows.map(r => [r.x.no, r.x.name, r.s.shares, r.s.divS, r.s.divI, r.adj, r.net, r.pay, r.m === "cash" ? "เงินสด" : r.m === "tf" ? "โอน" : "งดจ่าย"].concat(dns.map(d => r.bk[d] || "")))]]);
 }
 
-/* ============ เบิกประจำเดือน (แท็บ 49) — รวมเงินปันผล (เงินสด) + ค่าใช้จ่ายดำเนินงานของเดือน เป็นยอดเบิกธนาคารยอดเดียว พร้อมแบ่งแบงก์/เหรียญ ============
-   ปันผลดึงจากแท็บ «ใบปันผล + ใบเบิกเงิน» (nwDvpData) · ค่าใช้จ่ายดึงจากแท็บ «ค่าใช้จ่ายดำเนินงาน» (nwExps) · ไม่เก็บข้อมูลใหม่ (S.wdm เก็บแค่เดือนที่เลือกและรายการที่ติ๊กออก) */
+/* ============ เบิกประจำเดือน (แท็บ 49) — เช็กลิสต์: ติ๊กรายการที่จะเบิก (ปันผลรายคน · ค่าใช้จ่ายของเดือน · รายการเพิ่มเอง) แล้วสรุปยอด + จำนวนใบ/เหรียญ ============
+   ปันผลดึงจากแท็บ «ใบปันผล + ใบเบิกเงิน» (nwDvpData) · ค่าใช้จ่ายดึงจากแท็บ «ค่าใช้จ่ายดำเนินงาน» (nwExps) · S.wdm เก็บเฉพาะเดือนที่เลือก รายการที่ติ๊กออก/ติ๊กเข้า และรายการเพิ่มเอง */
 function nwWdmData(){
-  const W = S.wdm || (S.wdm = {}), cur = nwCurP(), p = W.p && pNum(W.p) >= pNum("2568-05") ? W.p : cur, V = nwDvpData(), off = W.off || {};
+  const W = S.wdm || (S.wdm = {}), cur = nwCurP(), p = W.p && pNum(W.p) >= pNum("2568-05") ? W.p : cur, V = nwDvpData(), off = W.off || {}, dvx = W.dvx || {};
   const dvDef = !!(V.C.date && nwWdP(V.C.date) === p), useDv = has(W.dv) ? !!W.dv : dvDef;
-  const items = nwExps().filter(e => e.p === p).sort((a, b) => String(a.d || "").localeCompare(String(b.d || ""))).map(e => { const on = !off[e.id], v = Math.max(0, Math.ceil(num(e.amt) - 1e-9)); return {e, on, v, bk:on ? nwDvpBreak(v, V.dns) : {}}; });
-  const dvT = {}, exT = {}, all = {}; V.dns.forEach(d => { dvT[d] = useDv ? (V.dtot[d] || 0) : 0; exT[d] = items.reduce((u, o) => u + (o.bk[d] || 0), 0); all[d] = dvT[d] + exT[d]; });
-  const dvPay = useDv ? V.cashPay : 0, exPay = r2(items.reduce((u, o) => u + (o.on ? o.v : 0), 0)), exRaw = r2(items.reduce((u, o) => u + (o.on ? num(o.e.amt) : 0), 0));
-  return {p, V, dns:V.dns, items, useDv, dvDef, dvT, exT, all, dvPay, exPay, exRaw, total:r2(dvPay + exPay)};
+  const dvRows = V.cash.filter(r => r.pay > 0).map(r => ({r, on:has(dvx[r.x.no]) ? !!dvx[r.x.no] : useDv}));
+  const ceil = v => Math.max(0, Math.ceil(num(v) - 1e-9));
+  const items = nwExps().filter(e => e.p === p).sort((x, y) => String(x.d || "").localeCompare(String(y.d || ""))).map(e => ({e, man:false, on:!off[e.id]}))
+    .concat((W.man || []).map(m => ({e:{id:m.id, d:"", cat:"รายการเพิ่มเอง", desc:m.desc, amt:m.amt}, man:true, on:m.on !== false})));
+  items.forEach(o => { o.v = ceil(o.e.amt); o.bk = o.on ? nwDvpBreak(o.v, V.dns) : {}; });
+  const dvT = {}, exT = {}, all = {}; V.dns.forEach(d => { dvT[d] = dvRows.reduce((u, o) => u + (o.on ? (o.r.bk[d] || 0) : 0), 0); exT[d] = items.reduce((u, o) => u + (o.bk[d] || 0), 0); all[d] = dvT[d] + exT[d]; });
+  const dvOn = dvRows.filter(o => o.on), dvPay = r2(dvOn.reduce((u, o) => u + o.r.pay, 0)), exPay = r2(items.reduce((u, o) => u + (o.on ? o.v : 0), 0)), exRaw = r2(items.reduce((u, o) => u + (o.on ? num(o.e.amt) : 0), 0));
+  return {p, V, dns:V.dns, items, dvRows, dvOn, useDv, dvDef, dvT, exT, all, dvPay, exPay, exRaw, total:r2(dvPay + exPay)};
 }
 function nwWdmDoc(X){
   const {V, dns, all} = X, notes = dns.filter(d => d >= 20), coins = dns.filter(d => d < 20), sub = (ds, T) => r2(ds.reduce((u, d) => u + d * (T[d] || 0), 0)), cnt = (ds, T) => ds.reduce((u, d) => u + (T[d] || 0), 0);
   const row = d => `<tr><td class="c">${d >= 20 ? "ธนบัตร" : "เหรียญ"} ${d} บาท</td><td class="n">${X.dvT[d] || ""}</td><td class="n">${X.exT[d] || ""}</td><td class="n"><b>${all[d] || 0}</b></td><td class="n">${B(d * (all[d] || 0))}</td></tr>`;
-  const on = X.items.filter(o => o.on);
+  const on = X.items.filter(o => o.on), hasDv = X.dvOn.length > 0;
   return `<div class="receipt nwr nwrg">${nwDvHead("ใบสรุปการเบิกเงินจากธนาคารประจำเดือน", X, `ประจำเดือน ${nwPFull(X.p)}`)}
-    <div class="rg-meta"><div><b>วันที่</b> ${thDay(nwToday())}</div><div><b>ประกอบด้วย</b> ${X.useDv ? "เงินปันผล + " : ""}ค่าใช้จ่ายดำเนินงาน</div>
+    <div class="rg-meta"><div><b>วันที่</b> ${thDay(nwToday())}</div><div><b>ประกอบด้วย</b> ${[hasDv ? "เงินปันผล" : "", on.length ? "ค่าใช้จ่าย/รายการอื่น" : ""].filter(Boolean).join(" + ")}</div>
       <div style="grid-column:1/-1"><b>ยอดเงินสดที่ต้องเบิกรวม</b> <b style="font-size:20pt">${B(X.total)}</b> บาท (${bahtText(X.total)})</div></div>
-    <table><thead><tr><th>ชนิด</th><th>ปันผล</th><th>ค่าใช้จ่าย</th><th>รวม (ใบ / เหรียญ)</th><th>เป็นเงิน (บาท)</th></tr></thead><tbody>
+    <table><thead><tr><th>ชนิด</th><th>ปันผล</th><th>ค่าใช้จ่าย/อื่นๆ</th><th>รวม (ใบ / เหรียญ)</th><th>เป็นเงิน (บาท)</th></tr></thead><tbody>
       ${notes.map(row).join("")}<tr class="tt"><td class="l">รวมธนบัตร</td><td class="n"></td><td class="n"></td><td class="n">${cnt(notes, all)}</td><td class="n">${B(sub(notes, all))}</td></tr>
       ${coins.map(row).join("")}<tr class="tt"><td class="l">รวมเหรียญ</td><td class="n"></td><td class="n"></td><td class="n">${cnt(coins, all)}</td><td class="n">${B(sub(coins, all))}</td></tr>
-      <tr class="tt"><td class="l">รวมทั้งสิ้น</td><td class="n">${X.useDv ? B(X.dvPay) : ""}</td><td class="n">${B(X.exPay)}</td><td class="n"></td><td class="n">${B(X.total)}</td></tr></tbody></table>
-    <table class="rg-sum"><tbody>${X.useDv ? `<tr><td class="l">เงินปันผลจ่ายเงินสด ${V.cash.length} คน (ปันผลงวด ${nwRangeLbl(V.D)})</td><td class="n">${B(X.dvPay)} บาท</td></tr>${V.tf.length ? `<tr><td class="l">ปันผลจ่ายโดยโอน ${V.tf.length} คน (ไม่รวมในยอดเบิก)</td><td class="n">${B(V.tfPay)} บาท</td></tr>` : ""}` : ""}
-      <tr><td class="l">ค่าใช้จ่ายดำเนินงาน ${on.length} รายการ</td><td class="n">${B(X.exPay)} บาท</td></tr></tbody></table>
+      <tr class="tt"><td class="l">รวมทั้งสิ้น</td><td class="n">${hasDv ? B(X.dvPay) : ""}</td><td class="n">${on.length ? B(X.exPay) : ""}</td><td class="n"></td><td class="n">${B(X.total)}</td></tr></tbody></table>
+    <table class="rg-sum"><tbody>${hasDv ? `<tr><td class="l">เงินปันผลจ่ายเงินสด ${X.dvOn.length} คน (ปันผลงวด ${nwRangeLbl(V.D)})</td><td class="n">${B(X.dvPay)} บาท</td></tr>` : ""}
+      ${on.length ? `<tr><td class="l">ค่าใช้จ่าย/รายการอื่น ${on.length} รายการ</td><td class="n">${B(X.exPay)} บาท</td></tr>` : ""}</tbody></table>
     ${on.length ? `<table><thead><tr><th style="width:8mm">ที่</th><th>วันที่</th><th>หมวด</th><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody>${on.map((o, i) => `<tr><td class="c">${i + 1}</td><td class="c">${o.e.d ? thDayS(o.e.d) : "—"}</td><td class="l">${esc(o.e.cat)}</td><td class="l">${esc(o.e.desc)}</td><td class="n">${B(o.e.amt)}</td></tr>`).join("")}</tbody></table>` : ""}
     <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
-    <div class="rc-note">จำนวนธนบัตรและเหรียญแบ่งจากยอดจ่ายของสมาชิกแต่ละคน (ปันผล) และของแต่ละรายการค่าใช้จ่าย (ปัดเศษสตางค์ขึ้นเป็นบาท) เพื่อให้จัดแยกจ่ายได้พอดี</div></div>`;
+    <div class="rc-note">จำนวนธนบัตรและเหรียญแบ่งจากยอดจ่ายของสมาชิกแต่ละคน (ปันผล) และของแต่ละรายการ (ปัดเศษสตางค์ขึ้นเป็นบาท) เพื่อให้จัดแยกจ่ายได้พอดี</div></div>`;
 }
 function drawNWWdm(){
   const el = $("tab49"); if(!el) return;
@@ -13411,28 +13415,38 @@ function drawNWWdm(){
   if(!NW.on()){ el.innerHTML = nwStartHTML("เบิกประจำเดือน"); bindNwImport(); return; }
   const X = nwWdmData(), {V, dns, p} = X, W = S.wdm, cur = nwCurP(), opts = []; for(let n = pNum(cur) + 1; n >= pNum("2568-05"); n--){ const q = pFrom(n); opts.push(`<option value="${q}" ${q === p ? "selected" : ""}>${thPer(q)}${q === cur ? " (งวดปัจจุบัน)" : ""}</option>`); }
   const say = dns.filter(d => X.all[d]).map(d => `${d >= 20 ? "ธนบัตร" : "เหรียญ"} ${d} บาท <b>${X.all[d]}</b> ${d >= 20 ? "ใบ" : "เหรียญ"}`).join(" · ");
-  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🏧 เบิกประจำเดือน</span><span class="pg-n">รวมเงินปันผล + ค่าใช้จ่ายดำเนินงาน เป็นยอดเดียวที่ต้องไปเบิกธนาคาร · บอกว่าต้องรับแบงก์/เหรียญอะไรกี่ใบ</span></div>
+  const nEx = X.items.filter(o => o.on).length, btn = (id, t) => `<button class="ghost sm" id="${id}">${t}</button>`;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🏧 เบิกประจำเดือน</span><span class="pg-n">ติ๊กรายการที่จะเบิก → ระบบรวมยอด + บอกจำนวนแบงก์/เหรียญ → พิมพ์ใบเบิกเงิน</span></div>
     <div class="mhero"><div class="mh-top"><div class="mh-t">ยอดที่ต้องเบิกจากธนาคาร</div><div class="mh-n"><label>เดือน <select id="wm_p" style="width:auto">${opts.join("")}</select></label></div></div>
-      <div class="mh-pills"><span class="mp o">รวมเบิก <b>${B(X.total)}</b> บาท</span><span class="mp g">เงินปันผล (เงินสด) <b>${B(X.dvPay)}</b></span><span class="mp g">ค่าใช้จ่ายดำเนินงาน <b>${B(X.exPay)}</b></span></div></div>
-    <div class="card"><div class="eyebrow">① เลือกว่าเดือนนี้จะเบิกอะไรบ้าง</div>
-      <label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0"><input type="checkbox" id="wm_dv" style="width:auto;margin-top:4px" ${X.useDv ? "checked" : ""}><span><b>💵 เงินปันผล งวด ${nwRangeLbl(V.D)}</b> — จ่ายเงินสด ${V.cash.length} คน รวม <b>${B(V.cashPay)}</b> บาท${V.tf.length ? ` <span class="hint">(โอน ${V.tf.length} คน ${B(V.tfPay)} บาท ไม่นับในยอดเบิก)</span>` : ""}<div class="hint">${X.dvDef ? "วันที่จ่ายปันผลที่ตั้งไว้ตรงกับเดือนนี้ จึงติ๊กให้แล้ว" : "ติ๊กเฉพาะเดือนที่จะจ่ายปันผลจริง"} · ปรับยอดรายคน/วิธีจ่ายที่แท็บ «ใบปันผล + ใบเบิกเงิน» <a href="#" id="wm_go46">เปิดแท็บนั้น</a></div></span></label>
-      <div class="ds-ttl" style="margin:10px 0 4px">💸 ค่าใช้จ่ายดำเนินงาน ${thPer(p)} <a href="#" id="wm_go31" class="hint" style="margin-left:8px">เพิ่ม/แก้รายการ</a></div>
-      <div class="tbl"><table><thead><tr><th style="width:34px">เบิก</th><th class="l">วันที่</th><th class="l">หมวด</th><th class="l">รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody>
-        ${X.items.map(o => `<tr${o.on ? "" : ' style="opacity:.5"'}><td class="c"><input type="checkbox" style="width:auto" data-wmx="${esc(o.e.id)}" ${o.on ? "checked" : ""}></td><td class="l">${o.e.d ? thDayS(o.e.d) : "—"}</td><td class="l">${esc(o.e.cat)}</td><td class="l" style="white-space:normal">${esc(o.e.desc)}</td><td class="amt">${B(o.e.amt)}</td></tr>`).join("") || '<tr><td colspan="5" class="hint" style="text-align:left">เดือนนี้ยังไม่มีค่าใช้จ่าย — ไปเพิ่มที่แท็บ «ค่าใช้จ่ายดำเนินงาน»</td></tr>'}
-        ${X.items.length ? `<tr class="tot"><td colspan="4" class="l"><b>รวมค่าใช้จ่ายที่เบิก</b></td><td class="amt"><b>${B(X.exRaw)}</b></td></tr>` : ""}</tbody></table></div>
-      ${Math.abs(X.exPay - X.exRaw) > 0.004 ? `<p class="hint" style="margin:6px 0 0">มีเศษสตางค์ ระบบปัดขึ้นเป็นบาทเพื่อให้แบ่งแบงก์ได้ → เบิกค่าใช้จ่าย ${B(X.exPay)} บาท</p>` : ""}</div>
+      <div class="mh-pills"><span class="mp o">รวมเบิก <b>${B(X.total)}</b> บาท</span><span class="mp g">เงินปันผล <b>${B(X.dvPay)}</b> (${X.dvOn.length} คน)</span><span class="mp g">ค่าใช้จ่าย/อื่นๆ <b>${B(X.exPay)}</b> (${nEx} รายการ)</span></div></div>
+    <div class="card"><div class="eyebrow">① ติ๊กรายการที่จะเบิกครั้งนี้</div>
+      <div class="bar" style="margin:4px 0;flex-wrap:wrap"><b>💵 เงินปันผล (เฉพาะคนรับเงินสด)</b> <span class="hint">งวด ${nwRangeLbl(V.D)} · เลือกแล้ว ${X.dvOn.length}/${X.dvRows.length} คน = ${B(X.dvPay)} บาท${V.tf.length ? ` · โอน ${V.tf.length} คน ไม่อยู่ในรายการนี้` : ""}</span><span style="margin-left:auto;display:flex;gap:6px">${btn("wm_dvall", "ติ๊กทุกคน")}${btn("wm_dvnone", "ไม่เอาเลย")}<a href="#" id="wm_go46" class="hint" style="align-self:center">ปรับยอดรายคน</a></span></div>
+      <div class="tbl" style="max-height:260px"><table><thead><tr><th style="width:34px">เบิก</th><th class="l">สมาชิก</th><th>ยอดปันผล (บาท)</th></tr></thead><tbody>
+        ${X.dvRows.map(o => `<tr${o.on ? "" : ' style="opacity:.5"'}><td class="c"><input type="checkbox" style="width:auto" data-wmd="${esc(o.r.x.no)}" ${o.on ? "checked" : ""}></td><td class="l"><span class="no">${esc(o.r.x.no)}</span> ${esc(o.r.x.name)}</td><td class="amt">${B(o.r.pay)}</td></tr>`).join("") || '<tr><td colspan="3" class="hint" style="text-align:left">ไม่มีผู้รับปันผลเงินสด</td></tr>'}</tbody></table></div>
+      <div class="bar" style="margin:14px 0 4px;flex-wrap:wrap"><b>💸 ค่าใช้จ่ายดำเนินงาน ${thPer(p)} และรายการอื่น</b><span style="margin-left:auto;display:flex;gap:6px">${btn("wm_exall", "ติ๊กทั้งหมด")}${btn("wm_exnone", "ไม่เอาเลย")}<a href="#" id="wm_go31" class="hint" style="align-self:center">เพิ่ม/แก้ค่าใช้จ่าย</a></span></div>
+      <div class="tbl"><table><thead><tr><th style="width:34px">เบิก</th><th class="l">วันที่</th><th class="l">หมวด</th><th class="l">รายการ</th><th>จำนวนเงิน (บาท)</th><th></th></tr></thead><tbody>
+        ${X.items.map(o => `<tr${o.on ? "" : ' style="opacity:.5"'}><td class="c"><input type="checkbox" style="width:auto" data-wmx="${esc(o.e.id)}" ${o.on ? "checked" : ""}></td><td class="l">${o.e.d ? thDayS(o.e.d) : "—"}</td><td class="l">${esc(o.e.cat)}</td><td class="l" style="white-space:normal">${esc(o.e.desc)}</td><td class="amt">${B(o.e.amt)}</td><td>${o.man ? `<button class="del" data-wmdel="${esc(o.e.id)}" title="ลบรายการนี้">×</button>` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="hint" style="text-align:left">เดือนนี้ยังไม่มีค่าใช้จ่าย — เพิ่มรายการเองด้านล่างได้</td></tr>'}</tbody></table></div>
+      <div class="pf" style="margin-top:8px"><div style="grid-column:span 2"><label>➕ เพิ่มรายการเอง (อะไรก็ได้ที่ต้องเบิก)</label><input id="wm_md" placeholder="เช่น เงินสำรองจ่าย / ค่าถ่ายเอกสาร"></div><div><label>จำนวนเงิน (บาท)</label><input type="number" step="0.01" min="0" id="wm_ma"></div><div style="align-self:end"><button id="wm_madd" style="width:100%">+ เพิ่มลงเช็กลิสต์</button></div></div>
+      ${Math.abs(X.exPay - X.exRaw) > 0.004 ? `<p class="hint" style="margin:6px 0 0">มีเศษสตางค์ ระบบปัดขึ้นเป็นบาทเพื่อให้แบ่งแบงก์ได้ → เบิกส่วนนี้ ${B(X.exPay)} บาท</p>` : ""}</div>
     <div class="card"><div class="eyebrow">② ต้องรับเงินจากธนาคารเป็นอะไรบ้าง — เบิก ${B(X.total)} บาท</div>
-      ${X.total > 0 ? `<div class="mhero" style="margin:0 0 8px"><div class="mh-t" style="font-size:15px;line-height:1.6">บอกพนักงานธนาคาร: ขอเบิก <b>${B(X.total)}</b> บาท เป็น ${say}</div></div>` : ""}
-      <div class="tbl"><table class="ctb"><thead><tr><th class="l">ชนิด</th><th>ปันผล</th><th>ค่าใช้จ่าย</th><th>รวม (ใบ/เหรียญ)</th><th>เป็นเงิน</th></tr></thead><tbody>
+      ${X.total > 0 ? `<div class="mhero" style="margin:0 0 8px"><div class="mh-t" style="font-size:15px;line-height:1.6">บอกพนักงานธนาคาร: ขอเบิก <b>${B(X.total)}</b> บาท เป็น ${say}</div></div>` : '<p class="hint">ยังไม่ได้ติ๊กรายการใด — ติ๊กด้านบนแล้วยอดจะขึ้นที่นี่</p>'}
+      <div class="tbl"><table class="ctb"><thead><tr><th class="l">ชนิด</th><th>ปันผล</th><th>ค่าใช้จ่าย/อื่นๆ</th><th>รวม (ใบ/เหรียญ)</th><th>เป็นเงิน</th></tr></thead><tbody>
         ${dns.map(d => `<tr><td class="l">${d >= 20 ? "ธนบัตร" : "เหรียญ"} ${d} บาท</td><td class="amt">${X.dvT[d] || "—"}</td><td class="amt">${X.exT[d] || "—"}</td><td class="amt"><b>${X.all[d] || 0}</b></td><td class="amt">${B(d * (X.all[d] || 0))}</td></tr>`).join("")}
-        <tr style="background:#EEF4FF;font-weight:700"><td class="l">รวม</td><td class="amt">${X.useDv ? B(X.dvPay) : "—"}</td><td class="amt">${B(X.exPay)}</td><td class="amt"></td><td class="amt">${B(X.total)}</td></tr></tbody></table></div>
+        <tr style="background:#EEF4FF;font-weight:700"><td class="l">รวม</td><td class="amt">${B(X.dvPay)}</td><td class="amt">${B(X.exPay)}</td><td class="amt"></td><td class="amt">${B(X.total)}</td></tr></tbody></table></div>
       <div class="bar" style="margin:10px 0 0;flex-wrap:wrap"><button class="cta" id="wm_pr" ${X.total > 0 ? "" : "disabled"}>🖨 พิมพ์ใบเบิกเงินประจำเดือน</button><span class="hint">ชนิดแบงก์ที่ใช้ตั้งได้ที่แท็บ «ใบปันผล + ใบเบิกเงิน» (⚙️ ตั้งค่า)</span></div></div></div><div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY; drawNWWdm(); window.scrollTo(0, y); };
-  $("wm_p").onchange = e => { W.p = e.target.value; delete W.dv; W.off = {}; save(); redraw(); };
-  $("wm_dv").onchange = e => { W.dv = e.target.checked; save(); redraw(); };
-  el.querySelectorAll("[data-wmx]").forEach(i => i.onchange = () => { W.off = Object.assign({}, W.off || {}); if(i.checked) delete W.off[i.dataset.wmx]; else W.off[i.dataset.wmx] = 1; save(); redraw(); });
+  const upd = fn => { fn(); save(); redraw(); };
+  $("wm_p").onchange = e => upd(() => { W.p = e.target.value; delete W.dv; delete W.dvx; W.off = {}; });
+  $("wm_dvall").onclick = () => upd(() => { W.dvx = {}; X.dvRows.forEach(o => W.dvx[o.r.x.no] = true); });
+  $("wm_dvnone").onclick = () => upd(() => { W.dvx = {}; X.dvRows.forEach(o => W.dvx[o.r.x.no] = false); });
+  $("wm_exall").onclick = () => upd(() => { W.off = {}; (W.man || []).forEach(m => m.on = true); });
+  $("wm_exnone").onclick = () => upd(() => { W.off = {}; X.items.forEach(o => { if(o.man) (W.man || []).forEach(m => m.on = false); else W.off[o.e.id] = 1; }); });
+  el.querySelectorAll("[data-wmd]").forEach(i => i.onchange = () => upd(() => { W.dvx = Object.assign({}, W.dvx || {}); W.dvx[i.dataset.wmd] = i.checked; }));
+  el.querySelectorAll("[data-wmx]").forEach(i => i.onchange = () => upd(() => { const m = (W.man || []).find(q => q.id === i.dataset.wmx); if(m) m.on = i.checked; else { W.off = Object.assign({}, W.off || {}); if(i.checked) delete W.off[i.dataset.wmx]; else W.off[i.dataset.wmx] = 1; } }));
+  el.querySelectorAll("[data-wmdel]").forEach(b => b.onclick = () => upd(() => { W.man = (W.man || []).filter(q => q.id !== b.dataset.wmdel); }));
+  $("wm_madd").onclick = () => { const d = $("wm_md").value.trim(), a = +$("wm_ma").value || 0; if(!d || !(a > 0)){ alert("ใส่ชื่อรายการและจำนวนเงิน"); return; } upd(() => { (W.man = W.man || []).push({id:"M" + Date.now().toString(36), desc:d, amt:a, on:true}); }); };
   $("wm_go46").onclick = e => { e.preventDefault(); goTab(46); }; $("wm_go31").onclick = e => { e.preventDefault(); S.exm = p; goTab(31); };
-  $("wm_pr").onclick = () => { const Y = nwWdmData(); if(!(Y.total > 0)){ alert("ยังไม่มียอดที่ต้องเบิก"); return; } nwPrint(nwWdmDoc(Y), "ใบเบิกเงินประจำเดือน-" + Y.p); };
+  $("wm_pr").onclick = () => { const Y = nwWdmData(); if(!(Y.total > 0)){ alert("ยังไม่ได้ติ๊กรายการที่จะเบิก"); return; } nwPrint(nwWdmDoc(Y), "ใบเบิกเงินประจำเดือน-" + Y.p); };
 }
 
 /* ============ พอร์ทัลสมาชิก (แท็บ 48) — ให้สมาชิกดูใบเสร็จรายเดือน · ปันผลประจำปี · สถานะ กบข.นข. ของตัวเอง ============
