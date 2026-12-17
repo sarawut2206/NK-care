@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-251</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-252</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13488,9 +13488,10 @@ function drawNWPtl(){
         <span class="hint">${_ptlSt.at ? `ดึงสถานะเมื่อ ${_ptlSt.at} · มีรหัสแล้ว ${nHas}/${ppl.length} คน` : "กด «ดึงสถานะรหัส» ก่อน"}</span></div>
       ${_ptlSt.err ? `<p class="hint" style="color:#C0202E"><b>${esc(_ptlSt.err)}</b></p>` : ""}
       <div class="hint" style="margin:2px 0 6px">รหัสเข้าเห็นได้เฉพาะตอนที่ออกรหัสในหน้านี้ (ระบบเก็บแบบเข้ารหัสทางเดียว) — ต้องคัดลอก/พิมพ์ส่งให้สมาชิกก่อนปิดหน้านี้ ถ้าลืมให้กด «ออกรหัสใหม่»</div>
-      <div class="tbl" style="max-height:520px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th class="l">สถานะรหัส</th><th class="l">เข้าใช้ล่าสุด</th><th class="l">รหัสที่เพิ่งออก</th><th></th></tr></thead><tbody>
+      <div class="tbl" style="max-height:520px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th class="l">สถานะรหัส</th><th class="l">เอกสารที่ส่งให้สมาชิกแล้ว</th><th class="l">เข้าใช้ล่าสุด</th><th class="l">รหัสที่เพิ่งออก</th><th></th></tr></thead><tbody>
       ${ppl.map(x => { const s = ST[x.no], pin = _ptlPins[x.no];
         return `<tr><td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b></td><td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : s && s.lock ? '<span class="pill red">ล็อกชั่วคราว</span>' : s && s.has ? `<span class="pill grn">มีรหัสแล้ว</span><div class="hint">${esc((s.pinAt || "").slice(0, 16))}</div>` : '<span class="pill amb">ยังไม่มีรหัส</span>'}</td>
+          <td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : !s || !s.pub ? '<span class="pill amb">ยังไม่ได้ส่ง</span>' : s.fmt === 2 ? `<span class="pill grn">ใบเสร็จ ${s.rcN} · ปันผล ${s.dvN}</span><div class="hint">${esc(String(s.pub).slice(0, 16))} · ${s.kb} KB</div>` : s.fmt === 1 ? '<span class="pill red">ข้อมูลแบบเก่า — กดส่งข้อมูลใหม่</span>' : `<span class="hint">ส่งเมื่อ ${esc(String(s.pub).slice(0, 16))}</span>`}</td>
           <td class="l hint">${s && s.last ? esc(String(s.last).slice(0, 16)) : "—"}</td>
           <td class="l">${pin ? `<b style="font-family:monospace;font-size:16px;letter-spacing:2px">${esc(pin)}</b>` : '<span class="hint">—</span>'}</td>
           <td style="white-space:nowrap"><button class="ghost sm" data-ptli="${esc(x.no)}" ${busy ? "disabled" : ""}>${s && s.has ? "ออกรหัสใหม่" : "ออกรหัส"}</button>${pin ? ` <button class="ghost sm" data-ptlc="${esc(x.no)}">📋 คัดลอกข้อความ</button>` : ""}${s && s.has ? ` <button class="ghost sm" data-ptlx="${esc(x.no)}" title="ยกเลิกรหัส — สมาชิกเข้าไม่ได้จนกว่าจะออกรหัสใหม่">ยกเลิก</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div></div>`;

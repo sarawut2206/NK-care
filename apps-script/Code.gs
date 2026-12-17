@@ -406,10 +406,13 @@ function ptlRowFor_(sh, map, no){
 
 function portalStatus_(){
   var sh = ptlSheet_(false); if(!sh || sh.getLastRow() < 2) return {rows:[], group:false};
-  var v = sh.getRange(2, 1, sh.getLastRow() - 1, PTL_FIX).getValues(), now = new Date().getTime(), rows = [], group = false;
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, PTL_FIX + PTL_CH).getValues(), now = new Date().getTime(), rows = [], group = false;
+  function cnt(t, k){ return t ? t.split(k).length - 1 : 0; }
   v.forEach(function(r){ var no = String(r[0]);
     if(no === "_group"){ group = true; return; }
-    rows.push({no:no, has:!!r[2], pinAt:String(r[5] || ""), pub:String(r[6] || ""), last:String(r[7] || ""), fails:+r[3] || 0, lock:(+r[4] || 0) > now}); });
+    var d = r.slice(PTL_FIX).join("");
+    rows.push({no:no, has:!!r[2], pinAt:String(r[5] || ""), pub:String(r[6] || ""), last:String(r[7] || ""), fails:+r[3] || 0, lock:(+r[4] || 0) > now,
+      kb:Math.round(d.length / 1000), fmt:d.indexOf('"fmt":2') >= 0 ? 2 : (d ? 1 : 0), rcN:cnt(d, '"full":'), dvN:cnt(d, '"lbl":')}); });
   return {rows:rows, group:group};
 }
 
