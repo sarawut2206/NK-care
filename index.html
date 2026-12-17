@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-246</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-247</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -4666,10 +4666,10 @@ function drawNWDiv(){
   el.querySelectorAll("[data-dv]").forEach(tr=>tr.onclick = () => { S.dvsel = tr.dataset.dv; drawNWDiv();
     const c = $("dv_p1"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
   if($("dv_p1")) $("dv_p1").onclick = () => nwPrint(nwSumDoc(cur, D));
-  if($("dv_p1w")) $("dv_p1w").onclick = () => nwxRun("ใบสรุป → Word", () => nwxDocx(nwSumDoc(cur, D), `ใบสรุป-${cur.no}-${cur.name}-${nwAdYm(D.from)}-${nwAdYm(D.to)}`, NWX_ONE));
-  if($("dv_p1i")) $("dv_p1i").onclick = () => nwxRun("ใบสรุป → รูป", () => nwxPng(nwSumDoc(cur, D), `ใบสรุป-${cur.no}-${cur.name}-${nwAdYm(D.from)}-${nwAdYm(D.to)}`));
+  if($("dv_p1w")) $("dv_p1w").onclick = () => nwxRun("ใบสรุป → Word", () => nwxDocx(nwSumDoc(cur, D), cur.name, NWX_ONE));
+  if($("dv_p1i")) $("dv_p1i").onclick = () => nwxRun("ใบสรุป → รูป", () => nwxPng(nwSumDoc(cur, D), cur.name));
   $("dv_w").onclick = () => { if(list.length) nwxRun("ใบสรุป → Word", () => nwxDocx(list.map(a => nwSumDoc(a.x, D)).join(""), `ใบสรุป-${nwAdYm(D.from)}-${nwAdYm(D.to)}-${list.length}คน`, NWX_ONE)); };
-  $("dv_i").onclick = () => { if(list.length) nwxRun("ใบสรุป → รูป", () => nwxPng(list.map(a => nwSumDoc(a.x, D)).join(""), `ใบสรุป-${nwAdYm(D.from)}-${nwAdYm(D.to)}`)); };
+  $("dv_i").onclick = () => { if(list.length) nwxRun("ใบสรุป → รูป", () => nwxPng(list.map(a => nwSumDoc(a.x, D)).join(""), `ใบสรุป-${nwAdYm(D.from)}-${nwAdYm(D.to)}`, list.map(a => a.x.name))); };
   $("dv_all").onclick = () => { if(!list.length || !confirm(`พิมพ์ใบสรุป ${list.length} คน คนละหน้า?`)) return;
     nwPrint(list.map(a=>nwSumDoc(a.x, D)).join("")); };
   el.querySelectorAll("[data-gox]").forEach(b => b.onclick = () => goTab(31));
