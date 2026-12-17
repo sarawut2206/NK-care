@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-250</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-251</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13367,7 +13367,7 @@ function nwPtlCfg(){
     text:st.text || "", rows:Array.isArray(st.rows) ? st.rows : []};
 }
 const nwPtlPut = fn => { if(!S.nw) return; S.nw.portal = S.nw.portal || {}; fn(S.nw.portal); save(); };
-let _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
+let _ptlFmtTried = false, _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
 const nwPtlGenPin = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, "0"); };
 
 function nwPtlRcOf(x, p){
@@ -13390,7 +13390,7 @@ const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s
 function nwPtlMember(x, C, upto){
   const rc = []; for(let n = pNum(P_ANCHOR); n <= pNum(upto); n++){ const p = pFrom(n), c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); }
   const dv = C.dv.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
-  return {no:x.no, name:x.name, at:thDay(nwToday()), rc, dv};
+  return {no:x.no, name:x.name, at:thDay(nwToday()), fmt:2, rc, dv};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -13412,7 +13412,7 @@ async function nwPtlPublish(silent){
   try{
     const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C, upto))})), group = JSON.stringify(nwPtlGroup(C));
     const r = bkJson(await gas("portalPublish", JSON.stringify({members, group}))); if(r && r.error) throw new Error(r.error);
-    nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; });
+    nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; P.fmt = 2; });
     _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : ""));
   }catch(e){ _ptlSt.err = "ส่งข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; if(silent) toast(_ptlSt.err); }
   _ptlSt.busy = ""; if(tab === 48) drawNWPtl();
@@ -13449,6 +13449,7 @@ function drawNWPtl(){
   const el = $("tab48"); if(!el) return;
   if(tab !== 48){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("พอร์ทัลสมาชิก"); bindNwImport(); return; }
+  if(nwPtlCfg().pubAt && (S.nw.portal || {}).fmt !== 2 && !_ptlSt.busy && !_ptlFmtTried){ _ptlFmtTried = true; setTimeout(() => nwPtlPublish(true), 300); }      /* ข้อมูลที่ส่งไว้เป็นแบบเก่า (ไม่มีเอกสาร) → ส่งใหม่เองครั้งเดียว */
   const C = nwPtlCfg(), cur = nwCurP(), ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})), ST = _ptlSt.rows, busy = _ptlSt.busy;
   const upOpts = Array.from({length:14}, (_, i) => pFrom(pNum(cur) - i)).filter(p => pNum(p) >= pNum(P_ANCHOR)), D0 = nwDivCfg();
   const perSel = (id, v) => `<select id="${id}" style="width:auto">${Array.from({length:30}, (_, i) => pFrom(pNum(P_ANCHOR) - 8 + i)).map(p => `<option value="${p}" ${p === v ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>`;

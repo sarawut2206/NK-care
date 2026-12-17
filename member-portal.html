@@ -293,7 +293,7 @@ document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = funct
 
 var LOGO = "";
 function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO); }
-function wrapDoc(h, id){ return '<div class="dwrap" id="' + id + '"><div class="pdoc">' + docHtml(h) + '</div></div>'; }
+function wrapDoc(h, id){ if(!h) return '<div class="card"><p class="hint">ยังไม่มีเอกสารฉบับนี้ — แจ้งเหรัญญิกให้กดส่งข้อมูลอีกครั้ง แล้วลองเข้าใหม่</p></div>'; return '<div class="dwrap" id="' + id + '"><div class="pdoc">' + docHtml(h) + '</div></div>'; }
 function fit(){
   document.querySelectorAll(".dwrap").forEach(function(w){
     var d = w.firstChild; if(!w.offsetParent) return;
