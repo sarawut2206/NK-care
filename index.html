@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-254</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-255</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -7453,11 +7453,20 @@ function drawNWEarly(){
     const feeOf = o => E.mode === "cap" ? Math.min(o.fee, o.capFee) : o.fee, tot = r2(L.reduce((u, o) => u + o.base + feeOf(o), 0));
     return {x, L, feeOf, tot, base:r2(L.reduce((u, o) => u + o.base, 0)), fee:r2(L.reduce((u, o) => u + feeOf(o), 0)), feeRule:r2(L.reduce((u, o) => u + o.fee, 0)), R:r2(L.reduce((u, o) => u + o.R, 0)), debt:r2(L.reduce((u, o) => u + o.debt, 0))}; };
   const all = loans.map(calc).filter(Boolean), sel = all.find(c => c.x.no === E.no) || null;
-  const detail = c => { const x = c.x, over = c.L.some(o => o.eff > 15.0001);
+  const cmpOf = c => { const S1 = f => r2(c.L.reduce((u, o) => u + f(o), 0)), debt = S1(o => o.debt), int0 = S1(o => r2(o.intArr + o.intNow)), R = S1(o => o.R), fee = c.fee, nR = Math.max(...c.L.map(o => o.n));
+    const rows = [["เงินต้นคงเหลือ", debt, debt], ["ดอกเบี้ยค้างชำระ + ดอกเบี้ยงวดปัจจุบัน", int0, int0], [`ดอกเบี้ยที่เหลือตามตารางผ่อน (${nR} งวดถัดไป)`, R, 0], [`ค่าธรรมเนียมปิดก่อนกำหนด ${pct}% × ${B(R)}${E.mode === "cap" ? " (ไม่เกินเพดาน)" : ""}`, 0, fee]];
+    return {rows, full:r2(debt + int0 + R), now:r2(debt + int0 + fee), save:r2(debt + int0 + R - debt - int0 - fee)}; };
+  const dlt = v => (v > 0.004 ? "+" : v < -0.004 ? "−" : "") + (Math.abs(v) < 0.005 ? "–" : B(Math.abs(v)));
+  const detail = c => { const x = c.x, over = c.L.some(o => o.eff > 15.0001), K = cmpOf(c);
     return `<div class="card" id="ea_res" style="border-left:4px solid var(--navy,#0B2C6B)"><div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><div class="ds-ttl" style="margin:0">🔚 ${esc(x.no)} ${esc(x.name)} — ปิดหนี้ ณ ${thDay(d)}</div><button class="ghost sm" id="ea_pr" style="margin-left:auto">🖨 พิมพ์ใบแจ้งยอด</button></div>
       <div class="tbl"><table class="pdt-po"><thead><tr><th>รายการ</th>${c.L.map(o => `<th>สินเชื่อ${NLP[o.k]}</th>`).join("")}${c.L.length > 1 ? "<th>รวม</th>" : ""}</tr></thead><tbody>
         ${[["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยที่ค้างชำระ (งวดก่อนๆ)", o => o.intArr], [`ดอกเบี้ยงวด ${thPer(c.L[0].P)}`, o => o.intNow], ["ดอกเบี้ยที่เหลือตามตาราง (ถ้าผ่อนต่อ)", o => o.R, 1], [`ค่าธรรมเนียมปิดก่อนกำหนด ${E.mode === "cap" ? "(ไม่เกินเพดาน)" : pct + "% ของดอกเบี้ยที่เหลือ"}`, o => c.feeOf(o)]].map(([t, f, g]) => `<tr${g ? ' style="color:#5A6B8C"' : ""}><td>${t}${g ? ' <span class="hint">(ไม่ต้องจ่าย)</span>' : ""}</td>${c.L.map(o => `<td>${B(f(o))}</td>`).join("")}${c.L.length > 1 ? `<td>${B(r2(c.L.reduce((u, o) => u + f(o), 0)))}</td>` : ""}</tr>`).join("")}
         <tr class="tot"><td><b>รวมต้องชำระเพื่อปิดหนี้</b></td>${c.L.map(o => `<td><b>${B(r2(o.base + c.feeOf(o)))}</b></td>`).join("")}${c.L.length > 1 ? `<td><b>${B(c.tot)}</b></td>` : ""}</tr></tbody></table></div>
+      <div class="eyebrow" style="margin:12px 0 4px">เปรียบเทียบยอดเต็ม (ผ่อนต่อจนครบสัญญา) กับปิดหนี้วันนี้</div>
+      <div class="tbl"><table class="pdt-po"><thead><tr><th>รายการ</th><th>ผ่อนต่อจนครบ (ยอดเต็ม)</th><th>ปิดหนี้วันนี้</th><th>ส่วนต่าง</th></tr></thead><tbody>
+        ${K.rows.map(([t, a, b]) => `<tr><td>${t}</td><td>${B(a)}</td><td>${B(b)}</td><td>${dlt(r2(b - a))}</td></tr>`).join("")}
+        <tr class="tot"><td><b>รวมที่ต้องจ่าย</b></td><td><b>${B(K.full)}</b></td><td><b>${B(K.now)}</b></td><td><b style="color:#0F6B4A">${dlt(r2(K.now - K.full))}</b></td></tr></tbody></table></div>
+      <p class="hint" style="margin:6px 0 0">ปิดหนี้วันนี้ประหยัดกว่าผ่อนต่อจนครบ <b>${B(K.save)}</b> บาท (ไม่ต้องจ่ายดอกเบี้ยที่เหลือ ${B(r2(K.rows[2][1]))} บาท แต่จ่ายค่าธรรมเนียม ${B(c.fee)} บาท)</p>
       <p class="hint" style="margin:6px 0 0">ถ้าผ่อนต่อตามตาราง ยังต้องจ่ายดอกเบี้ยอีกประมาณ <b>${B(c.R)}</b> (${Math.max(...c.L.map(o => o.n))} งวดถัดไป) · ปิดตอนนี้ประหยัดดอกเบี้ย <b>${B(r2(c.R - c.fee))}</b> · ทุนเรือนหุ้นของสมาชิก ${B(nwState(x).shares)} บาท ไม่ถูกนำมาหัก</p>
       <div class="keybox" style="margin:8px 0 0;border-left:4px solid ${over ? "var(--red)" : "var(--green)"}"><b>ตรวจเพดานดอกเบี้ย 15% ต่อปี (ป.พ.พ. ม.654 · พ.ร.บ.ห้ามเรียกดอกเบี้ยเกินอัตรา พ.ศ. 2560 — ค่าธรรมเนียมที่เรียกเพิ่มนับเป็นดอกเบี้ย)</b>
         ${c.L.map(o => `<div style="margin-top:4px">สินเชื่อ${NLP[o.k]}: ดอกเบี้ยปกติถัวเฉลี่ย ${o.effNo.toFixed(2)}%/ปี → รวมค่าธรรมเนียมตามระเบียบเป็น <b style="color:${o.eff > 15.0001 ? "#C0202E" : "#0F6B4A"}">${o.eff.toFixed(2)}%/ปี</b>${o.eff > 15.0001 ? ` — เกินเพดาน · ค่าธรรมเนียมที่ไม่ทำให้เกิน 15% ได้ไม่เกิน <b>${B(o.capFee)}</b> (ตามระเบียบ ${B(o.fee)})` : " — ไม่เกินเพดาน"}</div>`).join("")}
@@ -7479,18 +7488,17 @@ function drawNWEarly(){
   $("ea_pct").onchange = e => { S.nw.eaPct = Math.min(100, Math.max(0, +e.target.value || 0)); save(); redraw(); };
   el.querySelectorAll('input[name="ea_m"]').forEach(i => i.onchange = () => { E.mode = i.value; redraw(); });
   el.querySelectorAll("[data-eapick]").forEach(b => b.onclick = () => { E.no = b.dataset.eapick; redraw(); const c = $("ea_res"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
-  if($("ea_pr") && sel) $("ea_pr").onclick = () => { const c = sel, rows = [["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยค้างชำระ", o => o.intArr], ["ดอกเบี้ยงวดปัจจุบัน", o => o.intNow], ["ค่าธรรมเนียมปิดก่อนกำหนด (" + pct + "% ของดอกเบี้ยที่เหลือ)", o => c.feeOf(o)]], ref = String((S.nw && S.nw.eaRef) || "").trim(), cap = E.mode === "cap",
-      tot1 = f => r2(c.L.reduce((u, o) => u + f(o), 0));
+  if($("ea_pr") && sel) $("ea_pr").onclick = () => { const c = sel, rows = [["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยค้างชำระ", o => o.intArr], ["ดอกเบี้ยงวดปัจจุบัน", o => o.intNow], ["ค่าธรรมเนียมปิดก่อนกำหนด (" + pct + "% ของดอกเบี้ยที่เหลือ)", o => c.feeOf(o)]], ref = String((S.nw && S.nw.eaRef) || "").trim(), cap = E.mode === "cap", K = cmpOf(c);
     nwPrint(`<div class="receipt nwr nwrc"><div class="rc-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="rc-hd"><div class="org">${ORGF} (กบข.นข.)</div><div class="title">ใบแจ้งยอดปิดหนี้ก่อนกำหนด</div></div></div>
       <div class="rc-info"><div><b>วันที่คำนวณ</b> ${thDay(d)}</div><div><b>ปิดหนี้ ณ</b> ${thDay(d)}</div><div style="grid-column:1/-1"><b>สมาชิกเลขที่</b> ${esc(c.x.no)} &nbsp; <b>ชื่อ</b> ${esc(c.x.name)}</div></div>
       <table><thead><tr><th style="text-align:left">รายการ</th>${c.L.map(o => `<th>สินเชื่อ${NLP[o.k]}</th>`).join("")}${c.L.length > 1 ? "<th>รวม</th>" : ""}</tr></thead><tbody>
         ${rows.map(([t, f]) => `<tr><td>${t}</td>${c.L.map(o => `<td class="n">${B(f(o))}</td>`).join("")}${c.L.length > 1 ? `<td class="n">${B(r2(c.L.reduce((u, o) => u + f(o), 0)))}</td>` : ""}</tr>`).join("")}
         <tr class="tt"><td>รวมต้องชำระ</td>${c.L.map(o => `<td class="n"><b>${B(r2(o.base + c.feeOf(o)))}</b></td>`).join("")}${c.L.length > 1 ? `<td class="n"><b>${B(c.tot)}</b></td>` : ""}</tr></tbody></table>
-      <div style="margin-top:8px;border:1px solid #000;padding:6px 10px;font-size:14pt;line-height:1.25">
-        <b>ที่มาของค่าธรรมเนียมปิดหนี้ก่อนกำหนด</b>
-        <div>• หลักเกณฑ์: ตามข้อตกลงกลุ่มบุคคล${ref ? " " + esc(ref) : ""} กรณีสมาชิกขอปิดหนี้ก่อนครบกำหนดตามสัญญา กลุ่มคิดค่าธรรมเนียมร้อยละ ${pct} ของ «ดอกเบี้ยที่เหลือตามตารางผ่อน» (ดอกเบี้ยที่ยังไม่ถึงกำหนดชำระ นับจากงวดถัดจากที่ปิดจนถึงงวดสุดท้าย)${cap ? " โดยไม่เกินเพดานดอกเบี้ยรวมไม่เกิน 15% ต่อปี" : ""}</div>
-        <div>• วิธีคิด: ดอกเบี้ยที่เหลือตามตาราง ${B(tot1(o => o.R))} บาท × ${pct}% = ค่าธรรมเนียม <b>${B(tot1(o => o.fee))}</b> บาท${cap && tot1(o => c.feeOf(o)) < tot1(o => o.fee) - 0.005 ? ` (ปรับลดตามเพดานเหลือ ${B(c.fee)} บาท)` : ""}</div>
-        <div>• เทียบกับการผ่อนต่อ: ถ้าผ่อนต่อตามตารางต้องจ่ายดอกเบี้ยอีก ${B(tot1(o => o.R))} บาท · ปิดหนี้วันนี้จ่ายค่าธรรมเนียม ${B(c.fee)} บาท ประหยัดได้ ${B(r2(tot1(o => o.R) - c.fee))} บาท</div></div>
+      <div style="margin-top:8px;font-size:14pt;line-height:1.25"><b>เปรียบเทียบยอดเต็ม (ผ่อนต่อจนครบสัญญา) กับปิดหนี้วันนี้</b></div>
+      <table><thead><tr><th style="text-align:left">รายการ</th><th>ผ่อนต่อจนครบ<br>(ยอดเต็ม)</th><th>ปิดหนี้วันนี้</th><th>ส่วนต่าง</th></tr></thead><tbody>
+        ${K.rows.map(([t, a, b]) => `<tr><td>${t}</td><td class="n">${B(a)}</td><td class="n">${B(b)}</td><td class="n">${dlt(r2(b - a))}</td></tr>`).join("")}
+        <tr class="tt"><td>รวมที่ต้องจ่าย</td><td class="n"><b>${B(K.full)}</b></td><td class="n"><b>${B(K.now)}</b></td><td class="n"><b>${dlt(r2(K.now - K.full))}</b></td></tr></tbody></table>
+      <div class="rc-note" style="color:#000">ปิดหนี้วันนี้ประหยัดกว่าผ่อนต่อจนครบ ${B(K.save)} บาท · หลักเกณฑ์: ตามข้อตกลงกลุ่มบุคคล${ref ? " " + esc(ref) : ""} กรณีปิดหนี้ก่อนครบกำหนด คิดค่าธรรมเนียมร้อยละ ${pct} ของดอกเบี้ยที่เหลือตามตารางผ่อน${cap ? " (ไม่เกินเพดานดอกเบี้ยรวม 15% ต่อปี)" : ""}</div>
       <div class="rc-note" style="color:#000">เป็นยอดประมาณการ ณ วันที่ระบุ ยอดจริงอาจเปลี่ยนตามวันที่ชำระ · ทุนเรือนหุ้นของสมาชิกไม่ถูกนำมาหักกับยอดหนี้</div>
       <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`, `ใบแจ้งยอดปิดหนี้-${c.x.no}`); };
 }
