@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>กบข.นข. — ตรวจสอบยอดของสมาชิก</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F1F5FB;color:#12264F;font-family:"Sarabun","TH Sarabun New","IBM Plex Sans Thai",system-ui,sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:14px 12px 40px}
+.hd{background:linear-gradient(135deg,#0B2C6B,#1A4BA0);color:#fff;border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.hd h1{margin:0 0 2px;font-size:21px}.hd p{margin:0;font-size:14px;opacity:.92}
+.card{background:#fff;border:1px solid #D7E1F2;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card h2{margin:0 0 8px;font-size:18px;color:#0B2C6B}
+label{display:block;font-size:15px;font-weight:600;margin:10px 0 3px}
+input,select{width:100%;font:inherit;padding:11px 12px;border:1.5px solid #B9C7E2;border-radius:10px;background:#fff;color:#12264F}
+input:focus,select:focus{outline:none;border-color:#1A4BA0;box-shadow:0 0 0 3px #D8E6FF}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 18px;cursor:pointer;width:100%;font-size:18px}
+button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor:wait}
+button.gh{background:#fff;border:1.5px solid #B9C7E2;color:#0B2C6B;font-size:15px;padding:9px 12px;width:auto;font-weight:600}
+.hint{font-size:13px;color:#5A6B8C;margin:4px 0 0}
+.msg{padding:10px 12px;border-radius:10px;margin:10px 0;font-size:15px}
+.msg.e{background:#FDECEE;border:1px solid #F3B4BA;color:#8A1B24}
+.msg.i{background:#EAF3FF;border:1px solid #BCD3F5;color:#0B2C6B}
+.hide{display:none}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.tabs button{background:#fff;border:1.5px solid #C9D6EE;color:#0B2C6B;font-size:15px;padding:10px 4px;border-radius:12px}
+.tabs button.on{background:#0B2C6B;color:#fff;border-color:#0B2C6B}
+.who{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.who b{font-size:18px}.who span{font-size:13px;color:#5A6B8C}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{background:#F4F8FF;border:1px solid #D7E1F2;border-radius:12px;padding:10px 12px}
+.tile .l{font-size:13px;color:#5A6B8C}.tile .v{font-size:21px;font-weight:700;color:#0B2C6B}.tile .u{font-size:13px;color:#5A6B8C;font-weight:400}
+.note{background:#FFF8E5;border:1px solid #F0D58C;border-radius:12px;padding:10px 12px;white-space:pre-wrap;margin-top:8px}
+.ln{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed #D7E1F2}
+.ln:last-child{border-bottom:0}.ln b{white-space:nowrap}
+.ln.tot{font-weight:700;font-size:18px;border-top:2px solid #0B2C6B;border-bottom:0;margin-top:4px;padding-top:8px}
+.ln.sub{font-size:14px;color:#44557A;padding-left:12px}
+.sec{font-weight:700;color:#0B2C6B;margin:12px 0 2px;font-size:16px}
+.rcn{font-size:13px;color:#5A6B8C}
+.mo{border-bottom:1px solid #E4EAF4;padding:7px 0}.mo b{display:flex;justify-content:space-between}.mo small{color:#5A6B8C;font-size:13px}
+.neg{color:#B4452B}.pos{color:#0F6B4A}
+@media print{body{background:#fff}.hd,.tabs,.who button,.noprint,button{display:none!important}.card{border:0;padding:0}.wrap{max-width:none;padding:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><h1>กบข.นข. — ตรวจสอบยอดของสมาชิก</h1><p>ดูใบเสร็จรายเดือน · ปันผลประจำปี · สถานะของโครงการ</p></div>
+
+  <div id="fatal" class="msg e hide"></div>
+
+  <div id="login" class="card">
+    <h2>เข้าสู่ระบบ</h2>
+    <label for="no">รหัสสมาชิก</label>
+    <input id="no" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="เช่น 011">
+    <label for="pin">รหัสเข้า (6 หลัก)</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••">
+    <div class="hint">รหัสเข้าเหรัญญิกส่งให้ท่านเป็นการส่วนตัว อย่าแจ้งผู้อื่น · ใส่ผิด 5 ครั้งระบบจะล็อกชั่วคราว</div>
+    <div id="err" class="msg e hide"></div>
+    <button class="go" id="go" style="margin-top:12px">เข้าสู่ระบบ</button>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="who"><div><b id="wn"></b><br><span id="wa"></span></div><button class="gh" id="out">ออกจากระบบ</button></div>
+    <div class="tabs"><button data-t="st" class="on">สถานะ กบข.นข.</button><button data-t="rc">ใบเสร็จรายเดือน</button><button data-t="dv">ปันผลประจำปี</button></div>
+    <div id="v_st"></div>
+    <div id="v_rc" class="hide"></div>
+    <div id="v_dv" class="hide"></div>
+  </div>
+</div>
+<script>
+var $ = function(id){ return document.getElementById(id); };
+var D = null, idle = null;
+function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function B(v){ v = Math.round((+v || 0) * 100) / 100; var s = Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 ? "−" : "") + s; }
+function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
+function fatal(t){ $("fatal").textContent = t; show("fatal", true); show("login", false); }
+if(typeof google === "undefined" || !google.script || !google.script.run) fatal("หน้านี้ต้องเปิดจากลิงก์ที่เหรัญญิกส่งให้เท่านั้น");
+
+function login(){
+  var no = $("no").value.trim(), pin = $("pin").value.trim(), e = $("err"), b = $("go");
+  show("err", false);
+  if(!no || pin.length !== 6){ e.textContent = "กรอกรหัสสมาชิกและรหัสเข้า 6 หลักให้ครบ"; show("err", true); return; }
+  b.disabled = true; b.textContent = "กำลังตรวจสอบ…";
+  google.script.run.withSuccessHandler(function(r){
+    b.disabled = false; b.textContent = "เข้าสู่ระบบ";
+    var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
+    if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; return; }
+    $("pin").value = ""; D = j; start();
+  }).withFailureHandler(function(x){ b.disabled = false; b.textContent = "เข้าสู่ระบบ"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
+}
+$("go").onclick = login;
+$("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
+$("no").onkeydown = function(ev){ if(ev.key === "Enter") $("pin").focus(); };
+function logout(){ D = null; $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
+$("out").onclick = logout;
+function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
+document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
+
+function start(){
+  var m = D.me || {}; $("wn").textContent = m.name || ""; $("wa").textContent = "สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
+  show("login", false); show("app", true); touch(); tab("st"); drawSt(); drawRc(); drawDv();
+}
+function tab(t){ ["st", "rc", "dv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); }
+document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
+
+function drawSt(){
+  var g = D.group, h = '<div class="card"><h2>สถานะ กบข.นข.' + (g && g.at ? ' <span class="rcn">· ข้อมูล ณ ' + esc(g.at) + '</span>' : '') + '</h2>';
+  if(!g || (!(g.items || []).length && !g.text)){ $("v_st").innerHTML = h + '<p class="hint">ยังไม่มีข้อมูลสถานะ</p></div>'; return; }
+  if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile"><div class="l">' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div></div>'; }).join("") + '</div>';
+  if(g.text) h += '<div class="note">' + esc(g.text) + '</div>';
+  $("v_st").innerHTML = h + '</div>';
+}
+
+var RCOL = [["int", "ดอกเบี้ย"], ["pri", "เงินต้น"], ["sh", "หุ้นประจำ"], ["shx", "ฝากหุ้นเพิ่ม"], ["sv", "สะสมเพิ่ม (สมัครใจ)"]];
+function drawRc(){
+  var L = (D.me.rc || []).slice().sort(function(a, b){ return a.p < b.p ? 1 : -1; });
+  if(!L.length){ $("v_rc").innerHTML = '<div class="card"><h2>ใบเสร็จรายเดือน</h2><p class="hint">ยังไม่มีใบเสร็จ</p></div>'; return; }
+  $("v_rc").innerHTML = '<div class="card noprint"><label for="rcs" style="margin-top:0">เลือกเดือน</label><select id="rcs">' + L.map(function(r, i){ return '<option value="' + i + '">' + esc(r.full) + '</option>'; }).join("") + '</select></div><div id="rcv"></div>';
+  $("rcs").onchange = function(){ one(L[+$("rcs").value]); }; one(L[0]);
+}
+function one(r){
+  var h = '<div class="card"><h2>' + (r.st ? "ใบสรุปสถานะทุนเรือนหุ้น" : "ใบเสร็จรับเงินประจำเดือน" + esc(r.full)) + '</h2>'
+    + '<div class="rcn">เลขที่ ' + esc(r.no) + ' · ' + esc(D.me.name) + ' (สมาชิกเลขที่ ' + esc(D.me.no) + ')</div>';
+  if(r.st){ h += '<p>ไม่มีรายการรับชำระในเดือนนี้ เนื่องจากทุนเรือนหุ้นสะสมครบเพดานแล้วและไม่ฝากต่อ</p>'; }
+  else if(!(r.items || []).length){ h += '<p>ไม่มีรายการรับชำระในเดือนนี้</p>'; }
+  else {
+    r.items.forEach(function(it){
+      h += '<div class="sec">' + esc(it.n) + (it.s ? ' <span class="rcn">(' + esc(it.s) + ')</span>' : '') + '</div>';
+      RCOL.forEach(function(c){ if(+it.c[c[0]]) h += '<div class="ln"><span>' + c[1] + '</span><b>' + B(it.c[c[0]]) + '</b></div>'; });
+      h += '<div class="ln"><span><b>รวมรายการนี้</b></span><b>' + B(it.m) + '</b></div>';
+    });
+    var t = r.t || {};
+    h += '<div class="ln tot"><span>' + (+t.cv > 0 ? "ยอดตามงวดเดือนนี้" : "รวมรับเดือนนี้") + '</span><b>' + B(t.m) + ' บาท</b></div>';
+    if(+t.cv > 0) h += '<div class="ln"><span>รับเงินสดจริง</span><b>' + B(t.m - t.cv) + '</b></div><div class="ln"><span>หักจากทุนเรือนหุ้น (ชำระส่วนที่ขาด)</span><b>' + B(t.cv) + '</b></div>';
+    if(+t.pen > 0) h += '<div class="ln"><span>ค่าปรับผิดนัด (หักจากทุนเรือนหุ้น)</span><b>' + B(t.pen) + '</b></div>';
+    if(+r.loanGot > 0) h += '<div class="rcn" style="margin-top:6px">เงินกู้ที่ได้รับเดือนนี้ ' + B(r.loanGot) + ' บาท</div>';
+  }
+  if((r.bal || []).length){
+    h += '<div class="sec">สรุปยอดสะสม</div>';
+    r.bal.forEach(function(b){ var d = Math.round((b[2]) * 100) / 100;
+      h += '<div class="ln' + (b[4] ? ' sub' : '') + '"><span>' + esc(b[0]) + '<br><span class="rcn">ยกมา ' + B(b[1]) + ' · เดือนนี้ ' + (d > 0 ? '+' + B(d) : d < 0 ? '−' + B(-d) : '–') + '</span></span><b>' + B(b[3]) + '</b></div>'; });
+  }
+  if(+r.ytd > 0) h += '<div class="rcn" style="margin-top:8px">ดอกเบี้ยที่ชำระสะสมตั้งแต่ ม.ค. ถึงเดือนนี้ รวม ' + B(r.ytd) + ' บาท</div>';
+  if(r.note) h += '<div class="rcn" style="margin-top:4px">หมายเหตุ — ' + esc(r.note) + '</div>';
+  h += '<div class="rcn" style="margin-top:10px">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>'
+    + '<div class="noprint" style="margin-top:10px"><button class="gh" onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button></div></div>';
+  $("rcv").innerHTML = h;
+}
+
+function drawDv(){
+  var L = (D.me.dv || []).slice().sort(function(a, b){ return a.to < b.to ? 1 : -1; });
+  if(!L.length){ $("v_dv").innerHTML = '<div class="card"><h2>ปันผลประจำปี</h2><p class="hint">ยังไม่มีการประกาศปันผล</p></div>'; return; }
+  $("v_dv").innerHTML = '<div class="card noprint"><label for="dvs" style="margin-top:0">เลือกรอบปันผล</label><select id="dvs">' + L.map(function(r, i){ return '<option value="' + i + '">' + esc(r.lbl) + '</option>'; }).join("") + '</select></div><div id="dvv"></div>';
+  $("dvs").onchange = function(){ dvOne(L[+$("dvs").value]); }; dvOne(L[0]);
+}
+function dvOne(r){
+  var h = '<div class="card"><h2>ใบสรุปชำระรายเดือน + สรุปปันผล</h2><div class="rcn">' + esc(r.lbl) + ' (' + r.months + ' เดือน) · ' + esc(D.me.name) + ' (สมาชิกเลขที่ ' + esc(D.me.no) + ')</div>'
+    + '<div class="sec">สรุป</div>'
+    + '<div class="ln"><span>หุ้นสะสม (ล่าสุดในช่วง)</span><b>' + B(r.shares) + '</b></div>'
+    + '<div class="ln"><span>หนี้คงค้าง (ล่าสุดในช่วง)</span><b>' + B(r.debt) + '</b></div>'
+    + '<div class="ln"><span>รวมดอกเบี้ยที่ชำระแล้ว</span><b>' + B(r.int) + '</b></div>'
+    + '<div class="ln"><span>รวมฝากหุ้น</span><b>' + B(r.sh) + '</b></div>'
+    + '<div class="ln"><span>รวมยอดชำระทั้งหมด</span><b>' + B(r.pay) + '</b></div>'
+    + '<div class="sec">ปันผล</div>'
+    + '<div class="ln"><span>ปันผลเงินฝาก/หุ้น<br><span class="rcn">หุ้นสะสมล่าสุด × ' + r.rs + '% × ' + r.months + '/12</span></span><b>' + B(r.divS) + '</b></div>'
+    + '<div class="ln"><span>ปันผลดอกเบี้ยเงินกู้<br><span class="rcn">ดอกเบี้ยที่ชำระแล้วรวม × ' + r.ri + '% × ' + r.months + '/12</span></span><b>' + B(r.divI) + '</b></div>'
+    + '<div class="ln tot"><span>รายรับที่ต้องรับ (รวมปันผล)</span><b class="pos">' + B(r.tot) + ' บาท</b></div>'
+    + '<div class="sec">รายเดือนในรอบนี้</div>';
+  (r.rows || []).forEach(function(m){ h += '<div class="mo"><b><span>' + esc(m[0]) + '</span><span>ชำระ ' + B(m[3]) + '</span></b><small>ดอกเบี้ย ' + B(m[1]) + ' · หุ้น ' + B(m[2]) + ' · หนี้คงค้าง ' + B(m[4]) + '</small></div>'; });
+  if(!(r.rows || []).length) h += '<p class="hint">ไม่มีรายการในช่วงนี้</p>';
+  h += '<div class="noprint" style="margin-top:10px"><button class="gh" onclick="window.print()">🖨 พิมพ์ / บันทึกเป็น PDF</button></div></div>';
+  $("dvv").innerHTML = h;
+}
+</script>
+</body>
+</html>

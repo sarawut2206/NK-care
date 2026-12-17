@@ -67,6 +67,7 @@ var PAGES_URL = "https://sarawut2206.github.io/NK-care/";   // ที่เป�
 
 function doGet(e){
   if(e && e.parameter && e.parameter.form) return formPage_();          // ลิงก์ให้สมาชิกกรอกข้อมูลเอง (?form=1)
+  if(e && e.parameter && e.parameter.portal) return portalPage_();      // ลิงก์ให้สมาชิกดูใบเสร็จ/ปันผลของตัวเอง (?portal=1)
   var TITLE = "กบข.นข. — ระบบทะเบียนสัญญาและรับชำระ", why = [];
   // 1) ดึงโปรแกรมล่าสุดจาก GitHub Pages — push เมื่อไหร่ ลิงก์ /exec ได้ของใหม่ทันที ไม่ต้องวางไฟล์ index เอง
   try{
@@ -135,6 +136,10 @@ function doPost(e){
       case "saveHistory": out = logList_();                      break;
       case "memberInbox": out = memberInbox_();                  break;
       case "memberMark":  out = memberMark_(req.payload);        break;
+      case "portalStatus":  out = portalStatus_();               break;
+      case "portalSetPins": out = portalSetPins_(req.payload);   break;
+      case "portalRevoke":  out = portalRevoke_(req.payload);    break;
+      case "portalPublish": out = portalPublish_(req.payload);   break;
       default: throw new Error("ไม่รู้จักคำสั่ง: " + req.action);
     }
   }catch(err){
@@ -155,6 +160,10 @@ function getBackup(payload, tok){ auth_(tok); return JSON.stringify(bkGet_(paylo
 function saveHistory(payload, tok){ auth_(tok); return JSON.stringify(logList_()); }
 function memberInbox(payload, tok){ auth_(tok); return JSON.stringify(memberInbox_()); }
 function memberMark(payload, tok){ auth_(tok); return JSON.stringify(memberMark_(payload)); }
+function portalStatus(payload, tok){ auth_(tok); return JSON.stringify(portalStatus_()); }
+function portalSetPins(payload, tok){ auth_(tok); return JSON.stringify(portalSetPins_(payload)); }
+function portalRevoke(payload, tok){ auth_(tok); return JSON.stringify(portalRevoke_(payload)); }
+function portalPublish(payload, tok){ auth_(tok); return JSON.stringify(portalPublish_(payload)); }
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -344,6 +353,126 @@ function memberMark_(payload){
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), n = 0;
     vals.forEach(function(r, i){ if(ids.indexOf(String(r[0])) >= 0){ sh.getRange(i + 2, FORM_ST + 1).setValue(st); sh.getRange(i + 2, FORM_ST + 3).setValue(now_()); n++; } });
     return {ok:true, n:n};
+  } finally { lock.releaseLock(); }
+}
+
+/* ============ พอร์ทัลสมาชิก — ให้สมาชิกดูใบเสร็จรายเดือน · ปันผล · สถานะ กบข.นข. ของตัวเอง ============
+   • หน้าเว็บ member-portal.html ไม่มีข้อมูลใครอยู่ในตัว  ต้องกรอก «รหัสสมาชิก + รหัสเข้า 6 หลัก» ถึงจะได้ข้อมูล «ของคนนั้นคนเดียว»
+   • เหรัญญิกกด «ส่งข้อมูลให้สมาชิก» ในโปรแกรม → ข้อมูลรายคนถูกเก็บในชีทซ่อน _พอร์ทัลสมาชิก (แยกจากข้อมูลหลักของโปรแกรม)
+   • รหัสเข้าเก็บแบบแฮชพร้อมเกลือ (ย้อนดูไม่ได้)  ใส่ผิด 5 ครั้งล็อก 15 นาที
+   • ทางเข้าของสมาชิกมีแค่ฟังก์ชัน portalLogin  — ไม่มีทางไปแตะข้อมูลหลักหรือคำสั่งของเหรัญญิก (ซึ่งต้องใช้ REMOTE_TOKEN) */
+var SHEET_PTL = "_พอร์ทัลสมาชิก";
+var PTL_FIX = 8, PTL_CH = 4, PTL_MAXFAIL = 5, PTL_LOCKMIN = 15;   // คอลัมน์: เลขสมาชิก · เกลือ · แฮชรหัส · ผิดติดกัน · ล็อกถึง · ออกรหัสเมื่อ · ส่งข้อมูลเมื่อ · เข้าล่าสุด · ข้อมูล×4 ท่อน
+
+function portalPage_(){
+  var TITLE = "กบข.นข. — ตรวจสอบยอดของสมาชิก";
+  try{
+    var r = UrlFetchApp.fetch(PAGES_URL + "member-portal.html?t=" + Date.now(), {muteHttpExceptions:true, followRedirects:true});
+    var t = r.getResponseCode() === 200 ? r.getContentText("UTF-8") : "";
+    if(t.indexOf("google.script") >= 0)
+      return HtmlService.createHtmlOutput(t).setTitle(TITLE).addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }catch(err){}
+  try{
+    return HtmlService.createHtmlOutputFromFile("member-portal").setTitle(TITLE).addMetaTag("viewport", "width=device-width, initial-scale=1");
+  }catch(err){
+    return HtmlService.createHtmlOutput('<meta charset="utf-8"><p style="font-family:sans-serif;padding:20px">เปิดหน้านี้ไม่ได้ในขณะนี้ ลองใหม่อีกครั้งภายหลัง</p>').setTitle(TITLE);
+  }
+}
+
+function ptlSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_PTL);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_PTL);
+    sh.getRange(1, 1, 1, PTL_FIX).setValues([["เลขสมาชิก", "เกลือ", "แฮชรหัส", "ผิดติดกัน", "ล็อกถึง(ms)", "ออกรหัสเมื่อ", "ส่งข้อมูลเมื่อ", "เข้าล่าสุด"]]).setFontWeight("bold");
+    sh.getRange("A1").setNote("ข้อมูลที่ให้สมาชิกดูผ่านพอร์ทัล — อย่าแก้ด้วยมือ ห้ามลบ (ลบแล้วต้องออกรหัสใหม่ทุกคน)");
+    sh.getRange(1, 1, sh.getMaxRows(), PTL_FIX + PTL_CH).setNumberFormat("@");
+    sh.setFrozenRows(1); sh.hideSheet();
+  }
+  return sh;
+}
+function ptlHash_(salt, no, pin){
+  var raw = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + "|" + no + "|" + pin, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(raw);
+}
+function ptlRows_(sh){        // { เลขสมาชิก: เลขแถว }
+  var map = {}, n = sh.getLastRow(); if(n < 2) return map;
+  sh.getRange(2, 1, n - 1, 1).getValues().forEach(function(r, i){ map[String(r[0])] = i + 2; });
+  return map;
+}
+function ptlRowFor_(sh, map, no){
+  if(map[no]) return map[no];
+  var r = sh.getLastRow() + 1; sh.getRange(r, 1).setValue(no); map[no] = r; return r;
+}
+
+function portalStatus_(){
+  var sh = ptlSheet_(false); if(!sh || sh.getLastRow() < 2) return {rows:[], group:false};
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, PTL_FIX).getValues(), now = new Date().getTime(), rows = [], group = false;
+  v.forEach(function(r){ var no = String(r[0]);
+    if(no === "_group"){ group = true; return; }
+    rows.push({no:no, has:!!r[2], pinAt:String(r[5] || ""), pub:String(r[6] || ""), last:String(r[7] || ""), fails:+r[3] || 0, lock:(+r[4] || 0) > now}); });
+  return {rows:rows, group:group};
+}
+
+function portalSetPins_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, list = (o && o.pins) || [];
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) throw new Error("ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var sh = ptlSheet_(true), map = ptlRows_(sh), n = 0, t = now_();
+    list.forEach(function(q){
+      var no = fClean_(q.no, 20), pin = String(q.pin || "");
+      if(!no || no === "_group" || !/^\d{6}$/.test(pin)) return;
+      var r = ptlRowFor_(sh, map, no), salt = Utilities.getUuid();
+      sh.getRange(r, 2, 1, 5).setValues([[salt, ptlHash_(salt, no, pin), 0, "", t]]); n++;
+    });
+    SpreadsheetApp.flush(); return {ok:true, n:n};
+  } finally { lock.releaseLock(); }
+}
+function portalRevoke_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, no = fClean_(o && o.no, 20);
+  var sh = ptlSheet_(false); if(!sh) return {ok:true, n:0};
+  var map = ptlRows_(sh), r = map[no]; if(!r) return {ok:true, n:0};
+  sh.getRange(r, 2, 1, 5).setValues([["", "", 0, "", ""]]); return {ok:true, n:1};
+}
+function portalPublish_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, list = (o && o.members) || [], big = [];
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) throw new Error("ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var sh = ptlSheet_(true), map = ptlRows_(sh), t = now_(), n = 0;
+    function put(no, json, isGroup){
+      json = String(json || ""); if(json.length > CHUNK * PTL_CH){ big.push(no); return; }
+      var r = ptlRowFor_(sh, map, no), cells = [];
+      for(var i = 0; i < PTL_CH; i++) cells.push(json.substr(i * CHUNK, CHUNK));
+      sh.getRange(r, 7).setValue(t); sh.getRange(r, PTL_FIX + 1, 1, PTL_CH).setValues([cells]); n++;
+    }
+    list.forEach(function(m){ var no = fClean_(m.no, 20); if(no && no !== "_group") put(no, m.json); });
+    if(o.group) put("_group", o.group, true);
+    SpreadsheetApp.flush(); return {ok:true, n:n, big:big, at:t};
+  } finally { lock.releaseLock(); }
+}
+
+/* ทางเข้าสาธารณะของสมาชิก — ไม่ต้องมีรหัสเชื่อมต่อ แต่ต้องมีรหัสเข้าของคนนั้น */
+function portalLogin(no, pin){
+  var BAD = "รหัสสมาชิกหรือรหัสเข้าไม่ถูกต้อง";
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var sh = ptlSheet_(false);
+  if(!no || no === "_group" || pin.length !== 6 || !sh){ Utilities.sleep(900); return JSON.stringify({error:BAD}); }
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(15000)) return JSON.stringify({error:"ระบบกำลังยุ่ง ลองใหม่อีกครั้ง"});
+  try{
+    var map = ptlRows_(sh), r = map[no];
+    if(!r){ Utilities.sleep(900); return JSON.stringify({error:BAD}); }
+    var row = sh.getRange(r, 1, 1, PTL_FIX + PTL_CH).getValues()[0], now = new Date().getTime();
+    if(!row[2]){ Utilities.sleep(900); return JSON.stringify({error:BAD}); }
+    if((+row[4] || 0) > now) return JSON.stringify({error:"ใส่รหัสผิดหลายครั้ง ระบบล็อกชั่วคราว ลองใหม่อีกครั้งในอีก " + Math.ceil(((+row[4]) - now) / 60000) + " นาที"});
+    if(ptlHash_(String(row[1]), no, pin) !== String(row[2])){
+      var f = (+row[3] || 0) + 1, lk = "";
+      if(f >= PTL_MAXFAIL){ lk = now + PTL_LOCKMIN * 60000; f = 0; }
+      sh.getRange(r, 4, 1, 2).setValues([[f, lk]]); Utilities.sleep(900);
+      return JSON.stringify({error: lk ? "ใส่รหัสผิดหลายครั้ง ระบบล็อก " + PTL_LOCKMIN + " นาที" : BAD});
+    }
+    sh.getRange(r, 4, 1, 2).setValues([[0, ""]]); sh.getRange(r, 8).setValue(now_());
+    var data = row.slice(PTL_FIX).join(""); if(!data) return JSON.stringify({error:"ยังไม่มีข้อมูลของท่านในระบบ — แจ้งเหรัญญิกกลุ่ม"});
+    var g = map["_group"] ? sh.getRange(map["_group"], PTL_FIX + 1, 1, PTL_CH).getValues()[0].join("") : "";
+    return '{"ok":true,"me":' + data + ',"group":' + (g || "null") + '}';
   } finally { lock.releaseLock(); }
 }
 

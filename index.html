@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-247</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-248</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -983,7 +983,7 @@ tr.gr-over td{background:#FFF8F8}
   <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
   <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · สำรอง</small></span></b>
-  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
+  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="48"><span class="grp-ic">📲</span>พอร์ทัลสมาชิก</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
 </div>
 <div class="sb-old">
   <b id="oldbtn" class="oldbtn" title="เมนูทั้งหมดของระบบเดิม"><span class="grp-ic">🗂️</span>ระบบเก่า <span id="oldar">▾</span></b>
@@ -1030,6 +1030,7 @@ tr.gr-over td{background:#FFF8F8}
 <section id="tab45"></section>
 <section id="tab46"></section>
 <section id="tab47"></section>
+<section id="tab48"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
 <section id="tab11"></section>
@@ -1193,6 +1194,7 @@ async function doSave(){
     if(j && j.error) throw new Error(j.error);
     ok = true; _lastSaved = Date.now();
     setStatus("✓ บันทึกลง Google Sheets แล้ว " + new Date().toLocaleTimeString("th-TH"), "ok");
+    try{ nwPtlAuto(); }catch(e2){}
   }catch(e){ setStatus("⚠ บันทึกลง Sheets ไม่สำเร็จ: " + (e.message||e) + " — กด «ส่งออก JSON» สำรองไว้ก่อน", "bad"); }
   _saving = false;
   if(!_again) return ok;
@@ -13353,6 +13355,162 @@ function drawNWDvp(){
   $("dp_csv").onclick = () => csvOut(`ปันผล-${nwAdYm(D.from)}-${nwAdYm(D.to)}.csv`, [["", ["รหัส", "ชื่อ", "ทุนหุ้น", "ปันผลหุ้น", "เฉลี่ยคืนดอกเบี้ย", "ปรับ", "ยอดก่อนปัด", "ยอดจ่าย", "วิธีจ่าย"].concat(dns.map(d => String(d))), X.rows.map(r => [r.x.no, r.x.name, r.s.shares, r.s.divS, r.s.divI, r.adj, r.net, r.pay, r.m === "cash" ? "เงินสด" : r.m === "tf" ? "โอน" : "งดจ่าย"].concat(dns.map(d => r.bk[d] || "")))]]);
 }
 
+/* ============ พอร์ทัลสมาชิก (แท็บ 48) — ให้สมาชิกดูใบเสร็จรายเดือน · ปันผลประจำปี · สถานะ กบข.นข. ของตัวเอง ============
+   สมาชิกเข้าทางลิงก์ ?portal=1 ด้วย «รหัสสมาชิก + รหัสเข้า 6 หลัก» เห็นเฉพาะข้อมูลของตัวเอง — ไม่เกี่ยวกับตัวโปรแกรมนี้
+   ข้อมูลที่สมาชิกเห็น = ภาพสรุปที่กด «ส่งข้อมูลให้สมาชิก» (เก็บในชีทซ่อนของ Google Sheets) ยังไม่กดส่ง = สมาชิกยังไม่เห็นของใหม่
+   รหัสเข้าสุ่มสร้างในหน้านี้ ส่งขึ้นเซิร์ฟเวอร์เก็บแบบแฮช ไม่เก็บรหัสจริงไว้ที่ไหน (เห็นได้เฉพาะตอนออกรหัส) */
+const nwPtlLink = () => String((S.nw && S.nw.formUrl) || GAS_URL).trim().replace(/[?#].*$/, "") + "?portal=1";
+function nwPtlCfg(){
+  const P = (S.nw && S.nw.portal) || {}, st = P.st || {}, on = st.on || {};
+  return {dv:Array.isArray(P.dv) ? P.dv : [], upto:P.upto || "", auto:!!P.auto, pubAt:P.pubAt || "", pubN:+P.pubN || 0,
+    on:{mem:on.mem !== false, shares:on.shares !== false, debt:on.debt !== false, loaners:on.loaners !== false, intr:!!on.intr, rate:!!on.rate, lastp:on.lastp !== false},
+    text:st.text || "", rows:Array.isArray(st.rows) ? st.rows : []};
+}
+const nwPtlPut = fn => { if(!S.nw) return; S.nw.portal = S.nw.portal || {}; fn(S.nw.portal); save(); };
+let _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
+const nwPtlGenPin = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, "0"); };
+
+function nwPtlRcOf(x, p){
+  const c = nwRc(x, p); if(!c.has && !c.stat) return null;
+  const items = c.items.map(it => { const r = it.r, o = {}; ["int", "pri", "sh", "shx", "sv"].forEach(k => o[k] = r2(num(r[k])));
+    return {n:NW_ACCN[it.a.prod], s:it.a.prod !== "free" ? nwNoLbl(it.a, p) : "", c:o, m:r2(nwRowTot(r))}; });
+  const bal = [["ทุนเรือนหุ้นสะสม", c.shares0, r2(c.shares - c.shares0), c.shares, 0]];
+  if(c.debt0 > 0.005 || c.debt > 0.005){ bal.push(["หนี้เงินกู้คงเหลือ", c.debt0, r2(c.debt - c.debt0), c.debt, 0]);
+    const debtBy = NW_ACC.filter(k => k !== "free" && ((c.by0[k] && c.by0[k].debt > 0.005) || (c.by[k] && c.by[k].debt > 0.005)));
+    if(debtBy.length > 1) debtBy.forEach(k => bal.push(["· " + NW_ACCN[k], c.by0[k].debt, r2(c.by[k].debt - c.by0[k].debt), c.by[k].debt, 1])); }
+  const notes = c.items.filter(it => it.r.note).map(it => `${NW_ACCS[it.a.prod]}: ${it.r.note}`).join(" · ");
+  return {p, full:nwPFull(p), no:(c.has ? "RC-" : "ST-") + x.no + "-" + nwAdYm(p), st:!c.has, items, t:{m:c.t.m, cv:c.t.cv, pen:c.t.pen}, loanGot:c.t.loan, ytd:c.ytd, bal:bal.map(b => b.map(v => typeof v === "number" ? r2(v) : v)), note:notes};
+}
+function nwPtlDvOf(x, d){
+  const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}, s = nwSum(x, D);
+  return {id:d.id, lbl:nwRangeLbl(D), from:d.from, to:d.to, rs:D.rs, ri:D.ri, months:s.months, shares:s.shares, debt:s.debt, int:s.int, sh:s.sh, pay:s.pay, divS:s.divS, divI:s.divI, tot:s.tot,
+    rows:s.rows.map(r => [`งวด ${nwRound(r.p)} · ${thPer(r.p)}`, r.int, r.sh, r.pay, r.debt])};
+}
+function nwPtlMember(x, C, upto){
+  const rc = []; for(let n = pNum(P_ANCHOR); n <= pNum(upto); n++){ const o = nwPtlRcOf(x, pFrom(n)); if(o) rc.push(o); }
+  return {no:x.no, name:x.name, at:thDay(nwToday()), rc, dv:C.dv.map(d => nwPtlDvOf(x, d))};
+}
+function nwPtlGroup(C){
+  const Dd = nwDashData(), items = [], o = C.on;
+  if(o.mem) items.push({l:"สมาชิก", v:String(NW.people().length), u:"คน"});
+  if(o.shares) items.push({l:"ทุนเรือนหุ้นรวม", v:B0(Dd.shNow), u:"บาท"});
+  if(o.debt) items.push({l:"หนี้เงินกู้คงเหลือรวม", v:B0(Dd.dbNow), u:"บาท"});
+  if(o.loaners) items.push({l:"ผู้กู้ปัจจุบัน", v:String(NW.people().filter(x => nwState(x).debt > 0.005).length), u:"คน"});
+  if(o.intr) items.push({l:"ดอกเบี้ยรับสะสม", v:B0(r2(NW.all().reduce((u, r) => u + num(r.int), 0))), u:"บาท"});
+  if(o.rate && C.dv.length){ const d = C.dv.slice().sort((u, v) => pNum(v.to) - pNum(u.to))[0]; items.push({l:"อัตราปันผล (" + nwRangeLbl(d) + ")", v:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`}); }
+  if(o.lastp) items.push({l:"ข้อมูลล่าสุด ณ งวด", v:thPer(nwCurP())});
+  C.rows.forEach(r => { if(String(r.l || "").trim() && String(r.v || "").trim()) items.push({l:String(r.l).trim(), v:String(r.v).trim()}); });
+  return {at:thDay(nwToday()), text:C.text, items};
+}
+async function nwPtlPublish(silent){
+  const C = nwPtlCfg(), upto = C.upto && pNum(C.upto) <= pNum(nwCurP()) ? C.upto : nwCurP();
+  if(!silent && !confirm("ส่งข้อมูลให้สมาชิกทุกคนเห็นตอนนี้? (ใบเสร็จถึงงวด " + thPer(upto) + " · ปันผล " + C.dv.length + " รอบ)")) return;
+  _ptlSt.busy = "pub"; if(!silent) drawNWPtl();
+  try{
+    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C, upto))})), group = JSON.stringify(nwPtlGroup(C));
+    const r = bkJson(await gas("portalPublish", JSON.stringify({members, group}))); if(r && r.error) throw new Error(r.error);
+    nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; });
+    _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : ""));
+  }catch(e){ _ptlSt.err = "ส่งข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; if(silent) toast(_ptlSt.err); }
+  _ptlSt.busy = ""; if(tab === 48) drawNWPtl();
+}
+function nwPtlAuto(){ const C = nwPtlCfg(); if(!C.auto) return; clearTimeout(_ptlAutoT); _ptlAutoT = setTimeout(() => { nwPtlPublish(true); }, 15000); }
+async function nwPtlRefresh(){
+  _ptlSt.busy = "st"; _ptlSt.err = ""; drawNWPtl();
+  try{ const r = bkJson(await gas("portalStatus", "")); if(r && r.error) throw new Error(r.error);
+    _ptlSt.rows = {}; ((r && r.rows) || []).forEach(q => { _ptlSt.rows[q.no] = q; }); _ptlSt.at = new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); }
+  catch(e){ _ptlSt.err = "ดึงสถานะไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; }
+  _ptlSt.busy = ""; if(tab === 48) drawNWPtl();
+}
+async function nwPtlIssue(nos){
+  if(!nos.length) return; const pins = nos.map(no => ({no, pin:nwPtlGenPin()}));
+  _ptlSt.busy = "pin"; drawNWPtl();
+  try{ const r = bkJson(await gas("portalSetPins", JSON.stringify({pins}))); if(r && r.error) throw new Error(r.error);
+    pins.forEach(q => { _ptlPins[q.no] = q.pin; }); toast(`ออกรหัสให้ ${pins.length} คนแล้ว — ส่งให้สมาชิก หรือกดพิมพ์ใบแจกรหัสก่อนปิดหน้านี้`); }
+  catch(e){ _ptlSt.err = "ออกรหัสไม่สำเร็จ: " + String((e && e.message) || e); }
+  _ptlSt.busy = ""; await nwPtlRefresh();
+}
+const nwPtlMsg = no => { const x = NW.person(no); return `กบข.นข. — ตรวจสอบใบเสร็จ/ปันผลของท่านเอง\nลิงก์: ${nwPtlLink()}\nรหัสสมาชิก: ${no}\nรหัสเข้า: ${_ptlPins[no]}\n(ใช้ได้เฉพาะท่านเท่านั้น อย่าแจ้งผู้อื่น)`; };
+function nwPtlSlips(){
+  const L = NW.people().filter(x => _ptlPins[x.no]).sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true}));
+  if(!L.length){ toast("ยังไม่มีรหัสที่ออกในรอบนี้ — กดออกรหัสก่อน"); return; }
+  const card = x => `<div style="border:1.5px dashed #555;border-radius:6px;padding:7mm 8mm;break-inside:avoid;font-size:14pt;line-height:1.5"><div style="font-weight:700;font-size:15pt">กบข.นข. — ตรวจสอบใบเสร็จ/ปันผลของท่านเอง</div>
+    <div>ชื่อ: <b>${esc(x.name)}</b></div><div>รหัสสมาชิก: <b>${esc(x.no)}</b> &nbsp; รหัสเข้า: <b style="font-size:20pt;letter-spacing:3px">${esc(_ptlPins[x.no])}</b></div>
+    <div style="font-size:12pt">เปิดลิงก์: ${esc(nwPtlLink())}</div><div style="font-size:11pt;color:#444">รหัสนี้ใช้ได้เฉพาะท่านเท่านั้น โปรดเก็บเป็นความลับ</div></div>`;
+  nwPrint(`<div class="receipt nwr"><div style="display:grid;gap:6mm">${L.map(card).join("")}</div></div>`, "ใบแจกรหัสเข้าพอร์ทัลสมาชิก");
+}
+function drawNWPtl(){
+  const el = $("tab48"); if(!el) return;
+  if(tab !== 48){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("พอร์ทัลสมาชิก"); bindNwImport(); return; }
+  const C = nwPtlCfg(), cur = nwCurP(), ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})), ST = _ptlSt.rows, busy = _ptlSt.busy;
+  const upOpts = Array.from({length:14}, (_, i) => pFrom(pNum(cur) - i)).filter(p => pNum(p) >= pNum(P_ANCHOR)), D0 = nwDivCfg();
+  const perSel = (id, v) => `<select id="${id}" style="width:auto">${Array.from({length:30}, (_, i) => pFrom(pNum(P_ANCHOR) - 8 + i)).map(p => `<option value="${p}" ${p === v ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>`;
+  const ck = (k, t) => `<label style="display:flex;gap:6px;align-items:center;margin:3px 14px 3px 0"><input type="checkbox" data-ptlon="${k}" style="width:auto" ${C.on[k] ? "checked" : ""}> ${t}</label>`;
+  const nHas = ppl.filter(x => ST[x.no] && ST[x.no].has).length;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📲 พอร์ทัลสมาชิก</span><span class="pg-n">ให้สมาชิกดูใบเสร็จรายเดือน · ปันผล · สถานะ ด้วยรหัสของตัวเอง</span></div>
+    <div class="card" style="border-left:4px solid #0F6B4A"><div class="eyebrow">① ลิงก์สำหรับสมาชิก <span class="hint" style="margin-left:8px">ส่งลิงก์เดียวให้ทุกคน · แต่ละคนเข้าด้วยรหัสสมาชิก + รหัสเข้าของตัวเอง · เห็นเฉพาะข้อมูลตัวเอง</span></div>
+      <div class="bar" style="margin:6px 0 0;gap:8px;flex-wrap:wrap"><input id="ptl_url" value="${esc(nwPtlLink())}" readonly style="flex:1;min-width:260px" onfocus="this.select()"><button class="cta sm" id="ptl_copy">📋 คัดลอกลิงก์</button><button class="ghost sm" id="ptl_open">👁 ลองเปิด</button></div>
+      <div class="hint">สมาชิกไม่เข้าโปรแกรมนี้ และไม่เห็นข้อมูลคนอื่น · ใช้ลิงก์ฐานเดียวกับแบบฟอร์มข้อมูลสมาชิก</div></div>
+    <div class="card"><div class="eyebrow">② กำหนดสิ่งที่สมาชิกเห็น <span class="hint" style="margin-left:8px">มี 3 หัวข้อ — แก้แล้วกด «ส่งข้อมูลให้สมาชิก» ด้านล่าง สมาชิกถึงจะเห็นของใหม่</span></div>
+      <div style="display:grid;gap:14px">
+        <div><b>1) สถานะ กบข.นข.</b> <span class="hint">ติ๊กตัวเลขที่ให้สมาชิกเห็น (เป็นยอดรวมของกลุ่ม ไม่ใช่ของรายคน)</span>
+          <div style="display:flex;flex-wrap:wrap;margin:4px 0">${ck("mem", "จำนวนสมาชิก")}${ck("shares", "ทุนเรือนหุ้นรวม")}${ck("debt", "หนี้เงินกู้คงเหลือรวม")}${ck("loaners", "จำนวนผู้กู้")}${ck("intr", "ดอกเบี้ยรับสะสม")}${ck("rate", "อัตราปันผลรอบล่าสุด")}${ck("lastp", "ข้อมูล ณ งวดล่าสุด")}</div>
+          <div class="hint" style="margin:2px 0">ข้อความประกาศถึงสมาชิก (ไม่บังคับ)</div><textarea id="ptl_txt" rows="3" style="width:100%" placeholder="เช่น กำหนดชำระงวดหน้า ภายในวันที่ 5 · ประกาศปันผลวันที่ …">${esc(C.text)}</textarea>
+          <div class="hint" style="margin:6px 0 2px">หัวข้อเพิ่มเอง (ชื่อ → ค่า) เช่น «เงินพร้อมปล่อยกู้ → มี»</div>
+          ${C.rows.map((r, i) => `<div class="bar" style="margin:3px 0;gap:6px"><input data-ptlrl="${i}" value="${esc(r.l)}" placeholder="ชื่อหัวข้อ" style="width:200px"><input data-ptlrv="${i}" value="${esc(r.v)}" placeholder="ค่า" style="width:220px"><button class="ghost sm" data-ptlrd="${i}">ลบ</button></div>`).join("")}
+          <button class="ghost sm" id="ptl_radd" style="margin-top:4px">＋ เพิ่มหัวข้อ</button></div>
+        <div><b>2) ใบเสร็จรายเดือน</b> <span class="hint">สมาชิกดูย้อนหลังได้ทุกเดือนตั้งแต่ ${thPer(P_ANCHOR)}</span>
+          <div class="bar" style="margin:4px 0 0;gap:8px">แสดงถึงงวด <select id="ptl_up" style="width:auto"><option value="" ${C.upto ? "" : "selected"}>ล่าสุดที่บันทึกแล้ว (${thPer(cur)})</option>${upOpts.map(p => `<option value="${p}" ${C.upto === p ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>
+            <span class="hint">ถ้าเดือนล่าสุดยังตรวจไม่เสร็จ เลือกงวดก่อนหน้า สมาชิกจะยังไม่เห็นเดือนนั้น</span></div></div>
+        <div><b>3) ปันผลประจำปี</b> <span class="hint">เพิ่ม «รอบปันผล» เมื่อประกาศอัตราแล้วเท่านั้น สมาชิกเลือกดูย้อนหลังได้ทุกรอบ</span>
+          ${C.dv.length ? `<div class="tbl" style="margin:4px 0"><table class="ctb"><thead><tr><th class="l">รอบปันผล</th><th>อัตราหุ้น %</th><th>อัตราดอกเบี้ย %</th><th></th></tr></thead><tbody>${C.dv.map((d, i) => `<tr><td class="l"><b>${esc(nwRangeLbl(d))}</b></td><td class="amt">${d.rs}</td><td class="amt">${d.ri}</td><td><button class="ghost sm" data-ptldd="${i}">ลบ</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="hint" style="margin:4px 0">ยังไม่มีรอบปันผล — สมาชิกจะเห็นว่า «ยังไม่มีการประกาศปันผล»</div>'}
+          <div class="bar" style="margin:4px 0 0;gap:6px;flex-wrap:wrap">ตั้งแต่ ${perSel("ptl_df", D0.from)} ถึง ${perSel("ptl_dt", D0.to)} หุ้น <input id="ptl_drs" type="number" step="0.01" value="${D0.rs}" style="width:80px"> % ดอกเบี้ย <input id="ptl_dri" type="number" step="0.01" value="${D0.ri}" style="width:80px"> % <button class="cta sm" id="ptl_dadd">＋ เพิ่มรอบปันผล</button></div>
+          <div class="hint">ค่าตั้งต้นดึงจากหน้า «ใบสรุป + ปันผล» · ตัวเลขของแต่ละคนคำนวณด้วยสูตรเดียวกับใบสรุปในโปรแกรม</div></div>
+      </div></div>
+    <div class="card" style="border-left:4px solid #C4570F"><div class="eyebrow">③ รหัสเข้าและส่งข้อมูล</div>
+      <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0">
+        <button class="cta" id="ptl_pub" ${busy ? "disabled" : ""}>${busy === "pub" ? "กำลังส่ง…" : "📤 ส่งข้อมูลให้สมาชิก"}</button>
+        <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ptl_auto" style="width:auto" ${C.auto ? "checked" : ""}> ส่งให้อัตโนมัติทุกครั้งที่บันทึก (ประมาณ 15 วินาทีหลังบันทึก)</label>
+        <span class="hint" style="margin-left:auto">${C.pubAt ? `ส่งล่าสุด ${esc(C.pubAt)} · ${C.pubN} คน` : "ยังไม่เคยส่งข้อมูล"}</span></div>
+      <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 4px"><button class="ghost" id="ptl_ref" ${busy ? "disabled" : ""}>${busy === "st" ? "กำลังดึง…" : "🔄 ดึงสถานะรหัส"}</button>
+        <button class="ghost" id="ptl_all" ${busy || !_ptlSt.at ? "disabled" : ""} title="ออกรหัสเฉพาะคนที่ยังไม่มีรหัส">🔑 ออกรหัสให้คนที่ยังไม่มี</button>
+        <button class="ghost" id="ptl_slip" ${Object.keys(_ptlPins).length ? "" : "disabled"}>🖨 พิมพ์ใบแจกรหัส (${Object.keys(_ptlPins).length} คน)</button>
+        <span class="hint">${_ptlSt.at ? `ดึงสถานะเมื่อ ${_ptlSt.at} · มีรหัสแล้ว ${nHas}/${ppl.length} คน` : "กด «ดึงสถานะรหัส» ก่อน"}</span></div>
+      ${_ptlSt.err ? `<p class="hint" style="color:#C0202E"><b>${esc(_ptlSt.err)}</b></p>` : ""}
+      <div class="hint" style="margin:2px 0 6px">รหัสเข้าเห็นได้เฉพาะตอนที่ออกรหัสในหน้านี้ (ระบบเก็บแบบเข้ารหัสทางเดียว) — ต้องคัดลอก/พิมพ์ส่งให้สมาชิกก่อนปิดหน้านี้ ถ้าลืมให้กด «ออกรหัสใหม่»</div>
+      <div class="tbl" style="max-height:520px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th class="l">สถานะรหัส</th><th class="l">เข้าใช้ล่าสุด</th><th class="l">รหัสที่เพิ่งออก</th><th></th></tr></thead><tbody>
+      ${ppl.map(x => { const s = ST[x.no], pin = _ptlPins[x.no];
+        return `<tr><td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b></td><td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : s && s.lock ? '<span class="pill red">ล็อกชั่วคราว</span>' : s && s.has ? `<span class="pill grn">มีรหัสแล้ว</span><div class="hint">${esc((s.pinAt || "").slice(0, 16))}</div>` : '<span class="pill amb">ยังไม่มีรหัส</span>'}</td>
+          <td class="l hint">${s && s.last ? esc(String(s.last).slice(0, 16)) : "—"}</td>
+          <td class="l">${pin ? `<b style="font-family:monospace;font-size:16px;letter-spacing:2px">${esc(pin)}</b>` : '<span class="hint">—</span>'}</td>
+          <td style="white-space:nowrap"><button class="ghost sm" data-ptli="${esc(x.no)}" ${busy ? "disabled" : ""}>${s && s.has ? "ออกรหัสใหม่" : "ออกรหัส"}</button>${pin ? ` <button class="ghost sm" data-ptlc="${esc(x.no)}">📋 คัดลอกข้อความ</button>` : ""}${s && s.has ? ` <button class="ghost sm" data-ptlx="${esc(x.no)}" title="ยกเลิกรหัส — สมาชิกเข้าไม่ได้จนกว่าจะออกรหัสใหม่">ยกเลิก</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div></div>`;
+  const redraw = () => { const y = window.scrollY; drawNWPtl(); window.scrollTo(0, y); };
+  $("ptl_copy").onclick = () => nwMfiCopy(nwPtlLink(), "คัดลอกลิงก์แล้ว"); $("ptl_open").onclick = () => window.open(nwPtlLink(), "_blank", "noopener");
+  el.querySelectorAll("[data-ptlon]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; P.st.on = Object.assign({}, nwPtlCfg().on, {[i.dataset.ptlon]:i.checked}); }); });
+  $("ptl_txt").onchange = e => nwPtlPut(P => { P.st = P.st || {}; P.st.text = e.target.value.trim(); });
+  const rowsSet = f => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); f(r); P.st.rows = r; }); redraw(); };
+  $("ptl_radd").onclick = () => rowsSet(r => r.push({l:"", v:""}));
+  el.querySelectorAll("[data-ptlrl]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrl].l = i.value; P.st.rows = r; }); });
+  el.querySelectorAll("[data-ptlrv]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrv].v = i.value; P.st.rows = r; }); });
+  el.querySelectorAll("[data-ptlrd]").forEach(b => b.onclick = () => rowsSet(r => r.splice(+b.dataset.ptlrd, 1)));
+  $("ptl_up").onchange = e => { nwPtlPut(P => { P.upto = e.target.value; }); };
+  $("ptl_dadd").onclick = () => { const f = $("ptl_df").value, t = $("ptl_dt").value, rs = +$("ptl_drs").value, ri = +$("ptl_dri").value;
+    if(pNum(t) < pNum(f)){ alert("งวดสิ้นสุดต้องไม่ก่อนงวดเริ่มต้น"); return; } if(!(rs >= 0) || !(ri >= 0)){ alert("กรอกอัตราปันผลให้ถูกต้อง"); return; }
+    if(C.dv.some(d => d.from === f && d.to === t && +d.rs === rs && +d.ri === ri)){ toast("มีรอบปันผลนี้อยู่แล้ว"); return; }
+    nwPtlPut(P => { P.dv = nwPtlCfg().dv.concat([{id:"d" + Date.now().toString(36), from:f, to:t, rs, ri}]); }); redraw(); };
+  el.querySelectorAll("[data-ptldd]").forEach(b => b.onclick = () => { if(!confirm("ลบรอบปันผลนี้ออกจากที่สมาชิกเห็น (ส่งข้อมูลใหม่แล้วจะหายไป)?")) return; nwPtlPut(P => { const a = nwPtlCfg().dv.slice(); a.splice(+b.dataset.ptldd, 1); P.dv = a; }); redraw(); });
+  $("ptl_pub").onclick = () => nwPtlPublish(false);
+  $("ptl_auto").onchange = e => { nwPtlPut(P => { P.auto = e.target.checked; }); if(e.target.checked) toast("เปิดส่งอัตโนมัติแล้ว — ทุกครั้งที่บันทึกสำเร็จ ระบบส่งข้อมูลให้สมาชิกเอง"); };
+  $("ptl_ref").onclick = nwPtlRefresh;
+  $("ptl_all").onclick = () => { const L = ppl.filter(x => !(ST[x.no] && ST[x.no].has)).map(x => x.no); if(!L.length){ toast("ทุกคนมีรหัสแล้ว"); return; } if(confirm(`ออกรหัสให้ ${L.length} คนที่ยังไม่มีรหัส?`)) nwPtlIssue(L); };
+  $("ptl_slip").onclick = nwPtlSlips;
+  el.querySelectorAll("[data-ptli]").forEach(b => b.onclick = () => { const no = b.dataset.ptli, s = ST[no]; if(s && s.has && !confirm(`ออกรหัสใหม่ให้ ${nwNmOf(no)}? รหัสเดิมจะใช้ไม่ได้ทันที`)) return; nwPtlIssue([no]); });
+  el.querySelectorAll("[data-ptlc]").forEach(b => b.onclick = () => nwMfiCopy(nwPtlMsg(b.dataset.ptlc), "คัดลอกข้อความพร้อมรหัสแล้ว — ไปวางส่งให้สมาชิกคนนั้นเป็นการส่วนตัว"));
+  el.querySelectorAll("[data-ptlx]").forEach(b => b.onclick = async () => { const no = b.dataset.ptlx; if(!confirm(`ยกเลิกรหัสของ ${nwNmOf(no)}? สมาชิกจะเข้าไม่ได้จนกว่าจะออกรหัสใหม่`)) return;
+    try{ const r = bkJson(await gas("portalRevoke", JSON.stringify({no}))); if(r && r.error) throw new Error(r.error); delete _ptlPins[no]; toast("ยกเลิกรหัสแล้ว"); await nwPtlRefresh(); }catch(e){ toast("ยกเลิกรหัสไม่สำเร็จ: " + String((e && e.message) || e)); } });
+}
+
 /* ============ คาดการณ์เงินเข้า รายปี (แท็บ 47) — จำลองเท่านั้น ไม่แก้ข้อมูลในทะเบียน ============
    สมมติทุกคนชำระตามงวดที่ตั้งไว้ในทะเบียน (ผู้กู้: ดอกเบี้ย+เงินต้น+หุ้น · ผู้ฝาก: หุ้นรายเดือน) นับตั้งแต่เดือนปัจจุบันไปจนครบ 72 เดือน
    ใช้ nwTimeline เดิมที่คำนวณตารางผ่อนอยู่แล้ว (อ่านอย่างเดียว) แล้วรวมเป็นรายปี · ปรับ % ที่ชำระจริงได้ เพื่อวางแผนเงินปล่อยกู้ */
@@ -13514,7 +13672,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
@@ -13673,7 +13831,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -13710,7 +13868,7 @@ if($("saveNow")) $("saveNow").onclick = () => saveClick($("saveNow"), null);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
