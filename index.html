@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-252</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-253</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -4614,6 +4614,7 @@ function drawNWDiv(){
       <button class="ghost sm" data-dvp="2569-01|2569-12">ปี 2569 (ม.ค.–ธ.ค.)</button>
       <button class="ghost sm" data-dvp="2569-01|${nwCurP()}">ม.ค.69 – งวดปัจจุบัน</button>
       <span class="hint">สูตรตามใบสรุปเดิม · สถานะผู้กู้/ผู้ฝาก ดูจากหนี้คงค้างล่าสุดในช่วง</span>
+      ${(() => { const q = nwPtlCfg().dv.find(d => d.from === D.from && d.to === D.to && +d.rs === +D.rs && +d.ri === +D.ri), ok = q && q.ok !== false; return `<button class="${ok ? "ghost" : "cta"} sm" id="dv_apr" style="margin-left:auto;${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบสรุปปันผลรอบนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : "✅ อนุมัติปันผลรอบนี้ให้สมาชิกเห็น"}</button>`; })()}
     </div>
   </div>
   <div class="stats">
@@ -4658,6 +4659,10 @@ function drawNWDiv(){
   if($("dr_n")) $("dr_n").onchange = e => dset({n:+e.target.value});
   if($("dr_csv")) $("dr_csv").onclick = () => { const K = nwDivRank(D); csvOut("kbk-อันดับปันผล.csv", [[`อันดับปันผลสมาชิก ปัจจุบัน ถึง ${thPer(K.nowTo)} · คาดการณ์ ถึง ${thPer(K.to)}`, ["อันดับ", "เลขที่", "ชื่อ", "สถานะ", "หุ้น สิ้นช่วง", "ปันผลหุ้น", "เฉลี่ยคืนดอกเบี้ย", "รับตอนนี้", "คาดการณ์รวมรับ"],
     K.rows.map((r, i) => [i + 1, r.x.no, r.x.name, r.f.loan ? "ผู้กู้" : "ผู้ฝาก", f2(r.f.shares), f2(r.f.divS), f2(r.f.divI), f2(r.n.tot), f2(r.f.tot)])]]); };
+  $("dv_apr").onclick = () => { const q = nwPtlCfg().dv.find(d => d.from === D.from && d.to === D.to && +d.rs === +D.rs && +d.ri === +D.ri), ok = q && q.ok !== false;
+    if(!ok && !confirm(`อนุมัติปันผลรอบ ${nwRangeLbl(D)} (หุ้น ${D.rs}% · ดอกเบี้ย ${D.ri}%) ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return;
+    if(q) nwPtlSetDv(q.id, !ok); else nwPtlPut(P => { P.dv = nwPtlCfg().dv.concat([{id:"d" + Date.now().toString(36), from:D.from, to:D.to, rs:+D.rs, ri:+D.ri, ok:true}]); });
+    if(!q) setTimeout(() => nwPtlPublish(true), 200); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); drawNWDiv(); };
   $("dv_from").onchange = e => { const v = e.target.value; setD(pNum(v) > pNum(D.to) ? {from:v, to:v} : {from:v}); };
   $("dv_to").onchange   = e => { const v = e.target.value; setD(pNum(v) < pNum(D.from) ? {from:v, to:v} : {to:v}); };
   $("dv_rs").onchange   = e => setD({rs: Math.max(0, +e.target.value||0)});
@@ -8745,7 +8750,7 @@ function drawNWRc(){
         <select id="rc_m" style="width:auto;font-size:17px;font-weight:700">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div>
       <div class="mh-n">ใบเสร็จเดือนนี้ <b>${withR.length}</b> ใบ <span class="hint">จาก ${list.length} คน${nStat ? ` · รวมใบสรุปสถานะ ${nStat} ใบ` : ""}</span></div></div>
     <div class="mh-pills"><span class="mp g">💵 รับเงินสด <b>${B0(r2(T("m") - T("cv")))}</b>${T("cv") > 0 ? ` <span class="hint">(+หักหุ้น ${B0(T("cv"))})</span>` : ""}</span><span class="mp o">ดอกเบี้ย <b>${B0(T("int"))}</b></span><span class="mp b">เงินต้น <b>${B0(T("pri"))}</b></span><span class="mp">ฝากหุ้น <b>${B0(r2(T("sh") + T("shx") + T("sv")))}</b></span></div>
-    <div class="rc-cta"><button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
+    <div class="rc-cta">${(() => { nwPtlMig(); const ok = nwPtlCfg().rcOk.includes(p); return `<button class="${ok ? "ghost" : "cta"}" id="rc_apr" style="${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบเสร็จเดือนนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : "✅ อนุมัติให้สมาชิกเห็นเดือนนี้"}</button>`; })()}<button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
       <button class="ghost" id="rc_w" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rc_i" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นรูป PNG (หลายใบ = ไฟล์ ZIP)">บันทึกเป็นรูป</button>
       <details class="bk-help" style="margin:0 0 0 auto"><summary>ℹ️ ใช้ยังไง</summary><div style="max-width:520px"><div class="hint">ดึงจากรายการที่กรอกไว้ในทะเบียนเดือน ${nwPFull(p)} · ใบเสร็จ 1 คนต่อ 1 หน้า A4 · ยอดยกมา/คงเหลือคือยอด ณ สิ้นเดือน · คนที่ไม่มีรายการในเดือนนี้จะไม่ถูกพิมพ์ ยกเว้นผู้ที่ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาทและไม่ฝากต่อ ระบบจะออก «ใบสรุปสถานะทุนเรือนหุ้น» แสดงยอดหุ้นสะสมปัจจุบันให้ · ทะเบียนคุมรวมทุกใบที่ออกในเดือนนี้ พร้อมช่องลงชื่อผู้รับใบเสร็จ</div></div></details></div></div>
   <div class="stp-bar" style="top:0"><button class="stp-t ${f === "all" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="all"><span>👥</span><span>ทุกคน</span><span class="stp-n" style="background:${f === "all" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nEveryone}</span></button><button class="stp-t ${f === "loan" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="loan"><span>💳</span><span>ผู้กู้</span><span class="stp-n" style="background:${f === "loan" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nLoan}</span></button><button class="stp-t ${f === "save" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="save"><span>🐷</span><span>ผู้ฝาก</span><span class="stp-n" style="background:${f === "save" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nSave}</span></button>
@@ -8768,6 +8773,7 @@ function drawNWRc(){
   <div class="nwdoc" id="nwdoc"></div>`;
   const redo = () => drawNWRc(), shift = d => { const n = pNum(p) + d; if(n >= pNum(P_ANCHOR) && n <= hiN){ S.rcm = pFrom(n); redo(); } };
   $("rc_m").onchange = e => { S.rcm = e.target.value; redo(); };
+  $("rc_apr").onclick = () => { const ok = nwPtlCfg().rcOk.includes(p); if(!ok && !confirm(`อนุมัติใบเสร็จ ${nwPFull(p)} ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlSetRc(p, !ok); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); redo(); };
   $("rc_prev").onclick = () => shift(-1); $("rc_next").onclick = () => shift(1);
   $("rg_print").onclick = () => { if(!withR.length) return; if(!confirm(`พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)} (${all.filter(a => a.c.has).length} ฉบับ)?`)) return; nwPrint(nwRgDoc(p)); };
   el.querySelectorAll("[data-rcf]").forEach(b => b.onclick = () => { S.rcf = b.dataset.rcf; redo(); });
@@ -13362,11 +13368,19 @@ function drawNWDvp(){
 const nwPtlLink = () => String((S.nw && S.nw.formUrl) || GAS_URL).trim().replace(/[?#].*$/, "") + "?portal=1";
 function nwPtlCfg(){
   const P = (S.nw && S.nw.portal) || {}, st = P.st || {}, on = st.on || {};
-  return {dv:Array.isArray(P.dv) ? P.dv : [], upto:P.upto || "", auto:!!P.auto, pubAt:P.pubAt || "", pubN:+P.pubN || 0,
+  const dvA = Array.isArray(P.dv) ? P.dv : [];
+  return {dv:dvA, dvOk:dvA.filter(d => d.ok !== false), rcOk:Array.isArray(P.rcOk) ? P.rcOk.slice().sort() : [], auto:!!P.auto, pubAt:P.pubAt || "", pubN:+P.pubN || 0,
     on:{mem:on.mem !== false, shares:on.shares !== false, debt:on.debt !== false, loaners:on.loaners !== false, intr:!!on.intr, rate:!!on.rate, lastp:on.lastp !== false},
     text:st.text || "", rows:Array.isArray(st.rows) ? st.rows : []};
 }
 const nwPtlPut = fn => { if(!S.nw) return; S.nw.portal = S.nw.portal || {}; fn(S.nw.portal); save(); };
+/* อนุมัติก่อนสมาชิกถึงจะเห็น: ใบเสร็จรายเดือน = รายเดือนที่กดอนุมัติ (P.rcOk) · ปันผล = รอบที่กดอนุมัติ (d.ok) — เดือน/รอบใหม่ที่ยังไม่อนุมัติ สมาชิกไม่เห็น
+   ครั้งแรกหลังอัปเดต: ถ้าเคยส่งข้อมูลแล้ว ให้ถือว่าเดือนที่เคยเห็นอยู่ อนุมัติแล้ว (ไม่ให้ของเดิมหายไป) */
+function nwPtlMig(){ const P = (S.nw && S.nw.portal) || {}; if(!S.nw || Array.isArray(P.rcOk)) return;
+  const a = []; if(P.pubAt){ const up = P.upto && pNum(P.upto) <= pNum(nwCurP()) ? P.upto : nwCurP(); for(let n = pNum(P_ANCHOR); n <= pNum(up); n++) a.push(pFrom(n)); }
+  nwPtlPut(Q => { Q.rcOk = a; }); }
+function nwPtlSetRc(p, on){ nwPtlMig(); nwPtlPut(P => { const m = new Set(P.rcOk || []); if(on) m.add(p); else m.delete(p); P.rcOk = [...m].sort(); }); setTimeout(() => nwPtlPublish(true), 200); }
+function nwPtlSetDv(id, on){ nwPtlPut(P => { P.dv = nwPtlCfg().dv.map(d => d.id === id ? Object.assign({}, d, {ok:on}) : d); }); setTimeout(() => nwPtlPublish(true), 200); }
 let _ptlFmtTried = false, _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
 const nwPtlGenPin = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, "0"); };
 
@@ -13387,9 +13401,9 @@ function nwPtlDvOf(x, d){
     rows:s.rows.map(r => [`งวด ${nwRound(r.p)} · ${thPer(r.p)}`, r.int, r.sh, r.pay, r.debt])};
 }
 const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
-function nwPtlMember(x, C, upto){
-  const rc = []; for(let n = pNum(P_ANCHOR); n <= pNum(upto); n++){ const p = pFrom(n), c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); }
-  const dv = C.dv.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
+function nwPtlMember(x, C){
+  const rc = []; C.rcOk.forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
+  const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
   return {no:x.no, name:x.name, at:thDay(nwToday()), fmt:2, rc, dv};
 }
 function nwPtlGroup(C){
@@ -13399,18 +13413,18 @@ function nwPtlGroup(C){
   if(o.debt) items.push({l:"หนี้เงินกู้คงเหลือรวม", v:B0(Dd.dbNow), u:"บาท"});
   if(o.loaners) items.push({l:"ผู้กู้ปัจจุบัน", v:String(NW.people().filter(x => nwState(x).debt > 0.005).length), u:"คน"});
   if(o.intr) items.push({l:"ดอกเบี้ยรับสะสม", v:B0(r2(NW.all().reduce((u, r) => u + num(r.int), 0))), u:"บาท"});
-  if(o.rate && C.dv.length){ const d = C.dv.slice().sort((u, v) => pNum(v.to) - pNum(u.to))[0]; items.push({l:"อัตราปันผล (" + nwRangeLbl(d) + ")", v:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`}); }
+  if(o.rate && C.dvOk.length){ const d = C.dvOk.slice().sort((u, v) => pNum(v.to) - pNum(u.to))[0]; items.push({l:"อัตราปันผล (" + nwRangeLbl(d) + ")", v:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`}); }
   if(o.lastp) items.push({l:"ข้อมูลล่าสุด ณ งวด", v:thPer(nwCurP())});
   C.rows.forEach(r => { if(String(r.l || "").trim() && String(r.v || "").trim()) items.push({l:String(r.l).trim(), v:String(r.v).trim()}); });
   let doc = ""; try{ doc = nwPtlMin(nwStatusDoc()); }catch(e){ doc = ""; }
   return {at:thDay(nwToday()), text:C.text, items, doc, logo:NW_LOGO};
 }
 async function nwPtlPublish(silent){
-  const C = nwPtlCfg(), upto = C.upto && pNum(C.upto) <= pNum(nwCurP()) ? C.upto : nwCurP();
-  if(!silent && !confirm("ส่งข้อมูลให้สมาชิกทุกคนเห็นตอนนี้? (ใบเสร็จถึงงวด " + thPer(upto) + " · ปันผล " + C.dv.length + " รอบ)")) return;
+  nwPtlMig(); const C = nwPtlCfg();
+  if(!silent && !confirm("ส่งข้อมูลให้สมาชิกทุกคนเห็นตอนนี้? (ใบเสร็จที่อนุมัติแล้ว " + C.rcOk.length + " เดือน · ปันผลที่อนุมัติแล้ว " + C.dvOk.length + " รอบ)")) return;
   _ptlSt.busy = "pub"; if(!silent) drawNWPtl();
   try{
-    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C, upto))})), group = JSON.stringify(nwPtlGroup(C));
+    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C))})), group = JSON.stringify(nwPtlGroup(C));
     const r = bkJson(await gas("portalPublish", JSON.stringify({members, group}))); if(r && r.error) throw new Error(r.error);
     nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; P.fmt = 2; });
     _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : ""));
@@ -13449,9 +13463,10 @@ function drawNWPtl(){
   const el = $("tab48"); if(!el) return;
   if(tab !== 48){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("พอร์ทัลสมาชิก"); bindNwImport(); return; }
+  nwPtlMig();
   if(nwPtlCfg().pubAt && (S.nw.portal || {}).fmt !== 2 && !_ptlSt.busy && !_ptlFmtTried){ _ptlFmtTried = true; setTimeout(() => nwPtlPublish(true), 300); }      /* ข้อมูลที่ส่งไว้เป็นแบบเก่า (ไม่มีเอกสาร) → ส่งใหม่เองครั้งเดียว */
   const C = nwPtlCfg(), cur = nwCurP(), ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})), ST = _ptlSt.rows, busy = _ptlSt.busy;
-  const upOpts = Array.from({length:14}, (_, i) => pFrom(pNum(cur) - i)).filter(p => pNum(p) >= pNum(P_ANCHOR)), D0 = nwDivCfg();
+  const rcMonths = Array.from({length:pNum(cur) - pNum(P_ANCHOR) + 1}, (_, i) => pFrom(pNum(cur) - i)), D0 = nwDivCfg();
   const perSel = (id, v) => `<select id="${id}" style="width:auto">${Array.from({length:30}, (_, i) => pFrom(pNum(P_ANCHOR) - 8 + i)).map(p => `<option value="${p}" ${p === v ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>`;
   const ck = (k, t) => `<label style="display:flex;gap:6px;align-items:center;margin:3px 14px 3px 0"><input type="checkbox" data-ptlon="${k}" style="width:auto" ${C.on[k] ? "checked" : ""}> ${t}</label>`;
   const nHas = ppl.filter(x => ST[x.no] && ST[x.no].has).length;
@@ -13467,12 +13482,13 @@ function drawNWPtl(){
           <div class="hint" style="margin:6px 0 2px">หัวข้อเพิ่มเอง (ชื่อ → ค่า) เช่น «เงินพร้อมปล่อยกู้ → มี»</div>
           ${C.rows.map((r, i) => `<div class="bar" style="margin:3px 0;gap:6px"><input data-ptlrl="${i}" value="${esc(r.l)}" placeholder="ชื่อหัวข้อ" style="width:200px"><input data-ptlrv="${i}" value="${esc(r.v)}" placeholder="ค่า" style="width:220px"><button class="ghost sm" data-ptlrd="${i}">ลบ</button></div>`).join("")}
           <button class="ghost sm" id="ptl_radd" style="margin-top:4px">＋ เพิ่มหัวข้อ</button></div>
-        <div><b>2) ใบเสร็จรายเดือน</b> <span class="hint">สมาชิกดูย้อนหลังได้ทุกเดือนตั้งแต่ ${thPer(P_ANCHOR)}</span>
-          <div class="bar" style="margin:4px 0 0;gap:8px">แสดงถึงงวด <select id="ptl_up" style="width:auto"><option value="" ${C.upto ? "" : "selected"}>ล่าสุดที่บันทึกแล้ว (${thPer(cur)})</option>${upOpts.map(p => `<option value="${p}" ${C.upto === p ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>
-            <span class="hint">ถ้าเดือนล่าสุดยังตรวจไม่เสร็จ เลือกงวดก่อนหน้า สมาชิกจะยังไม่เห็นเดือนนั้น</span></div></div>
-        <div><b>3) ปันผลประจำปี</b> <span class="hint">เพิ่ม «รอบปันผล» เมื่อประกาศอัตราแล้วเท่านั้น สมาชิกเลือกดูย้อนหลังได้ทุกรอบ</span>
-          ${C.dv.length ? `<div class="tbl" style="margin:4px 0"><table class="ctb"><thead><tr><th class="l">รอบปันผล</th><th>อัตราหุ้น %</th><th>อัตราดอกเบี้ย %</th><th></th></tr></thead><tbody>${C.dv.map((d, i) => `<tr><td class="l"><b>${esc(nwRangeLbl(d))}</b></td><td class="amt">${d.rs}</td><td class="amt">${d.ri}</td><td><button class="ghost sm" data-ptldd="${i}">ลบ</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="hint" style="margin:4px 0">ยังไม่มีรอบปันผล — สมาชิกจะเห็นว่า «ยังไม่มีการประกาศปันผล»</div>'}
-          <div class="bar" style="margin:4px 0 0;gap:6px;flex-wrap:wrap">ตั้งแต่ ${perSel("ptl_df", D0.from)} ถึง ${perSel("ptl_dt", D0.to)} หุ้น <input id="ptl_drs" type="number" step="0.01" value="${D0.rs}" style="width:80px"> % ดอกเบี้ย <input id="ptl_dri" type="number" step="0.01" value="${D0.ri}" style="width:80px"> % <button class="cta sm" id="ptl_dadd">＋ เพิ่มรอบปันผล</button></div>
+        <div><b>2) ใบเสร็จรายเดือน</b> <span class="hint">สมาชิกเห็นเฉพาะเดือนที่ «อนุมัติ» แล้ว — เดือนใหม่ที่ยังไม่อนุมัติ สมาชิกจะยังไม่เห็น (กดอนุมัติได้ที่นี่ หรือที่ปุ่มในหน้า «ใบเสร็จรายเดือน»)</span>
+          <div class="tbl" style="margin:4px 0;max-height:240px"><table class="ctb"><thead><tr><th class="l">เดือน</th><th class="l">สถานะ</th><th></th></tr></thead><tbody>${rcMonths.map(q => { const ok = C.rcOk.includes(q);
+            return `<tr><td class="l"><b>${nwPFull(q)}</b> <span class="hint">งวด ${nwRound(q)}</span></td><td class="l">${ok ? '<span class="pill grn">อนุมัติแล้ว — สมาชิกเห็น</span>' : '<span class="pill amb">ยังไม่อนุมัติ — สมาชิกไม่เห็น</span>'}</td><td><button class="${ok ? "ghost" : "cta"} sm" data-ptlrc="${q}">${ok ? "ถอนการอนุมัติ" : "✅ อนุมัติ"}</button></td></tr>`; }).join("")}</tbody></table></div>
+          <button class="ghost sm" id="ptl_rcall">✅ อนุมัติทุกเดือนที่ยังไม่อนุมัติ (ถึง ${thPer(cur)})</button></div>
+        <div><b>3) ปันผลประจำปี</b> <span class="hint">เพิ่ม «รอบปันผล» เมื่อประกาศอัตราแล้ว แล้วกด «อนุมัติ» สมาชิกถึงจะเห็น (ที่ยังไม่อนุมัติ สมาชิกไม่เห็น) · ดูย้อนหลังได้ทุกรอบที่อนุมัติ</span>
+          ${C.dv.length ? `<div class="tbl" style="margin:4px 0"><table class="ctb"><thead><tr><th class="l">รอบปันผล</th><th>อัตราหุ้น %</th><th>อัตราดอกเบี้ย %</th><th class="l">สถานะ</th><th></th></tr></thead><tbody>${C.dv.map((d, i) => `<tr><td class="l"><b>${esc(nwRangeLbl(d))}</b></td><td class="amt">${d.rs}</td><td class="amt">${d.ri}</td><td class="l">${d.ok !== false ? '<span class="pill grn">อนุมัติแล้ว — สมาชิกเห็น</span>' : '<span class="pill amb">รออนุมัติ — สมาชิกไม่เห็น</span>'}</td><td style="white-space:nowrap"><button class="${d.ok !== false ? "ghost" : "cta"} sm" data-ptlda="${esc(d.id)}">${d.ok !== false ? "ถอน" : "✅ อนุมัติ"}</button> <button class="ghost sm" data-ptldd="${i}">ลบ</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="hint" style="margin:4px 0">ยังไม่มีรอบปันผล — สมาชิกจะเห็นว่า «ยังไม่มีการประกาศปันผล»</div>'}
+          <div class="bar" style="margin:4px 0 0;gap:6px;flex-wrap:wrap">ตั้งแต่ ${perSel("ptl_df", D0.from)} ถึง ${perSel("ptl_dt", D0.to)} หุ้น <input id="ptl_drs" type="number" step="0.01" value="${D0.rs}" style="width:80px"> % ดอกเบี้ย <input id="ptl_dri" type="number" step="0.01" value="${D0.ri}" style="width:80px"> % <button class="cta sm" id="ptl_dadd">＋ เพิ่มรอบปันผล (รออนุมัติ)</button></div>
           <div class="hint">ค่าตั้งต้นดึงจากหน้า «ใบสรุป + ปันผล» · ตัวเลขของแต่ละคนคำนวณด้วยสูตรเดียวกับใบสรุปในโปรแกรม</div></div>
       </div></div>
     <div class="card" style="border-left:4px solid #C4570F"><div class="eyebrow">③ รหัสเข้าและส่งข้อมูล</div>
@@ -13504,11 +13520,16 @@ function drawNWPtl(){
   el.querySelectorAll("[data-ptlrl]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrl].l = i.value; P.st.rows = r; }); });
   el.querySelectorAll("[data-ptlrv]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrv].v = i.value; P.st.rows = r; }); });
   el.querySelectorAll("[data-ptlrd]").forEach(b => b.onclick = () => rowsSet(r => r.splice(+b.dataset.ptlrd, 1)));
-  $("ptl_up").onchange = e => { nwPtlPut(P => { P.upto = e.target.value; }); };
+  el.querySelectorAll("[data-ptlrc]").forEach(b => b.onclick = () => { const q = b.dataset.ptlrc, ok = nwPtlCfg().rcOk.includes(q);
+    if(!ok && !confirm(`อนุมัติใบเสร็จ ${nwPFull(q)} ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlSetRc(q, !ok); redraw(); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); });
+  $("ptl_rcall").onclick = () => { const L = rcMonths.filter(q => !nwPtlCfg().rcOk.includes(q)); if(!L.length){ toast("อนุมัติครบทุกเดือนแล้ว"); return; }
+    if(!confirm(`อนุมัติใบเสร็จอีก ${L.length} เดือน ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlMig(); nwPtlPut(P => { P.rcOk = [...new Set((P.rcOk || []).concat(L))].sort(); }); redraw(); nwPtlPublish(true); };
+  el.querySelectorAll("[data-ptlda]").forEach(b => b.onclick = () => { const id = b.dataset.ptlda, d = nwPtlCfg().dv.find(q => q.id === id), ok = d && d.ok !== false;
+    if(!ok && !confirm("อนุมัติรอบปันผลนี้ให้สมาชิกทุกคนเห็นในพอร์ทัล?")) return; nwPtlSetDv(id, !ok); redraw(); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); });
   $("ptl_dadd").onclick = () => { const f = $("ptl_df").value, t = $("ptl_dt").value, rs = +$("ptl_drs").value, ri = +$("ptl_dri").value;
     if(pNum(t) < pNum(f)){ alert("งวดสิ้นสุดต้องไม่ก่อนงวดเริ่มต้น"); return; } if(!(rs >= 0) || !(ri >= 0)){ alert("กรอกอัตราปันผลให้ถูกต้อง"); return; }
     if(C.dv.some(d => d.from === f && d.to === t && +d.rs === rs && +d.ri === ri)){ toast("มีรอบปันผลนี้อยู่แล้ว"); return; }
-    nwPtlPut(P => { P.dv = nwPtlCfg().dv.concat([{id:"d" + Date.now().toString(36), from:f, to:t, rs, ri}]); }); redraw(); };
+    nwPtlPut(P => { P.dv = nwPtlCfg().dv.concat([{id:"d" + Date.now().toString(36), from:f, to:t, rs, ri, ok:false}]); }); redraw(); };
   el.querySelectorAll("[data-ptldd]").forEach(b => b.onclick = () => { if(!confirm("ลบรอบปันผลนี้ออกจากที่สมาชิกเห็น (ส่งข้อมูลใหม่แล้วจะหายไป)?")) return; nwPtlPut(P => { const a = nwPtlCfg().dv.slice(); a.splice(+b.dataset.ptldd, 1); P.dv = a; }); redraw(); });
   $("ptl_pub").onclick = () => nwPtlPublish(false);
   $("ptl_auto").onchange = e => { nwPtlPut(P => { P.auto = e.target.checked; }); if(e.target.checked) toast("เปิดส่งอัตโนมัติแล้ว — ทุกครั้งที่บันทึกสำเร็จ ระบบส่งข้อมูลให้สมาชิกเอง"); };
