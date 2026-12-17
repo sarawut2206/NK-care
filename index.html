@@ -953,7 +953,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-253</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-254</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -7467,6 +7467,7 @@ function drawNWEarly(){
       <div class="hint">เลือกสมาชิกและวันที่ ระบบคิด เงินต้นคงเหลือ + ดอกเบี้ยค้าง + ดอกเบี้ยงวดนี้ + ค่าธรรมเนียมปิดก่อนกำหนด (ตามระเบียบ ${pct}% ของดอกเบี้ยที่เหลือตามตาราง) · เป็นการคำนวณเท่านั้น ไม่บันทึกอะไรเข้าทะเบียน</div></div></div>
     <div class="card"><div class="bar" style="margin:0;flex-wrap:wrap"><label>สมาชิก <select id="ea_no" style="min-width:240px"><option value="">— เลือกผู้กู้ —</option>${all.map(c => `<option value="${esc(c.x.no)}" ${c.x.no === E.no ? "selected" : ""}>${esc(c.x.no)} · ${esc(c.x.name)}</option>`).join("")}</select></label>
       <label>ปิด ณ วันที่ <input type="date" id="ea_d" value="${esc(d)}"></label><label>ค่าธรรมเนียม % ของดอกเบี้ยที่เหลือ <input type="number" id="ea_pct" min="0" max="100" step="1" value="${pct}" style="width:80px"></label>
+      <label>อ้างอิงข้อตกลง (ออกในใบแจ้งยอด) <input id="ea_ref" value="${esc((S.nw && S.nw.eaRef) || "")}" placeholder="เช่น หมวด 4 ข้อ …" style="width:190px"></label>
       <label class="rlf"><input type="radio" name="ea_m" value="rule" ${E.mode === "cap" ? "" : "checked"}> ตามระเบียบ (${pct}%)</label><label class="rlf"><input type="radio" name="ea_m" value="cap" ${E.mode === "cap" ? "checked" : ""}> ไม่เกินเพดานดอกเบี้ย 15%/ปี</label></div></div>
     ${sel ? detail(sel) : '<p class="hint">เลือกสมาชิกด้านบน หรือกดชื่อในตารางด้านล่าง</p>'}
     <div class="card"><div class="ds-ttl">📋 ผู้กู้ทั้งหมด — ยอดปิดหนี้ ณ ${thDay(d)}</div><div class="tbl" style="max-height:480px"><table class="pdt-po"><thead><tr><th>สมาชิก</th><th>เงินต้นคงเหลือ</th><th>ดอกเบี้ยค้าง + งวดนี้</th><th>ดอกเบี้ยที่เหลือ</th><th>ค่าธรรมเนียม</th><th>รวมปิดหนี้</th><th></th></tr></thead><tbody>
@@ -7474,16 +7475,23 @@ function drawNWEarly(){
   const redraw = () => { const y = window.scrollY; drawNWEarly(); window.scrollTo(0, y); };
   $("ea_no").onchange = e => { E.no = e.target.value; redraw(); };
   $("ea_d").onchange = e => { E.d = e.target.value; redraw(); };
+  $("ea_ref").onchange = e => { S.nw.eaRef = e.target.value.trim(); save(); };
   $("ea_pct").onchange = e => { S.nw.eaPct = Math.min(100, Math.max(0, +e.target.value || 0)); save(); redraw(); };
   el.querySelectorAll('input[name="ea_m"]').forEach(i => i.onchange = () => { E.mode = i.value; redraw(); });
   el.querySelectorAll("[data-eapick]").forEach(b => b.onclick = () => { E.no = b.dataset.eapick; redraw(); const c = $("ea_res"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); });
-  if($("ea_pr") && sel) $("ea_pr").onclick = () => { const c = sel, rows = [["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยค้างชำระ", o => o.intArr], ["ดอกเบี้ยงวดปัจจุบัน", o => o.intNow], ["ค่าธรรมเนียมปิดก่อนกำหนด", o => c.feeOf(o)]];
+  if($("ea_pr") && sel) $("ea_pr").onclick = () => { const c = sel, rows = [["เงินต้นคงเหลือ", o => o.debt], ["ดอกเบี้ยค้างชำระ", o => o.intArr], ["ดอกเบี้ยงวดปัจจุบัน", o => o.intNow], ["ค่าธรรมเนียมปิดก่อนกำหนด (" + pct + "% ของดอกเบี้ยที่เหลือ)", o => c.feeOf(o)]], ref = String((S.nw && S.nw.eaRef) || "").trim(), cap = E.mode === "cap",
+      tot1 = f => r2(c.L.reduce((u, o) => u + f(o), 0));
     nwPrint(`<div class="receipt nwr nwrc"><div class="rc-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="rc-hd"><div class="org">${ORGF} (กบข.นข.)</div><div class="title">ใบแจ้งยอดปิดหนี้ก่อนกำหนด</div></div></div>
       <div class="rc-info"><div><b>วันที่คำนวณ</b> ${thDay(d)}</div><div><b>ปิดหนี้ ณ</b> ${thDay(d)}</div><div style="grid-column:1/-1"><b>สมาชิกเลขที่</b> ${esc(c.x.no)} &nbsp; <b>ชื่อ</b> ${esc(c.x.name)}</div></div>
       <table><thead><tr><th style="text-align:left">รายการ</th>${c.L.map(o => `<th>สินเชื่อ${NLP[o.k]}</th>`).join("")}${c.L.length > 1 ? "<th>รวม</th>" : ""}</tr></thead><tbody>
         ${rows.map(([t, f]) => `<tr><td>${t}</td>${c.L.map(o => `<td class="n">${B(f(o))}</td>`).join("")}${c.L.length > 1 ? `<td class="n">${B(r2(c.L.reduce((u, o) => u + f(o), 0)))}</td>` : ""}</tr>`).join("")}
         <tr class="tt"><td>รวมต้องชำระ</td>${c.L.map(o => `<td class="n"><b>${B(r2(o.base + c.feeOf(o)))}</b></td>`).join("")}${c.L.length > 1 ? `<td class="n"><b>${B(c.tot)}</b></td>` : ""}</tr></tbody></table>
-      <div class="rc-note" style="color:#000">เป็นยอดประมาณการ ณ วันที่ระบุ ค่าธรรมเนียมปิดก่อนกำหนดคิดตามระเบียบของกลุ่ม ยอดจริงอาจเปลี่ยนตามวันที่ชำระ</div>
+      <div style="margin-top:8px;border:1px solid #000;padding:6px 10px;font-size:14pt;line-height:1.25">
+        <b>ที่มาของค่าธรรมเนียมปิดหนี้ก่อนกำหนด</b>
+        <div>• หลักเกณฑ์: ตามข้อตกลงกลุ่มบุคคล${ref ? " " + esc(ref) : ""} กรณีสมาชิกขอปิดหนี้ก่อนครบกำหนดตามสัญญา กลุ่มคิดค่าธรรมเนียมร้อยละ ${pct} ของ «ดอกเบี้ยที่เหลือตามตารางผ่อน» (ดอกเบี้ยที่ยังไม่ถึงกำหนดชำระ นับจากงวดถัดจากที่ปิดจนถึงงวดสุดท้าย)${cap ? " โดยไม่เกินเพดานดอกเบี้ยรวมไม่เกิน 15% ต่อปี" : ""}</div>
+        <div>• วิธีคิด: ดอกเบี้ยที่เหลือตามตาราง ${B(tot1(o => o.R))} บาท × ${pct}% = ค่าธรรมเนียม <b>${B(tot1(o => o.fee))}</b> บาท${cap && tot1(o => c.feeOf(o)) < tot1(o => o.fee) - 0.005 ? ` (ปรับลดตามเพดานเหลือ ${B(c.fee)} บาท)` : ""}</div>
+        <div>• เทียบกับการผ่อนต่อ: ถ้าผ่อนต่อตามตารางต้องจ่ายดอกเบี้ยอีก ${B(tot1(o => o.R))} บาท · ปิดหนี้วันนี้จ่ายค่าธรรมเนียม ${B(c.fee)} บาท ประหยัดได้ ${B(r2(tot1(o => o.R) - c.fee))} บาท</div></div>
+      <div class="rc-note" style="color:#000">เป็นยอดประมาณการ ณ วันที่ระบุ ยอดจริงอาจเปลี่ยนตามวันที่ชำระ · ทุนเรือนหุ้นของสมาชิกไม่ถูกนำมาหักกับยอดหนี้</div>
       <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`, `ใบแจ้งยอดปิดหนี้-${c.x.no}`); };
 }
 function nwStPoHTML(a, W, span){
