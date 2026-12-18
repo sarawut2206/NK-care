@@ -677,11 +677,10 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrg .dvs.big{padding:8mm 9mm 6mm;margin-bottom:10mm;font-size:16pt;line-height:1.3}.nwrg .dvs.big .dv-hd{padding-bottom:5px;margin-bottom:8px}.nwrg .dvs.big .dv-hd img{height:15mm}
 .nwrg .dvs.big .dv-hd .org{font-size:12pt}.nwrg .dvs.big .dv-hd .title{font-size:21pt}.nwrg .dvs.big .dv-mem{margin-bottom:5px}.nwrg .dvs.big th,.nwrg .dvs.big td{font-size:16pt;padding:4px 9px}
 .nwrg .dvs.big .dv-ok{margin-top:10px;font-size:15pt}.nwrg .dvs.big .dv-sg{font-size:15pt}.nwrg .dvs.big .dv-sg .ln{margin:40px 8px 2px}
-.nwrg .dvc{box-sizing:border-box;height:85mm;overflow:hidden;border:1.2px dashed #000;border-radius:2mm;padding:3.5mm 8mm 2.5mm;margin:0 0 3mm;text-align:center;page-break-inside:avoid;break-inside:avoid;font-size:13pt;line-height:1.2;display:flex;flex-direction:column;justify-content:space-between}
-.nwrg .dvc .dvc-hd{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:1.3px solid #000;padding-bottom:3px}.nwrg .dvc .dvc-hd img{height:11mm;width:auto}
-.nwrg .dvc .dvc-hd .org{font-size:10.5pt;font-weight:600;line-height:1.1}.nwrg .dvc .dvc-hd .title{font-size:15pt;font-weight:700;line-height:1.1}
-.nwrg .dvc .dvc-mem{font-size:17pt;font-weight:700}.nwrg .dvc .dvc-amt{font-size:30pt;font-weight:700;line-height:1.05}.nwrg .dvc .dvc-sm{font-size:12pt}
-.nwrg .dvc .dvc-sg{display:flex;gap:18px;font-size:12pt}.nwrg .dvc .dvc-sg>div{flex:1}.nwrg .dvc .dvc-sg .ln{border-bottom:1px dotted #000;margin:9mm 6px 1px}
+.nwrg .dvc{box-sizing:border-box;height:85mm;overflow:hidden;border:1.2px dashed #000;border-radius:2mm;padding:4mm 8mm 8mm;margin:0 0 3mm;text-align:center;page-break-inside:avoid;break-inside:avoid;font-size:13pt;line-height:1.2;display:flex;flex-direction:column;justify-content:space-between}
+.nwrg .dvc .dvc-hd{display:flex;align-items:center;gap:8px;text-align:left;border-bottom:1.3px solid #000;padding-bottom:3px}.nwrg .dvc .dvc-hd img{height:22mm;width:auto}
+.nwrg .dvc .dvc-hd .org{font-size:13pt;font-weight:600;line-height:1.1}.nwrg .dvc .dvc-hd .title{font-size:19pt;font-weight:700;line-height:1.1}
+.nwrg .dvc .dvc-mem{font-size:21pt;font-weight:700}.nwrg .dvc .dvc-amt{font-size:40pt;font-weight:700;line-height:1.05}.nwrg .dvc .dvc-sm{font-size:15pt}
 .nwrg.nwdvt th,.nwrg.nwdvt td{font-size:12.5pt;padding:2px 4px}.nwrg.nwdvt td.l{text-align:left}.nwrg.nwdvt td.c{text-align:center}.nwrg td.sg{height:9mm;min-width:38mm}
 .nwrg .rg-meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-bottom:6px;font-size:13pt}.nwrg .rg-meta b{font-weight:600}
 .nwrg th,.nwrg td{font-size:12.5pt;padding:2px 5px}
@@ -958,7 +957,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-260</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-261</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13356,15 +13355,12 @@ function nwDvSlipsDoc(X){
   const pages = []; for(let i = 0; i < L.length; i += N) pages.push(L.slice(i, i + N));
   return `<div class="receipt nwr nwrg">${pages.map(g => `<div class="dvpg">${g.map(one).join("")}</div>`).join("")}</div>`;
 }
-/* ใบปะหน้าสั้นๆ แจ้งยอดให้สมาชิกรับทราบ — A4 ละ 3 คน ตัดตามเส้นประ (ติดหน้าซองได้) */
+/* ใบปะหน้าซองสั้นๆ — A4 ละ 3 คน ตัดตามเส้นประ: โลโก้ ชื่อ และยอดเงินเท่านั้น (การลงชื่อรับอยู่ใน «ใบลงชื่อรับเงิน») */
 function nwDvCoverDoc(X){
-  const {D, C, dns} = X, today = C.date || nwToday(), per = nwRangeLbl(D), L = X.rows.filter(r => r.m !== "skip");
-  const one = r => { const s = r.s, bk = r.m === "cash" ? dns.filter(d => r.bk[d]).map(d => `${d >= 20 ? "แบงก์" : "เหรียญ"} ${d} × ${r.bk[d]}`).join(" · ") : "";
-    return `<div class="dvc"><div class="dvc-hd"><img src="${NW_LOGO}" alt="กบข.นข."><div><div class="org">${ORGF} (กบข.นข.)</div><div class="title">ใบแจ้งยอดเงินปันผล <span style="font-size:11pt;font-weight:400">ปันผลงวด ${per}</span></div></div></div>
+  const per = nwRangeLbl(X.D), L = X.rows.filter(r => r.m !== "skip");
+  const one = r => `<div class="dvc"><div class="dvc-hd"><img src="${NW_LOGO}" alt="กบข.นข."><div><div class="org">${ORGF} (กบข.นข.)</div><div class="title">เงินปันผลสมาชิก <span style="font-size:12pt;font-weight:400">งวด ${per}</span></div></div></div>
     <div class="dvc-mem">${esc(r.x.no)} &nbsp; ${esc(r.x.name)}</div>
-    <div><div class="dvc-sm">ท่านได้รับเงินปันผล</div><div class="dvc-amt">${B(r.pay)} บาท</div><div class="dvc-sm">(${bahtText(r.pay)})</div></div>
-    <div class="dvc-sm">ปันผลหุ้น ${B(s.divS)} + เฉลี่ยคืนดอกเบี้ย ${B(s.divI)}${r.adj ? ` ${r.adj > 0 ? "+" : "−"} ${esc(r.note || "ปรับ")} ${B(Math.abs(r.adj))}` : ""}${Math.abs(r.pay - r.net) > 0.004 ? " (ปัดเป็นบาท)" : ""}<br><b>${r.m === "tf" ? "โอนเข้าบัญชี" : "รับเป็นเงินสด"}</b> · วันที่จ่าย ${thDay(today)}${bk ? `<br>${bk}` : ""}</div>
-    <div class="dvc-sg"><div><div class="ln"></div><div>ผู้รับทราบ / รับเงิน</div></div><div><div class="ln"></div><div>( ${esc(FIN())} ) กรรมการฝ่ายการเงิน</div></div></div></div>`; };
+    <div><div class="dvc-amt">${B(r.pay)} บาท</div><div class="dvc-sm">(${bahtText(r.pay)})${r.m === "tf" ? " · โอนเข้าบัญชี" : ""}</div></div></div>`;
   const pages = []; for(let i = 0; i < L.length; i += 3) pages.push(L.slice(i, i + 3));
   return `<div class="receipt nwr nwrg">${pages.map(g => `<div class="dvpg">${g.map(one).join("")}</div>`).join("")}</div>`;
 }
