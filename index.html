@@ -957,7 +957,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-264</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-265</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -1258,14 +1258,16 @@ function drawWarn(){
 
 /* ---------- หนังสือเตือน ---------- */
 function warnHTML(c, kind, no, d, days){
-  const m = DB.members.find(z=>z.no===c.no)||{name:""}, x = runContract(c), P = PROD[c.prod];
+  const m = DB.members.find(z=>z.no===c.no)||{no:c.no, name:memName(c.no)}, x = runContract(c), P = PROD[c.prod];
 
   const gs = [c.g1,c.g2].filter(Boolean).slice(0,P.guar).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const arr = x.rows.filter(w=>!w.pre && !w.future && w.short>0.005 && !w.relief);
   const totShort = +arr.reduce((s,w)=>s+w.short,0).toFixed(2);
-  const totFee = +x.rows.reduce((s,w)=>s+(w.fee||0),0).toFixed(2);
+  const totFee = +Math.min(x.rows.reduce((s,w)=>s+(w.fee||0),0), nwFeeCap(c.inst, arr.length)).toFixed(2);
   const nMiss = x.missed;
-  const pen = nMiss>=3 ? +(x.bal*0.012*(nMiss-2)).toFixed(2) : 0;   // ข้อ 3.2 (เกิน 90 วัน)
+  const SP = schedule(c).rows, DC = nwDunCfg(), at = d ? new Date(d) : new Date();   // ม.224/1 — เฉพาะเงินต้นของงวดที่ค้างเกิน 90 วัน
+  const pen = +arr.reduce((u,w)=>{ const r = SP.find(q=>q.t===w.tn), dl = Math.floor((at - dueDateOf(w.p))/864e5);
+    return u + (r && dl>90 ? Math.min(w.short, r.pri) * DC.extra/100 * Math.ceil((dl-90)/30) : 0); }, 0).toFixed(2);
   const total = +(totShort + totFee + pen).toFixed(2);
   const dl = d ? (()=>{ const t=new Date(d); t.setDate(t.getDate()+days); return thDate(t.toISOString().slice(0,10)); })() : "…………";
   const p = prof(c.no);
@@ -1284,8 +1286,8 @@ function warnHTML(c, kind, no, d, days){
 
   const money = `<table class="kt sum"><tbody>
     <tr><td>ยอดค้างชำระสะสม (เงินต้น + ดอกเบี้ย + เงินฝากหุ้นค้างงวด)</td><td class="n">${B(totShort)}</td></tr>
-    <tr><td>ค่าธรรมเนียมทวงถาม (ข้อ 3.1 — 5% ของยอดงวด ไม่เกิน 100 บาท/ครั้ง)</td><td class="n">${B(totFee)}</td></tr>
-    <tr><td>ดอกเบี้ยผิดนัด 1.20%/เดือน กรณีค้างเกิน 90 วัน (ข้อ 3.2)</td><td class="n">${B(pen)}</td></tr>
+    <tr><td>ค่าทวงถามหนี้ (ไม่เกินอัตราตามประกาศ: 50 หรือ 100 บาทต่อรอบ)</td><td class="n">${B(totFee)}</td></tr>
+    <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${DC.extra}%/เดือน จากเงินต้นของงวดที่ค้างเกิน 90 วันเท่านั้น (ข้อ 3.2)</td><td class="n">${B(pen)}</td></tr>
     <tr class="hl"><td><b>รวมยอดที่ต้องชำระเพื่อระงับการดำเนินคดี (ข้อ 3.4)</b></td><td class="n"><b>${B(total)}</b></td></tr>
     <tr><td>เงินต้นคงเหลือตามสัญญา ณ วันที่ออกหนังสือ</td><td class="n">${B(x.bal)}</td></tr>
   </tbody></table>`;
@@ -1322,7 +1324,7 @@ function warnHTML(c, kind, no, d, days){
         <li><b>ข้อ 2.3</b> การชำระไม่ครบตามยอดงวดหรือองค์ประกอบที่กำหนด <b>ให้ถือว่ายังคงผิดนัด</b> แม้ผู้ให้กู้จะรับชำระบางส่วนไว้ก็ตาม</li>
         <li><b>ข้อ 2.2</b> การชำระบางส่วนจะระงับความเป็นผิดนัดได้ <b>ต่อเมื่อคณะกรรมการบริหารอนุมัติเป็นหนังสือ</b> เท่านั้น</li>
         <li><b>ข้อ 2.4</b> ห้ามนำเงินฝากสะสมมาหักลบกับยอดหนี้ที่ค้างชำระ</li>
-        <li><b>ข้อ 3.2</b> ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด 1.20% ต่อเดือน (14.4% ต่อปี) จากยอดค้างชำระ</li>
+        <li><b>ข้อ 3.2</b> ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัดจากเงินต้นของงวดที่ค้างเท่านั้น</li>
         <li><b>ข้อ 4.2</b> ${kind==="guar"?"ท่านในฐานะผู้ค้ำ":"ผู้ค้ำประกันของท่าน"}จะเริ่มร่วมรับผิดเมื่อค้าง 3 งวด (20% ของยอดรายเดือน เฉพาะเดือนที่ 2–3),
           6 งวด (50% เฉพาะเดือนที่ 4–6) และ 12 งวด (สูงสุด 80% ของหนี้คงเหลือ) ภายใต้วงเงินรับผิดสูงสุด <b>${B(capOf(c))}</b> บาท</li>
         <li><b>ข้อ 3.3</b> หากผิดนัดเกิน 1 ปีติดต่อกัน ผู้ให้กู้มีสิทธิยกระดับเป็นคดีตามหมวด 7 ของข้อตกลง</li>
@@ -1330,9 +1332,9 @@ function warnHTML(c, kind, no, d, days){
       </ul></div>
     <p class="i2">จึงเรียนมาเพื่อ${kind==="guar"?"โปรดทราบ และขอความร่วมมือท่านในการติดตามให้ผู้กู้ชำระหนี้ ตามหน้าที่ของผู้ค้ำประกันในสัญญาข้อ 4.1"
       :`ขอให้ท่าน<b>ชำระหนี้ที่ค้างทั้งหมดจำนวน ${B(total)} บาท ภายในวันที่ ${dl}</b>`}
-      ${kind==="final"?" หากพ้นกำหนดดังกล่าวแล้วท่านยังมิได้ชำระ กลุ่มบุคคลฯ มีความจำเป็นต้องดำเนินคดีตามกฎหมายกับท่านและผู้ค้ำประกันต่อไป โดยท่านจะต้องรับผิดชอบค่าใช้จ่ายในการดำเนินคดีทั้งหมด":""}
+      ${kind==="final"?" หากพ้นกำหนดดังกล่าวแล้วท่านยังมิได้ชำระ กลุ่มบุคคลฯ มีความจำเป็นต้องดำเนินคดีตามกฎหมายกับท่านและผู้ค้ำประกันต่อไป โดยค่าฤชาธรรมเนียมเป็นไปตามที่ศาลกำหนด":""}
       ${kind==="warn"?" หากท่านมีเหตุขัดข้องหรือประสงค์ขอผ่อนผันการชำระบางส่วน โปรดติดต่อกรรมการฝ่ายการเงินเพื่อยื่นคำขอเป็นหนังสือตามสัญญาข้อ 2.2 ก่อนครบกำหนดข้างต้น":""}</p>
-    <p class="i2">หนังสือฉบับนี้ออกตามสัญญาข้อ 3.5 ${kind==="guar"?"ซึ่งกำหนดให้แจ้งผู้ค้ำประกันภายใน 90 วันนับแต่ผิดนัดครั้งแรก":""}
+    <p class="i2">หนังสือฉบับนี้ออกตามสัญญาข้อ 3.5 ${kind==="guar"?"และเป็นการบอกกล่าวผู้ค้ำประกันตามประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 686 (ภายใน 60 วันนับแต่ผิดนัด)":""}
       และส่งโดยไปรษณีย์ลงทะเบียน/อีเมล/LINE Official ตามข้อ 6.6 การส่งไปยังที่อยู่หรือช่องทางล่าสุดที่ท่านแจ้งไว้ ให้ถือว่าได้แจ้งโดยชอบแล้ว</p>
     <p style="text-align:center;margin-top:14px">ขอแสดงความนับถือ</p>
     <div class="ksigs" style="grid-template-columns:1fr 1fr;max-width:420px;margin:10px auto 0">
@@ -5141,7 +5143,7 @@ function nwTrackHTML(R){
         <div><label>เลขที่หนังสือ</label><input data-ntk="no" value="${esc(T.no)}" placeholder="กบข.นข. 69/…"></div>
         <div><label>ลงวันที่</label><input type="date" data-ntk="d" value="${esc(T.d)}"></div>
         <div><label>ให้ชำระภายใน (วัน)</label><input type="number" data-ntk="days" value="${T.days}"></div>
-        <div><label>ค่าส่งหนังสือตามจริง (บาท/งวดที่ค้าง) — ว่าง = ไม่คิด</label><input type="number" step="0.01" min="0" data-ntk="fee" value="${esc(T.fee)}" placeholder="ไม่คิดค่าทวงถามอัตโนมัติ"></div>
+        <div><label>ค่าทวงถาม (บาท/รอบหนังสือ ไม่เกิน 50 หรือ 100) — ว่าง = ไม่คิด</label><input type="number" step="0.01" min="0" data-ntk="fee" value="${esc(T.fee)}" placeholder="ไม่คิดค่าทวงถามอัตโนมัติ"></div>
         ${T.kind === "ack" ? `<div><label>รับสภาพหนี้: ผ่อนค้างเพิ่มเดือนละ (บาท) — ว่าง = ชำระครั้งเดียว</label><input type="number" step="0.01" min="0" data-ntk="ack" value="${esc(T.ack || "")}"></div>` : ""}</div>
       ${T.kind === "ack" ? (() => { const so = R.find(o => key(o) === T.sel); if(!so) return ""; const md = nwDunCalc(so, T.d, T.fee).maxDl;
         return `<p class="hint" style="margin:6px 0 0">${md > 90 ? `<span class="pill grn">ค้างนานสุด ${md} วัน — เกิน 90 วัน ออกหนังสือรับสภาพหนี้ได้ตามข้อตกลง</span>` : `<span class="pill amb">ค้างนานสุด ${md} วัน — ยังไม่เกิน 90 วัน</span> ตามข้อตกลงใช้เมื่อค้างเกิน 90 วัน`} · ผู้กู้ ผู้ค้ำ และพยาน ๒ คน ลงนามท้ายหนังสือ (พยานดึงจากสัญญาถ้ากรอกไว้) · ยอดต่าง ๆ คำนวณจากวันที่ ลงวันที่ ที่เลือก</p>`; })() : ""}
@@ -5155,9 +5157,9 @@ function nwTrackHTML(R){
 
 /* ค่าทวงถาม/ดอกเบี้ยผิดนัด (ตามประกาศแก้ไขข้อตกลง ฉบับที่ 1 — ลดความเสี่ยงเกินเพดานดอกเบี้ย 15%/ปี ม.654)
    • ไม่คิดค่าทวงถามอัตราร้อยละอัตโนมัติ — ใส่ได้เฉพาะค่าใช้จ่ายส่งหนังสือที่จ่ายจริง (feeIn)
-   • ดอกเบี้ยผิดนัด: ค้างเกิน 90 วัน คิดเพิ่มจาก «เงินต้นที่ค้าง» เท่านั้น (ไม่ทบ/ไม่คิดจากดอกเบี้ยและเงินหุ้น) อัตรา = เพดานรวมต่อเดือน − ดอกเบี้ยปกติ 1% (เพดาน 1.25%/เดือน = 15%/ปี → เพิ่ม 0.25%) นับทีละ 30 วัน */
+   • ดอกเบี้ยผิดนัด: ค้างเกิน 90 วัน คิดเพิ่มจาก «เงินต้นที่ค้าง» เท่านั้น (ไม่ทบ/ไม่คิดจากดอกเบี้ยและเงินหุ้น) อัตรา = เพดานรวมต่อเดือน − ดอกเบี้ยปกติ 1% (ค่าเริ่มต้น 1.20%/เดือน ตามสัญญาข้อ 3.2 → เพิ่ม 0.20%) นับทีละ 30 วัน */
 function nwDunCfg(){
-  const d = (S.nw && S.nw.dun) || {}, cap = has(d.cap) && +d.cap > 0 ? +d.cap : 1.25, ord = RATE * 100, extra = r2(Math.max(0, cap - ord));
+  const d = (S.nw && S.nw.dun) || {}, cap = has(d.cap) && +d.cap > 0 ? +d.cap : 1.2, ord = RATE * 100, extra = r2(Math.max(0, cap - ord));
   return {cap, ord, extra, yCap:r2(cap * 12), yTot:r2((ord + extra) * 12)};
 }
 function nwDunBanner(){
@@ -5169,8 +5171,9 @@ function nwDunBanner(){
 }
 function nwDunCalc(o, d, feeIn){
   const dd = d || nwToday(), flat = has(feeIn) && feeIn !== "" ? num(feeIn) : null, cf = nwDunCfg();
-  const rx = o.rows.map(w => { const dl = nwDays(nwDate5(w.p), dd);
-    return {...w, dl, fee: dl > 5 && flat !== null ? flat : 0, pen: dl > 90 ? r2(num(w.pri) * cf.extra / 100 * Math.ceil((dl - 90) / 30)) : 0}; });
+  const rnd = flat !== null ? r2(Math.min(flat, nwFeeCap(o.inst, o.rows.length))) : 0;   // ค่าทวงถามต่อรอบหนังสือ ไม่เกินเพดาน
+  const rx = o.rows.map((w, i) => { const dl = nwDays(nwDate5(w.p), dd);
+    return {...w, dl, fee: dl > 5 && i === 0 ? rnd : 0, pen: dl > 90 ? r2(num(w.pri) * cf.extra / 100 * Math.ceil((dl - 90) / 30)) : 0}; });
   const fee = r2(rx.reduce((u, w) => u + w.fee, 0)), pen = r2(rx.reduce((u, w) => u + w.pen, 0));
   return {dd, rx, fee, pen, total: r2(o.short + fee + pen), maxDl: rx.reduce((u, w) => Math.max(u, w.dl), 0), cf};
 }
@@ -5185,13 +5188,13 @@ function nwWarnDoc(o, kind, no, d, days, feeIn){
   const lv = n >= 12 ? "ค้างเกิน 12 งวด" : n >= 6 ? "ค้าง 6 งวดขึ้นไป" : n >= 3 ? "ค้าง 3 งวดขึ้นไป" : `ค้าง ${n} งวด`;
   const T = {warn:"หนังสือแจ้งเตือนการค้างชำระหนี้", guar:"หนังสือแจ้งผู้ค้ำประกันกรณีผู้กู้ผิดนัดชำระหนี้", final:"หนังสือบอกกล่าวทวงถามครั้งสุดท้าย (ก่อนดำเนินคดี)"}[kind];
   const to = kind === "guar" ? (gs.length ? gs : [{no:"", name:"…………"}]) : [{no:m.no, name:m.name}];
-  const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าใช้จ่ายส่งหนังสือ</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
+  const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าทวงถาม</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
     ${rx.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="n">${B(w.exp)}</td><td class="n">${B(w.got)}</td><td class="n"><b>${B(w.short)}</b></td><td class="n">${w.dl}</td><td class="n">${w.fee ? B(w.fee) : "—"}</td><td class="n">${w.pen ? B(w.pen) : "—"}</td></tr>`).join("")}
     <tr class="hl"><td class="l"><b>รวม</b></td><td class="n">—</td><td class="n">—</td><td class="n"><b>${B(o.short)}</b></td><td class="n">—</td><td class="n"><b>${B(fee)}</b></td><td class="n"><b>${B(pen)}</b></td></tr></tbody></table>`;
   const money = `<table class="kt sum"><tbody>
     <tr><td>ยอดค้างชำระสะสม (เงินต้น + ดอกเบี้ย + เงินฝากหุ้นค้างงวด)</td><td class="n">${B(o.short)}</td></tr>
-    ${fee > 0 ? `<tr><td>ค่าใช้จ่ายส่งหนังสือที่จ่ายจริง (มีหลักฐาน — ไม่เรียกเก็บเป็นอัตราร้อยละ)</td><td class="n">${B(fee)}</td></tr>` : ""}
-    <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}%/เดือน คิดจากเงินต้นที่ค้างชำระเท่านั้น เฉพาะงวดที่ค้างเกิน 90 วัน (รวมกับดอกเบี้ยปกติแล้วไม่เกิน ${nwDunCfg().cap}%/เดือน = 15% ต่อปี)</td><td class="n">${B(pen)}</td></tr>
+    ${fee > 0 ? `<tr><td>ค่าทวงถามหนี้รอบนี้ (ไม่เกินอัตราตามประกาศ)</td><td class="n">${B(fee)}</td></tr>` : ""}
+    <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}%/เดือน คิดจากเงินต้นที่ค้างชำระเท่านั้น เฉพาะงวดที่ค้างเกิน 90 วัน (รวมกับดอกเบี้ยปกติแล้วไม่เกิน ${nwDunCfg().cap}%/เดือน = ${nwDunCfg().yCap}% ต่อปี)</td><td class="n">${B(pen)}</td></tr>
     <tr class="hl"><td><b>รวมยอดที่ต้องชำระเพื่อระงับการดำเนินคดี (ข้อ 3.4)</b></td><td class="n"><b>${B(total)}</b></td></tr>
     <tr><td>เงินต้นคงเหลือตามสัญญา ณ วันที่ออกหนังสือ</td><td class="n">${B(o.debt)}</td></tr></tbody></table>`;
   return to.map(who => { const wp = prof(who.no);
@@ -5215,8 +5218,8 @@ function nwWarnDoc(o, kind, no, d, days, feeIn){
       <li><b>ข้อ 3.2</b> ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}% ต่อเดือน จากเงินต้นที่ค้างชำระเท่านั้น (รวมกับดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี)</li>
       <li><b>ข้อ 4.2</b> ${kind === "guar" ? "ท่านในฐานะผู้ค้ำ" : "ผู้ค้ำประกันของท่าน"}จะเริ่มร่วมรับผิดเมื่อค้าง 3 งวด (20% ของยอดรายเดือน เฉพาะเดือนที่ 2–3), 6 งวด (50% เฉพาะเดือนที่ 4–6) และ 12 งวด (สูงสุด 80% ของหนี้คงเหลือ)${c0 ? ` ภายใต้วงเงินรับผิดสูงสุด <b>${B(capOf(c0))}</b> บาท` : ""}</li>
       <li><b>ข้อ 3.3</b> หากผิดนัดเกิน 1 ปีติดต่อกัน ผู้ให้กู้มีสิทธิยกระดับเป็นคดีตามหมวด 7 ของข้อตกลง</li></ul></div>
-    <p class="i2">จึงเรียนมาเพื่อ${kind === "guar" ? "โปรดทราบ และขอความร่วมมือท่านในการติดตามให้ผู้กู้ชำระหนี้ ตามหน้าที่ของผู้ค้ำประกันในสัญญาข้อ 4.1" : `ขอให้ท่าน<b>ชำระหนี้ที่ค้างทั้งหมดจำนวน ${B(total)} บาท ภายในวันที่ ${dl}</b>`}
-      ${kind === "final" ? " หากพ้นกำหนดดังกล่าวแล้วท่านยังมิได้ชำระ กลุ่มบุคคลฯ มีความจำเป็นต้องดำเนินคดีตามกฎหมายกับท่านและผู้ค้ำประกันต่อไป โดยท่านจะต้องรับผิดชอบค่าใช้จ่ายในการดำเนินคดีทั้งหมด" : ""}
+    <p class="i2">จึงเรียนมาเพื่อ${kind === "guar" ? "โปรดทราบ และขอความร่วมมือท่านในการติดตามให้ผู้กู้ชำระหนี้ ตามหน้าที่ของผู้ค้ำประกันในสัญญาข้อ 4.1 หนังสือฉบับนี้เป็นการบอกกล่าวตามประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 686" : `ขอให้ท่าน<b>ชำระหนี้ที่ค้างทั้งหมดจำนวน ${B(total)} บาท ภายในวันที่ ${dl}</b>`}
+      ${kind === "final" ? " หากพ้นกำหนดดังกล่าวแล้วท่านยังมิได้ชำระ กลุ่มบุคคลฯ มีความจำเป็นต้องดำเนินคดีตามกฎหมายกับท่านและผู้ค้ำประกันต่อไป โดยค่าฤชาธรรมเนียมเป็นไปตามที่ศาลกำหนด" : ""}
       ${kind === "warn" ? " หากท่านมีเหตุขัดข้องหรือประสงค์ขอผ่อนผันการชำระบางส่วน โปรดติดต่อกรรมการฝ่ายการเงินเพื่อยื่นคำขอเป็นหนังสือตามสัญญาข้อ 2.2 ก่อนครบกำหนดข้างต้น" : ""}</p>
     <p style="text-align:center;margin-top:14px">ขอแสดงความนับถือ</p>
     <div class="ksigs" style="grid-template-columns:1fr 1fr;max-width:420px;margin:10px auto 0">${sigOf("ประธานกลุ่มบุคคล", CHAIR())}${sigOf("กรรมการฝ่ายติดตามหนี้", DEBT())}</div>
@@ -5231,12 +5234,12 @@ function nwAckDoc(o, no, d, days, feeIn, inst){
   const dl = d ? (() => { const t = new Date(d); t.setDate(t.getDate() + days); return thDate(t.toISOString().slice(0, 10)); })() : "…………";
   const per = +inst > 0 ? +inst : 0, months = per ? Math.ceil(total / per) : 0, p0 = d ? nwIsoPer(d) : "", pStart = p0 ? pFrom(pNum(p0) + 1) : "", pEnd = pStart ? pFrom(pNum(pStart) + months - 1) : "";
   const who = `${esc(m.name)} (สมาชิกเลขที่ ${m.no})`;
-  const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าใช้จ่ายส่งหนังสือ</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
+  const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าทวงถาม</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
     ${rx.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="n">${B(w.exp)}</td><td class="n">${B(w.got)}</td><td class="n"><b>${B(w.short)}</b></td><td class="n">${w.dl}</td><td class="n">${w.fee ? B(w.fee) : "—"}</td><td class="n">${w.pen ? B(w.pen) : "—"}</td></tr>`).join("")}
     <tr class="hl"><td class="l"><b>รวม</b></td><td class="n">—</td><td class="n">—</td><td class="n"><b>${B(o.short)}</b></td><td class="n">—</td><td class="n"><b>${B(fee)}</b></td><td class="n"><b>${B(pen)}</b></td></tr></tbody></table>`;
   const money = `<table class="kt sum"><tbody>
     <tr><td>ยอดค้างชำระสะสม (เงินต้น + ดอกเบี้ย + เงินฝากหุ้นค้างงวด)</td><td class="n">${B(o.short)}</td></tr>
-    ${fee > 0 ? `<tr><td>ค่าใช้จ่ายส่งหนังสือที่จ่ายจริง (มีหลักฐาน)</td><td class="n">${B(fee)}</td></tr>` : ""}
+    ${fee > 0 ? `<tr><td>ค่าทวงถามหนี้รอบนี้ (ไม่เกินอัตราตามประกาศ)</td><td class="n">${B(fee)}</td></tr>` : ""}
     <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}%/เดือน คิดจากเงินต้นที่ค้างเท่านั้น เฉพาะงวดที่ค้างเกิน 90 วัน (รวมดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี)</td><td class="n">${B(pen)}</td></tr>
     <tr class="hl"><td><b>รวมยอดหนี้ค้างชำระที่ผู้กู้รับสภาพ ณ วันที่ทำหนังสือ</b></td><td class="n"><b>${B(total)}</b></td></tr>
     <tr><td>เงินต้นคงเหลือตามสัญญา (ยังไม่ถึงกำหนดชำระ ผู้กู้ยังคงต้องผ่อนชำระตามสัญญาเดิม)</td><td class="n">${B(o.debt)}</td></tr></tbody></table>`;
@@ -5673,6 +5676,7 @@ function nwRetroHTML(){
       <div class="bar" style="margin-top:8px;flex-wrap:wrap"><span class="hint">เอกสารที่จะพิมพ์:</span>
         ${[["loan", "สัญญาเงินกู้"], ["guar", "สัญญาค้ำประกัน"], ["consent", "หนังสือยินยอมค้ำ"], ["sched", "ตารางชำระหนี้"]].map(([k, t]) => `<label class="rlf" style="margin:0"><input type="checkbox" data-ndk="${k}" ${D[k] ? "checked" : ""}> ${t}</label>`).join("")}
         <select id="nr_mode" style="width:auto"><option value="full" ${D.mode === "full" ? "selected" : ""}>ข้อความครบตามต้นฉบับ</option><option value="short" ${D.mode === "short" ? "selected" : ""}>ฉบับย่อ</option></select>
+        <select id="nr_ver" style="width:auto" title="สัญญาที่ลงนามแล้วให้ใช้แบบเดิม"><option value="">แบบสัญญา: ตามวันที่สัญญา</option><option value="new" ${D.ver === "new" ? "selected" : ""}>แบบใหม่ (ยังไม่ได้ลงนาม)</option><option value="old" ${D.ver === "old" ? "selected" : ""}>แบบเดิม (ลงนามแล้ว)</option></select>
         <span style="margin-left:auto;display:flex;gap:6px"><button id="nr_print" ${sel.length ? "" : "disabled"}>พิมพ์ชุดสัญญาที่เลือก (${sel.length} คน)</button><button class="ghost" id="nr_word" ${sel.length ? "" : "disabled"} title="บันทึกชุดที่เลือกเป็นไฟล์ Word (.docx) ไฟล์เดียว">Word</button></span></div>
       <div class="bar" style="margin-top:8px;flex-wrap:wrap"><span class="hint">ข้อมูลบุคคลที่ใช้ในสัญญา (ผู้กู้และผู้ค้ำ ${per.size} คน): ${noProf ? `<b style="color:var(--danger)">ขาดเลขบัตร/ที่อยู่ ${noProf} คน</b>` : "ครบแล้ว"} — กดแถวสัญญา หรือปุ่ม «รายละเอียด» เพื่อกรอก · ข้อมูลทั้งหมดเก็บเป็นฐานข้อมูลสมาชิก</span>
         <button class="ghost sm" data-gomdb="" style="margin-left:auto">👥 เปิดฐานข้อมูลสมาชิก</button></div>
@@ -6206,8 +6210,8 @@ function nwLitItems(cs){
     {id:"stmt", g:"ยอดหนี้และการบอกกล่าว", t:"มีบันทึกรับชำระ/ยอดหนี้ในทะเบียน", auto:true, ok:cs.o.st.rows.length > 0, d:`บันทึก ${cs.o.st.rows.length} เดือน · ชำระแล้วรวม ${B(cs.o.st.paid)} บาท`},
     {id:"stmtp", g:"ยอดหนี้และการบอกกล่าว", t:"พิมพ์ตารางยอดหนี้ ณ วันฟ้อง (ปุ่ม «พิมพ์ใบปะหน้า + ตารางยอดหนี้») และแนบใบเสร็จรับชำระทุกงวด"},
     {id:"nb", g:"ยอดหนี้และการบอกกล่าว", t:"ส่งหนังสือแจ้ง/ทวงถามผู้กู้ พร้อมหลักฐานการส่ง (แนะนำครบ 3 ครั้ง)", auto:true, ok:mine.length > 0 && withProof > 0, d:`ส่งแล้ว ${mine.length} ครั้ง · มีเลขอ้างอิง/วันรับ ${withProof} ครั้ง`},
-    {id:"n686", g:"ยอดหนี้และการบอกกล่าว", t:"บอกกล่าวผู้ค้ำภายใน 90 วันนับแต่หนี้ถึงกำหนด ครบทุกงวดที่ค้าง", law:"ม.686 — ถ้าไม่ทำ ผู้ค้ำพ้นความรับผิดเท่าที่เสียหายจากการไม่บอกกล่าว", auto:true, crit:true,
-      ok:need === 0 || (cs.nLate === 0 && cs.nUnc === 0), d:need === 0 ? "สัญญานี้ไม่ต้องมีผู้ค้ำ" : cs.nLate ? `เลยกำหนด 90 วันแล้ว ${cs.nLate} งวด` : cs.nUnc ? `ยังไม่ได้บอกกล่าว ${cs.nUnc} งวด — ใกล้สุดอีก ${cs.nextLeft} วัน` : "บอกกล่าวครบทุกงวด"},
+    {id:"n686", g:"ยอดหนี้และการบอกกล่าว", t:"บอกกล่าวผู้ค้ำภายใน 60 วันนับแต่หนี้ถึงกำหนด ครบทุกงวดที่ค้าง", law:"ม.686 — ถ้าไม่ทำ ผู้ค้ำพ้นความรับผิดเท่าที่เสียหายจากการไม่บอกกล่าว", auto:true, crit:true,
+      ok:need === 0 || (cs.nLate === 0 && cs.nUnc === 0), d:need === 0 ? "สัญญานี้ไม่ต้องมีผู้ค้ำ" : cs.nLate ? `เลยกำหนด 60 วันแล้ว ${cs.nLate} งวด` : cs.nUnc ? `ยังไม่ได้บอกกล่าว ${cs.nUnc} งวด — ใกล้สุดอีก ${cs.nextLeft} วัน` : "บอกกล่าวครบทุกงวด"},
     {id:"resol", g:"อำนาจฟ้อง", t:"มติคณะกรรมการให้ดำเนินคดีรายนี้ (กรอกวันที่มติและครั้งที่ประชุมด้านล่าง)", auto:true, ok:!!(L.resD && L.resNo), d:L.resD ? `มติเมื่อ ${litShort(L.resD)}${L.resNo ? " · ครั้งที่ " + L.resNo : " · ยังไม่ระบุครั้งที่ประชุม"}` : "ยังไม่มีมติ"},
     {id:"att", g:"อำนาจฟ้อง", t:`รายชื่อกรรมการผู้เข้าประชุมครบองค์ประชุม (ไม่น้อยกว่า ${cs.quorum} จาก ${BOARD.list.length} คน)`, auto:true, ok:cs.attN >= cs.quorum, d:`เข้าประชุม ${cs.attN} / ${BOARD.list.length} คน — ติ๊กชื่อกรรมการด้านล่าง`},
     {id:"minutes", g:"อำนาจฟ้อง", t:"รายงานการประชุมที่กรรมการลงนามแล้ว (พิมพ์ร่างจากปุ่ม «รายงานประชุม + มติ») แนบรายชื่อผู้เข้าประชุมและมติ", law:"ข้อตกลงให้อำนาจกว้าง แต่ศาลมักดูว่ามีการใช้อำนาจจริงตามขั้นตอนรายคดี"},
@@ -6221,7 +6225,7 @@ function nwLitData(){
   return R.map(o => {
     const key = o.x.no + "|" + o.a.prod, pk = o.pk, P = PROD[pk], c = nwCon(o.x.no, pk), L = nwLitR(key), gs = nwGuarOf(o.x.no, pk), D = nwDunCalc(o, today, "");
     const logTo = who => L.log.filter(e => who === "ผู้กู้" ? e.to === "ผู้กู้" : (e.to === who || e.to === "ผู้ค้ำทุกคน"));
-    const rows = D.rx.map(w => { const due = nwDate5(w.p), dl90 = litAdd(due, 90);
+    const rows = D.rx.map(w => { const due = nwDate5(w.p), dl90 = litAdd(due, 60);
       const cov = P.guar === 0 ? true : Array.from({length:P.guar}, (_, i) => !!gs[i] && L.log.some(e => e.d >= due && e.d <= dl90 && (e.to === "ผู้ค้ำทุกคน" || e.to === "ผู้ค้ำ" + (i + 1)))).every(Boolean);
       return Object.assign({}, w, {due, dl90, cov, late:!cov && dl90 < today, left:nwDays(today, dl90)}); });
     const unc = rows.filter(w => !w.cov && !w.late), nextLeft = unc.length ? Math.min(...unc.map(w => w.left)) : null;
@@ -6344,7 +6348,7 @@ function drawNWLit(){
   const sumClaim = r2(C.reduce((u, q) => u + q.claim, 0)), feeAll = r2(C.reduce((u, q) => u + q.D.fee, 0)), feeN = C.filter(q => q.D.fee > 0).length;
   const alerts = [];
   C.forEach(q => { const nm = `${q.o.x.no} ${q.o.x.name} (${q.pk})`;
-    if(q.nLate) alerts.push({lvl:"red", key:q.key, t:`${nm}: เลยกำหนดบอกกล่าวผู้ค้ำ 90 วันแล้ว ${q.nLate} งวด — ผู้ค้ำอาจพ้นความรับผิดเท่าที่เสียหาย (ม.686) · ส่งหนังสือแจ้งผู้ค้ำทันทีและบันทึกในแฟ้ม`});
+    if(q.nLate) alerts.push({lvl:"red", key:q.key, t:`${nm}: เลยกำหนดบอกกล่าวผู้ค้ำ 60 วันแล้ว ${q.nLate} งวด — ผู้ค้ำอาจพ้นความรับผิดเท่าที่เสียหาย (ม.686) · ส่งหนังสือแจ้งผู้ค้ำทันทีและบันทึกในแฟ้ม`});
     else if(q.nextLeft !== null && q.nextLeft <= 30) alerts.push({lvl:"amb", key:q.key, t:`${nm}: ต้องส่งหนังสือแจ้งผู้ค้ำภายใน ${q.nextLeft} วัน (ครบ 90 วันของงวดที่ค้าง)`});
     if(q.o.missed >= 12 && q.stage < 3) alerts.push({lvl:"red", key:q.key, t:`${nm}: ค้างติดต่อกัน ${q.o.missed} งวด เข้าเกณฑ์ข้อ 3.3 (ยกระดับเป็นคดี) — ควรประชุมลงมติและส่งชุดเอกสารให้ทนาย`});
     if(q.P.guar && q.gs.filter(Boolean).length < q.P.guar) alerts.push({lvl:"amb", key:q.key, t:`${nm}: ผู้ค้ำยังไม่ครบ ${q.P.guar} คน — กำหนดที่ทะเบียนคุมผู้ค้ำก่อนส่งหนังสือ`}); });
@@ -6353,7 +6357,7 @@ function drawNWLit(){
     .map(b => ({l:b.l, v:C.filter(q => b.f(q.maxDl)).length, c:b.c}));
   const donut = [{l:"พร้อมฟ้อง (ครบ 100%)", v:nReady, c:"#1B7F5A"}, {l:"กำลังเตรียม (40–99%)", v:C.filter(q => q.pct >= 40 && q.pct < 100).length, c:"#C4570F"}, {l:"เพิ่งเริ่ม (<40%)", v:C.filter(q => q.pct < 40).length, c:"#C0202E"}];
   const bar = p => `<div style="display:flex;align-items:center;gap:6px;min-width:110px"><div style="flex:1;height:8px;background:#E6EBF5;border-radius:4px;overflow:hidden"><div style="width:${p}%;height:100%;background:${p === 100 ? "#1B7F5A" : p >= 40 ? "#C4570F" : "#C0202E"}"></div></div><b style="font-size:12px">${p}%</b></div>`;
-  const pill686 = q => q.P.guar === 0 ? '<span class="pill">ไม่มีผู้ค้ำ</span>' : q.nLate ? `<span class="pill red">เลย 90 วัน ${q.nLate} งวด</span>` : q.nUnc ? `<span class="pill amb">แจ้งภายใน ${q.nextLeft} วัน</span>` : '<span class="pill grn">แจ้งครบ</span>';
+  const pill686 = q => q.P.guar === 0 ? '<span class="pill">ไม่มีผู้ค้ำ</span>' : q.nLate ? `<span class="pill red">เลย 60 วัน ${q.nLate} งวด</span>` : q.nUnc ? `<span class="pill amb">แจ้งภายใน ${q.nextLeft} วัน</span>` : '<span class="pill grn">แจ้งครบ</span>';
   const caseRow = q => `<tr data-lsel="${esc(q.key)}" style="cursor:pointer;${q.key === S.litSel ? "background:#FFF8E8" : ""}"><td class="l"><span class="no">${esc(q.o.x.no)}</span><b>${esc(q.o.x.name)}</b></td><td class="l">${q.pk}<div class="hint">${esc((q.c && q.c.code) || "ไม่มีเลขที่")}</div></td>
     <td class="amt">${q.o.missed} งวด<div class="hint">${q.maxDl} วัน</div></td><td class="amt"><b>${B(q.claim)}</b></td>
     <td class="l" style="white-space:normal">${q.gs.filter(Boolean).map(g => esc(nwNmOf(g))).join(", ") || '<span class="hint">ยังไม่ระบุ</span>'}<div>${pill686(q)}</div></td><td>${bar(q.pct)}</td><td class="l"><span class="pill ${q.stage >= 3 ? "grn" : q.stage >= 1 ? "amb" : ""}">${LIT_STAGES[q.stage]}</span></td></tr>`;
@@ -6375,7 +6379,7 @@ function drawNWLit(){
         ${grp.map(g => `<tr><td colspan="3" class="l" style="background:#F4F1EA;font-weight:700">${esc(g)}</td></tr>` + sel.items.filter(q => q.g === g).map(q => `<tr><td class="c">${q.auto ? (q.ok ? '<span class="pill grn">✓</span>' : '<span class="pill amb">✗</span>') : `<input type="checkbox" data-lck="${k}|${q.id}" ${q.ok ? "checked" : ""}>`}</td>
           <td class="l" style="white-space:normal">${esc(q.t)}${q.crit ? ' <span class="pill red">สำคัญ</span>' : ""}${q.auto ? ' <span class="hint">(โปรแกรมตรวจเอง)</span>' : ""}</td>
           <td class="l" style="white-space:normal">${q.auto ? esc(q.d) : '<span class="hint">' + esc(q.law || "ผู้ใช้ติ๊กเมื่อมีตัวจริงแล้ว") + "</span>"}</td></tr>`).join("")).join("")}</tbody></table></div>
-      <div class="eyebrow" style="margin-top:12px">บันทึกการส่งหนังสือแจ้ง/ทวงถาม <span class="hint" style="font-weight:400">— ใช้คำนวณกำหนดบอกกล่าวผู้ค้ำ 90 วัน (ม.686) ถึงผู้ค้ำเลือก «ผู้ค้ำทุกคน» ได้</span></div>
+      <div class="eyebrow" style="margin-top:12px">บันทึกการส่งหนังสือแจ้ง/ทวงถาม <span class="hint" style="font-weight:400">— ใช้คำนวณกำหนดบอกกล่าวผู้ค้ำ 60 วัน (ม.686) ถึงผู้ค้ำเลือก «ผู้ค้ำทุกคน» ได้</span></div>
       <div class="pf" style="margin:6px 0">
         <div><label>หนังสือ</label><select id="ln_kind">${Object.keys(LIT_KINDS).map(v => `<option value="${v}">${LIT_KINDS[v]}</option>`).join("")}</select></div>
         <div><label>ส่งถึง</label><select id="ln_to"><option>ผู้กู้</option>${sel.P.guar >= 1 ? '<option>ผู้ค้ำทุกคน</option><option>ผู้ค้ำ1</option>' : ""}${sel.P.guar >= 2 ? "<option>ผู้ค้ำ2</option>" : ""}</select></div>
@@ -6386,8 +6390,8 @@ function drawNWLit(){
         <div style="align-self:end"><button class="ghost sm" id="ln_add">+ บันทึกการส่ง</button></div></div>
       <div class="tbl"><table><thead><tr><th class="l">วันที่ส่ง</th><th class="l">ถึง</th><th class="l">หนังสือ</th><th class="l">วิธีส่ง</th><th class="l">เลขอ้างอิง</th><th class="l">วันที่ได้รับ</th><th></th></tr></thead><tbody>
         ${L.log.map((e, i) => ({e, i})).sort((a, b) => a.e.d.localeCompare(b.e.d)).map(({e, i}) => `<tr><td class="l">${litShort(e.d)}</td><td class="l">${esc(e.to)}</td><td class="l">${esc(LIT_KINDS[e.kind] || e.kind)}</td><td class="l">${esc(e.how || "—")}</td><td class="l">${esc(e.ref || "—")}</td><td class="l">${litShort(e.got)}</td><td><button class="ghost sm" data-ldel="${k}|${i}">ลบ</button></td></tr>`).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ยังไม่มีการบันทึกการส่งหนังสือ</td></tr>'}</tbody></table></div>
-      ${sel.P.guar ? `<div class="eyebrow" style="margin-top:12px">กำหนดบอกกล่าวผู้ค้ำรายงวด (นับ 90 วันจากวันที่ 5 ของงวดที่ค้าง)</div>
-      <div class="tbl"><table><thead><tr><th class="l">งวด</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th class="l">ครบ 90 วัน</th><th class="l">สถานะการแจ้งผู้ค้ำ</th></tr></thead><tbody>
+      ${sel.P.guar ? `<div class="eyebrow" style="margin-top:12px">กำหนดบอกกล่าวผู้ค้ำรายงวด (นับ 60 วันจากวันที่ 5 ของงวดที่ค้าง)</div>
+      <div class="tbl"><table><thead><tr><th class="l">งวด</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th class="l">ครบ 60 วัน</th><th class="l">สถานะการแจ้งผู้ค้ำ</th></tr></thead><tbody>
         ${sel.rows.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="amt">${B(w.short)}</td><td class="amt">${w.dl}</td><td class="l">${litShort(w.dl90)}</td><td class="l">${w.cov ? '<span class="pill grn">แจ้งแล้ว</span>' : w.late ? '<span class="pill red">เลยกำหนด — ยังไม่ได้แจ้ง</span>' : `<span class="pill amb">ต้องแจ้งภายใน ${w.left} วัน</span>`}</td></tr>`).join("")}</tbody></table></div>` : ""}
       <div class="eyebrow" style="margin-top:12px">อำนาจฟ้องและสถานะคดี</div>
       <div class="keybox" style="margin:6px 0;font-size:13px"><b>ฐานอำนาจตามข้อตกลง:</b> หมวด 1 ข้อ 4 (คณะกรรมการเป็นผู้ฟ้องเมื่อสมาชิกผิดนัด) · ข้อ 5 (สมาชิกยินยอมให้คณะกรรมการฟ้องแทนกลุ่ม) · หมวด 7 (คณะกรรมการวาระปัจจุบันมีอำนาจดำเนินคดีและแต่งตั้งทนาย ฟ้องในนาม «คณะกรรมการบริหารกลุ่มบุคคลฯ ประจำวาระปี ${BOARD.year}») · คณะกรรมการไม่มีภาระชำระหนี้แทนผู้กู้/ผู้ค้ำ
@@ -6405,7 +6409,7 @@ function drawNWLit(){
     <div class="ds-kpis">
       <div class="ds-kpi" style="border-top-color:${C.length ? "#B4452B" : "#1baf7a"}"><div class="k">ลูกหนี้ที่ค้างชำระ</div><div class="v">${C.length} <small>สัญญา</small></div><div class="s">ยอดเรียกร้องรวม ${B0(sumClaim)} บาท</div></div>
       <div class="ds-kpi" style="border-top-color:${n90 ? "#C4570F" : "#1baf7a"}"><div class="k">ค้างเกิน 90 วัน</div><div class="v">${n90} <small>สัญญา</small></div><div class="s">เริ่มคิดดอกเบี้ยผิดนัด · ค้างเกิน 1 ปี ${n1y} สัญญา</div></div>
-      <div class="ds-kpi" style="border-top-color:${nLate ? "#B4452B" : "#1baf7a"}"><div class="k">เลยกำหนดแจ้งผู้ค้ำ 90 วัน</div><div class="v" style="color:${nLate ? "#B4452B" : "#0F6B4A"}">${nLate} <small>สัญญา</small></div><div class="s">ม.686 — ผู้ค้ำอาจพ้นความรับผิดบางส่วน</div></div>
+      <div class="ds-kpi" style="border-top-color:${nLate ? "#B4452B" : "#1baf7a"}"><div class="k">เลยกำหนดแจ้งผู้ค้ำ 60 วัน</div><div class="v" style="color:${nLate ? "#B4452B" : "#0F6B4A"}">${nLate} <small>สัญญา</small></div><div class="s">ม.686 — ผู้ค้ำอาจพ้นความรับผิดบางส่วน</div></div>
       <div class="ds-kpi" style="border-top-color:#1baf7a"><div class="k">เอกสารพร้อมฟ้อง</div><div class="v">${nReady} <small>/ ${C.length} สัญญา</small></div><div class="s">ครบทุกรายการ 100%</div></div></div>
     ${alerts.length ? `<div class="keybox" style="margin:0 0 10px;border-left:4px solid ${alerts.some(a => a.lvl === "red") ? "var(--red)" : "var(--gold)"}"><b>⚠ แจ้งเตือน ${alerts.length} รายการ</b>
         <div style="max-height:220px;overflow:auto;margin-top:6px">${alerts.map(a => `<div style="margin:3px 0;display:flex;gap:8px;align-items:flex-start"><span class="pill ${a.lvl === "red" ? "red" : "amb"}" style="flex:none">${a.lvl === "red" ? "เร่งด่วน" : "ต้องทำ"}</span><span style="flex:1">${esc(a.t)}</span><button class="ghost sm" data-lopen="${esc(a.key)}" style="flex:none">เปิดแฟ้ม</button></div>`).join("")}</div></div>`
@@ -6428,7 +6432,7 @@ function drawNWLit(){
         <div><label>ประกาศ ณ วันที่</label><input type="date" data-ann="annD" value="${esc(AN.annD)}"></div>
         <div><label>มีผลใช้บังคับตั้งแต่</label><input type="date" data-ann="effD" value="${esc(AN.effD)}"></div>
         <div><label>ค่าทวงถามที่เก็บไปแล้ว</label><select data-ann="past"><option value="waive" ${AN.past === "waive" ? "selected" : ""}>ไม่คืน — ยกเลิกเฉพาะที่ค้าง</option><option value="credit" ${AN.past === "credit" ? "selected" : ""}>นำไปหักชำระเงินต้น</option><option value="refund" ${AN.past === "refund" ? "selected" : ""}>คืนให้ผู้กู้</option></select></div>
-        <div><label>เพดานดอกเบี้ยรวม (%/เดือน)</label><input type="number" step="0.01" min="0" data-dun="cap" value="${nwDunCfg().cap}" title="1.25 = 15% ต่อปี (เพดานตามกฎหมาย) · ใช้คำนวณดอกเบี้ยผิดนัดในโปรแกรมด้วย"></div>
+        <div><label>เพดานดอกเบี้ยรวม (%/เดือน)</label><input type="number" step="0.01" min="0" data-dun="cap" value="${nwDunCfg().cap}" title="1.20 ตามสัญญา · 1.25 = 15% ต่อปี (เพดานตามกฎหมาย) · ใช้คำนวณดอกเบี้ยผิดนัดในโปรแกรมด้วย"></div>
         <div style="align-self:end"><label class="rlf" style="margin:0"><input type="checkbox" data-ann="cost" ${AN.cost ? "checked" : ""}> เรียกคืนค่าส่งหนังสือตามจริง</label></div></div>
       ${nwDunBanner()}
       <div class="bar" style="margin-top:6px;flex-wrap:wrap"><button id="an_print">🖨 พิมพ์ประกาศ + ใบลงนาม</button><button class="ghost" id="an_word">Word</button><button class="ghost" id="an_roster">พิมพ์เฉพาะใบลงนาม</button>
@@ -6634,6 +6638,7 @@ function drawNWLoanDash(){
   el.querySelectorAll("[data-nrp]").forEach(b => b.onclick = () => { const c = conOf(b.dataset.nrp); if(c) nwPrint(nwConDocs(c, dopt(), dopt().mode)); });
   el.querySelectorAll("[data-ndk]").forEach(i => i.onchange = () => { dopt()[i.dataset.ndk] = i.checked ? 1 : 0; });
   if($("nr_mode")) $("nr_mode").onchange = e => { dopt().mode = e.target.value; };
+  if($("nr_ver")) $("nr_ver").onchange = e => { dopt().ver = e.target.value; };
   if($("nr_f")) $("nr_f").onchange = e => { S.nrf = e.target.value; redraw(); };
   if($("nr_print")) $("nr_print").onclick = () => { const f = S.nrf || "all", sel = nwCons().filter(c => c.sel !== false && (f === "all" || (f === "sam") === (c.prod === "สามัญ")))
       .sort((u, v) => String(u.no).localeCompare(String(v.no), "th", {numeric:true}) || u.prod.localeCompare(v.prod));
@@ -8692,7 +8697,7 @@ function nwBookDoc(blank){
       "<b>การชำระ:</b> ชำระภายในวันที่ 5 ของทุกเดือน โอนได้ตั้งแต่วันที่ " + NW_OPEN + " ของเดือนก่อนหน้า · ยอดงวดประกอบด้วย ดอกเบี้ย + เงินฝากหุ้นประจำ + หุ้นเพิ่ม + เงินต้น",
       "<b>สัญญา:</b> ผู้กู้และผู้ค้ำต้องลงนามสัญญาเงินกู้และหนังสือค้ำประกันทุกครั้ง ผู้ปฏิเสธลงนามไม่มีสิทธิ์กู้",
       "<b>ผู้ค้ำประกัน:</b> ต้องเป็นสมาชิกที่ไม่ค้างชำระ ค้ำได้ไม่เกิน " + gmax + " สัญญาต่อคน (ตั้งค่าในโปรแกรม) · ผู้กู้ค้างครบ 3 / 6 / 12 งวด ผู้ค้ำร่วมรับผิด 20% / 50% / สูงสุด 80% ตามข้อตกลง",
-      "<b>ผิดนัดชำระ:</b> ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด 1.2% ต่อเดือน · ผิดนัดติดต่อกัน 12 เดือนเข้าสู่กระบวนการทางกฎหมาย · ผิดนัด 2 ครั้งใน 12 เดือน จำกัดวงเงินกู้ครั้งถัดไป · 3 ครั้งใน 24 เดือน ระงับสิทธิ์กู้ 1 ปี",
+      "<b>ผิดนัดชำระ:</b> ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด 1.2% ต่อเดือน จากเงินต้นของงวดที่ค้างเท่านั้น · แจ้งผู้ค้ำเป็นหนังสือภายใน 60 วัน · ผิดนัดติดต่อกัน 12 เดือนเข้าสู่กระบวนการทางกฎหมาย · ผิดนัด 2 ครั้งใน 12 เดือน จำกัดวงเงินกู้ครั้งถัดไป · 3 ครั้งใน 24 เดือน ระงับสิทธิ์กู้ 1 ปี",
       "<b>ถอนทุนคืน:</b> ยื่นคำร้องเป็นหนังสือ คืนเป็นรอบทุก 6 เดือน (2 คนต่อรอบ) ระหว่างรอได้ดอกเบี้ย 2% ต่อปี · ต้องปิดหนี้และไม่มีภาระค้ำประกัน",
       "<b>เงินคืนสิ้นปี:</b> ปันผลหุ้นและเฉลี่ยคืนดอกเบี้ย ตามมติที่ประชุม (โปรแกรมประมาณการด้วยอัตรา " + C.rs + "% และ " + C.ri + "%)",
       "<b>การแก้ไขข้อตกลง:</b> ต้องได้รับการสนับสนุนจากสมาชิกไม่น้อยกว่า 75% และแจ้งล่วงหน้า (ตามข้อตกลงหมวด 10)"])}
@@ -8704,7 +8709,7 @@ function nwBookDoc(blank){
       <tr><td class="c">3</td><td>จ่ายเงินกู้และบันทึกในทะเบียน (กู้เพิ่ม / กู้ทับ) · ลงตารางผ่อนล่วงหน้าได้</td><td>ทะเบียนผู้กู้</td></tr>
       <tr><td class="c">4</td><td>รับชำระรายเดือน: บันทึกรายคนหรือ «บันทึกการชำระทุกคนครั้งเดียว» แล้วออกใบเสร็จ</td><td>ทะเบียนผู้กู้ · ทะเบียนผู้ฝาก · ใบเสร็จรายเดือน</td></tr>
       <tr><td class="c">5</td><td>สรุปและรายงาน: ใบสรุปรายคน ปันผลสิ้นปี แดชบอร์ด สรุปภาพรวม ๑ หน้า</td><td>ใบสรุป + ปันผล · แดชบอร์ด · สรุปภาพรวม</td></tr>
-      <tr><td class="c">6</td><td>ติดตามหนี้: แจ้งเตือนผู้กู้ → แจ้งผู้ค้ำ (ภายใน 90 วัน) → บอกกล่าวครั้งสุดท้าย → หนังสือรับสภาพหนี้ → ชุดเอกสารฟ้องร้อง</td><td>กู้ยืม + ติดตามหนี้ · ชุดฟ้องร้อง</td></tr>
+      <tr><td class="c">6</td><td>ติดตามหนี้: แจ้งเตือนผู้กู้ → แจ้งผู้ค้ำ (ภายใน 60 วัน) → บอกกล่าวครั้งสุดท้าย → หนังสือรับสภาพหนี้ → ชุดเอกสารฟ้องร้อง</td><td>กู้ยืม + ติดตามหนี้ · ชุดฟ้องร้อง</td></tr>
       <tr><td class="c">7</td><td>ควบคุมผู้ค้ำ: จำนวนสัญญาที่ค้ำต่อคน เลขที่สัญญาค้ำตรงกับสัญญากู้ แจ้งเตือนเมื่อค้ำเกิน</td><td>ทะเบียนคุมผู้ค้ำ</td></tr>
     </tbody></table>
 
@@ -11235,8 +11240,8 @@ function slipHTML(m){
   }).join("")}
 
   ${late.length ? `<div class="warnbox">
-    <b>⚠ ท่านมีงวดค้างชำระ</b> — ตามสัญญา เมื่อเกินกำหนด 5 วัน มีค่าธรรมเนียมทวงถาม 5% ของยอดงวด (ไม่เกิน 100 บาท/ครั้ง, 2 ครั้ง/เดือน · ข้อ 3.1)
-    · ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด 1.20%/เดือนของยอดค้าง (ข้อ 3.2)
+    <b>⚠ ท่านมีงวดค้างชำระ</b> — เมื่อมีการทวงถาม อาจมีค่าทวงถามไม่เกิน 50 บาท (ค้าง 1 งวด) หรือ 100 บาท (หลายงวด) ต่อรอบ งวดต่ำกว่า 1,000 บาทไม่เก็บ
+    · ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัดจากเงินต้นของงวดที่ค้างเท่านั้น (ข้อ 3.2)
     · <b>ผู้ค้ำประกันของท่านจะเริ่มร่วมรับผิดเมื่อค้างครบ 3 งวด</b> (ข้อ 4.2)
     · การชำระบางส่วนไม่ทำให้พ้นสถานะผิดนัด (ข้อ 2.3)
     ${late.map(x=>`<br>• สัญญา${x.c.prod}: ค้าง ${x.r.missed} งวด · คงเหลือ ${B(x.r.bal)} บาท`).join("")}
@@ -11628,6 +11633,7 @@ function capOf(c){ return c.cap || Math.ceil(((+c.amt||0)+schedule(c).totInt)/10
 
 /* ============ ตัวเอกสารสัญญา (ฉบับย่อ) ============ */
 function contractHTML(c, cap, withSch){
+  const v2 = docV2(c);
   const m  = DB.members.find(z=>z.no===c.no) || {name:memName(c.no),no:c.no};
   const P  = PROD[c.prod];
   const s  = schedule(c);
@@ -11651,10 +11657,10 @@ function contractHTML(c, cap, withSch){
       <li>ดอกเบี้ย <b>1.00% ต่อเดือน ${P.method==="flat"?"แบบคงที่ (Flat)":"แบบลดต้นลดดอก คำนวณจากเงินต้นคงเหลือ"}</b></li>
       <li>เงินที่ชำระจะถูกจัดสรรตามลำดับ <b>ดอกเบี้ย → เงินฝากหุ้นประจำ → เงินฝากเพิ่ม → เงินต้น</b></li>
       <li><b>ชำระไม่ครบองค์ประกอบของงวด ถือว่ายังผิดนัด</b> แม้ผู้ให้กู้จะรับเงินไว้แล้ว</li>
-      <li>เกินกำหนด 5 วัน มีค่าธรรมเนียมทวงถาม 5% ของยอดงวด ไม่เกิน 100 บาท/ครั้ง และ 2 ครั้ง/เดือน</li>
-      <li>ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด <b>1.20% ต่อเดือน</b> ของยอดค้าง · ค้างเกิน 1 ปี อาจถูกดำเนินคดี</li>
+      ${v2 ? `<li>ค่าทวงถาม (เมื่อมีการทวงถาม) ค้าง 1 งวดไม่เกิน 50 บาท หลายงวดไม่เกิน 100 บาทต่อรอบ งวดต่ำกว่า 1,000 บาทไม่เก็บ</li>` : `<li>เกินกำหนด 5 วัน มีค่าธรรมเนียมทวงถาม 5% ของยอดงวด ไม่เกิน 100 บาท/ครั้ง และ 2 ครั้ง/เดือน</li>`}
+      ${v2 ? `<li>ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด <b>1.20% ต่อเดือน</b> จากเงินต้นของงวดที่ค้างเท่านั้น · ค้างเกิน 1 ปี อาจถูกดำเนินคดี</li>` : `<li>ค้างเกิน 90 วัน คิดดอกเบี้ยผิดนัด <b>1.20% ต่อเดือน</b> ของยอดค้าง · ค้างเกิน 1 ปี อาจถูกดำเนินคดี</li>`}
       <li>ห้ามนำเงินหุ้นสะสมมาหักกลบหนี้ · มีหนี้ค้างหรือภาระค้ำ <b>ขอถอนทุนคืนไม่ได้</b></li>
-      <li>ข้อพิพาทอยู่ในเขตอำนาจศาลกรุงเทพมหานคร หรือศาลจังหวัดที่โรงเรียนตั้งอยู่</li>
+      ${v2 ? `<li>ผู้ค้ำประกันไม่ใช่ลูกหนี้ร่วม และต้องได้รับหนังสือบอกกล่าวภายใน 60 วันนับแต่ผู้กู้ผิดนัด · ฟ้องศาลที่มีเขตอำนาจตามกฎหมาย</li>` : `<li>ข้อพิพาทอยู่ในเขตอำนาจศาลกรุงเทพมหานคร หรือศาลจังหวัดที่โรงเรียนตั้งอยู่</li>`}
     </ol></div>`;
 
   /* ---------- หน้า 1 : ใบคำขอกู้และสัญญาเงินกู้ ---------- */
@@ -11693,7 +11699,7 @@ function contractHTML(c, cap, withSch){
 
     <div class="ksec">ส่วนที่ 4 · ผู้รับผลประโยชน์เงินฝากสะสม (กรณีผู้กู้เสียชีวิต)</div>
     <div class="kf"><span>ชื่อ–สกุล ${dot(230)}</span><span>ความสัมพันธ์ ${dot(110)}</span><span>โทร ${dot(110)}</span></div>
-    <div class="kh">หากไม่ระบุ ให้ถือว่าผู้กู้ยินยอมมอบเงินฝากสะสมคงเหลือหลังหักหนี้ทั้งหมดให้แก่ กบข.นข.</div>
+    ${v2 ? `<div class="kh">เป็นข้อมูลสำหรับติดต่อเท่านั้น เงินฝากสะสมคงเหลือหลังหักหนี้เป็นมรดกของผู้กู้ จ่ายตามกฎหมายหรือพินัยกรรม</div>` : `<div class="kh">หากไม่ระบุ ให้ถือว่าผู้กู้ยินยอมมอบเงินฝากสะสมคงเหลือหลังหักหนี้ทั้งหมดให้แก่ กบข.นข.</div>`}
 
     <div class="ksec">ส่วนที่ 5 · คำรับรองและการรับมอบเอกสาร</div>
     ${keyterms}
@@ -11746,7 +11752,7 @@ function contractHTML(c, cap, withSch){
       <span class="kh">(${bahtText(cap)})</span></div>
     <div class="ack">
       <div>☐ ข้าพเจ้าได้รับสำเนา <b>สัญญาเงินกู้</b> · <b>${ver}</b> · <b>ข้อตกลงกลุ่มบุคคลฯ (26 มี.ค. 2569)</b> และ <b>ตารางการชำระหนี้รายเดือน</b> แล้ว</div>
-      <p>ข้าพเจ้ายอมตนเป็นผู้ค้ำประกันหนี้ข้างต้น <b>ภายในวงเงินรับผิดสูงสุดที่ระบุไว้เท่านั้น</b>
+      <p>ข้าพเจ้ายอมตนเป็นผู้ค้ำประกันหนี้ข้างต้น <b>ภายในวงเงินรับผิดสูงสุดที่ระบุไว้เท่านั้น</b>${v2 ? " โดยมิใช่ลูกหนี้ร่วม" : ""}
       โดยเอกสารข้างต้นเป็นส่วนหนึ่งของสัญญานี้และผูกพันข้าพเจ้าเสมือนได้พิมพ์ไว้ในสัญญานี้ทุกประการ
       ข้าพเจ้าได้อ่านและเข้าใจโดยตลอดแล้ว จึงลงลายมือชื่อไว้เป็นสำคัญ</p>
     </div>
@@ -11775,7 +11781,7 @@ function contractHTML(c, cap, withSch){
   /* ---------- หน้า 3 : ตารางผ่อน ---------- */
   const half = Math.ceil(s.rows.length/2);
   const col = rs => `<table class="kt ktsch ktfull"><thead><tr><th>งวด</th><th>ชำระ</th><th>ดอกเบี้ย</th><th>หุ้น</th><th>เงินต้น</th><th>คงเหลือ</th></tr></thead><tbody>
-    ${rs.map(r=>`<tr><td class="c">${r.k}</td><td class="n">${B(r.pay)}</td><td class="n">${B(r.int)}</td>
+    ${rs.map(r=>`<tr><td class="c">${r.t}</td><td class="n">${B(r.pay)}</td><td class="n">${B(r.int)}</td>
       <td class="n">${B(r.sh)}</td><td class="n">${B(r.pri)}</td><td class="n">${B(r.bal)}</td></tr>`).join("")}
     </tbody></table>`;
   const p3 = !withSch ? "" : `<div class="kpage kc kb">
@@ -11827,6 +11833,22 @@ const sigOf = (role, name) => `<div class="ksig"><div class="sp"></div>
   <div class="rl">${role}</div></div>`;
 
 const AGREE = "ข้อตกลงกลุ่มบุคคลฯ ฉบับประกาศใช้วันที่ 26 มีนาคม 2569";
+/* แบบสัญญาฉบับปรับปรุง (ค้ำประกัน ม.681/1 686 700 · ดอกเบี้ยผิดนัด ม.224/1 · ค่าทวงถามตามประกาศ) — ใช้กับสัญญาลงวันที่ตั้งแต่ DOC_V2
+   สัญญาที่ลงวันที่ก่อนหน้านั้นพิมพ์ข้อความเดิมให้ตรงกับฉบับที่ลงนามไว้ · เลือกบังคับแบบใดแบบหนึ่งได้ที่ทะเบียนสัญญา */
+const DOC_V2 = "2026-12-20";
+const docV2 = c => { const v = (S.ncd && S.ncd.ver) || ""; return v === "new" || (v !== "old" && (!c || !c.d || c.d >= DOC_V2)); };
+const nwFeeCap = (inst, n) => +inst < 1000 ? 0 : n > 1 ? 100 : 50;   // เพดานค่าทวงถามต่อรอบ
+const DOC_FEE = "หากผู้กู้ค้างชำระและผู้ให้กู้ได้ทวงถามแล้ว ผู้ให้กู้เรียกค่าใช้จ่ายในการทวงถามหนี้ได้ไม่เกินอัตราตามประกาศคณะกรรมการกำกับการทวงถามหนี้ (ค้าง 1 งวด ไม่เกิน 50 บาทต่อรอบการทวงถาม ค้างมากกว่า 1 งวด ไม่เกิน 100 บาทต่อรอบการทวงถาม งวดต่ำกว่า 1,000 บาท ไม่เรียกเก็บ)";
+const DOC_DEFINT = "หากผู้กู้ผิดนัดเกิน 90 วัน ให้คิดดอกเบี้ยผิดนัดอัตราร้อยละ 1.20 ต่อเดือน (ร้อยละ 14.4 ต่อปี) เฉพาะจากเงินต้นของงวดที่ผิดนัดเท่านั้น ไม่คิดจากเงินต้นของงวดที่ยังไม่ถึงกำหนด ดอกเบี้ยผิดนัดใช้แทนดอกเบี้ยปกติของเงินต้นส่วนนั้น ไม่คิดซ้อนกัน และไม่คิดดอกเบี้ยจากดอกเบี้ยที่ค้าง (ป.พ.พ. มาตรา 224 และ 224/1)";
+const DOC_NOTICE = "เมื่อผู้กู้ผิดนัด ผู้ให้กู้จะมีหนังสือบอกกล่าวไปยังผู้ค้ำประกันภายใน 60 วันนับแต่วันที่ผู้กู้ผิดนัด โดยส่งทางไปรษณีย์ลงทะเบียนตอบรับ หรือส่งมอบโดยมีลายมือชื่อผู้รับ ผู้ให้กู้เรียกให้ผู้ค้ำประกันชำระหนี้ก่อนหนังสือไปถึงผู้ค้ำประกันมิได้ และหากมิได้บอกกล่าวภายในกำหนด ผู้ค้ำประกันหลุดพ้นจากความรับผิดในดอกเบี้ย ค่าสินไหมทดแทน และค่าภาระติดพันอันเป็นอุปกรณ์แห่งหนี้ที่เกิดขึ้นภายหลังพ้นกำหนดนั้น (ป.พ.พ. มาตรา 686) การแจ้งแก่ผู้กู้ไม่ถือเป็นการแจ้งแก่ผู้ค้ำประกัน";
+const DOC_NOTJOINT = "ผู้ค้ำประกันมิใช่ลูกหนี้ร่วม ความรับผิดจำกัดตามลำดับขั้นและวงเงินรับผิดสูงสุดในสัญญาค้ำประกัน และผู้ค้ำประกันยังคงมีสิทธิตามประมวลกฎหมายแพ่งและพาณิชย์ รวมถึงมาตรา 688 ถึง 690 และ 694";
+const DOC_AMEND = "การแก้ไขข้อตกลง ระเบียบ หรือมติของกลุ่มบุคคลภายหลังวันทำสัญญานี้ ที่เพิ่มภาระแก่ผู้กู้หรือผู้ค้ำประกัน ไม่มีผลผูกพันตามสัญญานี้ เว้นแต่ผู้นั้นยินยอมเป็นหนังสือ";
+const DOC_EXT = "หากผู้ให้กู้ผ่อนเวลาชำระหนี้ให้แก่ผู้กู้ ต้องได้รับความยินยอมเป็นหนังสือจากผู้ค้ำประกันในคราวนั้น มิฉะนั้นผู้ค้ำประกันหลุดพ้นจากความรับผิด ความยินยอมที่ให้ไว้ล่วงหน้าใช้บังคับไม่ได้ (ป.พ.พ. มาตรา 700)";
+const DOC_ENFORCE = "เมื่อศาลมีคำพิพากษาแล้ว หากลูกหนี้ตามคำพิพากษาไม่ปฏิบัติตาม การบังคับคดีต้องดำเนินการโดยเจ้าพนักงานบังคับคดีตามกฎหมายเท่านั้น ผู้ให้กู้ไม่ยึดหรืออายัดทรัพย์เอง";
+const DOC_COURT = "กรณีมีข้อพิพาท ให้ฟ้องต่อศาลที่มีเขตอำนาจตามประมวลกฎหมายวิธีพิจารณาความแพ่ง";
+const DOC_ELEC = "การติดต่อทั่วไปอาจทำทางอีเมล LINE Official หรือระบบดิจิทัลของกลุ่ม ส่วนการบอกกล่าวที่กฎหมายกำหนดให้ทำเป็นหนังสือ (โดยเฉพาะตามมาตรา 686 และการบอกเลิกหรือทวงถามก่อนฟ้อง) ต้องส่งเป็นหนังสือ การส่งทางอิเล็กทรอนิกส์เป็นเพียงการแจ้งเสริม";
+const DOC_AFFIRM = "ข้าพเจ้าขอรับรองว่าได้อ่านและเข้าใจสัญญานี้โดยตลอด ได้รับสำเนาสัญญาและข้อตกลงที่แนบแล้ว จึงลงลายมือชื่อไว้เป็นหลักฐาน การลงนามนี้ไม่ตัดสิทธิของข้าพเจ้าตามกฎหมาย";
+const DOC_AGREEREF = "ข้อตกลงกลุ่มบุคคลและระเบียบที่ใช้บังคับในวันทำสัญญาและแนบท้ายสัญญานี้";
 
 function prof(no){ return (S.profile && S.profile[no]) || {}; }
 const V  = (v,w=210) => v ? `<b class="f">${esc(v)}</b>` : `<span class="dt" style="min-width:${w}px"></span>`;
@@ -11848,6 +11870,7 @@ function party(role, name, no, p){ return `<div class="pt">
 
 /* ---------- 1) สัญญาเงินกู้ (7 หน้า) ---------- */
 function docLoan(c){
+  const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no}, P=PROD[c.prod], s=schedule(c);
   const gs=[c.g1,c.g2].filter(Boolean).slice(0,P.guar).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const cap=capOf(c), ben=c.ben||{};
@@ -11868,8 +11891,8 @@ function docLoan(c){
     <p class="i">1.2 ผู้ให้กู้ตกลงให้ผู้กู้ยืมเงินจำนวน <b class="f">${B(c.amt)}</b> บาท
       (<b class="f">${bahtText(c.amt)}</b>)</p>
     <p class="i">1.3 ผู้กู้ตกลงกู้ยืมเงินและยอมรับเงื่อนไขการชำระคืนเงินกู้และดอกเบี้ยตามที่กำหนดไว้ในข้อตกลงของกลุ่มบุคคล</p>
-    <p class="i">1.4 ผู้ค้ำประกันยินยอมค้ำประกันการกู้ยืมเงินครั้งนี้และรับผิดชอบตามเงื่อนไขที่กำหนด</p>
-    <p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>
+    ${v2 ? `<p class="i">1.4 ผู้ค้ำประกันค้ำประกันการกู้ยืมครั้งนี้ตามสัญญาค้ำประกันที่ทำแยกต่างหาก โดยไม่เป็นลูกหนี้ร่วม</p>` : `<p class="i">1.4 ผู้ค้ำประกันยินยอมค้ำประกันการกู้ยืมเงินครั้งนี้และรับผิดชอบตามเงื่อนไขที่กำหนด</p>`}
+    ${v2 ? `<p class="i">1.5 ${DOC_AGREEREF} เป็นส่วนหนึ่งของสัญญานี้ หากข้อใดขัดกับสัญญานี้หรือกฎหมาย ให้บังคับตามกฎหมายและสัญญานี้ตามลำดับ</p>` : `<p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>`}
     <p class="i">1.6 วงเงินกู้สูงสุดของผู้กู้ในสัญญานี้ คำนวณจากระบบเพดานวงเงินของกลุ่มบุคคล โดยพิจารณาจาก<br>
       &nbsp;&nbsp;&nbsp;(1) ความสามารถในการชำระหนี้รายเดือน &nbsp;(2) ยอดเงินฝากหุ้นประจำ และ &nbsp;(3) จำนวนงวดที่เลือกผ่อนชำระ<br>
       ทั้งนี้ ให้นำอัตราดอกเบี้ยตามที่คณะกรรมการประกาศใช้ ณ วันที่อนุมัติ (ตามข้อ 2.5) มาคำนวณ และผลการคำนวณถือเป็นขอบเขตสูงสุดในการกู้ยืม ไม่สามารถกู้เกินจากนี้ได้</p>
@@ -11908,7 +11931,7 @@ function docLoan(c){
     <p class="i">2.2 ผู้กู้ไม่มีสิทธิอ้างการชำระบางส่วนเพื่อระงับความเป็นผิดนัด เว้นแต่คณะกรรมการบริหารอนุมัติเป็นหนังสือ การรับชำระในกรณีปกติ ให้จัดสรรตามลำดับ <b>ดอกเบี้ย → เงินฝากหุ้นประจำ → เงินฝากเพิ่ม → เงินต้น</b> ตามหมวด 4 ข้อ 1.1 ของข้อตกลง</p>
     <p class="i">2.3 หากผู้กู้ชำระไม่ครบตามยอดงวดหรือองค์ประกอบที่กำหนด ให้ถือว่ายังคงผิดนัด แม้ผู้ให้กู้จะรับชำระบางส่วนไว้ก็ตาม</p>`;
 
-  const p3 = `<p class="i">2.4 ห้ามใช้เงินฝากสะสมในกลุ่มบุคคลมาหักลบกับยอดหนี้ที่ค้างชำระ การปิดหนี้ก่อนกำหนดต้องใช้เงินจากแหล่งอื่นเท่านั้น</p>
+  const p3 = `${v2 ? `<p class="i">2.4 ไม่นำเงินฝากสะสมในกลุ่มบุคคลมาหักกับยอดหนี้โดยพลการ เว้นแต่ผู้กู้ทำบันทึกข้อตกลงยินยอมหักทุนเรือนหุ้นเป็นหนังสือ หรือเป็นการหักกลบลบหนี้ที่กฎหมายอนุญาต</p>` : `<p class="i">2.4 ห้ามใช้เงินฝากสะสมในกลุ่มบุคคลมาหักลบกับยอดหนี้ที่ค้างชำระ การปิดหนี้ก่อนกำหนดต้องใช้เงินจากแหล่งอื่นเท่านั้น</p>`}
     <p class="i">2.5 อัตราดอกเบี้ยเท่ากับ <b>1.00% ต่อเดือน (ลดต้นลดดอก)</b> อยู่ภายใต้ช่วง 1.00–1.20% ต่อเดือนตามมติที่ประชุมใหญ่ของสมาชิก และคำนวณจากยอดเงินต้นคงเหลือ</p>
     <p class="i">2.6 การชำระคืนเงินกู้ต้องดำเนินการผ่านช่องทางที่คณะกรรมการกำหนด และผู้กู้ต้องเก็บหลักฐานการชำระเงินทุกครั้ง เช่น ใบเสร็จรับเงิน, หลักฐานการโอนเงินทางธนาคาร หรือหลักฐานที่ได้รับการรับรองจากคณะกรรมการบริหารกลุ่มบุคคล</p>
     <p class="i">2.7 หากผู้กู้ยังมียอดหนี้ค้างชำระ จะไม่มีสิทธิ์ขอถอนทุนคืนจากกลุ่มบุคคล จนกว่าจะปิดหนี้ทั้งหมด</p>
@@ -11917,11 +11940,11 @@ function docLoan(c){
     <p class="i">2.10 <b>ช่วงผิดนัด</b> เมื่อมีหนี้ค้าง การรับชำระจะจัดสรรตามลำดับ <b>ค่าธรรมเนียมทวงถาม → ดอกเบี้ยผิดนัด/ดอกเบี้ยค้าง → เงินฝากหุ้นค้างงวด → ดอกเบี้ยปกติของงวดปัจจุบัน (ถ้ามี) → เงินต้น</b> เว้นแต่คู่สัญญาตกลงเป็นหนังสือเป็นอย่างอื่น ทั้งนี้ เงินหุ้นสะสมจะไม่ถูกนำมาหักกลบโดยพลการ</p>
     <p class="i">2.11 <b>เพดานดอกผล</b> ดอกเบี้ยปกติ ดอกเบี้ยผิดนัด และค่าธรรมเนียมทางการเงินใด ๆ รวมกันต้องไม่เกินอัตราสูงสุดที่กฎหมายอนุญาตในขณะนั้น</p>
     <div class="h">ข้อ 3. เงื่อนไขเมื่อผู้กู้ผิดนัดชำระหนี้</div>
-    <p class="i">3.1 หากเกิน 5 วันนับแต่ถึงกำหนดชำระ ให้เรียกเก็บค่าธรรมเนียมทวงถาม 5% ของยอดงวดที่ถึงกำหนด แต่ไม่เกิน 100 บาท/ครั้ง และไม่เกิน 2 ครั้ง/เดือน (ไม่รวมอยู่ในดอกเบี้ยผิดนัด)</p>
-    <p class="i">3.2 หากผู้กู้ผิดนัดเกิน 90 วัน ให้คิดดอกเบี้ยผิดนัด 1.20% ต่อเดือน (14.4% ต่อปี) จากยอดค้างชำระ</p>
+    ${v2 ? `<p class="i">3.1 ${DOC_FEE}</p>` : `<p class="i">3.1 หากเกิน 5 วันนับแต่ถึงกำหนดชำระ ให้เรียกเก็บค่าธรรมเนียมทวงถาม 5% ของยอดงวดที่ถึงกำหนด แต่ไม่เกิน 100 บาท/ครั้ง และไม่เกิน 2 ครั้ง/เดือน (ไม่รวมอยู่ในดอกเบี้ยผิดนัด)</p>`}
+    ${v2 ? `<p class="i">3.2 ${DOC_DEFINT}</p>` : `<p class="i">3.2 หากผู้กู้ผิดนัดเกิน 90 วัน ให้คิดดอกเบี้ยผิดนัด 1.20% ต่อเดือน (14.4% ต่อปี) จากยอดค้างชำระ</p>`}
     <p class="i">3.3 หากผู้กู้ผิดนัดเกิน 1 ปีติดต่อกัน และยังไม่ชำระครบถ้วน (รวมเงินต้น ดอกเบี้ย และเงินฝากหุ้นค้างงวด) ผู้ให้กู้มีสิทธิยกระดับเป็นคดี ตามหมวด 7 ของข้อตกลง ภายหลังได้บอกกล่าวตามข้อ 3.5 แล้ว</p>
     <p class="i">3.4 การชำระเพื่อระงับการดำเนินคดี ต้องชำระครบทุกส่วนที่ถึงกำหนด ได้แก่ เงินต้น ดอกเบี้ย ดอกเบี้ยผิดนัด เงินฝากหุ้นค้างงวด และค่าใช้จ่ายตามจริงที่จ่ายไป (ถ้ามี)</p>
-    <p class="i">3.5 <b>การบอกกล่าว/การแจ้งผู้ค้ำ</b> ผู้ให้กู้จะออกหนังสือแจ้งเตือนอย่างน้อยหนึ่งครั้งภายใน 90 วันนับแต่ผิดนัดครั้งแรก และส่งบอกกล่าวทวงถามฉบับยืนยันก่อนฟ้องคดีอีกครั้งตามควร กรณีผู้ค้ำประกัน ให้ส่งหนังสือแจ้งแก่ผู้ค้ำภายใน 90 วัน นับแต่ผิดนัดครั้งแรก การส่งไปยังที่อยู่หรือช่องทางล่าสุดที่ผู้ค้ำแจ้งไว้ ให้ถือว่าได้แจ้งแล้ว</p>
+    ${v2 ? `<p class="i">3.5 <b>การบอกกล่าว</b> ผู้ให้กู้จะมีหนังสือแจ้งผู้กู้และทวงถามให้ชำระภายในเวลาอันสมควรก่อนฟ้องคดี ${DOC_NOTICE}</p>` : `<p class="i">3.5 <b>การบอกกล่าว/การแจ้งผู้ค้ำ</b> ผู้ให้กู้จะออกหนังสือแจ้งเตือนอย่างน้อยหนึ่งครั้งภายใน 90 วันนับแต่ผิดนัดครั้งแรก และส่งบอกกล่าวทวงถามฉบับยืนยันก่อนฟ้องคดีอีกครั้งตามควร กรณีผู้ค้ำประกัน ให้ส่งหนังสือแจ้งแก่ผู้ค้ำภายใน 90 วัน นับแต่ผิดนัดครั้งแรก การส่งไปยังที่อยู่หรือช่องทางล่าสุดที่ผู้ค้ำแจ้งไว้ ให้ถือว่าได้แจ้งแล้ว</p>`}
     <div class="h">ข้อ 4. ความรับผิดชอบของผู้ค้ำประกัน</div>
     <p class="i">4.1 ผู้ค้ำประกันมีหน้าที่ร่วมติดตามผู้กู้ให้ชำระหนี้ และรับผิดชอบบางส่วนหากผู้กู้ผิดนัด โดยต้องดำเนินการตามมาตรการที่กำหนดเพื่อป้องกันการผิดชำระ</p>`;
 
@@ -11930,36 +11953,36 @@ function docLoan(c){
       <li>หากผู้กู้ผิดนัด 3 เดือนติดต่อกัน → ผู้ค้ำต้องรับผิดชอบ <b>20%</b> ของยอดรายเดือน เฉพาะเดือนที่ 2 และ 3</li>
       <li>หากผู้กู้ผิดนัด 6 เดือนติดต่อกัน → ผู้ค้ำต้องรับผิดชอบ <b>50%</b> ของยอดรายเดือน เฉพาะเดือนที่ 4, 5 และ 6</li>
       <li>หากผู้กู้ผิดนัด 1 ปีติดต่อกัน → ผู้ค้ำต้องรับผิดชอบ <b>สูงสุด 80%</b> ของยอดหนี้ที่เหลือ รวมถึงดอกเบี้ยและค่าใช้จ่ายที่เกี่ยวข้อง</li></ul>
-    <p class="i2">ผู้ค้ำประกันยอมรับผิด <b>ไม่เกินวงเงินรับผิดสูงสุด</b> ตามที่ระบุในสัญญาค้ำประกัน (<b class="f">${B(cap)}</b> บาท) ครอบคลุมเงินต้นคงค้าง ดอกเบี้ยตามอัตราในสัญญา และค่าใช้จ่ายตามที่กฎหมายให้เรียกได้</p>
+    <p class="i2">ผู้ค้ำประกันยอมรับผิด <b>ไม่เกินวงเงินรับผิดสูงสุด</b> ตามที่ระบุในสัญญาค้ำประกัน (<b class="f">${B(cap)}</b> บาท) ครอบคลุมเงินต้นคงค้าง ดอกเบี้ยตามอัตราในสัญญา และค่าใช้จ่ายตามที่กฎหมายให้เรียกได้${v2 ? " ความรับผิดตามลำดับข้างต้นเรียกได้ต่อเมื่อผู้ค้ำประกันได้รับหนังสือบอกกล่าวตามข้อ 3.5 แล้ว และอยู่ภายใต้บังคับข้อ 4.5" : ""}</p>
     <p class="i">4.3 การถอนตัวของผู้ค้ำทำได้สำหรับภาระผูกพันในอนาคตเท่านั้น และต้องได้รับความยินยอมเป็นหนังสือจากผู้ให้กู้และผู้กู้ พร้อมมีผู้ค้ำทดแทนตามเกณฑ์ หรือชำระหนี้ตามที่ผู้ให้กู้กำหนด ทั้งนี้ ความรับผิดที่เกิดก่อนวันถอนยังคงอยู่จนกว่าจะปิดบัญชี และห้ามถอนตัวเมื่อผู้กู้ผิดนัดเกิน 3 เดือนหรืออยู่ระหว่างกระบวนการฟ้องคดี</p>
     <p class="i">4.4 หากผู้ค้ำไม่ปฏิบัติตามเงื่อนไข ผู้ให้กู้สามารถจำกัดสิทธิ์การค้ำประกันครั้งต่อไป หรือระงับสิทธิ์ในการกู้ยืม แต่ต้องแจ้งเตือนล่วงหน้า 30 วันก่อนดำเนินการ</p>
-    <p class="i">4.5 หากผู้ค้ำประกันปฏิเสธความรับผิดชอบต่อหนี้ของผู้กู้โดยไม่มีเหตุอันควร ผู้ให้กู้มีสิทธิ์ดำเนินการฟ้องร้องผู้ค้ำประกันในฐานะลูกหนี้ร่วมตามกฎหมาย และสามารถดำเนินคดีทางแพ่งเพื่อเรียกคืนหนี้สินที่ค้างชำระตามสัดส่วนของผู้ค้ำประกันได้</p>
-    <p class="i">4.6 หากผู้กู้เสียชีวิตก่อนชำระหนี้ครบถ้วน หนี้สินที่เหลือจะต้องถูกชำระโดย (1) ทรัพย์สินของผู้กู้ก่อน หรือ (2) ผู้ค้ำประกันตามลำดับความรับผิดชอบที่ระบุในข้อ 4.2 ทั้งนี้ คณะกรรมการสามารถพิจารณาลดหนี้หรือปรับเงื่อนไขการชำระคืนให้เหมาะสมตามกรณี การแจ้งผิดนัดแก่ผู้กู้ให้ถือว่าเป็นการแจ้งผู้ค้ำพร้อมกัน หากผู้ให้กู้ได้ส่งหนังสือติดตามไปยังที่อยู่หรือช่องทางล่าสุดของผู้ค้ำแล้ว</p>
+    ${v2 ? `<p class="i">4.5 หากผู้ค้ำประกันได้รับหนังสือบอกกล่าวตามข้อ 3.5 แล้วไม่ชำระตามความรับผิดของตน ผู้ให้กู้มีสิทธิฟ้องผู้ค้ำประกันตามสัญญาค้ำประกัน ${DOC_NOTJOINT}</p>` : `<p class="i">4.5 หากผู้ค้ำประกันปฏิเสธความรับผิดชอบต่อหนี้ของผู้กู้โดยไม่มีเหตุอันควร ผู้ให้กู้มีสิทธิ์ดำเนินการฟ้องร้องผู้ค้ำประกันในฐานะลูกหนี้ร่วมตามกฎหมาย และสามารถดำเนินคดีทางแพ่งเพื่อเรียกคืนหนี้สินที่ค้างชำระตามสัดส่วนของผู้ค้ำประกันได้</p>`}
+    ${v2 ? `<p class="i">4.6 หากผู้กู้เสียชีวิตก่อนชำระหนี้ครบถ้วน ผู้ให้กู้จะเรียกชำระจากกองมรดกหรือทายาทของผู้กู้ (ภายในอายุความตาม ป.พ.พ. มาตรา 1754) และจากผู้ค้ำประกันตามข้อ 4.2 ภายในวงเงินรับผิดสูงสุด โดยต้องมีหนังสือบอกกล่าวผู้ค้ำประกันก่อน คณะกรรมการอาจพิจารณาลดหนี้หรือผ่อนปรนได้ตามกรณี</p>` : `<p class="i">4.6 หากผู้กู้เสียชีวิตก่อนชำระหนี้ครบถ้วน หนี้สินที่เหลือจะต้องถูกชำระโดย (1) ทรัพย์สินของผู้กู้ก่อน หรือ (2) ผู้ค้ำประกันตามลำดับความรับผิดชอบที่ระบุในข้อ 4.2 ทั้งนี้ คณะกรรมการสามารถพิจารณาลดหนี้หรือปรับเงื่อนไขการชำระคืนให้เหมาะสมตามกรณี การแจ้งผิดนัดแก่ผู้กู้ให้ถือว่าเป็นการแจ้งผู้ค้ำพร้อมกัน หากผู้ให้กู้ได้ส่งหนังสือติดตามไปยังที่อยู่หรือช่องทางล่าสุดของผู้ค้ำแล้ว</p>`}
     <div class="h">ข้อ 5. การบังคับใช้ทางกฎหมาย</div>
     <p class="i">5.1 ผู้กู้และผู้ค้ำประกันตกลงว่า ข้อตกลงกลุ่มบุคคลและสัญญานี้มีผลบังคับใช้ตามกฎหมายแพ่งและพาณิชย์</p>
     <p class="i">5.2 ในกรณีที่ผู้กู้หรือผู้ค้ำประกันไม่ปฏิบัติตามเงื่อนไข ผู้ให้กู้มีสิทธิ์ดำเนินการฟ้องร้องและใช้สัญญานี้เป็นหลักฐานในชั้นศาล</p>
-    <p class="i">5.3 หากศาลมีคำพิพากษาแล้ว ผู้กู้หรือผู้ค้ำต้องปฏิบัติตามภายใน 30 วันนับจากวันที่ศาลมีคำสั่ง หากไม่ดำเนินการ คณะกรรมการบริหารสามารถดำเนินการยึดทรัพย์ อายัดเงินเดือน หรือใช้มาตรการทางกฎหมายอื่นได้ทันที</p>
-    <p class="i">5.4 ผู้กู้และผู้ค้ำประกันยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ และจะไม่โต้แย้งภายหลัง โดยถือว่าการลงนามในสัญญานี้เป็นการยอมรับเงื่อนไขดังกล่าวโดยสมบูรณ์</p>
+    ${v2 ? `<p class="i">5.3 การบังคับคดีตามคำพิพากษาต้องทำโดยเจ้าพนักงานบังคับคดีตามกฎหมายเท่านั้น</p>` : `<p class="i">5.3 หากศาลมีคำพิพากษาแล้ว ผู้กู้หรือผู้ค้ำต้องปฏิบัติตามภายใน 30 วันนับจากวันที่ศาลมีคำสั่ง หากไม่ดำเนินการ คณะกรรมการบริหารสามารถดำเนินการยึดทรัพย์ อายัดเงินเดือน หรือใช้มาตรการทางกฎหมายอื่นได้ทันที</p>`}
+    ${v2 ? `<p class="i">5.4 ผู้กู้และผู้ค้ำประกันตกลงปฏิบัติตามข้อตกลงและระเบียบของกลุ่มบุคคลที่ใช้บังคับในวันทำสัญญานี้ โดยไม่ตัดสิทธิโต้แย้งตามกฎหมาย</p>` : `<p class="i">5.4 ผู้กู้และผู้ค้ำประกันยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ และจะไม่โต้แย้งภายหลัง โดยถือว่าการลงนามในสัญญานี้เป็นการยอมรับเงื่อนไขดังกล่าวโดยสมบูรณ์</p>`}
     <div class="h">ข้อ 6. เงื่อนไขเพิ่มเติม</div>
-    <p class="i">6.1 หากมีการแก้ไขข้อตกลงของกลุ่มบุคคล ให้ถือว่าผู้กู้และผู้ค้ำประกันต้องปฏิบัติตามเงื่อนไขที่แก้ไขใหม่</p>`;
+    ${v2 ? `<p class="i">6.1 ${DOC_AMEND}</p>` : `<p class="i">6.1 หากมีการแก้ไขข้อตกลงของกลุ่มบุคคล ให้ถือว่าผู้กู้และผู้ค้ำประกันต้องปฏิบัติตามเงื่อนไขที่แก้ไขใหม่</p>`}`;
 
-  const p5 = `<p class="i">6.2 หากเกิดกรณีพิพาทเกี่ยวกับสัญญานี้ คู่สัญญาตกลงให้อยู่ในอำนาจศาลกรุงเทพมหานคร หรือจังหวัดที่โรงเรียนตั้งอยู่ โดยไม่ตัดสิทธิของผู้ให้กู้ที่จะเลือกฟ้อง ณ ศาลภูมิลำเนาของผู้กู้หรือผู้ค้ำ</p>
-    <p class="i">6.3 คณะกรรมการบริหารมีอำนาจปรับเปลี่ยนข้อกำหนดของสัญญาเงินกู้ภายใต้กรอบของข้อตกลงกลุ่มบุคคล โดยต้องแจ้งให้ผู้กู้และผู้ค้ำประกันทราบล่วงหน้าไม่น้อยกว่า 60 วันก่อนมีผลบังคับใช้ และต้องได้รับมติจากที่ประชุมใหญ่ของสมาชิกไม่น้อยกว่า 80%</p>
+  const p5 = `${v2 ? `<p class="i">6.2 ${DOC_COURT}</p>` : `<p class="i">6.2 หากเกิดกรณีพิพาทเกี่ยวกับสัญญานี้ คู่สัญญาตกลงให้อยู่ในอำนาจศาลกรุงเทพมหานคร หรือจังหวัดที่โรงเรียนตั้งอยู่ โดยไม่ตัดสิทธิของผู้ให้กู้ที่จะเลือกฟ้อง ณ ศาลภูมิลำเนาของผู้กู้หรือผู้ค้ำ</p>`}
+    ${v2 ? `<p class="i">6.3 การแก้ไขข้อกำหนดของสัญญานี้ต้องทำเป็นหนังสือลงลายมือชื่อคู่สัญญา และหากเพิ่มภาระแก่ผู้ค้ำประกันต้องได้รับความยินยอมเป็นหนังสือจากผู้ค้ำประกันด้วย</p>` : `<p class="i">6.3 คณะกรรมการบริหารมีอำนาจปรับเปลี่ยนข้อกำหนดของสัญญาเงินกู้ภายใต้กรอบของข้อตกลงกลุ่มบุคคล โดยต้องแจ้งให้ผู้กู้และผู้ค้ำประกันทราบล่วงหน้าไม่น้อยกว่า 60 วันก่อนมีผลบังคับใช้ และต้องได้รับมติจากที่ประชุมใหญ่ของสมาชิกไม่น้อยกว่า 80%</p>`}
     <p class="i">6.4 คณะกรรมการบริหารสามารถระงับสิทธิ์การกู้ยืมของสมาชิกที่มีประวัติผิดนัดชำระหนี้เกิน 3 ครั้งภายใน 24 เดือน โดยมติดังกล่าวต้องได้รับการอนุมัติจากคณะกรรมการบริหารไม่น้อยกว่า 80% และต้องแจ้งให้สมาชิกทราบล่วงหน้าไม่น้อยกว่า 30 วัน</p>
-    <p class="i">6.5 ในกรณีที่ผู้กู้เสียชีวิตก่อนชำระหนี้ครบถ้วน หากยังมีเงินฝากสะสมอยู่ในกลุ่มบุคคล ขอให้กลุ่มบุคคลมอบเงินฝากดังกล่าวให้แก่</p>
+    ${v2 ? `<p class="i">6.5 กรณีผู้กู้เสียชีวิต เงินฝากสะสมที่เหลือหลังหักหนี้ตามสัญญานี้เป็นมรดกของผู้กู้ จ่ายแก่ผู้จัดการมรดกหรือทายาทตามกฎหมายหรือตามพินัยกรรม ผู้กู้แจ้งบุคคลที่ให้กลุ่มติดต่อในกรณีดังกล่าวดังนี้</p>` : `<p class="i">6.5 ในกรณีที่ผู้กู้เสียชีวิตก่อนชำระหนี้ครบถ้วน หากยังมีเงินฝากสะสมอยู่ในกลุ่มบุคคล ขอให้กลุ่มบุคคลมอบเงินฝากดังกล่าวให้แก่</p>`}
     <div class="benbox">
       <div>นาย/นาง/นางสาว ${V(ben.name,300)}</div>
       <div>เลขประจำตัวประชาชน: ${CID(ben.cid)}</div>
       <div>ความสัมพันธ์กับผู้กู้: ${V(ben.rel,180)} &nbsp; เบอร์ติดต่อ: ${V(ben.tel,140)}</div></div>
-    <p class="i2">โดยถือว่าเป็นผู้รับผลประโยชน์ตามเจตนารมณ์ของผู้กู้ และมีสิทธิได้รับเงินฝากดังกล่าวหลังจากหักหนี้คงค้างทั้งหมดเรียบร้อยแล้ว ทั้งนี้ ผู้กู้รับรองว่าได้แจ้งบุคคลดังกล่าวให้ทราบแล้ว และการแต่งตั้งนี้จะมีผลตามกฎหมาย</p>
-    <p class="i2 star">*** หากผู้กู้ไม่ได้ระบุชื่อผู้รับผลประโยชน์ไว้ในช่องข้างต้น ให้ถือว่าผู้กู้มีเจตนาประสงค์มอบเงินฝากสะสมทั้งหมดหลังหักหนี้คงค้างให้แก่ “${ORGF} (กบข.นข.)” เพื่อใช้เป็นประโยชน์แก่กลุ่มบุคคลตามระเบียบของกลุ่ม และให้ถือว่าผู้กู้ยินยอมโดยสมัครใจแล้ว</p>
-    <p class="i">6.6 <b>(การสื่อสารอิเล็กทรอนิกส์)</b> การแจ้ง/ทวงถาม/บอกกล่าว/ส่งเอกสาร อาจทำโดยไปรษณีย์ลงทะเบียน, อีเมล, LINE Official หรือระบบดิจิทัลของผู้ให้กู้ เอกสารอิเล็กทรอนิกส์ที่มีหลักฐานยืนยัน (เช่น e-Sign, OTP, Log ระบบ) ให้ถือเป็นพยานเอกสารได้เสมือนต้นฉบับ</p>
+    ${v2 ? `<p class="i2">ชื่อข้างต้นใช้สำหรับติดต่อเท่านั้น ไม่ใช่พินัยกรรมและไม่ให้สิทธิในเงินดังกล่าว</p>` : `<p class="i2">โดยถือว่าเป็นผู้รับผลประโยชน์ตามเจตนารมณ์ของผู้กู้ และมีสิทธิได้รับเงินฝากดังกล่าวหลังจากหักหนี้คงค้างทั้งหมดเรียบร้อยแล้ว ทั้งนี้ ผู้กู้รับรองว่าได้แจ้งบุคคลดังกล่าวให้ทราบแล้ว และการแต่งตั้งนี้จะมีผลตามกฎหมาย</p>`}
+    ${v2 ? `` : `<p class="i2 star">*** หากผู้กู้ไม่ได้ระบุชื่อผู้รับผลประโยชน์ไว้ในช่องข้างต้น ให้ถือว่าผู้กู้มีเจตนาประสงค์มอบเงินฝากสะสมทั้งหมดหลังหักหนี้คงค้างให้แก่ “${ORGF} (กบข.นข.)” เพื่อใช้เป็นประโยชน์แก่กลุ่มบุคคลตามระเบียบของกลุ่ม และให้ถือว่าผู้กู้ยินยอมโดยสมัครใจแล้ว</p>`}
+    ${v2 ? `<p class="i">6.6 <b>(การสื่อสาร)</b> การแจ้งทางอิเล็กทรอนิกส์เป็นเพียงการแจ้งเสริม หนังสือที่กฎหมายกำหนดต้องส่งเป็นหนังสือ</p>` : `<p class="i">6.6 <b>(การสื่อสารอิเล็กทรอนิกส์)</b> การแจ้ง/ทวงถาม/บอกกล่าว/ส่งเอกสาร อาจทำโดยไปรษณีย์ลงทะเบียน, อีเมล, LINE Official หรือระบบดิจิทัลของผู้ให้กู้ เอกสารอิเล็กทรอนิกส์ที่มีหลักฐานยืนยัน (เช่น e-Sign, OTP, Log ระบบ) ให้ถือเป็นพยานเอกสารได้เสมือนต้นฉบับ</p>`}
     <p class="i">6.7 <b>(ลำดับเอกสารควบคุม)</b> หากมีความขัดแย้งระหว่างสัญญานี้/สัญญาค้ำประกัน/ตารางผ่อน/ระเบียบเฉพาะกิจ/ข้อตกลงของกลุ่มบุคคล ให้ยึดสัญญาเงินกู้และสัญญาค้ำประกันเป็นหลักสำหรับสิทธิเรียกร้องทางหนี้ และยึดข้อตกลงของกลุ่มบุคคลเป็นหลักสำหรับอำนาจคณะกรรมการและกระบวนการบริหาร โดยวิธีคำนวณและลำดับจัดสรรเงินชำระให้เป็นไปตามสัญญานี้และข้อตกลงหมวด 4 ข้อ 1.1 และหมวด 5/1</p>
     <div class="h">ข้อ 7. การถอนทุนคืนของผู้กู้</div>
     <p class="i2">ผู้กู้ที่ยังมีภาระการค้ำประกันหรือมีหนี้ค้างชำระในกลุ่มบุคคลไม่สามารถขอถอนทุนคืนได้ จนกว่าจะปิดหนี้ทั้งหมด หรือหากเป็นผู้ค้ำประกัน จะต้องปลดภาระการค้ำประกันก่อนจึงจะมีสิทธิ์ขอถอนทุนคืน</p>`;
 
   const p6 = `<div class="h">คำยืนยันของผู้กู้และผู้ค้ำประกัน</div>
-    <p class="i2">ข้าพเจ้าขอรับรองว่าข้าพเจ้าได้อ่านและเข้าใจข้อตกลงทุกข้อในสัญญานี้โดยละเอียด และยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ โดยไม่มีข้อโต้แย้ง และไม่มีสิทธิ์เรียกร้องให้เปลี่ยนแปลงเงื่อนไขของสัญญาในภายหลัง</p>
+    ${v2 ? `<p class="i2">${DOC_AFFIRM}</p>` : `<p class="i2">ข้าพเจ้าขอรับรองว่าข้าพเจ้าได้อ่านและเข้าใจข้อตกลงทุกข้อในสัญญานี้โดยละเอียด และยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ โดยไม่มีข้อโต้แย้ง และไม่มีสิทธิ์เรียกร้องให้เปลี่ยนแปลงเงื่อนไขของสัญญาในภายหลัง</p>`}
     <table class="kt sg"><thead><tr><th style="width:120px">ตำแหน่ง</th><th>(ชื่อ-นามสกุล ตัวบรรจง)</th><th style="width:190px">ลายเซ็น</th></tr></thead><tbody>
       <tr><td>ผู้กู้</td><td class="c"><b>${esc(m.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
       ${gs.map((g,i)=>`<tr><td>ผู้ค้ำประกันที่ ${i+1}</td><td class="c"><b>${esc(g.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>`).join("")}
@@ -11985,6 +12008,7 @@ function docLoan(c){
 
 /* ---------- 2) สัญญาค้ำประกัน (5 หน้า ต่อผู้ค้ำ 1 คน) ---------- */
 function docGuar(c, idx){
+  const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no};
   const gno=[c.g1,c.g2][idx-1]; if(!gno) return "";
   const g=DB.members.find(z=>z.no===gno)||{no:gno,name:memName(gno)};
@@ -12004,10 +12028,10 @@ function docGuar(c, idx){
     <p class="i">1.1 ผู้ค้ำประกันตกลงค้ำประกันหนี้ตาม <b>เลขที่สัญญา:</b> ${code} ของผู้กู้ ครอบคลุมเงินต้น ดอกเบี้ยตามสัญญา ดอกเบี้ยผิดนัด ค่าธรรมเนียมทวงถาม และค่าใช้จ่ายตามที่กฎหมายให้เรียกได้ ภายใต้วงเงินรับผิดสูงสุดตามข้อ 1.2</p>
     <div class="capbox">1.2 <b>วงเงินรับผิดสูงสุดของผู้ค้ำประกัน:</b> <b class="f big">${B(cap)}</b> บาท<br>
       ( <b class="f">${bahtText(cap)}</b> )</div>
-    <p class="i">1.3 ผู้ค้ำประกันรับรองว่าผู้กู้จะปฏิบัติตามข้อกำหนดของสัญญาเงินกู้ และจะร่วมรับผิดชอบในกรณีที่ผู้กู้ผิดนัดชำระหนี้</p>
+    ${v2 ? `<p class="i">1.3 ผู้ค้ำประกันรับจะชำระหนี้แทนผู้กู้เมื่อผู้กู้ผิดนัด ตามลำดับขั้นและวงเงินรับผิดสูงสุดในสัญญานี้ ${DOC_NOTJOINT}</p>` : `<p class="i">1.3 ผู้ค้ำประกันรับรองว่าผู้กู้จะปฏิบัติตามข้อกำหนดของสัญญาเงินกู้ และจะร่วมรับผิดชอบในกรณีที่ผู้กู้ผิดนัดชำระหนี้</p>`}
     <p class="i">1.4 ผู้ค้ำประกันให้คำมั่นว่าหากผู้กู้ผิดนัดชำระหนี้ ผู้ค้ำประกันจะรับผิดชอบตามลำดับขั้นของการค้ำประกันที่กำหนดไว้ใน "สัญญาเงินกู้ของกลุ่มบุคคล" โดยไม่มีข้อโต้แย้งใดๆ</p>
-    <p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>
-    <p class="i">1.6 สัญญาค้ำประกันฉบับนี้เป็นไปตามบทบัญญัติแห่งประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 686 โดยมีการระบุชื่อผู้กู้ ผู้ค้ำประกัน และรายละเอียดของหนี้ไว้อย่างชัดแจ้ง พร้อมมีลายมือชื่อของผู้ค้ำประกัน เพื่อให้สามารถใช้เป็นหลักฐานและมีผลผูกพันทางกฎหมายอย่างสมบูรณ์</p>
+    ${v2 ? `<p class="i">1.5 ${DOC_AGREEREF} เป็นส่วนหนึ่งของสัญญานี้ หากข้อใดขัดกับกฎหมายให้บังคับตามกฎหมาย</p>` : `<p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>`}
+    ${v2 ? `<p class="i">1.6 สัญญาค้ำประกันนี้อยู่ภายใต้ประมวลกฎหมายแพ่งและพาณิชย์ ลักษณะค้ำประกัน (มาตรา 680 ถึง 701) ข้อตกลงใดที่ขัดต่อบทบัญญัติที่กฎหมายห้ามตกลงแตกต่าง ไม่มีผลบังคับ</p>` : `<p class="i">1.6 สัญญาค้ำประกันฉบับนี้เป็นไปตามบทบัญญัติแห่งประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 686 โดยมีการระบุชื่อผู้กู้ ผู้ค้ำประกัน และรายละเอียดของหนี้ไว้อย่างชัดแจ้ง พร้อมมีลายมือชื่อของผู้ค้ำประกัน เพื่อให้สามารถใช้เป็นหลักฐานและมีผลผูกพันทางกฎหมายอย่างสมบูรณ์</p>`}
     <p class="i">1.7 การค้ำประกันตามสัญญาฉบับนี้ เป็นการค้ำประกันตามสัญญาเงินกู้ <b>เลขที่สัญญา:</b> ${code} ลงวันที่ ${thDate(c.d)} ซึ่งเป็นสัญญาหลักระหว่างผู้กู้และกลุ่มบุคคล โดยผู้ค้ำประกันยอมรับเงื่อนไขของสัญญาหลักทุกประการ</p>
     <div class="dtl"><b>รายละเอียดหนี้ที่ค้ำประกัน</b>
       <table class="kt"><tbody>
@@ -12018,7 +12042,7 @@ function docGuar(c, idx){
         <tr><td>อัตราดอกเบี้ย</td><td colspan="3">1.00% ต่อเดือน ${PROD[c.prod].method==="flat"?"(แบบคงที่ / Flat)":"(ลดต้นลดดอก)"}</td></tr>
       </tbody></table></div>
     <p class="i">1.8 การแก้ไขสัญญาเงินกู้/เอกสารแนบท้าย ที่ไม่เป็นการเพิ่มภาระของผู้ค้ำประกัน ให้ผูกพันผู้ค้ำโดยชอบ แต่หากเป็นการเพิ่มภาระของผู้ค้ำ (เช่น เพิ่มวงเงิน ยืดอายุ เพิ่มอัตราดอกเบี้ย หรือเงื่อนไขอื่นที่ทำให้ผู้ค้ำเสียเปรียบ) <b>ต้องได้รับความยินยอมเป็นหนังสือจากผู้ค้ำก่อน</b></p>
-    <p class="i">1.9 ผู้ค้ำประกันยอมให้ผู้ให้กู้มีสิทธิเรียกชำระหนี้จากผู้ค้ำได้เมื่อผู้กู้ผิดนัดตามสัญญา โดยไม่จำต้องบังคับคดีกับผู้กู้ให้เสร็จสิ้นก่อน เท่าที่กฎหมายอนุญาต</p>`;
+    ${v2 ? `<p class="i">1.9 เมื่อผู้กู้ผิดนัดและผู้ค้ำประกันได้รับหนังสือบอกกล่าวตามข้อ 3.4 แล้ว ผู้ให้กู้เรียกให้ผู้ค้ำประกันชำระได้ โดยผู้ค้ำประกันคงสิทธิตามมาตรา 688 ถึง 690 ที่จะขอให้เรียกชำระจากผู้กู้ก่อน</p>` : `<p class="i">1.9 ผู้ค้ำประกันยอมให้ผู้ให้กู้มีสิทธิเรียกชำระหนี้จากผู้ค้ำได้เมื่อผู้กู้ผิดนัดตามสัญญา โดยไม่จำต้องบังคับคดีกับผู้กู้ให้เสร็จสิ้นก่อน เท่าที่กฎหมายอนุญาต</p>`}`;
 
   const p2 = `<p class="i">1.10 ผู้ค้ำประกันรับรองว่าตนเป็น “สมาชิกของกลุ่มบุคคล” ตามระเบียบที่กำหนด และคงสถานะสมาชิกตลอดระยะเวลาที่ภาระค้ำยังไม่สิ้นสุด</p>
     <p class="i">1.11 ผู้ค้ำประกันยืนยันว่าได้รับสำเนา <b>สัญญาเงินกู้</b> และ <b>ข้อตกลงของกลุ่มบุคคล</b> พร้อมเอกสารแนบท้ายที่เกี่ยวข้องแล้ว และเข้าใจเงื่อนไขทั้งหมด</p>
@@ -12037,29 +12061,29 @@ function docGuar(c, idx){
       &nbsp;&nbsp;(ข) ได้รับความยินยอมเป็นหนังสือจากผู้ให้กู้และผู้กู้ และ<br>
       &nbsp;&nbsp;(ค) ผู้ค้ำจัดหาผู้ค้ำทดแทนที่มีคุณสมบัติตามเกณฑ์ หรือชำระหนี้/วางหลักประกันตามที่ผู้ให้กู้กำหนด เพื่อให้หลักประกันของหนี้ยังครบถ้วน<br>
       ทั้งนี้ ห้ามถอนตัวหากผู้กู้ผิดนัดเกิน 3 งวด (ติดต่อกันหรือรวมกัน) หรือกำลังอยู่ระหว่างการฟ้องคดี/บังคับคดี</p>
-    <p class="i">2.4 หากผู้ค้ำประกันปฏิเสธความรับผิดชอบต่อหนี้ของผู้กู้โดยไม่มีเหตุอันควร ผู้ให้กู้มีสิทธิ์ดำเนินคดีกับผู้ค้ำประกันตามสัญญาค้ำประกันนี้ และมีสิทธิ์เรียกชำระจากผู้ค้ำได้ โดยไม่ต้องบังคับคดีกับผู้กู้ก่อน เท่าที่กฎหมายอนุญาต</p>
+    ${v2 ? `<p class="i">2.4 หากผู้ค้ำประกันไม่ชำระตามความรับผิดภายหลังได้รับหนังสือบอกกล่าว ผู้ให้กู้มีสิทธิดำเนินคดีกับผู้ค้ำประกันตามสัญญาค้ำประกันนี้ ทั้งนี้ ${DOC_NOTJOINT}</p>` : `<p class="i">2.4 หากผู้ค้ำประกันปฏิเสธความรับผิดชอบต่อหนี้ของผู้กู้โดยไม่มีเหตุอันควร ผู้ให้กู้มีสิทธิ์ดำเนินคดีกับผู้ค้ำประกันตามสัญญาค้ำประกันนี้ และมีสิทธิ์เรียกชำระจากผู้ค้ำได้ โดยไม่ต้องบังคับคดีกับผู้กู้ก่อน เท่าที่กฎหมายอนุญาต</p>`}
     <p class="i">2.5 หากผู้กู้เสียชีวิตและทรัพย์สินของผู้กู้ไม่เพียงพอในการชำระหนี้ที่เหลือ ผู้ค้ำประกันต้องร่วมรับผิดชอบชำระหนี้ตามลำดับความรับผิดชอบ ภายใต้วงเงินรับผิดสูงสุดตามข้อ 1.2</p>`;
 
   const p3 = `<p class="i">2.6 ภาระค้ำประกันนี้สิ้นสุดลงเมื่อผู้กู้ได้ชำระหนี้ครบถ้วน รวมถึงดอกเบี้ยและค่าใช้จ่ายที่เกี่ยวข้องทั้งหมด และไม่มีภาระผูกพันใดๆ ค้างชำระต่อกลุ่มบุคคล</p>
     <p class="i">2.7 ความรับผิดของผู้ค้ำประกันให้รวมถึงยอดเงินต้น ดอกเบี้ย ค่าปรับ ค่าทวงถาม และค่าใช้จ่ายตามที่ระบุในสัญญาเงินกู้และระเบียบของกลุ่มบุคคล ภายใต้วงเงินรับผิดสูงสุดตามข้อ 1.2</p>
-    <p class="i">2.8 ผู้ค้ำประกันตกลงว่า ความรับผิดของตนรวมถึงการยินยอมให้ใช้เอกสารประกอบทั้งหมดของสัญญาเงินกู้ ได้แก่ ตารางการชำระหนี้ มติคณะกรรมการ และข้อตกลงของกลุ่มบุคคล เป็นหลักฐานในการดำเนินคดีต่อศาลโดยไม่จำเป็นต้องเรียกผู้กู้มาร่วมในกระบวนการ</p>
-    <p class="i">2.9 <b>หนังสือรับสภาพหนี้</b> เมื่อผู้กู้ค้างชำระเกิน 90 วัน ผู้ค้ำประกันยินยอมลงนามในหนังสือรับสภาพหนี้/ยืนยันยอดค้าง (ถ้าผู้ให้กู้ร้องขอ) เพื่อประโยชน์ในการต่ออายุความ ทั้งนี้ หากผู้ค้ำไม่ลงนาม ผู้ให้กู้ยังคงมีสิทธิเรียกร้องตามสัญญานี้และกฎหมายได้ครบถ้วน</p>
+    ${v2 ? `<p class="i">2.8 ผู้ให้กู้อาจใช้สัญญาเงินกู้ ตารางการชำระหนี้ และมติคณะกรรมการเป็นพยานหลักฐาน โดยไม่ตัดสิทธิผู้ค้ำประกันที่จะยกข้อต่อสู้ของตนและของผู้กู้ (มาตรา 694) ${DOC_EXT}</p>` : `<p class="i">2.8 ผู้ค้ำประกันตกลงว่า ความรับผิดของตนรวมถึงการยินยอมให้ใช้เอกสารประกอบทั้งหมดของสัญญาเงินกู้ ได้แก่ ตารางการชำระหนี้ มติคณะกรรมการ และข้อตกลงของกลุ่มบุคคล เป็นหลักฐานในการดำเนินคดีต่อศาลโดยไม่จำเป็นต้องเรียกผู้กู้มาร่วมในกระบวนการ</p>`}
+    ${v2 ? `<p class="i">2.9 เมื่อผู้กู้ค้างชำระเกิน 90 วัน ผู้ให้กู้อาจเชิญผู้ค้ำประกันลงนามรับทราบยอดค้าง การลงนามเป็นความสมัครใจ และไม่เพิ่มความรับผิดเกินกว่าสัญญานี้ หากผู้ให้กู้ลดหนี้ให้ผู้กู้ ผู้ค้ำประกันได้รับประโยชน์จากการลดหนี้นั้นด้วย (มาตรา 691)</p>` : `<p class="i">2.9 <b>หนังสือรับสภาพหนี้</b> เมื่อผู้กู้ค้างชำระเกิน 90 วัน ผู้ค้ำประกันยินยอมลงนามในหนังสือรับสภาพหนี้/ยืนยันยอดค้าง (ถ้าผู้ให้กู้ร้องขอ) เพื่อประโยชน์ในการต่ออายุความ ทั้งนี้ หากผู้ค้ำไม่ลงนาม ผู้ให้กู้ยังคงมีสิทธิเรียกร้องตามสัญญานี้และกฎหมายได้ครบถ้วน</p>`}
     <div class="h">ข้อ 3. การบังคับใช้ทางกฎหมาย</div>
     <p class="i">3.1 ผู้ค้ำประกันตกลงว่าสัญญานี้มีผลบังคับใช้ตามกฎหมายแพ่งและพาณิชย์ของประเทศไทย</p>
     <p class="i">3.2 ในกรณีที่ผู้กู้ผิดนัดชำระหนี้ และผู้ค้ำประกันไม่ปฏิบัติตามข้อกำหนด ผู้ให้กู้มีสิทธิ์ดำเนินการฟ้องร้องและใช้สัญญานี้เป็นหลักฐานในชั้นศาล</p>
-    <p class="i">3.3 หากศาลมีคำพิพากษาแล้ว และผู้ค้ำไม่ปฏิบัติตามภายใน 30 วัน ผู้ให้กู้มีสิทธิ์ดำเนินการยึดทรัพย์ อายัดเงินเดือน หรือใช้มาตรการทางกฎหมายอื่นได้ทันที โดยไม่ต้องมีหนังสือแจ้งเตือนเพิ่มเติม</p>
-    <p class="i">3.4 <b>การแจ้งผู้ค้ำและการสื่อสารอิเล็กทรอนิกส์</b><br>
+    ${v2 ? `<p class="i">3.3 ${DOC_ENFORCE}</p>` : `<p class="i">3.3 หากศาลมีคำพิพากษาแล้ว และผู้ค้ำไม่ปฏิบัติตามภายใน 30 วัน ผู้ให้กู้มีสิทธิ์ดำเนินการยึดทรัพย์ อายัดเงินเดือน หรือใช้มาตรการทางกฎหมายอื่นได้ทันที โดยไม่ต้องมีหนังสือแจ้งเตือนเพิ่มเติม</p>`}
+    ${v2 ? `<p class="i">3.4 <b>การบอกกล่าวผู้ค้ำประกัน</b><br>&nbsp;&nbsp;(ก) ${DOC_NOTICE}<br>&nbsp;&nbsp;(ข) ${DOC_ELEC}</p>` : `<p class="i">3.4 <b>การแจ้งผู้ค้ำและการสื่อสารอิเล็กทรอนิกส์</b><br>
       &nbsp;&nbsp;(ก) เมื่อผู้กู้ผิดนัด ผู้ให้กู้จะแจ้งผู้ค้ำประกันอย่างน้อยหนึ่งครั้ง ภายใน 90 วันนับแต่ผิดนัดครั้งแรก โดยส่งทางไปรษณีย์ลงทะเบียนไปยังที่อยู่ที่ผู้ค้ำแจ้งไว้ หรือทางอีเมล/LINE Official หรือช่องทางล่าสุดที่ผู้ค้ำแจ้งไว้ และให้ถือว่าได้แจ้งแล้ว<br>
-      &nbsp;&nbsp;(ข) เอกสารอิเล็กทรอนิกส์ที่มีหลักฐานยืนยัน (เช่น e-Sign, OTP, Log ระบบ) ให้ถือเป็นพยานเอกสารเสมือนต้นฉบับ</p>
+      &nbsp;&nbsp;(ข) เอกสารอิเล็กทรอนิกส์ที่มีหลักฐานยืนยัน (เช่น e-Sign, OTP, Log ระบบ) ให้ถือเป็นพยานเอกสารเสมือนต้นฉบับ</p>`}
     <div class="h">ข้อ 4. เงื่อนไขเพิ่มเติม</div>
-    <p class="i">4.1 หากมีการแก้ไขข้อตกลงของกลุ่มบุคคล ให้ถือว่าผู้ค้ำประกันต้องปฏิบัติตามเงื่อนไขที่แก้ไขใหม่</p>
-    <p class="i">4.2 คู่สัญญาตกลงให้อยู่ในอำนาจศาลในกรุงเทพมหานคร หรือจังหวัดที่โรงเรียนตั้งอยู่ โดยไม่ตัดสิทธิผู้ให้กู้ที่จะเลือกฟ้อง ณ ศาลภูมิลำเนาของผู้กู้หรือผู้ค้ำ</p>
+    ${v2 ? `<p class="i">4.1 ${DOC_AMEND}</p>` : `<p class="i">4.1 หากมีการแก้ไขข้อตกลงของกลุ่มบุคคล ให้ถือว่าผู้ค้ำประกันต้องปฏิบัติตามเงื่อนไขที่แก้ไขใหม่</p>`}
+    ${v2 ? `<p class="i">4.2 ${DOC_COURT}</p>` : `<p class="i">4.2 คู่สัญญาตกลงให้อยู่ในอำนาจศาลในกรุงเทพมหานคร หรือจังหวัดที่โรงเรียนตั้งอยู่ โดยไม่ตัดสิทธิผู้ให้กู้ที่จะเลือกฟ้อง ณ ศาลภูมิลำเนาของผู้กู้หรือผู้ค้ำ</p>`}
     <p class="i">4.3 หากผู้ค้ำฝ่าฝืนเงื่อนไขการค้ำหรือมีพฤติการณ์เสี่ยงต่อเสถียรภาพของกลุ่มบุคคล คณะกรรมการบริหารอาจจำกัด/ระงับสิทธิการค้ำในอนาคตได้ โดยต้องแจ้งล่วงหน้าไม่น้อยกว่า 30 วัน</p>
     <div class="h">ข้อ 5. การถอนทุนคืนของผู้ค้ำประกัน</div>
     <p class="i2">ผู้ค้ำประกันที่ยังมีภาระค้ำประกันในเงินกู้ของผู้กู้ จะไม่สามารถขอถอนทุนคืนจากกลุ่มบุคคลได้จนกว่าจะปลดภาระการค้ำประกันให้เสร็จสิ้นหรือการชำระหนี้ของผู้กู้ครบถ้วน ภายใต้วงเงินรับผิดสูงสุดตามข้อ 1.2 การขอถอนทุนคืนจะได้รับการพิจารณาโดยคณะกรรมการบริหารตามหลักเกณฑ์ที่กำหนด</p>
 
     <div class="h">คำยืนยันของผู้ค้ำประกัน</div>
-    <p class="i2">ข้าพเจ้าขอรับรองว่าข้าพเจ้าได้อ่านและเข้าใจข้อตกลงทุกข้อในสัญญานี้โดยละเอียด และยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ โดยไม่มีข้อโต้แย้ง และไม่มีสิทธิ์เรียกร้องให้เปลี่ยนแปลงเงื่อนไขของสัญญาในภายหลัง</p>
+    ${v2 ? `<p class="i2">${DOC_AFFIRM}</p>` : `<p class="i2">ข้าพเจ้าขอรับรองว่าข้าพเจ้าได้อ่านและเข้าใจข้อตกลงทุกข้อในสัญญานี้โดยละเอียด และยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ โดยไม่มีข้อโต้แย้ง และไม่มีสิทธิ์เรียกร้องให้เปลี่ยนแปลงเงื่อนไขของสัญญาในภายหลัง</p>`}
     <table class="kt sg"><thead><tr><th style="width:190px">ตำแหน่ง</th><th>(ชื่อ-นามสกุล ตัวบรรจง)</th><th style="width:190px">ลายเซ็น</th></tr></thead><tbody>
       <tr><td>ผู้กู้ (รับทราบเงื่อนไขค้ำ)</td><td class="c"><b>${esc(m.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
       <tr><td>ผู้ค้ำประกันที่ ${idx}</td><td class="c"><b>${esc(g.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
@@ -12080,6 +12104,7 @@ function docGuar(c, idx){
 
 /* ---------- 3) หนังสือยินยอมเป็นผู้ค้ำประกัน (2 หน้า) ---------- */
 function docConsent(c, idx, blank){
+  const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no};
   const gno=[c.g1,c.g2][idx-1]; if(!gno && !blank) return "";
   const g=gno ? (DB.members.find(z=>z.no===gno)||{no:gno,name:memName(gno)}) : {no:"",name:""}; const p=gno ? prof(g.no) : {};
@@ -12104,7 +12129,7 @@ function docConsent(c, idx, blank){
       <tr><td>อัตราดอกเบี้ย</td><td colspan="3">1%/เดือน ${P.method==="flat"?"(แบบคงที่/Flat)":"(ลดต้นลดดอก)"}
         ${isDK?`<span class="kh">· โครงการพิเศษ “สินเชื่อดูแลกัน” วงเงินไม่เกิน ${B0(P.maxAmt)} บาท ไม่เกิน ${P.maxTerms} งวด</span>`:""}</td></tr>
     </tbody></table></div>
-    <div class="h">เงื่อนไข/ข้อตกลงการยินยอมค้ำประกัน (อ้างอิง${AGREE})</div>
+    ${v2 ? `<div class="h">เงื่อนไข/ข้อตกลงการยินยอมค้ำประกัน (อ้างอิงข้อตกลงกลุ่มบุคคลฯ ฉบับที่ใช้บังคับในวันที่ลงนาม)</div>` : `<div class="h">เงื่อนไข/ข้อตกลงการยินยอมค้ำประกัน (อ้างอิง${AGREE})</div>`}
     <p class="i"><b>1. ขอบเขตความรับผิดของผู้ค้ำ</b><br>
       ข้าพเจ้ายินยอมค้ำประกันหนี้ตามสัญญาเงินกู้ข้างต้น รวมถึงเงินต้น ดอกเบี้ยตามสัญญา ค่าธรรมเนียมทวงถาม ดอกเบี้ยผิดนัด และค่าใช้จ่ายตามกฎหมาย ภายใต้เพดานที่กฎหมายอนุญาต โดย</p>
     <div class="capbox"><b>วงเงินรับผิดสูงสุดของผู้ค้ำ</b> จำนวน <b class="f big">${B(cap)}</b> บาท<br>
@@ -12119,26 +12144,26 @@ function docConsent(c, idx, blank){
       <li>ค้าง 12 เดือน: ผู้ค้ำร่วมรับผิด <b>สูงสุด 80%</b> ของยอดหนี้คงเหลือ ณ วันที่เรียกชำระ (รวมดอกเบี้ย/ค่าใช้จ่ายตามกฎหมาย) แต่ไม่เกินวงเงินรับผิดสูงสุดตามข้อ 1</li></ul>
     <p class="i2">การนับ “ค้างติดต่อกันหรือสะสมรวม” ให้เป็นไปตามหมวด 6 หมายเหตุของข้อตกลงกลุ่มฯ</p>`;
 
-  const p2 = `<p class="i"><b>4. ค่าธรรมเนียมทวงถามและดอกเบี้ยผิดนัด</b> (อิงหมวด 5/1)</p>
+  const p2 = `${v2 ? `<p class="i"><b>4. ค่าใช้จ่ายทวงถามและดอกเบี้ยผิดนัด</b></p><ul class="ul"><li>ค่าทวงถาม: ค้าง 1 งวด ไม่เกิน 50 บาท หลายงวดไม่เกิน 100 บาทต่อรอบ งวดต่ำกว่า 1,000 บาทไม่เก็บ</li><li>ค้างเกิน 90 วัน: ดอกเบี้ยผิดนัด <b>1.2%/เดือน</b> เฉพาะเงินต้นของงวดที่ผิดนัด ไม่คิดซ้อนกับดอกเบี้ยปกติ</li><li>ลำดับจัดสรรช่วงผิดนัด: ค่าทวงถาม → ดอกเบี้ยผิดนัด/ดอกเบี้ยค้าง → เงินฝากหุ้นค้างงวด → ดอกเบี้ยปกติของงวดปัจจุบัน → เงินต้น</li></ul>` : `<p class="i"><b>4. ค่าธรรมเนียมทวงถามและดอกเบี้ยผิดนัด</b> (อิงหมวด 5/1)</p>
     <ul class="ul"><li>เกินกำหนดชำระเกิน 5 วัน: เรียกเก็บค่าธรรมเนียมทวงถามร้อยละ 5 ของงวดที่ถึงกำหนด แต่ไม่เกิน 100 บาท/ครั้ง และไม่เกิน 2 ครั้ง/เดือน</li>
       <li>ค้างเกิน 90 วัน: คิดดอกเบี้ยผิดนัด <b>1.2%/เดือน</b> จากยอดค้างชำระ</li>
-      <li>ลำดับจัดสรรช่วงผิดนัด: ค่าทวงถาม → ดอกเบี้ยผิดนัด/ดอกเบี้ยค้าง → เงินฝากหุ้นค้างงวด → ดอกเบี้ยปกติของงวดปัจจุบัน → เงินต้น</li></ul>
+      <li>ลำดับจัดสรรช่วงผิดนัด: ค่าทวงถาม → ดอกเบี้ยผิดนัด/ดอกเบี้ยค้าง → เงินฝากหุ้นค้างงวด → ดอกเบี้ยปกติของงวดปัจจุบัน → เงินต้น</li></ul>`}
     <p class="i"><b>5. ลำดับจัดสรรงวดปกติ</b> (อิงหมวด 4 ข้อ 1.1)<br>
       ดอกเบี้ย → เงินฝากหุ้นประจำ → เงินฝากเพิ่ม (ถ้ามี) → เงินต้น</p>
     <p class="i"><b>6. การแก้ไขสาระสำคัญของหนี้</b><br>
       การเปลี่ยนแปลงสาระสำคัญอันมีผลเพิ่มภาระผู้ค้ำ (เช่น เพิ่มวงเงิน ยืดอายุ เพิ่มอัตราดอกเบี้ยเกินกรอบ) ให้มีผลผูกพันต่อข้าพเจ้าต่อเมื่อ<b>ข้าพเจ้ายินยอมเป็นหนังสือเท่านั้น</b> (อิงหมวด 6 ข้อ 4)</p>
-    <p class="i"><b>7. การแจ้ง/ทวงถาม/บอกกล่าว และหลักฐานดิจิทัล</b> (อิงหมวด 7 ข้อ 7–8)<br>
-      การแจ้งทำได้โดยไปรษณีย์ลงทะเบียน, อีเมล, LINE Official หรือระบบดิจิทัลของกลุ่ม และข้าพเจ้ายอมรับหลักฐานดิจิทัล (Log ระบบ, e-Sign/OTP) เป็นพยานเอกสารในชั้นศาลได้ การแจ้งผู้กู้ให้ถือว่าได้แจ้งผู้ค้ำด้วย หากส่งไปยังที่อยู่/ช่องทางล่าสุดที่แจ้งไว้</p>
-    <p class="i"><b>8. หนังสือรับสภาพหนี้เมื่อค้างเกิน 90 วัน</b> (อิงหมวด 5/1 ข้อ 4)<br>
-      ข้าพเจ้ายินยอมร่วมลงนาม “หนังสือรับสภาพหนี้” ตามที่กลุ่มร้องขอ เพื่อยืนยันยอดค้าง/ต่ออายุความ โดยไม่ตัดสิทธิของผู้ค้ำตามกฎหมาย</p>
+    ${v2 ? `<p class="i"><b>7. การบอกกล่าวและหลักฐานดิจิทัล</b><br>ผู้ให้กู้ต้องมีหนังสือบอกกล่าวข้าพเจ้าภายใน 60 วันนับแต่ผู้กู้ผิดนัด (ป.พ.พ. มาตรา 686) การแจ้งผู้กู้ไม่ถือเป็นการแจ้งผู้ค้ำ การแจ้งทางอิเล็กทรอนิกส์เป็นเพียงการแจ้งเสริม</p>` : `<p class="i"><b>7. การแจ้ง/ทวงถาม/บอกกล่าว และหลักฐานดิจิทัล</b> (อิงหมวด 7 ข้อ 7–8)<br>
+      การแจ้งทำได้โดยไปรษณีย์ลงทะเบียน, อีเมล, LINE Official หรือระบบดิจิทัลของกลุ่ม และข้าพเจ้ายอมรับหลักฐานดิจิทัล (Log ระบบ, e-Sign/OTP) เป็นพยานเอกสารในชั้นศาลได้ การแจ้งผู้กู้ให้ถือว่าได้แจ้งผู้ค้ำด้วย หากส่งไปยังที่อยู่/ช่องทางล่าสุดที่แจ้งไว้</p>`}
+    ${v2 ? `<p class="i"><b>8. หนังสือรับสภาพหนี้เมื่อค้างเกิน 90 วัน</b><br>ข้าพเจ้าอาจลงนามรับทราบยอดค้างเมื่อกลุ่มร้องขอ โดยเป็นความสมัครใจ ไม่เพิ่มความรับผิด และไม่ตัดสิทธิของผู้ค้ำประกันตามกฎหมาย</p>` : `<p class="i"><b>8. หนังสือรับสภาพหนี้เมื่อค้างเกิน 90 วัน</b> (อิงหมวด 5/1 ข้อ 4)<br>
+      ข้าพเจ้ายินยอมร่วมลงนาม “หนังสือรับสภาพหนี้” ตามที่กลุ่มร้องขอ เพื่อยืนยันยอดค้าง/ต่ออายุความ โดยไม่ตัดสิทธิของผู้ค้ำตามกฎหมาย</p>`}
     <p class="i"><b>9. สถานะสมาชิกและข้อจำกัดระหว่างค้ำ</b> (อิงหมวด 6 ข้อ 4)<br>
       ขณะภาระค้ำยังมีผล ข้าพเจ้าจะไม่ลาออก/ถอนทุนคืน/โอนสิทธิ ที่ลดความสามารถรับผิด เว้นแต่มีผู้ค้ำรายใหม่แทนและคณะกรรมการอนุมัติเป็นหนังสือ</p>
     <p class="i"><b>10. สิทธิไล่เบี้ยของผู้ค้ำ</b><br>
       หากข้าพเจ้าชำระแทนผู้กู้ ข้าพเจ้ามีสิทธิไล่เบี้ยเอาจากผู้กู้ตามกฎหมาย (อิงหมวด 6 ข้อ 5.2)</p>
-    <p class="i"><b>11. ศาลที่มีเขตอำนาจ และบททั่วไป</b> (อิงหมวด 7 ข้อ 9 และหมวด 9 ข้อ 11–12)<br>
-      ยินยอมเขตอำนาจศาลกรุงเทพมหานครหรือจังหวัดที่โรงเรียนตั้งอยู่ (ไม่ตัดสิทธิกลุ่มเลือกฟ้องตามภูมิลำเนาคู่กรณี) / หลัก No-Waiver และ Severability ใช้บังคับ</p>
-    <p class="i"><b>12. การรับทราบเอกสารอ้างอิง</b><br>
-      ข้าพเจ้าได้อ่านและยินยอมผูกพันตาม <b>${AGREE}</b>, <b>สัญญาเงินกู้</b>, <b>สัญญาค้ำประกัน</b> และระเบียบที่เกี่ยวข้องทุกประการ</p>
+    ${v2 ? `<p class="i"><b>11. การผ่อนเวลา การแก้ไข และศาลที่มีเขตอำนาจ</b><br>การผ่อนเวลาให้ผู้กู้ต้องได้รับความยินยอมเป็นหนังสือจากข้าพเจ้าในคราวนั้น (มาตรา 700) การแก้ไขที่เพิ่มภาระไม่ผูกพันข้าพเจ้าเว้นแต่ยินยอมเป็นหนังสือ ฟ้องต่อศาลที่มีเขตอำนาจตามกฎหมาย</p>` : `<p class="i"><b>11. ศาลที่มีเขตอำนาจ และบททั่วไป</b> (อิงหมวด 7 ข้อ 9 และหมวด 9 ข้อ 11–12)<br>
+      ยินยอมเขตอำนาจศาลกรุงเทพมหานครหรือจังหวัดที่โรงเรียนตั้งอยู่ (ไม่ตัดสิทธิกลุ่มเลือกฟ้องตามภูมิลำเนาคู่กรณี) / หลัก No-Waiver และ Severability ใช้บังคับ</p>`}
+    ${v2 ? `<p class="i"><b>12. การรับทราบเอกสารอ้างอิง</b><br>ข้าพเจ้าได้รับและอ่านข้อตกลงกลุ่มบุคคล สัญญาเงินกู้ สัญญาค้ำประกัน และระเบียบที่เกี่ยวข้องฉบับที่ใช้บังคับในวันลงนามแล้ว และข้าพเจ้าค้ำประกันโดยมิใช่ลูกหนี้ร่วม</p>` : `<p class="i"><b>12. การรับทราบเอกสารอ้างอิง</b><br>
+      ข้าพเจ้าได้อ่านและยินยอมผูกพันตาม <b>${AGREE}</b>, <b>สัญญาเงินกู้</b>, <b>สัญญาค้ำประกัน</b> และระเบียบที่เกี่ยวข้องทุกประการ</p>`}
     <div class="ksigs" style="grid-template-columns:1fr 1fr;margin-top:10px">
       <div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(g.name) || ".............................................."} )</div><div class="rl">ผู้ค้ำประกัน</div><div class="rl">วันที่ ..............................</div></div>
