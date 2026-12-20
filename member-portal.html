@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0B2C6B">
 <title>กบข.นข. — ตรวจสอบยอดของสมาชิก</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--c-navy:#0B2C6B;--c-blue:#1E5BC6;--c-sky:#EAF1FD;--c-line:#D7E1F2;--c-ink:#12264F;--c-soft:#5A6B8C;--c-gold:#F2B01E;--c-gold-d:#7A5200;--c-red:#C0202E;--c-green:#0F7B53;--c-bg:#EEF3FB;--c-card:#fff;--r:16px;--sh:0 6px 22px rgba(11,44,107,.10)}
 *{box-sizing:border-box}
@@ -94,6 +94,54 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 @media (max-width:360px){.sel{gap:6px}.sel button{width:42px;height:46px}.sel select{font-size:16px;padding:12px 6px}.who b{font-size:17px}.hd h1{font-size:22px}.lg{width:62px;height:62px}.tile .v{font-size:20px}}
 @media print{body{background:#fff}.hd,.tabs,.who,.noprint,.bar,.foot,button{display:none!important}.card{border:0;padding:0;box-shadow:none}.wrap{max-width:none;padding:0}
   .dwrap{border:0;overflow:visible;height:auto!important;margin:0;box-shadow:none}.dwrap .pdoc{transform:none!important}@page{size:A4;margin:0}}
+/* ---- จอต้อนรับ (Hallmark · component: welcome splash · genre: atmospheric · states: default hover focus active · reduced-motion) ---- */
+body.sp{overflow:hidden}
+#sp{--sp-bg:#040A1D;--sp-deep:#01040D;--sp-glow:#0E347F;--sp-cy:#6FE3FF;--sp-cy-soft:rgba(111,227,255,.34);--sp-gold:#FFC93C;--sp-red:#FF5268;--sp-tx:#F2F8FF;--sp-dim:#B4CBF2;--sp-ink:#2B1D00;--sp-font:"Chakra Petch","IBM Plex Sans Thai",sans-serif;--sp-core:min(56vw,30vh,250px);position:fixed;inset:0;z-index:100;overflow:hidden;color:var(--sp-tx);font-family:var(--sp-font);background:radial-gradient(110% 75% at 50% 36%,var(--sp-glow) 0%,var(--sp-bg) 60%,var(--sp-deep) 100%);transition:opacity .45s ease-out}
+#sp canvas{position:absolute;inset:0;width:100%;height:100%}
+.sp-floor{position:absolute;left:-60%;right:-60%;bottom:0;height:40%;perspective:240px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 75%);mask-image:linear-gradient(transparent,#000 75%);transition:opacity .5s}
+.sp-floor i{position:absolute;left:0;right:0;top:-100%;height:300%;background:linear-gradient(90deg,var(--sp-cy-soft) 1px,transparent 1px) 0 0/46px 46px,linear-gradient(var(--sp-cy-soft) 1px,transparent 1px) 0 0/46px 46px;transform:rotateX(66deg);animation:sp-floor 1.5s linear infinite}
+.sp-scan{position:absolute;left:0;right:0;top:0;height:18vh;background:linear-gradient(transparent,rgba(111,227,255,.09),transparent);animation:sp-scan 5s linear infinite;pointer-events:none}
+.sp-cnr{position:absolute;width:30px;height:30px;border:2px solid var(--sp-cy);opacity:.7}
+.sp-cnr.a{left:12px;top:12px;border-right:0;border-bottom:0}.sp-cnr.b{right:12px;top:12px;border-left:0;border-bottom:0}.sp-cnr.c{left:12px;bottom:12px;border-right:0;border-top:0}.sp-cnr.d{right:12px;bottom:12px;border-left:0;border-top:0}
+.sp-in{position:relative;height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:20px 24px calc(22px + env(safe-area-inset-bottom))}
+.sp-mid{margin:auto 0;display:flex;flex-direction:column;align-items:center;width:100%;max-width:520px}
+.sp-core{position:relative;flex:none;width:var(--sp-core);height:var(--sp-core);margin-bottom:2.4vh;transition:transform .95s cubic-bezier(.6,0,.9,.5),opacity .95s cubic-bezier(.7,0,1,.6);animation:sp-born 1s cubic-bezier(.2,.8,.2,1) both}
+.sp-core svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none}
+.sp-core svg circle{transform-origin:100px 100px}
+.sp-r1{stroke:var(--sp-cy);stroke-width:5;stroke-dasharray:1.5 7;opacity:.55;animation:sp-spin 40s linear infinite}
+.sp-r2{stroke:var(--sp-gold);stroke-width:3;stroke-linecap:round;stroke-dasharray:96 52 30 90 60 212;animation:sp-spin 8s linear infinite}
+.sp-r3{stroke:var(--sp-red);stroke-width:2;stroke-linecap:round;stroke-dasharray:46 118 20 306;animation:sp-spin 5.5s linear infinite reverse}
+.sp-r4{stroke:var(--sp-cy);stroke-width:1;opacity:.7}
+.sp-disc{position:absolute;inset:17%;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 0 0 5px rgba(111,227,255,.22),0 0 44px 8px rgba(111,227,255,.45)}
+.sp-disc img{width:80%;height:80%;object-fit:contain}
+.sp-txt{display:flex;flex-direction:column;align-items:center;transition:opacity .25s,transform .35s}
+.sp-txt>*,#spgo{animation:sp-up .6s cubic-bezier(.2,.8,.2,1) both}
+.sp-hi{margin:0;font-size:clamp(30px,9.4vw,46px);font-weight:600;line-height:1.45;font-style:normal;text-shadow:0 0 18px rgba(111,227,255,.75);animation-delay:.45s!important}
+.sp-nm{margin:0;font-size:clamp(24px,7.4vw,34px);font-weight:700;line-height:1.35;color:var(--sp-gold);letter-spacing:.04em;animation-delay:.6s!important}
+.sp-org{margin:2px 0 0;font-size:14.5px;line-height:1.6;color:var(--sp-dim);max-width:30em;text-wrap:balance;animation-delay:.72s!important}
+.sp-sys{display:flex;align-items:center;gap:10px;margin:1.6vh 0 0;font-size:15px;color:var(--sp-cy);white-space:nowrap;animation-delay:.86s!important}
+.sp-sys::before,.sp-sys::after{content:"";width:28px;height:1px;background:var(--sp-cy);opacity:.6}
+#spgo{width:min(100%,300px);min-height:56px;margin-top:3vh;flex:none;font-family:var(--sp-font);font-size:19px;letter-spacing:.03em;color:var(--sp-ink);background:linear-gradient(180deg,#FFDA6B,var(--sp-gold));border-radius:6px;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);animation-delay:1.05s}
+#spgo:hover{filter:brightness(1.08)}
+#spgo:focus-visible{outline:0;box-shadow:inset 0 0 0 3px var(--sp-bg),inset 0 0 0 5px var(--sp-tx)}
+#spgo:active{transform:scale(.97)}
+.sp-lock{margin:14px 0 0;font-size:13px;color:var(--sp-dim);animation-delay:1.2s!important}
+.sp-flash{position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,#fff 0%,#CFF4FF 35%,#4FA8E8 100%);opacity:0;pointer-events:none;transition:opacity .28s ease-in}
+#sp.go .sp-core{transform:scale(7);opacity:0;animation:none}
+#sp.go .sp-txt,#sp.go #spgo,#sp.go .sp-lock{opacity:0;transform:translateY(24px);animation:none;pointer-events:none}
+#sp.go #spgo,#sp.go .sp-lock{transition:opacity .25s,transform .35s}
+#sp.go .sp-floor{opacity:0}
+#sp.flash .sp-flash{opacity:1}
+#sp.out{opacity:0;pointer-events:none}
+body.arr .wrap{animation:sp-arr .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes sp-spin{to{transform:rotate(360deg)}}
+@keyframes sp-floor{to{transform:rotateX(66deg) translateY(46px)}}
+@keyframes sp-scan{from{transform:translateY(-20vh)}to{transform:translateY(110vh)}}
+@keyframes sp-born{from{opacity:0;transform:scale(.45) rotate(-35deg)}to{opacity:1;transform:none}}
+@keyframes sp-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes sp-arr{from{opacity:0;transform:scale(1.07)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#sp,#sp *{animation:none!important;transition:opacity .15s!important}.sp-scan{display:none}body.arr .wrap{animation:none}}
+@media print{#sp{display:none!important}}
 /*DOC-CSS-BEGIN*/
 .pdoc{--ink:#0B2C6B;--brand:#0B2C6B;--brand2:#1E5BC6;--accent:#F2B01E;--accent-ink:#7A5200;--soft:#5A6B8C;--paper:#F4F7FC;--card:#fff;--rule:#D3DEEF;--faint:#EAF1FB;--gold:#F2B01E;--green:#1B7A4B;--danger:#C0202E;--red:#C0202E;color:var(--ink);font-family:"IBM Plex Sans Thai",system-ui,sans-serif;font-size:15.5px;line-height:1.5;}
 .pdoc *{box-sizing:border-box;margin:0;padding:0}
@@ -303,6 +351,75 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
     <p class="foot">🔒 ข้อมูลของท่านเห็นได้เฉพาะท่านเท่านั้น · กบข.นข.</p>
   </div>
 </div>
+<div id="sp" role="dialog" aria-label="ยินดีต้อนรับสู่ กบข.นข.">
+  <div class="sp-floor" aria-hidden="true"><i></i></div>
+  <canvas aria-hidden="true"></canvas>
+  <div class="sp-scan" aria-hidden="true"></div>
+  <span class="sp-cnr a"></span><span class="sp-cnr b"></span><span class="sp-cnr c"></span><span class="sp-cnr d"></span>
+  <div class="sp-in"><div class="sp-mid">
+    <div class="sp-core">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle class="sp-r1" cx="100" cy="100" r="98"/><circle class="sp-r2" cx="100" cy="100" r="86"/><circle class="sp-r3" cx="100" cy="100" r="78"/><circle class="sp-r4" cx="100" cy="100" r="71"/></svg>
+      <div class="sp-disc"><img id="splg" alt="โลโก้ กบข.นข."></div>
+    </div>
+    <div class="sp-txt">
+      <h1 class="sp-hi">ยินดีต้อนรับ</h1>
+      <p class="sp-nm">กบข.นข.</p>
+      <p class="sp-org">กลุ่มบุคคลเพื่อบริหารจัดการการเงินของข้าราชการครูและบุคลากรโรงเรียนมัธยมวัดหนองแขม</p>
+      <p class="sp-sys">ระบบบริการสมาชิกออนไลน์</p>
+    </div>
+    <button type="button" id="spgo">เข้าสู่ระบบ ›</button>
+    <p class="sp-lock">🔒 เห็นได้เฉพาะข้อมูลของท่านเอง</p>
+  </div></div>
+  <div class="sp-flash" aria-hidden="true"></div>
+</div>
+<script>
+(function(){
+  var sp = document.getElementById("sp"), btn = document.getElementById("spgo"), wrap = document.querySelector(".wrap");
+  var still = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var warp = false, raf = 0, speed = .0016, last = 0;
+  document.getElementById("splg").src = document.getElementById("lg").src;
+  document.body.classList.add("sp"); wrap.inert = true;
+  function done(){ if(raf) cancelAnimationFrame(raf); window.removeEventListener("resize", size); sp.remove(); }
+  btn.onclick = function(){
+    if(warp) return; warp = true; btn.disabled = true;
+    function reveal(){ document.body.classList.remove("sp"); document.body.classList.add("arr"); wrap.inert = false; sp.classList.add("out"); setTimeout(done, 480); setTimeout(function(){ document.body.classList.remove("arr"); }, 900); }
+    if(still) return reveal();
+    sp.classList.add("go");
+    setTimeout(function(){ sp.classList.add("flash"); }, 820);
+    setTimeout(reveal, 1150);
+  };
+  var cv = sp.querySelector("canvas"), c = cv.getContext && cv.getContext("2d"), W = 0, H = 0, stars = [];
+  function star(z){ return { x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: z, g: Math.random() < .12 }; }
+  function size(){
+    if(!c) return;
+    var r = Math.min(2, window.devicePixelRatio || 1); W = sp.clientWidth; H = sp.clientHeight;
+    cv.width = W * r; cv.height = H * r; c.setTransform(r, 0, 0, r, 0, 0); if(still) draw(0);
+  }
+  function draw(k){
+    var cx = W / 2, cy = H * .4, R = Math.max(W, H) * .42;
+    c.clearRect(0, 0, W, H); c.lineCap = "round";
+    for(var i = 0; i < stars.length; i++){
+      var s = stars[i]; s.z -= speed * k;
+      var x = cx + s.x / s.z * R * .5, y = cy + s.y / s.z * R * .5;
+      if(s.z < .04 || x < -60 || x > W + 60 || y < -60 || y > H + 60){ stars[i] = star(1); continue; }
+      var pz = s.z + Math.min(.3, speed * (warp ? 7 : 3)), px = cx + s.x / pz * R * .5, py = cy + s.y / pz * R * .5;
+      c.strokeStyle = s.g ? "#FFC93C" : "#CDF3FF"; c.globalAlpha = Math.min(1, (1.05 - s.z) * 1.3); c.lineWidth = .6 + (1 - s.z) * (warp ? 2.6 : 1.6);
+      c.beginPath(); c.moveTo(px, py); c.lineTo(x + .01, y); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+  function loop(t){
+    var k = last ? Math.min(3, (t - last) / 16.7) : 1; last = t;
+    if(warp) speed = Math.min(.06, speed * Math.pow(1.09, k));
+    draw(k); raf = requestAnimationFrame(loop);
+  }
+  if(c){
+    for(var i = 0; i < 240; i++) stars.push(star(.08 + Math.random() * .92));
+    window.addEventListener("resize", size); size();
+    if(!still) raf = requestAnimationFrame(loop);
+  }
+})();
+</script>
 <script>
 var $ = function(id){ return document.getElementById(id); };
 var D = null, idle = null;
