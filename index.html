@@ -957,7 +957,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-262</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.10.05-263</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3111,18 +3111,23 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
   const ci = (p, k, val, ph) => `<input class="ce" type="number" step="0.01" min="0" data-ce="${p}|${k}" value="${has(val) ? val : ""}" placeholder="${ph ? B(ph) : ""}">`;
   const nc = (p, k, val, ph, bold, dash) => E ? `<td class="amt">${ci(p, k, val, ph)}</td>`
     : `<td class="n">${num(val) || !dash ? (bold ? `<b>${B(num(val))}</b>` : B(num(val))) : "—"}</td>`;
-  const rowHTML = o => {
-    if(o.r){ const r = o.r, ok = !loan || nwOk(r), late = r.d && r.d > nwWin(r.p).to ? ` <span class="pill amb" style="font-size:10px">ช้า ${nwDays(nwWin(r.p).to, r.d)} วัน</span>` : "";
+  // มีตารางลงล่วงหน้า: ซ่อนทุกงวดหลังเดือนนี้ (ไม่ให้ตารางกระโดดไปงวดหลังครบสัญญาที่หนี้เป็น 0) แล้วสรุปเป็นบรรทัดเดียว
+  const hid = T.rows.filter(o => o.fut && pNum(o.p) > curN), noOld = a.starts.length && !(a.debt0 > 0) && !(a.share0 > 0),      // เพิ่งกู้ครั้งแรก: ไม่ต้องโชว์เดือนว่างก่อนเริ่มสัญญา
+    vis = T.rows.filter(o => !(hid.length && pNum(o.p) > curN) && !(noOld && o.gap && !(o.debt > 0.005) && nwNo(a, o.p).n < 1));
+  const nextHTML = () => { if(!hid.length) return ""; const f = hid[0], l = hid[hid.length - 1], z = hid.find(o => o.debt <= 0.005);
+    return `<tr><td colspan="${cols}" class="l" style="white-space:normal;background:#F3F8FF">📅 <b>งวดถัดไป ${thPer(f.p)}: ชำระ ${B(num(f.r.m))} บาท</b>${loan ? ` (ดอกเบี้ย ${B(num(f.r.int))} · เงินต้น ${B(num(f.r.pri))} · หุ้น ${B(nwSh(f.r))})` : ""}<div class="hint">ลงตารางล่วงหน้าไว้แล้วถึง ${thPer(l.p)} (${hid.length} งวด)${loan && z ? ` · หนี้หมดงวด ${thPer(z.p)}` : ""} · แต่ละงวดจะขึ้นในตารางเมื่อถึงเดือนนั้น</div></td></tr>`; };
+  const rowHTML = (o, i) => {
+    if(o.r){ const r = o.r, prev = vis[i - 1], first = prev && prev.r && num(prev.r.loan) > 0 && !num(r.loan) && num(r.pri) > 0, ok = !loan || nwOk(r), late = r.d && r.d > nwWin(r.p).to ? ` <span class="pill amb" style="font-size:10px">ช้า ${nwDays(nwWin(r.p).to, r.d)} วัน</span>` : "";
       const fut = !!o.fut, reach = pNum(r.p) <= curN, fp = fut ? (reach ? ` <span class="pill amb" style="font-size:10px" title="ถึงงวดแล้ว แต่ยังไม่ได้ยืนยันรับเงิน — ยังไม่นับในยอดปัจจุบัน/ใบสรุป · กด ✓ รับแล้ว หรือปุ่มบันทึกการชำระทุกคนด้านบน">รอยืนยันรับเงิน</span>` : ` <span class="pill" style="font-size:10px;background:#E8F1FF;border-color:#9DB8E8;color:#1F3A68" title="ลงล่วงหน้า — ยังไม่นับในยอดปัจจุบัน/ใบสรุป เมื่อถึงงวดต้องกดยืนยันรับเงิน">ลงล่วงหน้า</span>`) : "";
       return `<tr${E?` data-nr="${esc(r.p)}" style="cursor:pointer${S.nf&&S.nf.p===r.p&&S.nf.prod===a.prod?";background:var(--faint)":fut?";background:#F3F8FF":""}"`:""}>
-      <td class="l"><b>${nwNoLbl(a, r.p)}</b> · ${thPer(r.p)}${fp}${fut ? cvBtn(r.p) : ""}</td>
+      <td class="l"><b>${num(r.loan) > 0 && nwNo(a, r.p).n < 1 ? "จ่ายเงินกู้" : nwNoLbl(a, r.p)}</b> · ${thPer(r.p)}${fp}${fut ? cvBtn(r.p) : ""}</td>
       <td class="l">${E ? `<input class="ce ced" type="date" data-ce="${r.p}|d" value="${esc(r.d||"")}">${late}` : (r.d ? thDay(r.d) + late : "—")}</td>
       ${loan ? nc(r.p,"m",r.m,"",true) + nc(r.p,"int",r.int) + nc(r.p,"pri",r.pri) : ""}
       ${nc(r.p,"sh",r.sh) + nc(r.p,"shx",r.shx,"",false,true) + nc(r.p,"sv",r.sv,"",false,true)}
       ${hasCv ? `<td class="${cl}" title="${esc(r.cvn||"")}">${num(r.cv) ? `<b style="color:#B4452B">${B(num(r.cv))}</b>${num(r.pen) ? `<div class="hint" style="color:#B4452B">+ ค่าปรับ ${B(num(r.pen))}</div>` : ""}` : "—"}</td>` : ""}
-      ${loan ? `<td class="${cl}">${B(o.debt)}${num(r.loan)?`<div class="hint">กู้เพิ่ม ${B(num(r.loan))}</div>`:""}</td>` : ""}
+      ${loan ? `<td class="${cl}">${B(o.debt)}${num(r.loan)?`<div class="hint">กู้เพิ่ม ${B(num(r.loan))}</div>`:""}${first ? `<div class="hint" title="หนี้คงเหลือ = ยอดกู้ − เงินต้นที่ชำระงวดนี้">= ${B(prev.debt)} − ${B(num(r.pri))}</div>` : ""}</td>` : ""}
       <td class="${cl}">${nwShShow(o.shares)}</td>
-      <td class="l">${r.refi ? `<span class="pill grn" style="font-size:10px" title="กู้ทับ — ยอดกู้ใหม่ ${B(r.refi.N)} เริ่มงวดที่ 1 ใหม่ ${thPer(r.refi.start)}">กู้ทับ</span> ` : ""}${E ? `<input class="ce cen" type="text" data-ce="${r.p}|note" value="${esc(r.note||"")}" placeholder="หมายเหตุ">` : esc(r.note||"")}${r.relief?" (ผ่อนผัน)":""}${r.src==="plan"?(E?' <span class="pill" style="font-size:10px" title="เติมจากตารางผ่อน — แก้ตัวเลขแล้วป้ายนี้หายไป">ตามตารางผ่อน</span>':" (ตามตารางผ่อน)"):""}${ok||E?"":" (ยอดแยกไม่ตรง)"}</td>
+      <td class="l">${r.refi ? (() => { const over = num(r.loan) < r.refi.N - 0.005; return `<span class="pill grn" style="font-size:10px" title="${over ? "กู้ทับ — หักหนี้เดิมแล้ว" : "กู้ใหม่ ไม่มีหนี้เดิม"} · ยอดสัญญา ${B(r.refi.N)} เริ่มงวดที่ 1 ${thPer(r.refi.start)}">${over ? "กู้ทับ" : "กู้ใหม่"}</span> `; })() : ""}${E ? `<input class="ce cen" type="text" data-ce="${r.p}|note" value="${esc(r.note||"")}" placeholder="หมายเหตุ">` : esc(r.note||"")}${r.relief?" (ผ่อนผัน)":""}${r.src==="plan"?(E?' <span class="pill" style="font-size:10px" title="เติมจากตารางผ่อน — แก้ตัวเลขแล้วป้ายนี้หายไป">ตามตารางผ่อน</span>':" (ตามตารางผ่อน)"):""}${ok||E?"":" (ยอดแยกไม่ตรง)"}</td>
       ${E?`<td style="text-align:center;white-space:nowrap">${ok?'<span class="pill grn" title="ดอกเบี้ย + เงินต้น + หุ้น = ยอดชำระ">✓</span>'
         :`<span class="pill red" title="ยอดแยกไม่เท่ายอดชำระ">ต่าง ${B(+(num(r.m) - num(r.int) - num(r.pri) - nwSh(r)).toFixed(2))}</span>${has(r.m) ? ` <button class="ghost sm" data-cesplit="${esc(r.p)}" title="แยกยอดชำระเป็น ดอกเบี้ย / หุ้น / เงินต้น ให้ (ช่องที่พิมพ์ไว้แล้วคงเดิม)">แยก</button>` : ""}`}</td>
         <td style="white-space:nowrap">${fut && reach ? `<button class="ghost sm" data-ceok="${esc(r.p)}" title="ยืนยันว่ารับเงินงวดนี้แล้วตามตัวเลขในแถว">✓ รับแล้ว</button> ` : ""}<button class="del" data-nd="${esc(r.p)}" title="ลบ">×</button></td>`:""}</tr>`; }
@@ -3143,7 +3148,7 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
     <tr class="orow"><td class="l" colspan="2"><b>ยกมา ณ 31 ธ.ค.68</b></td>
       ${loan ? '<td></td><td></td><td></td>' : ""}<td></td><td></td><td></td>${hasCv ? "<td></td>" : ""}${loan ? `<td class="${cl}"><b>${B(a.debt0)}</b></td>` : ""}
       <td class="${cl}"><b>${B(a.share0)}</b></td><td></td>${tail}</tr>
-    ${T.rows.filter(o => !(o.fut && pNum(o.p) > curN)).map(rowHTML).join("")}
+    ${vis.map(rowHTML).join("")}${nextHTML()}
     ${T.over ? `<tr><td colspan="${cols}" class="l" style="color:var(--danger)">⚠ ครบงวดที่ ${T.over.hz} แล้วยังเหลือหนี้ ${B(T.over.rem)} —
       ถ้าต้องการให้หมดภายในงวดที่ ${T.over.hz} ต้องส่งงวดละประมาณ <b>${B(T.over.need)}</b> (รวมหุ้น)</td></tr>` : ""}
     ${!T.rows.length ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">ยังไม่ได้บันทึกตั้งแต่ ม.ค.69</td></tr>` : ""}
