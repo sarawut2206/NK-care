@@ -1048,7 +1048,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-304</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-305</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14531,7 +14531,7 @@ function nwNewsInner(){
   const got = new Set(acks.map(a => a.no)), wait = NW.people().filter(x => !got.has(x.no));
   const thumb = src => `<img src="${src}" alt="ตัวอย่าง" style="width:130px;height:auto;border:1px solid var(--rule);border-radius:6px">`;
   return `<div class="eyebrow">📲 ส่งสรุปประชุมเข้าแอปของครู</div>
-    <p class="hint" style="margin:4px 0 8px">ครูเข้าแอปแล้วจะมีป๊อปอัปเด้งขึ้น อ่านได้ บันทึกรูปได้ และกด «รับทราบ»</p>
+    <p class="hint" style="margin:4px 0 8px">ครูกด «เข้าสู่ระบบ» จะเห็นรูปนี้ก่อนใส่รหัส กด «รับทราบ» ได้ และอ่านซ้ำได้ที่เมนู «ประชุม»<br><b>ใครมีลิงก์สมาชิกก็เห็นรูปนี้ได้</b> อย่าใช้รูปที่มีชื่อหรือยอดเงินรายคน</p>
     ${n ? `<div class="bar" style="gap:10px;flex-wrap:wrap;align-items:flex-start">${thumb(n.img)}<div style="flex:1;min-width:180px"><span class="pill grn">ส่งให้ครูแล้ว</span><div><b>${esc(n.title)}</b></div>
         <div style="font-size:22px;font-weight:700">รับทราบแล้ว ${NW.people().length - wait.length}/${NW.people().length} คน</div>
         <details><summary>ยังไม่รับทราบ ${wait.length} คน</summary><div class="hint">${wait.map(x => esc(x.no + " " + x.name)).join("<br>") || "ครบแล้ว"}</div></details>
@@ -14582,7 +14582,7 @@ async function nwNewsCall(fn, payload, busy){
 }
 async function nwNewsSend(){
   const title = String(($("nws_t") || {}).value || "").trim(); if(!title) return toast("ใส่หัวข้อก่อน");
-  if(!confirm("ส่ง «" + title + "» ให้ครูทุกคนเห็นในแอป?")) return;
+  if(!confirm("ส่ง «" + title + "» ให้ครูเห็นในแอป? (เห็นได้ก่อนใส่รหัส)")) return;
   await nwNewsCall("newsSet", JSON.stringify({title, img:NW_NEWS.img}), "send");
   if(NW_NEWS.err) return;
   NW_NEWS.img = ""; NW_NEWS.title = ""; toast("ส่งให้ครูแล้ว"); await nwNewsCall("newsAdmin", null, "load");

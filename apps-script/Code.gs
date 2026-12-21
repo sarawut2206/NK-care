@@ -563,6 +563,11 @@ function newsMember_(no, pin, fn){
     return JSON.stringify(fn(no, m));
   } finally { lock.releaseLock(); }
 }
+/* ก่อนเข้าสู่ระบบ: ใครเปิดลิงก์สมาชิกได้ก็เห็นรูปนี้ — ห้ามส่งรูปที่มีชื่อหรือยอดรายคน */
+function portalNewsOpen(){
+  var m = newsMeta_(); if(m) m.img = newsImg_();
+  return JSON.stringify({ok:true, news:m});
+}
 function portalNews(no, pin){
   return newsMember_(no, pin, function(no, m){ m.ack = ackOf_(m.id, no); m.img = newsImg_(); return {ok:true, news:m}; });
 }

@@ -103,18 +103,20 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .dwrap .pdoc{transform-origin:0 0;width:210mm}
 .foot{text-align:center;color:var(--c-soft);font-size:13px;margin:14px 0 0}
 .nwbar{display:flex;gap:10px;align-items:center;border:2px solid var(--c-gold);background:#FFF8E5}
-.nwbar.ok{border-width:1px;border-color:var(--c-line);background:var(--c-card)}
 .nwbar .ic{font-size:28px;line-height:1}.nwbar .tx{flex:1;min-width:0}.nwbar .tx b{display:block;color:var(--c-navy);line-height:1.35}.nwbar .tx span{font-size:13.5px;color:var(--c-soft)}
 .nwbar button{width:auto;flex:none;font-size:15px;padding:10px 14px}
+#nwlink{width:100%;margin-bottom:12px;border-color:var(--c-gold);background:#FFF8E5}#nwlink.hide{display:none}
 #nwpop{position:fixed;inset:0;z-index:45;background:rgba(10,20,50,.82);display:flex;align-items:center;justify-content:center;padding:10px}
 #nwpop .box{background:#fff;border-radius:18px;width:min(100%,620px);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
 #nwpop .hh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--c-line)}#nwpop .hh b{flex:1;color:var(--c-navy);line-height:1.35}
 #nwpop .hh button{width:auto;flex:none;padding:8px 13px}
-#nwpop .bd{flex:1;min-height:0;overflow:auto;padding:8px;text-align:center}#nwpop .bd img{display:block;width:100%;height:auto;border:1px solid var(--c-line);border-radius:8px}
-#nwpop .bd img{cursor:zoom-in}#nwpop .bd img.z{width:260%;max-width:none;cursor:zoom-out}
+#nwpop .bd{flex:1;min-height:0;overflow:auto;padding:8px;text-align:center}
 #nwpop .ft{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);text-align:center}
-#nwpop .ft a{display:inline-block;margin-top:9px;font-weight:600;color:var(--c-navy)}
-#nwpop .done{font-weight:600;color:#0F6B4A;font-size:18px}
+.agc{overflow:auto;text-align:center}.agc h2{text-align:left}.agft{margin-top:10px}
+.nwimg{display:block;width:100%;height:auto;border:1px solid var(--c-line);border-radius:8px;cursor:zoom-in}.nwimg.z{width:260%;max-width:none;cursor:zoom-out}
+.nwsave{display:inline-block;margin-top:9px;font-weight:600;color:var(--c-navy)}
+#nwpop .done,.agft .done{font-weight:600;color:#0F6B4A;font-size:18px}
+@media (max-width:520px){.tabs{gap:1px;padding-left:4px;padding-right:4px}.tabs button{font-size:12px;padding-left:0;padding-right:0;min-width:0}.tabs button i{font-size:21px}}
 .ov{position:fixed;inset:0;background:rgba(10,20,50,.88);z-index:50;overflow:auto;padding:14px;text-align:center}
 .ov img{max-width:100%;height:auto;background:#fff;border-radius:8px}
 .ov .t{color:#fff;font-size:15px;margin:6px 0 12px}.ov button{width:auto;display:inline-block;margin:0 4px 12px}
@@ -356,6 +358,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
   <div id="fatal" class="msg e hide"></div>
 
   <div id="login">
+    <button type="button" class="gh hide" id="nwlink">📰 อ่านสรุปผลการประชุม</button>
     <div class="card">
       <h2><span class="ico">🔐</span>เข้าสู่ระบบสมาชิก</h2>
       <label for="no">รหัสสมาชิก</label>
@@ -372,9 +375,10 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 
   <div id="app" class="hide">
     <div class="who"><div class="av">👤</div><div class="nm"><b id="wn"></b><span id="wa"></span></div><button class="gh" id="out">🚪 ออก</button></div>
-    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button><button data-t="me"><i>🪪</i>ข้อมูลฉัน</button><button data-t="ln" class="hide"><i>💳</i>ขอกู้</button><button data-t="sv" class="hide"><i>📋</i>สำรวจ</button></div>
+    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="ag" class="hide"><i>📰</i>ประชุม</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button><button data-t="me"><i>🪪</i>ข้อมูลฉัน</button><button data-t="ln" class="hide"><i>💳</i>ขอกู้</button><button data-t="sv" class="hide"><i>📋</i>สำรวจ</button></div>
     <div id="v_news"></div>
     <div id="v_st"></div>
+    <div id="v_ag" class="hide"></div>
     <div id="v_rc" class="hide"></div>
     <div id="v_dv" class="hide"></div>
     <div id="v_me" class="hide"></div>
@@ -414,7 +418,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
   function done(){ if(raf) cancelAnimationFrame(raf); window.removeEventListener("resize", size); sp.remove(); }
   btn.onclick = function(){
     if(warp) return; warp = true; btn.disabled = true;
-    function reveal(){ document.body.classList.remove("sp"); document.body.classList.add("arr"); wrap.inert = false; sp.classList.add("out"); setTimeout(done, 480); setTimeout(function(){ document.body.classList.remove("arr"); }, 900); }
+    function reveal(){ document.body.classList.remove("sp"); document.body.classList.add("arr"); wrap.inert = false; if(window.newsGate) newsGate(); sp.classList.add("out"); setTimeout(done, 480); setTimeout(function(){ document.body.classList.remove("arr"); }, 900); }
     if(still) return reveal();
     sp.classList.add("go");
     setTimeout(function(){ sp.classList.add("flash"); }, 820);
@@ -478,54 +482,95 @@ $("go").onclick = login;
 $("eye").onclick = function(){ var p = $("pin"), on = p.type === "password"; p.type = on ? "text" : "password"; $("eye").textContent = on ? "🙈" : "👁️"; p.focus(); };
 $("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
 $("no").onkeydown = function(ev){ if(ev.key === "Enter") $("pin").focus(); };
-function logout(){ D = null; KEY = ""; newsClose(); $("v_news").innerHTML = ""; $("v_me").innerHTML = ""; $("v_ln").innerHTML = ""; $("v_sv").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
+function logout(){ D = null; KEY = ""; newsClose(); ACKW = ""; $("v_news").innerHTML = ""; $("v_ag").innerHTML = ""; $("v_me").innerHTML = ""; $("v_ln").innerHTML = ""; $("v_sv").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
 $("out").onclick = logout;
 function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
 
-/* ---------- ประกาศจากกลุ่ม (รูปภาพ) + กดรับทราบ ---------- */
-function newsBar(){
-  var n = D && D.news, el = $("v_news");
-  if(!n){ el.innerHTML = ""; return; }
-  el.innerHTML = '<div class="card nwbar noprint' + (n.ack ? ' ok' : '') + '"><span class="ic">📰</span><div class="tx"><b>' + esc(n.title) + '</b><span>' + (n.ack ? '✅ ท่านรับทราบแล้ว' : '⏳ กรุณาเปิดอ่านและกดรับทราบ') + '</span></div><button class="' + (n.ack ? 'gh' : 'go') + '" id="nwopen">เปิดอ่าน</button></div>';
-  $("nwopen").onclick = newsOpen;
+/* ---------- สรุปผลการประชุม (รูปภาพ) + กดรับทราบ ----------
+   ก่อนเข้าสู่ระบบ: ขึ้นให้อ่านหลังกดปุ่มหน้าต้อนรับ · กดรับทราบแล้วจดชื่อให้เมื่อเข้าสู่ระบบสำเร็จ */
+var PRE = null, SPD = false, GATED = "", ACKW = "", CUR = "st";
+function newsGate(){ SPD = true; setTimeout(gateShow, 520); }
+function gateShow(){ if(!SPD || !PRE || D || $("no").value || GATED === PRE.id) return; GATED = PRE.id; newsPop(PRE, true); }
+function newsPre(){
+  if(typeof google === "undefined" || !google.script || !google.script.run || !google.script.run.portalNewsOpen) return;
+  google.script.run.withSuccessHandler(function(r){
+    var j; try{ j = JSON.parse(r); }catch(x){ return; }
+    if(!j || !j.news) return;
+    PRE = j.news; show("nwlink", true); gateShow();
+  }).withFailureHandler(function(){}).portalNewsOpen();
 }
 function newsClose(){ var o = $("nwpop"); if(o) o.remove(); }
-function newsOpen(){
-  var n = D && D.news; if(!n) return;
+function newsImgHtml(n){ return '<img class="nwimg" alt="' + esc(n.title) + '" src="' + n.img + '"><p class="hint">🔍 แตะรูปเพื่อขยาย · แตะค้างเพื่อบันทึก</p>'; }
+function newsSave(n){ return '<a class="nwsave" download="' + esc(n.title) + (n.img.indexOf("data:image/png") === 0 ? '.png' : '.jpg') + '" href="' + n.img + '">💾 บันทึกเป็นรูปภาพ</a>'; }
+function newsZoom(box){ var i = box.querySelector(".nwimg"); if(i) i.onclick = function(){ i.classList.toggle("z"); }; }
+function newsPop(n, gate){
   newsClose();
   var o = document.createElement("div"); o.id = "nwpop";
-  o.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="ประกาศจากกลุ่ม"><div class="hh"><b>📰 ' + esc(n.title) + '</b><button class="gh" id="nwx" aria-label="ปิด">✕</button></div><div class="bd" id="nwbd"><p class="hint">กำลังโหลดเอกสาร…</p></div><div class="ft" id="nwft"></div></div>';
+  o.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="สรุปผลการประชุม"><div class="hh"><b>📰 ' + esc(n.title) + '</b><button class="gh" id="nwx" aria-label="ปิด">✕</button></div><div class="bd" id="nwbd"><p class="hint">กำลังโหลดเอกสาร…</p></div><div class="ft" id="nwft"></div></div>';
   document.body.appendChild(o); $("nwx").onclick = newsClose;
-  if(n.img) return newsPaint();
-  var me = D.me.no;
-  function fail(t){ var b = $("nwbd"); if(b) b.innerHTML = '<p class="hint">' + esc(t) + '</p>'; }
+  if(!n.img) return;
+  $("nwbd").innerHTML = newsImgHtml(n); newsZoom($("nwbd"));
+  $("nwft").innerHTML = (gate ? '<button class="go" id="nwin">✅ อ่านแล้ว รับทราบ ›</button><p class="hint">ระบบจะบันทึกชื่อท่านเมื่อเข้าสู่ระบบ</p>'
+    : n.ack ? '<div class="done">✅ ท่านรับทราบแล้ว</div>' : '<button class="go nwack">✅ อ่านแล้ว รับทราบ</button>') + newsSave(n);
+  if(gate) $("nwin").onclick = function(){ ACKW = n.id; newsClose(); $("no").focus(); };
+  else if(!n.ack) $("nwft").querySelector(".nwack").onclick = newsAck;
+}
+/* โหลดรูปของสมาชิกที่เข้าระบบแล้ว (ใช้รูปที่โหลดไว้ก่อนเข้าระบบถ้าเป็นฉบับเดียวกัน) */
+function newsNeed(fail){
+  var n = D.news, me = D.me.no;
+  if(!n.img && PRE && PRE.id === n.id) n.img = PRE.img;
+  if(n.img) return newsDraw();
   google.script.run.withSuccessHandler(function(r){
     if(!D || D.me.no !== me) return;
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ"}; }
     if(j.error) return fail(j.error);
-    D.news = j.news; newsBar(); if($("nwpop")) newsPaint();
-  }).withFailureHandler(function(){ fail("โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วกด «เปิดอ่าน» อีกครั้ง"); }).portalNews(me, KEY);
+    D.news = j.news; newsDraw();
+  }).withFailureHandler(function(){ fail("โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง"); }).portalNews(me, KEY);
 }
-function newsPaint(){
-  var n = D.news, nm = esc(n.title);
-  $("nwbd").innerHTML = '<img alt="' + nm + '" src="' + n.img + '"><p class="hint">🔍 แตะรูปเพื่อขยาย · แตะค้างเพื่อบันทึก</p>';
-  $("nwbd").firstChild.onclick = function(){ this.classList.toggle("z"); };
-  $("nwft").innerHTML = (n.ack ? '<div class="done">✅ ท่านรับทราบแล้ว</div>' : '<button class="go" id="nwack">✅ อ่านแล้ว รับทราบ</button>')
-    + '<a id="nwsave" download="' + nm + (n.img.indexOf("data:image/png") === 0 ? '.png' : '.jpg') + '" href="' + n.img + '">💾 บันทึกเป็นรูปภาพ</a>';
-  if(!n.ack) $("nwack").onclick = newsAck;
+function newsOpen(){
+  if(!D || !D.news) return;
+  newsPop(D.news, false);
+  newsNeed(function(t){ var b = $("nwbd"); if(b) b.innerHTML = '<p class="hint">' + esc(t) + '</p>'; });
+}
+/* วาดใหม่ทุกจุด: แถบเตือน เมนูประชุม และป๊อปอัปที่เปิดอยู่ */
+function newsDraw(){ newsBar(); drawAg(); if($("nwpop") && D.news.img) newsPop(D.news, false); }
+function newsBar(){
+  var n = D && D.news, el = $("v_news");
+  if(!n || n.ack || CUR === "ag"){ el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="card nwbar noprint"><span class="ic">📰</span><div class="tx"><b>' + esc(n.title) + '</b><span>⏳ กรุณาเปิดอ่านและกดรับทราบ</span></div><button class="go" id="nwopen">เปิดอ่าน</button></div>';
+  $("nwopen").onclick = newsOpen;
+}
+function drawAg(){
+  var n = D && D.news, el = $("v_ag");
+  document.querySelector('.tabs [data-t="ag"]').classList[n ? "remove" : "add"]("hide");
+  if(!n){ el.innerHTML = ""; return; }
+  el.innerHTML = '<div class="card agc"><h2><span class="ico">📰</span><span>' + esc(n.title) + '</span></h2>'
+    + (n.img ? newsImgHtml(n) : '<p class="hint" id="agwait">กำลังโหลดเอกสาร…</p>')
+    + '<div class="agft">' + (n.ack ? '<div class="done">✅ ท่านรับทราบแล้ว</div>' : '<button class="go nwack">✅ อ่านแล้ว รับทราบ</button>') + (n.img ? newsSave(n) : '') + '</div></div>';
+  newsZoom(el);
+  if(!n.ack) el.querySelector(".nwack").onclick = newsAck;
 }
 function newsAck(){
-  var b = $("nwack"), me = D.me.no, id = D.news.id;
-  b.disabled = true; b.textContent = "กำลังบันทึก…";
-  function fail(t){ var x = $("nwack"); if(x){ x.disabled = false; x.textContent = "✅ อ่านแล้ว รับทราบ"; } alert(t); }
+  var me = D.me.no, id = D.news.id;
+  function btns(off){ [].forEach.call(document.querySelectorAll(".nwack"), function(b){ b.disabled = off; b.textContent = off ? "กำลังบันทึก…" : "✅ อ่านแล้ว รับทราบ"; }); }
+  function fail(t){ btns(false); alert(t); }
+  btns(true);
   google.script.run.withSuccessHandler(function(r){
     if(!D || D.me.no !== me) return;
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ"}; }
     if(j.error) return fail(j.error);
-    D.news.ack = j.at; newsBar(); if($("nwpop")) newsPaint();
+    D.news.ack = j.at; newsDraw();
   }).withFailureHandler(function(){ fail("บันทึกไม่สำเร็จ ลองกดอีกครั้ง"); }).portalAck(me, KEY, id);
 }
+/* หลังเข้าสู่ระบบ */
+function newsStart(){
+  var w = ACKW; ACKW = ""; newsClose(); newsBar(); drawAg();
+  if(!D.news || D.news.ack) return;
+  if(w === D.news.id) newsAck(); else newsOpen();
+}
+$("nwlink").onclick = function(){ if(PRE) newsPop(PRE, true); };
+newsPre();
 
 /* รูปโปรไฟล์: อ่านจากหน้าบุคลากรของเว็บโรงเรียนแล้วจับคู่ด้วยชื่อ — ไม่เก็บรายชื่อไว้ในโค้ด ไม่ส่งข้อมูลสมาชิกออกไป */
 var NK_WEB = "https:\/\/www.nk.ac.th\/";
@@ -586,10 +631,10 @@ function nkShow(m){
 function start(){
   var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
   show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
-  newsBar(); if(D.news && !D.news.ack) newsOpen();
+  newsStart();
 }
 function lnTab(){ var on = !!(D && D.loan && D.loan.on); document.querySelector('.tabs [data-t="ln"]').classList[on ? "remove" : "add"]("hide"); drawLn(); }
-function tab(t){ ["st", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
+function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
 /* ---------- ข้อมูลของฉัน ----------  ช่อง: [คีย์, ชื่อ, หมวด, ชนิด, จำเป็น] */
