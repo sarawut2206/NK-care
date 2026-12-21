@@ -1009,6 +1009,37 @@ tr.gr-over td{background:#FFF8F8}
   table.cp-t td[data-l]::before{content:attr(data-l);text-align:left;color:#5A6B8C;font-weight:500}
   table.cp-t td .hint{flex:1 0 100%;text-align:right}
 }
+
+/* ใบยินยอม ข้อ 2–4 + ใบติดตาม : 1 แผ่น A4 ต่อ 1 ฉบับ */
+.cns,body.nwprint .nwdoc .receipt.cns{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.08!important;color:#111;zoom:1!important}
+body.nwprint .nwdoc .receipt.cns{page:one}
+.cns table td,.cns .info td,.cns .sg td,body.nwprint .nwdoc .cns table td{font-size:14.5pt!important}
+body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
+.cns.trk table td,body.nwprint .nwdoc .cns.trk table td{font-size:12.5pt!important;line-height:1!important}
+.cns.trk .sg td,body.nwprint .nwdoc .cns.trk .sg td{padding:.45mm 1.5mm!important}
+.cns.trk .klogo .lgi{height:12mm!important}
+.cns.trk .note{margin:.8mm 0;font-size:12pt}
+.cns .klogo{text-align:center;margin:0}.cns .klogo .lgi{height:15mm!important;width:auto!important}
+.cns .ttl{text-align:center;font-size:20pt;font-weight:700;color:#0B2C6B;margin-top:1mm}
+.cns .sub{text-align:center;font-size:13.5pt}
+.cns .creed{text-align:center;font-size:13pt;font-weight:700;color:#8a5a00;margin:.6mm 0 1.6mm}
+.cns table{width:100%;border-collapse:collapse}
+.cns td,.cns th,body.nwprint .nwdoc .cns td,body.nwprint .nwdoc .cns th{text-align:left!important;white-space:normal}
+.cns .sg td.c,body.nwprint .nwdoc .cns .sg td.c{text-align:center!important;white-space:nowrap}
+.cns .info td{border:1px solid #9aa8c7;padding:.8mm 2mm;vertical-align:top;width:33.3%}
+.cns .info b{display:block}.cns .ck{display:block;font-size:11.5pt;color:#55607a}
+.cns .lead{margin:2mm 0 1mm}
+.cns .it{display:flex;gap:2.5mm;margin-bottom:1.2mm;break-inside:avoid}
+.cns .it .no{width:6.5mm;height:6.5mm;border:1.5px solid #0B2C6B;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0B2C6B;flex:none}
+.cns .it .tx{flex:1}.cns .it ul{margin:0;padding-left:4.5mm}
+.cns .note{margin:1.6mm 0;font-size:13pt}
+.cns .sg th,.cns .sg td{border:1px solid #6b7794;padding:.8mm 2mm;vertical-align:middle}
+.cns .sg th{background:#EEF2FA!important;font-size:13pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.cns .sg .who td{height:12mm}
+.cns .sg td.c{text-align:center;white-space:nowrap}
+.cns .due{margin-top:2mm;text-align:center;font-weight:700}
+.cns.trk,body.nwprint .nwdoc .receipt.cns.trk{font-size:13pt!important;line-height:1!important}.cns.trk .sg td,body.nwprint .nwdoc .cns.trk .sg td{padding:.7mm 1.5mm!important;height:auto}
+.cns.trk .ck{display:inline;margin-left:1mm}
 </style>
 
 <div class="topbar">
@@ -1017,7 +1048,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-302</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-303</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14407,33 +14438,63 @@ function nwAgmPay(X){
     `<p class="anp">ผู้ลงชื่อได้รับเงินครบถ้วนตามจำนวนในช่อง «รับจริง» แล้ว (ปัดเศษเป็นบาท) · จ่ายเมื่อที่ประชุมอนุมัติการปันผลแล้ว</p>${nwAgmSign([[FIN(), "กรรมการฝ่ายการเงิน ผู้จ่าย"], [DEBT(), "ผู้ตรวจสอบการจ่าย"], [CHAIR(), "ประธานกลุ่มบุคคล"]])}`,
     `<tr class="tt"><td></td><td>รวมทั้งสิ้น</td><td class="n">${B(sum(r => r.s.divS))}</td><td class="n">${B(sum(r => r.s.divI))}</td><td class="n">${B(X.pay)}</td><td></td></tr>`);
 }
-/* หนังสือแสดงความประสงค์ของผู้กู้และผู้ค้ำตามสัญญาเดิม (ลงก่อนวันประกาศ) — สัญญาละ 1 แผ่น ส่งคืนภายใน ม.ค. 2570 */
-function nwOldConsentDoc(r){
-  const pk = NLP[r.k], guar = PROD[pk].guar, raw = nwGuarRaw(r.x.no, pk), c = Object.assign({no:r.x.no, prod:pk}, r.c || {}, {g1:raw[0] || "", g2:raw[1] || ""});
-  const n = raw.filter(Boolean).length || guar, d = c.d || r.d, cap = r.c ? gCap(Object.assign({}, c, {d:d || "2000-01-01"})) : 0;
-  const box = "☐ ยินยอม&nbsp;&nbsp;☐ ไม่ยินยอม", row = (role, name, extra) => `<tr><td>${role}${extra || ""}</td><td class="c"><b>${esc(name) || "…………………………"}</b></td><td class="c">${box}</td><td>ลงชื่อ ..............................<br>วันที่ ....... / ....... / 2570</td></tr>`;
-  const who = raw.slice(0, guar).map(g => g ? nwNmOf(g) : "");
-  const recv = [CHAIR(), FIN(), DEBT()].find(m => ![r.x.name, ...who].some(z => z && m.includes(z))) || "";   // ผู้รับต้องไม่ใช่คู่สัญญาเอง
-  return pg(1, 1, `${logo()}<div class="kt1">หนังสือแสดงความประสงค์และยินยอม</div>
-    <div class="kt2">ใช้ประกาศที่ 1/2569 กับสัญญาที่ทำไว้เดิม<br>${ORG}โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
-    <div class="rt">วันที่ ............ เดือน มกราคม พ.ศ. 2570</div>
-    <p class="i2">สัญญาเงินกู้สินเชื่อ${pk} เลขที่ <b class="f">${esc(c.code) || "…………"}</b>${d ? " ลงวันที่ " + thDate(d) : ""} ผู้กู้ <b class="f">${esc(r.x.name)}</b> (เลขที่ ${r.x.no}) หนี้คงเหลือ <b class="f">${B(r.st.debt)}</b> บาท ข้าพเจ้าผู้ลงนามข้างท้ายได้ทราบเงื่อนไขต่อไปนี้</p>
-    <p class="i"><b>1. ค้างชำระ 3 งวดติดต่อกัน</b> — ยอดเงินต้นและดอกเบี้ยของงวดที่ค้าง หักเงินสะสมผู้กู้ร้อยละ 50 ผู้ค้ำประกันรับผิดรวมกันไม่เกินร้อยละ 50 ${g50Share(n)} ผู้กู้รับผิดชอบค่าเสียโอกาสร้อยละ 1 ของยอดงวดที่ค้าง และคืนส่วนที่ผู้ค้ำจ่ายแทน</p>
-    <p class="i"><b>2. ค้างชำระติดต่อกัน 12 เดือน</b> — ผู้กู้พ้นสมาชิกภาพตามมติคณะกรรมการ หักเงินสะสมผู้กู้ก่อน หนี้ต้นและดอกเบี้ยค้างที่เหลือผู้ค้ำประกันรับผิดคนละเท่า ๆ กัน ไม่เกินวงเงินรับผิดตามสัญญาค้ำประกันเดิมของตน</p>
-    <p class="i"><b>3. ชำระช้า (ผู้กู้รับผิดชอบ)</b> — ค่าทวงถามครั้งแรกไม่เกิน 50 บาท ครั้งต่อไปไม่เกินครั้งละ 100 บาท (งวดต่ำกว่า 1,000 บาทไม่เก็บ) และดอกเบี้ยผิดนัดส่วนเพิ่มร้อยละ 0.2 ต่อเดือนของเงินต้นงวดที่ช้า หักจากเงินสะสมของผู้กู้</p>
-    <p class="i"><b>4. การหักเงินสะสม</b> — ผู้ยินยอมให้หักยอดตามส่วนของตนจากเงินสะสมได้ เมื่อพ้น 15 วันนับแต่ได้รับหนังสือแจ้งยอด หรือชำระเป็นเงินแทนก็ได้ ข้อความเดิมที่ห้ามนำเงินสะสมมาหักกับหนี้ ไม่ใช้กับการหักตามหนังสือนี้</p>
-    <p class="i"><b>5.</b> แต่ละคนผูกพันตามหนังสือนี้เมื่อตนเลือก «ยินยอม» และลงนาม ผู้ที่ไม่ยินยอมหรือไม่ลงนาม ใช้เงื่อนไขตามสัญญาเดิม</p>
-    <table class="kt sg"><thead><tr><th style="width:150px">ตำแหน่ง</th><th>ชื่อ - สกุล</th><th style="width:150px">ความประสงค์</th><th style="width:170px">ลายมือชื่อ</th></tr></thead><tbody>
-      ${row("ผู้กู้", r.x.name)}
-      ${who.map((w, i) => row("ผู้ค้ำประกัน" + (guar > 1 ? " คนที่ " + (i + 1) : ""), w, cap ? `<br><span class="kh">วงเงินสัญญาค้ำ ${B(cap)}</span>` : "")).join("")}
-      <tr><td>ผู้รับหนังสือแทนกลุ่มบุคคล</td><td class="c">${esc(recv)}</td><td></td><td>ลงชื่อ ..............................</td></tr>
-      <tr><td>พยาน</td><td class="c"></td><td></td><td>ลงชื่อ ..............................</td></tr>
+/* ใบยินยอมและรับทราบข้อตกลง (ประกาศ 1/2569 ข้อ 2–4) ของสัญญาที่ลงก่อนวันประกาศ — สัญญาละ 1 แผ่น + ใบติดตามการลงนาม */
+function nwCnsRows(){
+  const a = annG(), from = a ? a.d : NW_ANN1.d, all = nwConRows().map(r => {
+    const pk = NLP[r.k], guar = PROD[pk].guar, raw = nwGuarRaw(r.x.no, pk).slice(0, guar), c = r.c || {};
+    return {r, pk, guar, raw, code:c.code || "", d:c.d || r.d || "", cap:r.c ? capOf(r.c) : 0, who:raw.map(g => g ? nwNmOf(g) : "")}; });
+  return {from, sign:all.filter(w => !w.d || w.d < from), fresh:all.filter(w => w.d && w.d >= from)};
+}
+function nwOldConsentDoc(w){
+  const r = w.r, n = w.raw.filter(Boolean).length || w.guar, party = [r.x.name, ...w.who].filter(Boolean);
+  const free = m => !party.some(z => m.includes(z));
+  const send = [DEBT(), FIN(), CHAIR()].find(free) || "", recv = [CHAIR(), FIN(), DEBT()].find(m => free(m) && m !== send) || "";   // เจ้าหน้าที่ต้องไม่ใช่คู่สัญญาเอง
+  const cell = (k, v) => `<td><span class="ck">${k}</span><b>${v}</b></td>`;
+  const sign = (role, name) => `<tr class="who"><td><b>${role}</b></td><td>${esc(name) || "…………………………"}</td><td class="c">☐ ยินยอม<br>☐ ไม่ยินยอม</td><td>ลงชื่อ ...................................<br>วันที่ ........ / ........ / 2570</td></tr>`;
+  const staff = (role, name) => `<tr><td>${role}</td><td>${esc(name) || "……………………… (กรรมการอื่น)"}</td><td></td><td>ลงชื่อ ...................................</td></tr>`;
+  const item = (no, title, lines) => `<div class="it"><div class="no">${no}</div><div class="tx"><b>${title}</b><ul>${lines.map(x => `<li>${x}</li>`).join("")}</ul></div></div>`;
+  return `<div class="receipt kpage cns">${logo()}
+    <div class="ttl">ใบยินยอมและรับทราบข้อตกลง</div>
+    <div class="sub">ตามประกาศที่ 1/2569 และแนวนโยบายปี 2570 ข้อ 2 – 4 สำหรับสัญญาที่กำลังผ่อนชำระ<br>${ORG}โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
+    <div class="creed">ช่วยเหลือ · ดูแล · มั่นคง</div>
+    <table class="info"><tbody>
+      <tr>${cell("สัญญาเลขที่", esc(w.code) || "…………")}${cell("ประเภทสินเชื่อ", w.pk)}${cell("วันที่ทำสัญญา", w.d ? nwAnnSum(w.d) : "…………")}</tr>
+      <tr>${cell("ผู้กู้", esc(r.x.name) + " (" + r.x.no + ")")}${cell("เงินต้นคงเหลือ", B(r.st.debt) + " บาท")}${cell("ผู้ค้ำประกัน", w.who.filter(Boolean).map(esc).join("<br>") || "…………")}</tr></tbody></table>
+    <p class="lead">ข้าพเจ้าผู้กู้และผู้ค้ำประกันตามสัญญาข้างต้น ได้อ่านและรับทราบข้อตกลงต่อไปนี้</p>
+    ${item(2, "ค้างชำระ 3 งวดติดต่อกัน", [
+      "หักเงินสะสมผู้กู้ร้อยละ 50 ของเงินต้นและดอกเบี้ยของงวดที่ค้าง",
+      `ผู้ค้ำประกันรับผิดรวมกันไม่เกินร้อยละ 50 — ${g50Share(n)}`,
+      "ผู้กู้รับผิดชอบค่าเสียโอกาสร้อยละ 1 ของยอดงวดที่ค้าง และต้องคืนส่วนที่ผู้ค้ำจ่ายแทน"])}
+    ${item(3, "ค้างชำระติดต่อกัน 12 เดือน", [
+      "ผู้กู้พ้นสมาชิกภาพตามมติคณะกรรมการ และหักเงินสะสมผู้กู้ชำระหนี้ก่อน",
+      `เงินต้นและดอกเบี้ยค้างที่เหลือ ${n > 1 ? "ผู้ค้ำประกันรับผิดคนละเท่า ๆ กัน" : "ผู้ค้ำประกันรับผิด"} ไม่เกินวงเงินตามสัญญาค้ำประกันเดิม${w.cap ? " (ตามระบบ " + B0(w.cap) + " บาท)" : ""}`])}
+    ${item(4, "ชำระช้า (ผู้กู้รับผิดชอบคนเดียว)", [
+      "ค่าทวงถามครั้งแรกไม่เกิน 50 บาท ครั้งต่อไปไม่เกินครั้งละ 100 บาท งวดต่ำกว่า 1,000 บาทไม่เก็บ",
+      "ดอกเบี้ยผิดนัดส่วนเพิ่มร้อยละ 0.2 ต่อเดือนของเงินต้นงวดที่ช้า หักจากเงินสะสมของผู้กู้"])}
+    <p class="note">ผู้ที่เลือก «ยินยอม» ให้หักยอดตามส่วนของตนจากเงินสะสมได้ เมื่อพ้น 15 วันนับแต่ได้รับหนังสือแจ้งยอด หรือชำระเป็นเงินแทนก็ได้ โดยข้อความเดิมที่ห้ามนำเงินสะสมมาหักกับหนี้ไม่ใช้กับการหักนี้ · แต่ละคนผูกพันเมื่อตนยินยอมและลงนาม ผู้ที่ไม่ยินยอมหรือไม่ลงนาม ใช้เงื่อนไขตามสัญญาเดิม · วงเงินค้ำประกันให้ถือตามสัญญาที่ลงนามไว้</p>
+    <table class="sg"><thead><tr><th style="width:45mm">ตำแหน่ง</th><th>ชื่อ - สกุล</th><th style="width:27mm">ความประสงค์</th><th style="width:56mm">ลายมือชื่อ</th></tr></thead><tbody>
+      ${sign("ผู้กู้", r.x.name)}
+      ${w.who.map((m, i) => sign("ผู้ค้ำประกัน" + (w.guar > 1 ? " คนที่ " + (i + 1) : ""), m)).join("")}
+      ${staff("ผู้นำส่งและรับคืนเอกสาร", send)}
+      ${staff("ผู้รับความยินยอมแทนกลุ่ม", recv)}
     </tbody></table>
-    <p class="i2"><b>กรุณาส่งคืนคณะกรรมการภายในวันที่ 31 มกราคม พ.ศ. 2570</b></p>`, "ผู้กู้");
+    <div class="due">กรุณาส่งคืนฝ่ายติดตามหนี้ภายในวันที่ 31 มกราคม พ.ศ. 2570</div></div>`;
+}
+/* ใบติดตาม: ฝ่ายติดตามหนี้ติ๊กเมื่อได้ลายเซ็นครบ */
+function nwCnsTrack(R){
+  const box = m => m ? "☐ " + esc(m) : "—";
+  return `<div class="receipt kpage cns trk">${logo()}
+    <div class="ttl">ใบติดตามการลงนามใบยินยอม</div>
+    <div class="sub">ฝ่ายติดตามหนี้ ${esc(DEBT())} · ${R.sign.length} สัญญา · กำหนดครบ 31 มกราคม 2570</div>
+    <table class="sg"><thead><tr><th style="width:8mm">ที่</th><th style="width:45mm">สัญญา</th><th>ผู้กู้</th><th>ผู้ค้ำ 1</th><th>ผู้ค้ำ 2</th></tr></thead><tbody>
+      ${R.sign.map((w, i) => `<tr><td class="c">${i + 1}</td><td>${esc(w.code) || "—"} <span class="ck">${w.pk}</span></td><td>${box(w.r.x.name)}</td><td>${box(w.who[0])}</td><td>${w.guar > 1 ? box(w.who[1]) : "—"}</td></tr>`).join("")}
+    </tbody></table>
+    ${R.fresh.length ? `<p class="note"><b>ไม่ต้องเซ็นใบนี้</b> เพราะเป็นสัญญาใหม่ที่มีเงื่อนไขอยู่ในสัญญาแล้ว : ${R.fresh.map(w => esc(w.code) + " " + esc(w.r.x.name)).join(" · ")}</p>` : ""}
+    <p class="note">ติ๊ก ☐ เมื่อได้รับลายเซ็นของคนนั้นแล้ว (ทั้งยินยอมและไม่ยินยอม)</p></div>`;
 }
 function nwAgmConsent(){
-  const a = annG(), from = a ? a.d : NW_ANN1.d;
-  return nwConRows().filter(r => { const d = (r.c && r.c.d) || r.d; return !d || d < from; }).map(nwOldConsentDoc).join("");
+  const R = nwCnsRows();
+  return R.sign.length ? nwCnsTrack(R) + R.sign.map(nwOldConsentDoc).join("") : "";
 }
 function nwAgmAck(X){
   const a = nwAgmAnn();
@@ -14476,7 +14537,7 @@ function drawNWAgm(){
       <p class="hint" style="margin:8px 0 0">สมาชิก <b>${N}</b> คน · ปันผล หุ้น <b>${X.D.rs}%</b> เฉลี่ยคืน <b>${X.D.ri}%</b> จ่ายรวม <b>${B0(X.pay)}</b> บาท (เงินสด ${B0(X.cashPay)})</p></div>
     <div class="card" id="sv_box">${nwSvInner()}</div>
     ${grp("① ก่อนประชุม — เตรียมเงิน", [btn("bank", "🏦", "ใบเบิกเงินธนาคาร", "ยอดและแบงก์ที่ต้องเบิก"), btn("slip", "🧾", "ใบปันผลรายคน", "ใส่ซองให้สมาชิก"), a ? btn("ann", "📑", "ประกาศ " + esc(a.no) + "/" + esc(a.yr), "ติดบอร์ด / แจก") : ""])}
-    ${grp("② ในที่ประชุม", [btn("att", "✍️", "ลงชื่อเข้าประชุม", pg + " แผ่น"), btn("audit", "🔎", "ผลตรวจสอบบัญชี", "ให้ผู้ตรวจสอบกรอก"), btn("consent", "🤝", "หนังสือยินยอมสัญญาเดิม", "ผู้กู้+ผู้ค้ำ สัญญาละ 1 แผ่น"), btn("min", "📝", "รายงานการประชุม", "แบบฟอร์มจดมติ")])}
+    ${grp("② ในที่ประชุม", [btn("att", "✍️", "ลงชื่อเข้าประชุม", pg + " แผ่น"), btn("audit", "🔎", "ผลตรวจสอบบัญชี", "ให้ผู้ตรวจสอบกรอก"), btn("consent", "🤝", "ใบยินยอม ข้อ 2–4", "ใบติดตาม + สัญญาละ 1 แผ่น"), btn("min", "📝", "รายงานการประชุม", "แบบฟอร์มจดมติ")])}
     ${grp("③ จ่ายเงินและรับทราบ", [btn("pay", "💵", "ลงชื่อรับเงินปันผล", pg + " แผ่น"), btn("ack", "✅", "ลงชื่อรับทราบมติ", "รวมคนที่ไม่มา")])}
     <div class="card"><button class="cta" data-agm="all" style="width:100%">🖨 พิมพ์ชุดประชุมทั้งหมด (เข้าประชุม · ตรวจสอบ · รับเงิน · รับทราบ · รายงาน)</button>
       <details style="margin-top:10px"><summary>แก้ไขวาระการประชุม</summary><textarea id="ag_items" rows="8" style="width:100%;font-size:14px;margin-top:6px">${esc(nwAgmItems(X).join("\n"))}</textarea><p class="hint">หนึ่งบรรทัดคือหนึ่งวาระ · ลบข้อความทั้งหมดเพื่อกลับไปใช้ค่าตั้งต้น</p></details></div>
