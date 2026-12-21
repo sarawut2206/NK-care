@@ -970,7 +970,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-275</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-276</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -6105,13 +6105,14 @@ function nwMfiHTML(){
   const btn = (id, t, cls) => `<button class="${cls || "ghost"} sm" id="${id}">${t}</button>`;
   return `<div class="card" id="mfi_card" style="border-left:4px solid #0F6B4A"><div class="eyebrow">📨 ให้สมาชิกกรอกข้อมูลเอง <span class="hint" style="margin-left:8px">ส่งลิงก์ให้กรอก → กดดึงข้อมูลเข้ามา · ยังขาดข้อมูล ${miss} คน</span></div>
     <div style="display:grid;gap:10px">
+      <div class="hint">📱 สมาชิกที่มีรหัสเข้าแล้ว กรอกในหน้าสมาชิกได้เลย ที่เมนู <b>«ข้อมูลฉัน»</b> แล้วมากดปุ่มข้อ ② เหมือนกัน</div>
       <div><b>① ส่งลิงก์นี้ให้สมาชิก</b> <span class="hint">(วางใน LINE กลุ่ม หรือแจกตอนรับปันผล)</span>
         <div class="bar" style="margin:4px 0 0;gap:8px;flex-wrap:wrap"><input id="mfi_url" value="${esc(nwMfiLink())}" readonly style="flex:1;min-width:260px" onfocus="this.select()">
           ${btn("mfi_copy", "📋 คัดลอกลิงก์", "cta")}${btn("mfi_msg", "💬 คัดลอกเป็นข้อความพร้อมส่ง")}${btn("mfi_open", "👁 ลองเปิดดูแบบฟอร์ม")}</div>
         <details class="bk-help" style="margin:4px 0 0"><summary>ใช้ลิงก์อื่น (เช่น ลิงก์ที่เปิดโปรแกรมของโรงเรียน)</summary><div class="bar" style="margin:6px 0 0"><input id="mfi_base" value="${esc((S.nw && S.nw.formUrl) || "")}" placeholder="วางลิงก์ที่เปิดโปรแกรม (ลงท้ายด้วย /exec) แล้วระบบต่อ ?form=1 ให้เอง" style="flex:1;min-width:260px"></div></details></div>
       <div><b>② เมื่อสมาชิกกรอกแล้ว กดปุ่มนี้</b> ${btn("mfi_pull", M.busy ? "กำลังดึง…" : "⬇ ดึงข้อมูลที่สมาชิกกรอก", "cta")}
         <span class="hint">${M.err ? `<b style="color:#C0202E">${esc(M.err)}</b>` : M.list ? (G.length ? `มีข้อมูลรอตรวจ <b>${G.length}</b> คน` : "ไม่มีข้อมูลใหม่ที่รอตรวจ") : "ระบบจะอ่านคำตอบจาก Google Sheets (ชีท «ข้อมูลสมาชิกกรอกเอง»)"}</span></div>
-      ${G.length ? `<div><div class="bar" style="margin:0 0 6px">${btn("mfi_all", "✓ นำเข้าทุกคน (เฉพาะช่องที่ติ๊ก)", "cta")}<span class="hint">ช่องที่ว่างอยู่เดิมติ๊กให้แล้ว · ช่องที่ข้อมูลต่างจากเดิมต้องติ๊กเองถ้าจะทับ</span></div>
+      ${G.length ? `<div><div class="bar" style="margin:0 0 6px">${btn("mfi_all", "✓ นำเข้าทุกคน (เฉพาะช่องที่ติ๊ก)", "cta")}${btn("mfi_diff", "☑ ติ๊กช่องที่ต่างจากเดิมด้วย")}<span class="hint">ช่องที่ว่างอยู่เดิมติ๊กให้แล้ว · ช่องที่ข้อมูลต่างจากเดิมต้องติ๊กเองถ้าจะทับ</span></div>
         <div style="max-height:460px;overflow:auto;border:1px solid #D7E1F2;border-radius:10px">${G.map((g, gi) => { const nNew = g.rows.filter(q => q.st === "new").length, nDiff = g.rows.filter(q => q.st === "diff").length, bad = g.rows.some(q => q.k === "cid" && !cidOK(q.nv));
           return `<details ${G.length <= 3 || gi === 0 ? "open" : ""} style="border-bottom:1px solid #E6ECF7"><summary style="cursor:pointer;padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(g.no)} ${esc(g.name)}</b>
             ${nNew ? `<span class="pill grn">เติมใหม่ ${nNew} ช่อง</span>` : ""}${nDiff ? `<span class="pill amb">ต่างจากเดิม ${nDiff} ช่อง</span>` : ""}${!nNew && !nDiff ? '<span class="pill">ตรงกับที่มีอยู่แล้ว</span>' : ""}${bad ? '<span class="pill red">เลขบัตรไม่ถูกต้อง</span>' : ""}${g.known ? "" : '<span class="pill red">ไม่พบในทะเบียน</span>'}
@@ -6138,6 +6139,7 @@ function nwMfiBind(el, redraw){
     try{ const r = bkJson(await gas("memberInbox", "")); M.list = (r && r.list) || []; M.pick = {}; }
     catch(e){ M.err = "ดึงข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; }
     M.busy = false; redraw(); };
+  if($("mfi_diff")) $("mfi_diff").onclick = () => { nwMfiGroups().forEach(g => g.rows.forEach(q => { if(q.st === "diff") M.pick[g.no + "|" + q.k] = true; })); redraw(); };
   el.querySelectorAll("[data-mfip]").forEach(i => i.onchange = () => { M.pick[i.dataset.mfip] = i.checked; });
   const done = async (gs, status) => { const ids = [].concat(...gs.map(g => g.ids));
     try{ await gas("memberMark", {ids, status}); }catch(e){ toast("นำเข้าแล้ว แต่ทำเครื่องหมายในชีทไม่สำเร็จ: " + String((e && e.message) || e)); }
@@ -13984,10 +13986,16 @@ function nwPtlDvOf(x, d){
     rows:s.rows.map(r => [`งวด ${nwRound(r.p)} · ${thPer(r.p)}`, r.int, r.sh, r.pay, r.debt])};
 }
 const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
+/* ข้อมูลส่วนตัวของสมาชิกคนนั้นที่ส่งให้หน้าพอร์ทัลของเขาเอง · เลขบัตร เลขบัญชี เงินเดือน ส่งเฉพาะ 4 ตัวท้าย */
+function nwPtlPf(no){
+  const v = {}, m = {};
+  NW_MFI.forEach(([k]) => { const t = String(mfGet(no, k) || ""); if(!t) return; if(["cid", "ben.cid", "bno", "sal"].includes(k)) m[k] = "•••• " + t.replace(/\s/g, "").slice(-4); else v[k] = t; });
+  return {v, m};
+}
 function nwPtlMember(x, C){
   const rc = []; [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no)};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;

@@ -34,8 +34,8 @@ body.in .hd h1{font-size:21px}
 .card h2{margin:0 0 8px;font-size:19px;color:var(--c-navy);font-weight:600;display:flex;align-items:center;gap:8px}
 .ico{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--c-sky);font-size:21px;flex:none}
 label{display:block;font-size:15px;font-weight:600;margin:14px 0 5px;color:var(--c-navy)}
-input,select{width:100%;font:inherit;padding:13px 14px;border:1.5px solid #B9C7E2;border-radius:12px;background:#fff;color:var(--c-ink);min-width:0}
-input:focus,select:focus{outline:none;border-color:var(--c-blue);box-shadow:0 0 0 4px #D8E6FF}
+input,select,textarea{width:100%;font:inherit;padding:13px 14px;border:1.5px solid #B9C7E2;border-radius:12px;background:#fff;color:var(--c-ink);min-width:0}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--c-blue);box-shadow:0 0 0 4px #D8E6FF}
 button{font:inherit;font-weight:600;border:0;border-radius:14px;padding:14px 18px;cursor:pointer;width:100%;font-size:18px;white-space:nowrap}
 button:focus-visible{outline:3px solid var(--c-blue);outline-offset:2px}
 button.go{background:linear-gradient(180deg,#FFC93C,var(--c-gold));color:#3B2A00;box-shadow:0 4px 0 #C98F0A}
@@ -65,10 +65,16 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .who .nm{flex:1;min-width:0}.who b{display:block;font-size:19px;color:var(--c-navy);font-weight:600;overflow-wrap:anywhere}.who span{display:block;font-size:13px;color:var(--c-soft)}
 .who button{width:auto;padding:9px 12px;font-size:14.5px}
 /* ---- เมนูล่าง ---- */
-.tabs{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,860px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -6px 20px rgba(11,44,107,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+.tabs{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,860px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -6px 20px rgba(11,44,107,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
 .tabs button{background:transparent;color:var(--c-soft);padding:7px 2px 6px;font-size:14px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2;font-weight:600}
 .tabs button i{font-style:normal;font-size:24px;line-height:1.2}
 .tabs button.on{background:var(--c-sky);color:var(--c-navy);box-shadow:inset 0 -3px 0 var(--c-gold)}
+/* ---- ข้อมูลของฉัน ---- */
+.bar-o{height:12px;border-radius:8px;background:var(--c-sky);overflow:hidden}.bar-o div{height:100%;background:var(--c-green)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{font-size:13.5px;border-radius:20px;padding:3px 10px;border:1px solid var(--c-line)}
+.chip.y{background:#EAF7F1;color:var(--c-green)}.chip.n{background:#FFF8E5;color:var(--c-gold-d)}
+.sec{border:1px solid var(--c-line);border-radius:12px;padding:0 12px;margin-bottom:8px}.sec summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--c-navy)}.sec[open]{padding-bottom:14px}
+.rq{color:var(--c-red)}.chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14.5px}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
 /* ---- สถานะ ---- */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tile{background:linear-gradient(180deg,#F7FAFF,#EEF4FF);border:1px solid var(--c-line);border-radius:14px;padding:11px 12px;min-width:0}
@@ -349,10 +355,11 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 
   <div id="app" class="hide">
     <div class="who"><div class="av">👤</div><div class="nm"><b id="wn"></b><span id="wa"></span></div><button class="gh" id="out">🚪 ออก</button></div>
-    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button></div>
+    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button><button data-t="me"><i>🪪</i>ข้อมูลฉัน</button></div>
     <div id="v_st"></div>
     <div id="v_rc" class="hide"></div>
     <div id="v_dv" class="hide"></div>
+    <div id="v_me" class="hide"></div>
     <p class="foot">🔒 ข้อมูลของท่านเห็นได้เฉพาะท่านเท่านั้น · กบข.นข.</p>
   </div>
 </div>
@@ -450,7 +457,7 @@ $("go").onclick = login;
 $("eye").onclick = function(){ var p = $("pin"), on = p.type === "password"; p.type = on ? "text" : "password"; $("eye").textContent = on ? "🙈" : "👁️"; p.focus(); };
 $("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
 $("no").onkeydown = function(ev){ if(ev.key === "Enter") $("pin").focus(); };
-function logout(){ D = null; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
+function logout(){ D = null; $("v_me").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
 $("out").onclick = logout;
 function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
@@ -513,10 +520,75 @@ function nkShow(m){
 }
 function start(){
   var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
-  show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv();
+  show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe();
 }
-function tab(t){ ["st", "rc", "dv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
+function tab(t){ ["st", "rc", "dv", "me"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
+
+/* ---------- ข้อมูลของฉัน ----------  ช่อง: [คีย์, ชื่อ, หมวด, ชนิด, จำเป็น] */
+var PF = [["cid","เลขบัตรประชาชน 13 หลัก",0,"cid",1],["dob","วันเกิด",0,"date"],["pos","ตำแหน่ง",0,"pos",1],["svc","อายุราชการ (ปี)",0,"number"],["sal","เงินเดือน (บาท)",0,"number"],
+  ["tel","โทรศัพท์มือถือ",1,"tel",1],["addr","ที่อยู่ตามทะเบียนบ้าน (บ้านเลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์)",1,"area",1],["addr2","ที่อยู่ปัจจุบัน (ถ้าไม่ตรงกับทะเบียนบ้าน)",1,"area"],["line","LINE ID",1,"text"],["email","อีเมล",1,"email"],
+  ["bank","ธนาคาร",2,"bank"],["bno","เลขที่บัญชี",2,"num"],["bname","ชื่อบัญชี",2,"text"],
+  ["ben.name","ชื่อ–สกุล",3,"text"],["ben.rel","ความสัมพันธ์",3,"text"],["ben.tel","โทรศัพท์",3,"tel"],["ben.cid","เลขบัตรประชาชน (ไม่บังคับ)",3,"cid"],
+  ["ec.name","ชื่อ–สกุล",4,"text"],["ec.tel","โทรศัพท์",4,"tel"],["note","หมายเหตุ",4,"text"]];
+var PF_SEC = ["👤 ข้อมูลส่วนตัว","🏠 ที่อยู่และการติดต่อ","🏦 บัญชีธนาคาร","🤝 ผู้รับผลประโยชน์เงินสะสม","🚑 ผู้ติดต่อฉุกเฉิน"];
+var PF_KEY = [["cid","บัตรประชาชน"],["pos","ตำแหน่ง"],["tel","โทรศัพท์"],["addr","ที่อยู่"],["bno","บัญชีธนาคาร"],["ben.name","ผู้รับผลประโยชน์"],["ec.name","ผู้ติดต่อฉุกเฉิน"]];
+var PF_POS = ["ผู้อำนวยการ","รองผู้อำนวยการ","ครูผู้ช่วย","ครู","ครู ค.ศ.1","ครู ค.ศ.2 (ชำนาญการ)","ครู ค.ศ.3 (ชำนาญการพิเศษ)","ครู ค.ศ.4 (เชี่ยวชาญ)","ครูอัตราจ้าง","พนักงานราชการ","ลูกจ้างประจำ","เจ้าหน้าที่ \/ บุคลากรโรงเรียน"];
+var PF_BANK = ["กรุงไทย","ออมสิน","กรุงเทพ","กสิกรไทย","ไทยพาณิชย์","กรุงศรีอยุธยา","ทหารไทยธนชาต (ttb)","ธ.ก.ส.","อาคารสงเคราะห์","ซีไอเอ็มบี ไทย","ยูโอบี","อื่น ๆ"];
+function pfDigits(v){ return String(v || "").replace(/\D/g, ""); }
+function pfCidOK(c){ c = pfDigits(c); if(c.length !== 13) return false; var s = 0, i; for(i = 0; i < 12; i++) s += +c.charAt(i) * (13 - i); return (11 - s % 11) % 10 === +c.charAt(12); }
+function pfData(){ var me = D.me; if(!me.pf) me.pf = {v:{}, m:{}}; return me.pf; }
+function pfHas(k){ var f = pfData(); return !!(f.v[k] || f.m[k]); }
+function pfCtl(q, val, mask){
+  var id = "pf_" + q[0].replace(".", "_"), t = q[3], opt = function(list){ var L = list.slice(); if(val && L.indexOf(val) < 0) L.unshift(val);
+    return '<select id="' + id + '"><option value="">— เลือก —</option>' + L.map(function(o){ return '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join("") + '</select>'; };
+  var c = t === "pos" ? opt(PF_POS) : t === "bank" ? opt(PF_BANK)
+    : t === "area" ? '<textarea id="' + id + '" rows="3">' + esc(val) + '</textarea>'
+    : '<input id="' + id + '" type="' + (t === "cid" || t === "num" ? "text" : t) + '"' + (t === "cid" || t === "num" || t === "number" ? ' inputmode="numeric"' : "") + (t === "cid" ? ' maxlength="17"' : "") + ' value="' + esc(val) + '">';
+  var h = mask ? '<p class="hint">มีในระบบแล้ว ' + esc(mask) + (q[0] === "cid" ? " · พิมพ์เลขเต็มอีกครั้งเพื่อยืนยัน" : " · เว้นว่างถ้าไม่เปลี่ยน") + '</p>' : "";
+  return '<label for="' + id + '">' + esc(q[1]) + (q[4] ? ' <b class="rq">*</b>' : "") + '</label>' + c + h;
+}
+function drawMe(sent){
+  var box = $("v_me"), f = pfData(), have = PF_KEY.filter(function(k){ return pfHas(k[0]); }).length, pct = Math.round(have * 100 / PF_KEY.length);
+  var first = -1; PF.forEach(function(q){ if(first < 0 && q[4] && !pfHas(q[0])) first = q[2]; }); if(first < 0) first = 0;
+  var h = '<div class="card"><h2><span class="ico">🪪</span>ข้อมูลสมาชิกของท่าน</h2>'
+    + '<div class="bar-o"><div style="width:' + pct + '%"></div></div><p class="hint">มีข้อมูลแล้ว ' + have + ' จาก ' + PF_KEY.length + ' รายการสำคัญ</p>'
+    + '<div class="chips">' + PF_KEY.map(function(k){ var y = pfHas(k[0]); return '<span class="chip ' + (y ? "y" : "n") + '">' + (y ? "✅ " : "⚠️ ") + k[1] + '</span>'; }).join("") + '</div></div>';
+  if(sent) h += '<div class="card"><h2><span class="ico">✅</span>ส่งข้อมูลเรียบร้อยแล้ว</h2><p>เหรัญญิกจะตรวจแล้วบันทึกเข้าฐานข้อมูล ถ้าอยากแก้ กรอกด้านล่างแล้วส่งใหม่ได้</p></div>';
+  h += '<form class="card" id="pfm" novalidate autocomplete="off"><p class="hint" style="margin:0 0 8px">แตะหัวข้อเพื่อกรอก · ช่องที่มี <b class="rq">*</b> จำเป็น</p>';
+  PF_SEC.forEach(function(t, i){ h += '<details class="sec"' + (i === first && !sent ? " open" : "") + '><summary>' + t + '</summary>' + PF.filter(function(q){ return q[2] === i; }).map(function(q){ return pfCtl(q, f.v[q[0]] || "", f.m[q[0]] || ""); }).join("") + '</details>'; });
+  h += '<label class="chk"><input type="checkbox" id="pf_ok"> ข้าพเจ้ายินยอมให้ กบข.นข. เก็บและใช้ข้อมูลนี้เพื่อจัดทำสัญญา เอกสารสมาชิก และการติดต่อเกี่ยวกับกลุ่มเท่านั้น และรับรองว่าเป็นความจริง</label>'
+    + '<div id="pf_err" class="msg e hide"></div><button type="submit" class="go" id="pf_send" style="margin-top:12px">ส่งข้อมูล</button></form>';
+  box.innerHTML = h;
+  $("pfm").onsubmit = function(ev){ ev.preventDefault(); pfSend(); };
+}
+function pfProblem(msg, id){
+  var e = $("pf_err"); e.textContent = msg; show("pf_err", true);
+  var el = id && $(id); if(el){ var d = el.closest("details"); if(d) d.open = true; el.scrollIntoView({behavior:"smooth", block:"center"}); try{ el.focus(); }catch(x){} }
+}
+function pfSend(){
+  show("pf_err", false);
+  var o = {no:D.me.no}, i, q, id, v;
+  for(i = 0; i < PF.length; i++){
+    q = PF[i]; id = "pf_" + q[0].replace(".", "_"); v = String($(id).value || "").trim();
+    if(q[3] === "cid" || q[3] === "num") v = pfDigits(v);
+    if(q[0] === "cid" && !pfCidOK(v)) return pfProblem("กรุณากรอกเลขบัตรประชาชน 13 หลักให้ถูกต้อง", id);
+    if(q[0] === "ben.cid" && v && !pfCidOK(v)) return pfProblem("เลขบัตรผู้รับผลประโยชน์ไม่ถูกต้อง (หรือเว้นว่างไว้)", id);
+    if(q[0] === "tel" && pfDigits(v).length < 9) return pfProblem("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", id);
+    if(q[4] && !v) return pfProblem("กรุณากรอก" + q[1].split(" (")[0], id);
+    o[q[0]] = v;
+  }
+  if(!$("pf_ok").checked) return pfProblem("กรุณาติ๊กยินยอมก่อนส่ง", "pf_ok");
+  if(typeof google === "undefined" || !google.script || !google.script.run) return pfProblem("หน้านี้เป็นตัวอย่าง ยังส่งข้อมูลไม่ได้");
+  var b = $("pf_send"), who = D; b.disabled = true; b.textContent = "⏳ กำลังส่ง…";
+  google.script.run.withSuccessHandler(function(){
+    if(D !== who) return;
+    var f = pfData(); PF.forEach(function(q){ var v = o[q[0]]; if(!v) return; if(q[0] === "cid" || q[0] === "ben.cid" || q[0] === "bno" || q[0] === "sal") f.m[q[0]] = "•••• " + v.slice(-4); else f.v[q[0]] = v; });
+    drawMe(true); window.scrollTo(0, 0);
+  }).withFailureHandler(function(x){ if(D !== who) return; b.disabled = false; b.textContent = "ส่งข้อมูล"; pfProblem("ส่งไม่สำเร็จ: " + ((x && x.message) || x) + " — ลองกดส่งอีกครั้ง"); })
+    .memberSubmit(JSON.stringify(o));
+}
+document.addEventListener("input", function(){ if(D) touch(); });
 
 var LOGO = "";
 function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO); }
