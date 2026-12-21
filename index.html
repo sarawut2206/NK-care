@@ -1009,7 +1009,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-296</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-297</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13765,8 +13765,8 @@ function nwCashCfg(){ const L = (S.nw && S.nw.cashpos) || {}; return {adj:+L.adj
 function nwCashData(){
   const C = nwCashCfg(), all = NW.everyone(), shares = r2(all.reduce((u, x) => u + nwState(x).shares, 0)), debt = r2(all.reduce((u, x) => u + nwState(x).debt, 0));
   const intr = r2(NW.all().reduce((u, r) => u + num(r.int), 0)), fines = r2(nwFines().reduce((u, f) => u + num(f.amt), 0)), exps = nwExpSum("2568-05", "2599-12");
-  const est0 = r2(shares + intr + fines - exps - debt), est = r2(est0 + C.adj), cash = est, reserve = r2(shares * C.pct / 100);
-  const F = nwFcstData(6), nxt = F.tot[0] || {m:0, loan:0}, inflow = C.inflow ? r2(nxt.m - nxt.loan - nwExpFc()) : 0;
+  const est0 = r2(shares + intr + fines - exps - debt), est = r2(est0 + C.adj), cash = C.bank !== null ? C.bank : est, reserve = r2(shares * C.pct / 100);
+  const N = nwInData(pFrom(pNum(nwCurP()) + 1)), nxt = {p:N.p, m:N.tot, loan:N.loanNew}, inflow = C.inflow ? r2(nxt.m - nxt.loan - nwExpFc()) : 0;
   const O = nwObl(), dvAmt = C.dv ? O.divDue : 0, cpAmt = C.cp ? O.capDue : 0, avail = r2(cash - reserve - dvAmt - cpAmt + inflow);
   const reqs = nwApps().filter(a => a.status === "ขอกู้").slice().sort((u, v) => String(u.at || "").localeCompare(String(v.at || ""))); let left = avail;
   const oldP = pFrom(pNum(nwCurP()) + C.refiN), inflowAll = r2(nxt.m - nxt.loan - nwExpFc());
@@ -13774,8 +13774,33 @@ function nwCashData(){
     let d = st.debt; nwTimeline(ac, true).rows.forEach(o => { if(!o.warn && !o.gap && pNum(o.p) <= pNum(oldP)) d = o.debt; }); return r2(Math.max(0, d)); };     // หนี้เดิมของสัญญาประเภทเดียวกัน หลังชำระงวดที่ oldP แล้ว (คาดการณ์ตามตารางผ่อน)
   const queue = reqs.map(a => { const amt = num(a.P0), old = r2(Math.min(amt, oldDebt(a))), net = r2(amt - old); left = r2(left - net); return {a, amt, old, net, left, ok:left >= 0}; });
   const need = r2(queue.reduce((u, q) => u + q.net, 0)), availBase = r2(avail - inflow);
-  let c = cash; const proj = F.tot.map((t, i) => { const ex = nwExpFc(); c = r2(c + t.m - t.loan - ex); return {p:t.p, inn:t.m, loan:t.loan, ex, cash:c, avail:r2(c - reserve - dvAmt - cpAmt)}; });
-  return {C, O, dvAmt, cpAmt, shares, debt, intr, fines, exps, est0, est, cash, reserve, inflow, nxt, avail, queue, oldP, inflowAll, need, availBase, proj, reqTot:r2(reqs.reduce((u, a) => u + num(a.P0), 0))};
+  return {C, O, dvAmt, cpAmt, shares, debt, intr, fines, exps, est0, est, cash, reserve, inflow, nxt, avail, queue, oldP, inflowAll, need, availBase, reqTot:r2(reqs.reduce((u, a) => u + num(a.P0), 0))};
+}
+/* เงินในบัญชีล่วงหน้า 6 เดือน เริ่มจากยอดที่กรอก → ต้องหาเงินเพิ่มเท่าไร และต้องมีสมาชิกใหม่กี่คน */
+function nwCashPlan(D){
+  const L = (S.nw && S.nw.cashpos) || {}, nm = has(L.nm) ? Math.max(0, +L.nm || 0) : 1000, nl = Math.max(0, +L.nl || 0), lend = Math.max(0, +L.lend || 0);
+  const RL = nwRtList(), cache = {}, V = nwRtSim(RL, cache, 0), ex = nwExpFc(), pay = a => a.reduce((u, r) => u + r.at.pay, 0);
+  const start = r2(D.cash - D.dvAmt - D.cpAmt); let bal = start;
+  const rows = V.rows.slice(1, 7).map((o, i) => {
+    const loan = r2(cache[o.p].loanNew + lend), back = r2(pay(o.due) + (i ? 0 : pay(V.rows[0].due) + V.rows[0].out));
+    bal = r2(bal + o.inn - loan - ex - back);
+    return {p:o.p, inn:o.inn, loan, ex, back, bal, short:Math.max(0, r2(-bal))};
+  });
+  const top = rows.reduce((u, r) => r.short > u.short ? r : u, {short:0});
+  let men = 0; rows.forEach((r, i) => { if(r.short > 0.5){ const per = nl + nm * (i + 1); men = per > 0 ? Math.max(men, Math.ceil(r.short / per)) : Infinity; } });
+  return {start, rows, top, first:rows.find(r => r.short > 0.5), low:rows.reduce((u, r) => Math.min(u, r.bal), Infinity), men, nm, nl, lend};
+}
+function nwCashPlanHTML(D){
+  const P = nwCashPlan(D), C = D.C, short = P.top.short > 0.5, num0 = (id, t, v, unit) => `<label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">${t} <input id="${id}" type="number" min="0" step="100" value="${v}" style="width:100px"> ${unit}</label>`;
+  return `<div class="card"><div class="eyebrow">④ เงินในบัญชี 6 เดือนข้างหน้า — ต้องหาเงินเพิ่มเท่าไร</div>
+    <p style="margin:0 0 8px">เริ่มจาก<b>ยอดในบัญชี ${B(D.cash)}</b>${C.bank !== null ? (C.bankD ? " (กรอกเมื่อ " + thDayS(C.bankD) + ")" : "") : " (ประมาณ ยังไม่ได้กรอก)"}${D.dvAmt ? ` − ปันผล ${B(D.dvAmt)}` : ""}${D.cpAmt ? ` − ทุนสมาชิกที่ลาออก ${B(D.cpAmt)}` : ""}${D.dvAmt || D.cpAmt ? ` = <b>${B(P.start)}</b>` : ""}</p>
+    <div class="tbl"><table class="ctb"><thead><tr><th class="l">งวด</th><th>เงินเข้า</th><th>เงินกู้</th><th>ค่าใช้จ่าย</th><th>คืนทุน</th><th>เหลือในบัญชี</th></tr></thead><tbody>${P.rows.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b></td><td class="amt">+ ${B0(r.inn)}</td><td class="amt">${r.loan ? "− " + B0(r.loan) : "—"}</td><td class="amt">${r.ex ? "− " + B0(r.ex) : "—"}</td><td class="amt">${r.back ? "− " + B0(r.back) : "—"}</td><td class="amt" style="color:${r.bal < 0 ? "#C0202E" : "#0F6B4A"}"><b>${r.bal < 0 ? "ขาด " + B0(-r.bal) : B0(r.bal)}</b></td></tr>`).join("")}</tbody></table></div>
+    <div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:2px solid ${short ? "#C0202E" : "#0F6B4A"};background:${short ? "#FFF4F4" : "#F1FBF6"}">
+      <div style="font-weight:800;font-size:19px;color:${short ? "#C0202E" : "#0F6B4A"}">${short ? `⚠ ต้องหาเงินเพิ่ม ${B0(P.top.short)} บาท ก่อนงวด ${thPer(P.first.p)}` : `✓ ไม่ต้องหาเงินเพิ่มใน 6 เดือนนี้ (เหลือน้อยสุด ${B0(P.low)} บาท)`}</div>
+      ${short ? `<div style="font-weight:700;margin-top:4px">👥 ถ้าหาจากสมาชิกใหม่ ${P.men === Infinity ? "กรอกยอดฝากของสมาชิกใหม่ด้านล่างก่อน" : `ต้องได้ ${P.men} คน`}</div>` : ""}
+      <div style="display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:10px">${num0("cp_nm", "สมาชิกใหม่ฝากคนละ", P.nm, "บาท/เดือน")}${num0("cp_nl", "ฝากก้อนแรกคนละ", P.nl, "บาท")}${num0("cp_lend", "ปล่อยกู้ใหม่เพิ่มเดือนละ", P.lend, "บาท")}</div></div>
+    ${!C.dv && D.O.divDue > 0.5 ? `<p class="hint" style="margin:8px 0 0;color:#8A5A00">⚠ ยังไม่ได้หักปันผล ${B(D.O.divDue)} บาท — ถ้ายังไม่ได้โอนจ่าย ให้ติ๊ก «หัก ปันผล» ในข้อ ②</p>` : ""}
+    <p class="hint" style="margin:6px 0 0">เงินเข้าใช้ตัวเลขเดียวกับหน้า «เงินจะเข้าเดือนหน้า» · คืนทุนตามรอบในหน้า «แผนคืนทุน» · เงินกู้ = ที่ลงไว้แล้ว + ที่กรอกว่าจะปล่อยเพิ่ม · ยังไม่รวมรายการตั้งแต่วันกรอกยอดถึงสิ้นเดือนนั้น</p></div></div>`;
 }
 function drawNWCash(){
   const el = $("tab44"); if(!el) return;
@@ -13794,7 +13819,8 @@ function drawNWCash(){
         <label class="hint" style="display:flex;align-items:center;gap:6px;margin-left:auto">เงินสำรองสภาพคล่อง <input id="ld_pct" type="number" step="1" min="0" max="100" value="${C.pct}" style="width:70px"> % ของทุนเรือนหุ้น</label></div>
       <p class="hint" style="margin:0">${C.drift !== null && C.driftD ? `ครั้งก่อนที่กรอก (${thDayS(C.driftD)}) ยอดจริง<b>${Math.abs(C.drift) < 1 ? "ตรงกับ" : C.drift > 0 ? "มากกว่า" : "น้อยกว่า"}</b>ทะเบียน ${Math.abs(C.drift) < 1 ? "" : B(Math.abs(C.drift)) + " บาท"} — ` : ""}กรอกยอดจริงจากสมุดบัญชี/แอปธนาคารทุกสัปดาห์ ระบบจะปรับให้ประมาณการตรงและเดินตามทะเบียนต่อ · ส่วนต่างมาก = ควรตรวจที่หน้า «ตรวจสอบและรายงาน»</p></div>
     <div class="card"><div class="eyebrow">② คิดจากอะไร</div>
-      ${row("เงินในบัญชี" + (C.bank !== null ? "" : " (ประมาณ)"), B(D.cash), "", C.bank !== null ? "ยอดจริงที่กรอก ปรับตามรายการที่ลงทะเบียนหลังจากนั้น" : "ทุนเรือนหุ้น + ดอกเบี้ย/ค่าปรับ − ค่าใช้จ่าย − หนี้ค้าง")}
+      ${row("เงินในบัญชี" + (C.bank !== null ? "" : " (ประมาณ)"), B(D.cash), "", C.bank !== null ? "ยอดจริงที่คุณกรอก" + (C.bankD ? " เมื่อ " + thDayS(C.bankD) : "") : "ทุนเรือนหุ้น + ดอกเบี้ย/ค่าปรับ − ค่าใช้จ่าย − หนี้ค้าง")}
+      ${C.bank !== null && Math.abs(D.est - C.bank) > 1 ? `<p class="hint" style="margin:4px;color:#8A5A00">⚠ หลังวันกรอก มีการลง/แก้ทะเบียนที่ทำให้เงินเปลี่ยน ${D.est > C.bank ? "+" : "−"}${B(Math.abs(r2(D.est - C.bank)))} บาท (ยังไม่รวมในยอดนี้) — กรอกยอดบัญชีล่าสุดในข้อ ① ใหม่เพื่อให้ตรง</p>` : ""}
       ${row("หัก เงินสำรองสภาพคล่อง " + C.pct + "%", "− " + B(D.reserve), "neg", "กันไว้คืนทุน/จ่ายฉุกเฉิน ปรับ % ได้ด้านบน")}
       <label class="hint" style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed #D8E2F5"><input id="ld_dv" type="checkbox" style="width:auto;flex:0 0 auto" ${C.dv ? "checked" : ""}> หัก ปันผลที่ต้องเตรียมจ่าย (สะสมถึงตอนนี้ ประมาณ ${B0(D.O.divAcc)}${D.O.divPaid ? ` − จ่ายแล้ว ${B0(D.O.divPaid)}` : ""})<b style="margin-left:auto;color:#B4452B;white-space:nowrap">${C.dv ? "− " + B(D.O.divDue) : "ไม่หัก"}</b></label>
       <label class="hint" style="display:flex;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px dashed #D8E2F5"><input id="ld_cp" type="checkbox" style="width:auto;flex:0 0 auto" ${C.cp ? "checked" : ""}> หัก เงินทุนที่ต้องคืนสมาชิกที่ลาออก (${B0(D.O.capOut)}${D.O.capPaid ? ` − คืนแล้ว ${B0(D.O.capPaid)}` : ""})<b style="margin-left:auto;color:#B4452B;white-space:nowrap">${C.cp ? "− " + B(D.O.capDue) : "ไม่หัก"}</b></label>
@@ -13812,12 +13838,12 @@ function drawNWCash(){
         ${row("เงินเข้าคาดการณ์งวด " + thPer(D.nxt.p || pFrom(pNum(nwCurP()) + 1)), "+ " + B(D.inflowAll), "", "ค่างวดทั้งหมด − เงินกู้ที่ลงไว้ − ค่าใช้จ่ายเฉลี่ย")}
         ${row(D.availBase + D.inflowAll - D.need >= 0 ? "✓ ถ้านับเงินเข้างวดนี้ พอ เหลือ" : "แม้นับเงินเข้างวดนี้ ยังขาดอีก (ต้องกันเงินเพิ่ม)", B(Math.abs(r2(D.availBase + D.inflowAll - D.need))), D.availBase + D.inflowAll - D.need >= 0 ? "" : "neg")}
       </div>` : '<p class="hint" style="margin:0">ไม่มีคำขอกู้ค้างอนุมัติ</p>'}</div>
-    <div class="card"><div class="eyebrow">④ คาดการณ์เงินคงเหลือ 6 เดือนข้างหน้า</div>
-      <div class="tbl"><table class="ctb"><thead><tr><th class="l">งวด</th><th>เงินเข้า (ค่างวด+หุ้น)</th><th>เงินกู้ที่ลงไว้ล่วงหน้า</th><th>ค่าใช้จ่ายเฉลี่ย</th><th>เงินในบัญชี</th><th>พร้อมปล่อย</th></tr></thead><tbody>${D.proj.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b></td><td class="amt">${B(r.inn)}</td><td class="amt">${r.loan ? "− " + B(r.loan) : "—"}</td><td class="amt">${r.ex ? "− " + B(r.ex) : "—"}</td><td class="amt">${B(r.cash)}</td><td class="amt" style="color:${r.avail > 0 ? "#0F6B4A" : "#C0202E"}"><b>${B(r.avail)}</b></td></tr>`).join("")}</tbody></table></div>
-      <p class="hint" style="margin:6px 0 0">คำนวณจากตารางผ่อนของสัญญาที่มีอยู่ + สัญญาที่ลงล่วงหน้า · ยังไม่รวมคำขอกู้ใหม่ · ปันผลและเงินคืนทุนที่หักไว้ในข้อ ② ถูกกันไว้แล้ว (ตัวเลข «พร้อมปล่อย» หักให้แล้ว)</p></div></div>`;
+    ${nwCashPlanHTML(D)}`;
   const save2 = () => { save(); const y = window.scrollY; drawNWCash(); window.scrollTo(0, y); };
   $("ld_save").onclick = () => { const v = $("ld_bank").value; if(v === "" || !(+v >= 0)){ alert("กรอกยอดเงินในบัญชีก่อน"); return; }
     const c0 = nwCashCfg(), d0 = nwCashData(), drift = r2(+v - d0.est); L.adj = r2(c0.adj + drift); L.bank = +v; L.bankD = nwToday(); L.drift = drift; L.driftD = nwToday(); save2(); toast("บันทึกยอดบัญชีจริงแล้ว"); };
+  [["cp_nm", "nm"], ["cp_nl", "nl"], ["cp_lend", "lend"]].forEach(([id, k]) => $(id).onchange = e => { if(e.target.value === "") delete L[k]; else L[k] = Math.max(0, +e.target.value || 0); save2(); });
+  if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
   $("ld_pct").onchange = e => { L.pct = Math.max(0, Math.min(100, +e.target.value || 0)); save2(); };
   $("ld_in").onchange = e => { L.inflow = e.target.checked; save2(); };
   if($("ld_rn")) $("ld_rn").onchange = e => { L.refiN = +e.target.value; save2(); };
@@ -13946,7 +13972,7 @@ function nwSvInner(){
     <details style="margin-top:12px"><summary>ดูคำตอบรายคน (${L.length})</summary>${L.map(q => `<div style="border-top:1px solid var(--rule);padding:6px 0"><b>${esc(q.name)}</b><div class="hint" style="margin:0">${NW_SVQ.map(v => q[v[0]]).filter(Boolean).map(esc).join(" · ")}</div></div>`).join("")}</details>
     ${left.length ? `<details style="margin-top:8px"><summary>ยังไม่ตอบ (${left.length} คน)</summary><p style="margin:6px 0 0">${left.map(x => esc(x.name)).join(" · ")}</p></details>` : ""}`;
 }
-function nwSvPaint(){ const el = $("sv_box"); if(el) el.innerHTML = nwSvInner(); if(tab === 52) drawNWSvd(); if(tab === 53) drawNWInc(); if(tab === 54) drawNWRt(); }
+function nwSvPaint(){ const el = $("sv_box"); if(el) el.innerHTML = nwSvInner(); if(tab === 44) drawNWCash(); if(tab === 52) drawNWSvd(); if(tab === 53) drawNWInc(); if(tab === 54) drawNWRt(); }
 async function nwSvLoad(manual){
   if(NW_SV.busy) return;
   if(!inGAS && !REMOTE){ if(manual) alert("เปิดโปรแกรมจากลิงก์ /exec ก่อน จึงจะดึงคำตอบได้"); return; }
