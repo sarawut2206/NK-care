@@ -1009,7 +1009,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-289</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-290</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13934,7 +13934,26 @@ async function nwSvLoad(manual){
 }
 
 /* ---------- หน้า «ผลสำรวจสมาชิก» (แท็บ 52) — กราฟสรุป 1 หน้า A4 สำหรับนำเสนอสมาชิก ไม่แสดงรายชื่อ ---------- */
-let NW_SVD_SUM = false;
+let NW_SVD_SUM = false, NW_SVD_WHO = false;
+/* รายชื่อแยกตามความประสงค์ — เห็นบนจอเมื่อกดปุ่มเท่านั้น ไม่อยู่ในหน้า A4 ที่พิมพ์ */
+function nwSvdWho(){
+  const L = NW_SV.list || [], o = k => NW_SVQ.find(v => v[0] === k)[2];
+  const done = new Set(L.map(q => q.no)), left = NW.people().filter(x => !done.has(x.no));
+  const box = (t, items) => `<div style="border:1px solid var(--rule);border-radius:12px;padding:10px 12px"><b>${t} (${items.length} คน)</b>${items.length ? `<ol style="margin:6px 0 0;padding-left:22px">${items.map(h => `<li style="margin-bottom:3px">${h}</li>`).join("")}</ol>` : `<p class="hint" style="margin:6px 0 0">ไม่มี</p>`}</div>`;
+  const nm = (q, extra) => esc(q.name) + (extra ? ` <span class="hint">${extra}</span>` : "");
+  const W = L.filter(q => q.wd === o("wd")[1] && q.keep !== o("keep")[1]);
+  const more = i => L.filter(q => q.more === o("more")[i]);
+  const N = L.filter(q => String(q.note || "").replace(/[-.\s]/g, ""));
+  return `<div class="card"><div class="eyebrow">👥 ใครประสงค์อะไร — สำหรับคณะกรรมการ ไม่ควรฉายในที่ประชุม</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start">
+    ${box("💸 ขอถอนทุนคืน", W.map(q => nm(q, `${B0(nwSvShare(q.no))} บาท · ${q.wait === o("wait")[0] ? "สะสมต่อ" : "ไม่สะสมเพิ่ม"}`)))}
+    ${box("😊 ต้องการฝากเพิ่ม", more(0).map(q => nm(q, q.add ? "เดือนละ " + B0(+q.add) + " บาท" : "ไม่ระบุยอด")))}
+    ${box("👌 ฝากเท่าเดิม", more(1).map(q => nm(q)))}
+    ${box("🤔 ยังไม่ตัดสินใจ", more(2).map(q => nm(q)))}
+    ${box("💬 มีข้อเสนอแนะ", N.map(q => nm(q, "“" + esc(q.note) + "”")))}
+    ${box("❔ ยังไม่ตอบ", left.map(x => esc(x.name)))}
+    </div></div>`;
+}
 function nwSvdPage(){
   const L = NW_SV.list || [], n = L.length, total = NW.people().length;
   const cnt = (k, v) => L.filter(q => q[k] === v).length, has = k => L.filter(q => q[k]).length;
@@ -13970,10 +13989,12 @@ function drawNWSvd(){
   if(!NW.on()){ el.innerHTML = nwStartHTML("ผลสำรวจสมาชิก"); bindNwImport(); return; }
   const ok = NW_SV.list && NW_SV.list.length;
   el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📊 ผลสำรวจสมาชิก</span><span class="pg-n">สรุปเป็นกราฟ 1 หน้า A4 · ไม่แสดงรายชื่อ</span></div>
-    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="cta" id="svd_pr"${ok ? "" : " disabled"}>🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="svd_re">↻ ดึงคำตอบล่าสุด</button>
+    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="cta" id="svd_pr"${ok ? "" : " disabled"}>🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="svd_re">↻ ดึงคำตอบล่าสุด</button><button class="ghost" id="svd_who"${ok ? "" : " disabled"}>${NW_SVD_WHO ? "🙈 ซ่อนรายชื่อ" : "👥 ดูรายชื่อ"}</button>
       <label class="hint" style="margin:0"><input type="checkbox" id="svd_sum"${NW_SVD_SUM ? " checked" : ""}> แสดงยอดหุ้นรวมของผู้ขอถอน</label></div></div>
+    ${ok && NW_SVD_WHO ? nwSvdWho() : ""}
     <div class="card">${ok ? nwSvdPage() : NW_SV.busy ? `<p class="hint">⏳ กำลังดึงคำตอบ…</p>` : NW_SV.err ? `<p class="hint">ยังดึงคำตอบไม่ได้ ต้องวางโค้ด Apps Script ฉบับล่าสุด แล้ว Deploy เวอร์ชันใหม่ก่อน<br>(${esc(NW_SV.err)})</p>` : `<p class="hint">กดปุ่ม «ดึงคำตอบล่าสุด»</p>`}</div></div><div id="nwdoc" class="nwdoc"></div>`;
   $("svd_re").onclick = () => nwSvLoad(true);
+  $("svd_who").onclick = () => { NW_SVD_WHO = !NW_SVD_WHO; drawNWSvd(); };
   $("svd_sum").onchange = e => { NW_SVD_SUM = e.target.checked; drawNWSvd(); };
   $("svd_pr").onclick = () => nwPrint(nwSvdPage(), "ผลสำรวจสมาชิก กบข.นข.");
   if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
