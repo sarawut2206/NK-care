@@ -125,6 +125,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
   </form>
 </div>
 
+<script src="https://sarawut2206.github.io/NK-care/thai-address.js?v=1"></script>
 <script>
 var $ = function(id){ return document.getElementById(id); };
 function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
@@ -144,6 +145,7 @@ function mkAddr(px){
   h += '<label for="' + px + '_vil">ชื่อหมู่บ้าน / อาคาร / คอนโด <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_vil">';
   h += '<div class="row2"><div><label for="' + px + '_soi">ซอย <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_soi"></div>';
   h += '<div><label for="' + px + '_rd">ถนน <span class="o">ไม่มีเว้นว่าง</span></label><input id="' + px + '_rd"></div></div>';
+  h += '<label for="' + px + '_q">พิมพ์ตำบล / แขวง หรือ รหัสไปรษณีย์ <span class="o">แตะเลือกจากรายการ ระบบเติมให้ครบ</span></label><input id="' + px + '_q" placeholder="เช่น หนองแขม หรือ 10160"><div id="' + px + '_list"></div>';
   h += '<label for="' + px + '_pv">จังหวัด</label><select id="' + px + '_pv"><option value="">— เลือกจังหวัด —</option>' + PROV.map(function(n){ return "<option>" + n + "</option>"; }).join("") + "</select>";
   h += '<div class="row2"><div><label for="' + px + '_dis" id="' + px + '_disl">อำเภอ</label><input id="' + px + '_dis"></div>';
   h += '<div><label for="' + px + '_sub" id="' + px + '_subl">ตำบล</label><input id="' + px + '_sub"></div></div>';
@@ -155,6 +157,7 @@ function mkAddr(px){
     $(px + "_disl").textContent = bk ? "เขต" : "อำเภอ"; $(px + "_subl").textContent = bk ? "แขวง" : "ตำบล";
     var t = addrStr(px); $(px + "p").textContent = t ? "ที่อยู่ที่จะบันทึก: " + t : "";
   }
+  if(window.TA) TA.picker($(px + "_q"), $(px + "_list"), function(a){ if(!a) return; $(px + "_pv").value = a.p; $(px + "_dis").value = a.d; $(px + "_sub").value = a.t; $(px + "_zip").value = a.z; upd(); });
   ids.forEach(function(k){ var el = $(px + "_" + k); el.addEventListener("input", upd); el.addEventListener("change", upd); });
   $(px + "_zip").addEventListener("input", function(){ this.value = digits(this.value).slice(0, 5); });
   upd();
@@ -197,6 +200,7 @@ if(typeof google === "undefined" || !google.script || !google.script.run){
   google.script.run.withSuccessHandler(init).withFailureHandler(function(e){ fatal("โหลดไม่สำเร็จ: " + ((e && e.message) || e)); }).memberFormInfo();
 }
 
+$("no").addEventListener("change", function(){ var o = this.options[this.selectedIndex]; if(this.value && o && !$("bname").value) $("bname").value = o.textContent; });
 $("cid").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("cidm")); });
 $("bc").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("bcm"), true); });
 mkAddr("a1"); mkAddr("a2");
