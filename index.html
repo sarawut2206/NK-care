@@ -1001,6 +1001,14 @@ tr.gr-over td{background:#FFF8F8}
 .ms-x{font-size:15px;line-height:1.45}.ms-x b{font-family:"Bai Jamjuree",sans-serif;font-size:17px}
 .ms-x .hint{font-size:12px}.ms-x .hint b{font-size:inherit}
 .shneg{color:#B4452B;font-weight:600;font-size:.92em;white-space:nowrap}
+@media screen and (max-width:640px){
+  table.cp-t thead{display:none}
+  table.cp-t, table.cp-t tbody, table.cp-t tr{display:block;width:100%;min-width:0}
+  table.cp-t tr{padding:8px 0;border-bottom:2px solid #D8E2F5}
+  table.cp-t td{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px;width:auto;border:0;padding:3px 10px;white-space:normal;text-align:right}
+  table.cp-t td[data-l]::before{content:attr(data-l);text-align:left;color:#5A6B8C;font-weight:500}
+  table.cp-t td .hint{flex:1 0 100%;text-align:right}
+}
 </style>
 
 <div class="topbar">
@@ -1009,7 +1017,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-297</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-298</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13783,18 +13791,18 @@ function nwCashPlan(D){
   const start = r2(D.cash - D.dvAmt - D.cpAmt); let bal = start;
   const rows = V.rows.slice(1, 7).map((o, i) => {
     const loan = r2(cache[o.p].loanNew + lend), back = r2(pay(o.due) + (i ? 0 : pay(V.rows[0].due) + V.rows[0].out));
-    bal = r2(bal + o.inn - loan - ex - back);
-    return {p:o.p, inn:o.inn, loan, ex, back, bal, short:Math.max(0, r2(-bal))};
+    const prev = bal, net = r2(o.inn - loan - ex - back); bal = r2(prev + net);
+    return {p:o.p, prev, inn:o.inn, loan, ex, back, net, bal, short:Math.max(0, r2(-bal))};
   });
   const top = rows.reduce((u, r) => r.short > u.short ? r : u, {short:0});
   let men = 0; rows.forEach((r, i) => { if(r.short > 0.5){ const per = nl + nm * (i + 1); men = per > 0 ? Math.max(men, Math.ceil(r.short / per)) : Infinity; } });
   return {start, rows, top, first:rows.find(r => r.short > 0.5), low:rows.reduce((u, r) => Math.min(u, r.bal), Infinity), men, nm, nl, lend};
 }
 function nwCashPlanHTML(D){
-  const P = nwCashPlan(D), C = D.C, short = P.top.short > 0.5, num0 = (id, t, v, unit) => `<label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">${t} <input id="${id}" type="number" min="0" step="100" value="${v}" style="width:100px"> ${unit}</label>`;
+  const P = nwCashPlan(D), C = D.C, short = P.top.short > 0.5, bl = v => v < -0.5 ? "ขาด " + B0(-v) : B0(Math.max(0, v)), num0 = (id, t, v, unit) => `<label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">${t} <input id="${id}" type="number" min="0" step="100" value="${v}" style="width:100px"> ${unit}</label>`;
   return `<div class="card"><div class="eyebrow">④ เงินในบัญชี 6 เดือนข้างหน้า — ต้องหาเงินเพิ่มเท่าไร</div>
-    <p style="margin:0 0 8px">เริ่มจาก<b>ยอดในบัญชี ${B(D.cash)}</b>${C.bank !== null ? (C.bankD ? " (กรอกเมื่อ " + thDayS(C.bankD) + ")" : "") : " (ประมาณ ยังไม่ได้กรอก)"}${D.dvAmt ? ` − ปันผล ${B(D.dvAmt)}` : ""}${D.cpAmt ? ` − ทุนสมาชิกที่ลาออก ${B(D.cpAmt)}` : ""}${D.dvAmt || D.cpAmt ? ` = <b>${B(P.start)}</b>` : ""}</p>
-    <div class="tbl"><table class="ctb"><thead><tr><th class="l">งวด</th><th>เงินเข้า</th><th>เงินกู้</th><th>ค่าใช้จ่าย</th><th>คืนทุน</th><th>เหลือในบัญชี</th></tr></thead><tbody>${P.rows.map(r => `<tr><td class="l"><b>${thPer(r.p)}</b></td><td class="amt">+ ${B0(r.inn)}</td><td class="amt">${r.loan ? "− " + B0(r.loan) : "—"}</td><td class="amt">${r.ex ? "− " + B0(r.ex) : "—"}</td><td class="amt">${r.back ? "− " + B0(r.back) : "—"}</td><td class="amt" style="color:${r.bal < 0 ? "#C0202E" : "#0F6B4A"}"><b>${r.bal < 0 ? "ขาด " + B0(-r.bal) : B0(r.bal)}</b></td></tr>`).join("")}</tbody></table></div>
+    <p style="margin:0 0 8px">✏️ กรอก<b>ยอดในบัญชีปัจจุบัน</b>ในช่องแถวแรก แล้วกด Enter — ระบบยกยอดต่อให้ทุกเดือน${C.bank !== null && C.bankD ? ` <span class="hint">(กรอกล่าสุด ${thDayS(C.bankD)})</span>` : ""}</p>
+    <div class="tbl"><table class="ctb cp-t"><thead><tr><th class="l">งวด</th><th>ยอดในบัญชี (ยกมา)</th><th>+ เงินเข้า</th><th>− เงินกู้</th><th>− ค่าใช้จ่าย</th><th>− คืนทุน</th><th>= รวมในบัญชี</th></tr></thead><tbody>${P.rows.map((r, i) => `<tr><td class="l"><b>${thPer(r.p)}</b></td><td class="amt" data-l="ยอดในบัญชี (ยกมา)">${i ? `<span style="color:${r.prev < 0 ? "#C0202E" : "inherit"}">${bl(r.prev)}</span>` : `<input id="cp_bank" type="number" step="0.01" min="0" value="${C.bank !== null ? C.bank : ""}" placeholder="กรอกยอด" style="width:130px;text-align:right;border:2px solid #1F5FD6">${D.dvAmt || D.cpAmt ? `<div class="hint" style="margin:0">หลังหักปันผล/ทุนค้างคืน ${bl(r.prev)}</div>` : ""}`}</td><td class="amt" data-l="+ เงินเข้า">${B0(r.inn)}</td><td class="amt" data-l="− เงินกู้">${r.loan ? B0(r.loan) : "—"}</td><td class="amt" data-l="− ค่าใช้จ่าย">${r.ex ? B0(r.ex) : "—"}</td><td class="amt" data-l="− คืนทุน">${r.back ? B0(r.back) : "—"}</td><td class="amt" data-l="= รวมในบัญชี" style="color:${r.bal < 0 ? "#C0202E" : "#0F6B4A"}"><b>${bl(r.bal)}</b><div class="hint" style="margin:0">เฉพาะเดือนนี้ ${r.net < 0 ? "−" : "+"}${B0(Math.abs(r.net))}</div></td></tr>`).join("")}</tbody></table></div>
     <div style="margin-top:10px;padding:12px 14px;border-radius:12px;border:2px solid ${short ? "#C0202E" : "#0F6B4A"};background:${short ? "#FFF4F4" : "#F1FBF6"}">
       <div style="font-weight:800;font-size:19px;color:${short ? "#C0202E" : "#0F6B4A"}">${short ? `⚠ ต้องหาเงินเพิ่ม ${B0(P.top.short)} บาท ก่อนงวด ${thPer(P.first.p)}` : `✓ ไม่ต้องหาเงินเพิ่มใน 6 เดือนนี้ (เหลือน้อยสุด ${B0(P.low)} บาท)`}</div>
       ${short ? `<div style="font-weight:700;margin-top:4px">👥 ถ้าหาจากสมาชิกใหม่ ${P.men === Infinity ? "กรอกยอดฝากของสมาชิกใหม่ด้านล่างก่อน" : `ต้องได้ ${P.men} คน`}</div>` : ""}
@@ -13841,7 +13849,9 @@ function drawNWCash(){
     ${nwCashPlanHTML(D)}`;
   const save2 = () => { save(); const y = window.scrollY; drawNWCash(); window.scrollTo(0, y); };
   $("ld_save").onclick = () => { const v = $("ld_bank").value; if(v === "" || !(+v >= 0)){ alert("กรอกยอดเงินในบัญชีก่อน"); return; }
-    const c0 = nwCashCfg(), d0 = nwCashData(), drift = r2(+v - d0.est); L.adj = r2(c0.adj + drift); L.bank = +v; L.bankD = nwToday(); L.drift = drift; L.driftD = nwToday(); save2(); toast("บันทึกยอดบัญชีจริงแล้ว"); };
+    setBank(+v); };
+  const setBank = v => { const c0 = nwCashCfg(), d0 = nwCashData(), drift = r2(v - d0.est); L.adj = r2(c0.adj + drift); L.bank = v; L.bankD = nwToday(); L.drift = drift; L.driftD = nwToday(); save2(); toast("บันทึกยอดบัญชีจริงแล้ว"); };
+  if($("cp_bank")) $("cp_bank").onchange = e => { const v = e.target.value; if(v !== "" && +v >= 0) setBank(+v); };
   [["cp_nm", "nm"], ["cp_nl", "nl"], ["cp_lend", "lend"]].forEach(([id, k]) => $(id).onchange = e => { if(e.target.value === "") delete L[k]; else L[k] = Math.max(0, +e.target.value || 0); save2(); });
   if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
   $("ld_pct").onchange = e => { L.pct = Math.max(0, Math.min(100, +e.target.value || 0)); save2(); };
