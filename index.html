@@ -991,7 +991,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-287</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-288</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13867,6 +13867,53 @@ function drawNWRisk(){
   el.querySelectorAll("[data-aprd]").forEach(b => b.onclick = () => { const [id, i] = b.dataset.aprd.split("|"), a = apps.find(q => q.id === id); if(!a || !confirm("ถอนการอนุมัติของกรรมการคนนี้?")) return; a.appr.splice(+i, 1); save(); redraw(); });
 }
 
+/* ---------- ผลแบบสำรวจสมาชิก — ดึงจากชีต «แบบสำรวจสมาชิก» มาแสดงในหน้าประชุมสามัญ ---------- */
+const NW_SV = {list:null, err:"", busy:false, at:""};
+const NW_SVQ = [["st", "สถานะปัจจุบัน", ["ผู้ฝากอย่างเดียว", "ผู้กู้อย่างเดียว", "ผู้ฝากและเป็นผู้ค้ำ", "ผู้กู้และเป็นผู้ค้ำ"]],
+  ["wd", "ขอถอนทุนคืน", ["ไม่ได้ขอถอนทุนคืน", "อยู่ระหว่างขอถอนทุนคืน"]],
+  ["keep", "ยังขอถอนต่อหรือไม่", ["ยังคงขอถอนทุนคืน", "ขอยกเลิก อยู่เป็นสมาชิกต่อ", "ยังไม่ตัดสินใจ"]],
+  ["wait", "ระหว่างรอถอน สะสมหุ้นต่อหรือไม่", ["สะสมต่อจนถึงวันถอนทุน", "ไม่สะสมเพิ่ม"]],
+  ["full", "หุ้นครบ 60,000 บาท", ["ครบ 60,000 บาทแล้ว", "ยังไม่ครบ", "ไม่แน่ใจ"]],
+  ["more", "ฝากสะสมเพิ่ม", ["ต้องการฝากเพิ่ม", "ฝากเท่าเดิม", "ยังไม่ตัดสินใจ"]]];
+function nwSvShare(no){
+  const x = NW.person(no); if(!x) return 0;
+  const cur = pNum(nwCurP()), last = nwSeries(x).filter(s => pNum(s.p) <= cur).pop();
+  return last ? last.shares : +x.share0 || 0;
+}
+function nwSvInner(){
+  const hd = `<div class="eyebrow">📋 ผลแบบสำรวจสมาชิก <button class="ghost sm" data-svr="1" style="float:right">↻ ดึงคำตอบล่าสุด</button></div>`;
+  if(NW_SV.busy) return hd + `<p class="hint">⏳ กำลังดึงคำตอบ…</p>`;
+  if(NW_SV.err) return hd + `<p class="hint">ยังดึงผลไม่ได้ ต้องวางโค้ด Apps Script ฉบับล่าสุด แล้ว Deploy เวอร์ชันใหม่ก่อน ระหว่างนี้ดูได้ที่ Google Sheet ชีต «สรุปสำรวจ»<br>(${esc(NW_SV.err)})</p>`;
+  if(!NW_SV.list) return hd + `<p class="hint">กดปุ่ม «ดึงคำตอบล่าสุด»</p>`;
+  const L = NW_SV.list; if(!L.length) return hd + `<p class="hint">ยังไม่มีคนตอบ</p>`;
+  const P = NW.people(), done = new Set(L.map(q => q.no)), left = P.filter(x => !done.has(x.no));
+  const block = ([k, t, opts]) => { const ans = L.filter(q => q[k]); if(!ans.length) return "";
+    return `<div><b>${t}</b> <span class="hint">ตอบ ${ans.length} คน</span>` + opts.map(o => { const n = ans.filter(q => q[k] === o).length;
+      return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:5px"><span>${o}</span><b>${n}</b></div><div style="height:6px;border-radius:3px;background:var(--rule)"><div style="height:6px;border-radius:3px;background:#1F5FD6;width:${n * 100 / ans.length}%"></div></div>`; }).join("") + `</div>`; };
+  const line = (a, b) => `<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--rule);padding:5px 0"><span>${a}</span><span style="text-align:right">${b}</span></div>`;
+  const W = L.filter(q => q.wd === NW_SVQ[1][2][1] && q.keep !== NW_SVQ[2][2][1]);
+  const sh = W.reduce((t, q) => t + nwSvShare(q.no), 0);
+  const M = L.filter(q => q.more === NW_SVQ[5][2][0]);
+  const N = L.filter(q => q.note && q.note.replace(/[-.\s]/g, ""));
+  return hd + `<p style="margin:0 0 8px">ตอบแล้ว <b>${L.length}</b> จาก ${P.length} คน${NW_SV.at ? ` <span class="hint">ดึงเมื่อ ${NW_SV.at} น.</span>` : ""}</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">${NW_SVQ.map(block).join("")}</div>
+    ${W.length ? `<div style="margin-top:14px"><b>💸 ขอถอนทุนคืน ${W.length} คน</b> <span class="hint">หุ้นสะสมตามระบบรวม ${B0(sh)} บาท</span>${W.map(q => line(esc(q.name), `${B0(nwSvShare(q.no))} บาท · ${q.wait === NW_SVQ[3][2][0] ? "สะสมต่อ" : "ไม่สะสมเพิ่ม"}`)).join("")}</div>` : ""}
+    ${M.length ? `<div style="margin-top:14px"><b>➕ ต้องการฝากเพิ่ม ${M.length} คน</b>${M.map(q => line(esc(q.name), q.add ? "เดือนละ " + B0(+q.add) + " บาท" : "ไม่ระบุยอด")).join("")}</div>` : ""}
+    <div style="margin-top:14px"><b>💬 ข้อเสนอแนะ</b>${N.length ? N.map(q => line(esc(q.note), `<span class="hint">${esc(q.name)}</span>`)).join("") : ` <span class="hint">ยังไม่มี</span>`}</div>
+    <details style="margin-top:12px"><summary>ดูคำตอบรายคน (${L.length})</summary>${L.map(q => `<div style="border-top:1px solid var(--rule);padding:6px 0"><b>${esc(q.name)}</b><div class="hint" style="margin:0">${NW_SVQ.map(v => q[v[0]]).filter(Boolean).map(esc).join(" · ")}</div></div>`).join("")}</details>
+    ${left.length ? `<details style="margin-top:8px"><summary>ยังไม่ตอบ (${left.length} คน)</summary><p style="margin:6px 0 0">${left.map(x => esc(x.name)).join(" · ")}</p></details>` : ""}`;
+}
+function nwSvPaint(){ const el = $("sv_box"); if(el) el.innerHTML = nwSvInner(); }
+async function nwSvLoad(manual){
+  if(NW_SV.busy) return;
+  if(!inGAS && !REMOTE){ if(manual) alert("เปิดโปรแกรมจากลิงก์ /exec ก่อน จึงจะดึงคำตอบได้"); return; }
+  if(inGAS && !manual){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }
+  NW_SV.busy = true; NW_SV.err = ""; nwSvPaint();
+  try{ const r = bkJson(await gas("surveyInbox", "")); if(r && r.error) throw new Error(r.error); NW_SV.list = (r && r.list) || []; NW_SV.at = new Date().toTimeString().slice(0, 5); }
+  catch(e){ NW_SV.err = String((e && e.message) || e); }
+  NW_SV.busy = false; nwSvPaint();
+}
+
 /* ============ ประชุมสามัญประจำปี (แท็บ 51) — เอกสารที่ต้องใช้ในวันประชุมและวันจ่ายปันผล ============ */
 const AGM_PER = 21;
 function nwAgmCfg(){ const g = (S.nw && S.nw.agm) || {}; return {d:g.d || nwToday(), place:g.place || "โรงเรียนมัธยมวัดหนองแขม", time:g.time || "", no:g.no || "", items:g.items || ""}; }
@@ -13952,12 +13999,15 @@ function drawNWAgm(){
     <div class="card"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">
       ${inp("วันที่ประชุม", "ag_d", C.d, "date")}${inp("สถานที่", "ag_place", C.place)}${inp("เวลาเริ่ม", "ag_time", C.time)}${inp("ครั้งที่", "ag_no", C.no)}</div>
       <p class="hint" style="margin:8px 0 0">สมาชิก <b>${N}</b> คน · ปันผล หุ้น <b>${X.D.rs}%</b> เฉลี่ยคืน <b>${X.D.ri}%</b> จ่ายรวม <b>${B0(X.pay)}</b> บาท (เงินสด ${B0(X.cashPay)})</p></div>
+    <div class="card" id="sv_box">${nwSvInner()}</div>
     ${grp("① ก่อนประชุม — เตรียมเงิน", [btn("bank", "🏦", "ใบเบิกเงินธนาคาร", "ยอดและแบงก์ที่ต้องเบิก"), btn("slip", "🧾", "ใบปันผลรายคน", "ใส่ซองให้สมาชิก"), a ? btn("ann", "📑", "ประกาศ " + esc(a.no) + "/" + esc(a.yr), "ติดบอร์ด / แจก") : ""])}
     ${grp("② ในที่ประชุม", [btn("att", "✍️", "ลงชื่อเข้าประชุม", pg + " แผ่น"), btn("audit", "🔎", "ผลตรวจสอบบัญชี", "ให้ผู้ตรวจสอบกรอก"), btn("consent", "🤝", "ใบยินยอมผู้ค้ำ", "สัญญาเดิม คนละ 1 แผ่น"), btn("min", "📝", "รายงานการประชุม", "แบบฟอร์มจดมติ")])}
     ${grp("③ จ่ายเงินและรับทราบ", [btn("pay", "💵", "ลงชื่อรับเงินปันผล", pg + " แผ่น"), btn("ack", "✅", "ลงชื่อรับทราบมติ", "รวมคนที่ไม่มา")])}
     <div class="card"><button class="cta" data-agm="all" style="width:100%">🖨 พิมพ์ชุดประชุมทั้งหมด (เข้าประชุม · ตรวจสอบ · รับเงิน · รับทราบ · รายงาน)</button>
       <details style="margin-top:10px"><summary>แก้ไขวาระการประชุม</summary><textarea id="ag_items" rows="8" style="width:100%;font-size:14px;margin-top:6px">${esc(nwAgmItems(X).join("\n"))}</textarea><p class="hint">หนึ่งบรรทัดคือหนึ่งวาระ · ลบข้อความทั้งหมดเพื่อกลับไปใช้ค่าตั้งต้น</p></details></div>
   </div><div id="nwdoc" class="nwdoc"></div>`;
+  $("sv_box").onclick = e => { if(e.target.closest("[data-svr]")) nwSvLoad(true); };
+  if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
   const set = patch => { S.nw.agm = Object.assign({}, S.nw.agm || {}, patch); save(); drawNWAgm(); };
   [["ag_d", "d"], ["ag_place", "place"], ["ag_time", "time"], ["ag_no", "no"], ["ag_items", "items"]].forEach(([id, k]) => $(id).onchange = e => set({[k]:e.target.value.trim()}));
   el.querySelectorAll("[data-agm]").forEach(b => b.onclick = () => {
@@ -14671,7 +14721,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();

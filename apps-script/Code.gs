@@ -137,6 +137,7 @@ function doPost(e){
       case "memberInbox": out = memberInbox_();                  break;
       case "memberMark":  out = memberMark_(req.payload);        break;
       case "loanInbox":   out = loanInbox_();                    break;
+      case "surveyInbox": out = surveyInbox_();                  break;
       case "loanMark":    out = loanMark_(req.payload);          break;
       case "portalStatus":  out = portalStatus_();               break;
       case "portalSetPins": out = portalSetPins_(req.payload);   break;
@@ -162,6 +163,7 @@ function getBackup(payload, tok){ auth_(tok); return JSON.stringify(bkGet_(paylo
 function saveHistory(payload, tok){ auth_(tok); return JSON.stringify(logList_()); }
 function memberInbox(payload, tok){ auth_(tok); return JSON.stringify(memberInbox_()); }
 function memberMark(payload, tok){ auth_(tok); return JSON.stringify(memberMark_(payload)); }
+function surveyInbox(payload, tok){ auth_(tok); return JSON.stringify(surveyInbox_()); }
 function loanInbox(payload, tok){ auth_(tok); return JSON.stringify(loanInbox_()); }
 function loanMark(payload, tok){ auth_(tok); return JSON.stringify(loanMark_(payload)); }
 function portalStatus(payload, tok){ auth_(tok); return JSON.stringify(portalStatus_()); }
@@ -598,6 +600,15 @@ function portalSurvey(no, pin, payload){
     SpreadsheetApp.flush();
     return JSON.stringify({ok:true});
   } finally { lock.releaseLock(); }
+}
+
+/* ฝั่งเหรัญญิก: อ่านคำตอบแบบสำรวจไปแสดงในโปรแกรม */
+function surveyInbox_(){
+  var sh = ss_().getSheetByName(SHEET_SURVEY); if(!sh || sh.getLastRow() < 2) return {list:[]};
+  var keys = ["ts","no","name"].concat(SURVEY_Q.map(function(q){ return q[0]; })).concat(["add","note"]);
+  return {list: sh.getRange(2, 1, sh.getLastRow() - 1, keys.length).getValues().map(function(r){
+    var o = {}; keys.forEach(function(k, i){ o[k] = String(r[i] == null ? "" : r[i]).trim(); }); return o;
+  }).filter(function(q){ return q.no; })};
 }
 
 /* ฝั่งเหรัญญิก (ต้องมีรหัสเชื่อมต่อ) */
