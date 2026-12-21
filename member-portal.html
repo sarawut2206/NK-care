@@ -65,7 +65,7 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .who .nm{flex:1;min-width:0}.who b{display:block;font-size:19px;color:var(--c-navy);font-weight:600;overflow-wrap:anywhere}.who span{display:block;font-size:13px;color:var(--c-soft)}
 .who button{width:auto;padding:9px 12px;font-size:14.5px}
 /* ---- เมนูล่าง ---- */
-.tabs{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,860px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -6px 20px rgba(11,44,107,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
+.tabs{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:0;width:min(100%,860px);display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:#fff;border-top:1px solid var(--c-line);box-shadow:0 -6px 20px rgba(11,44,107,.12);padding:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
 .tabs button{background:transparent;color:var(--c-soft);padding:7px 2px 6px;font-size:14px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:0;line-height:1.2;font-weight:600}
 .tabs button i{font-style:normal;font-size:24px;line-height:1.2}
 .tabs button.on{background:var(--c-sky);color:var(--c-navy);box-shadow:inset 0 -3px 0 var(--c-gold)}
@@ -355,11 +355,12 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 
   <div id="app" class="hide">
     <div class="who"><div class="av">👤</div><div class="nm"><b id="wn"></b><span id="wa"></span></div><button class="gh" id="out">🚪 ออก</button></div>
-    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button><button data-t="me"><i>🪪</i>ข้อมูลฉัน</button></div>
+    <div class="tabs"><button data-t="st" class="on"><i>📊</i>สถานะ</button><button data-t="rc"><i>🧾</i>ใบเสร็จ</button><button data-t="dv"><i>🎁</i>ปันผล</button><button data-t="me"><i>🪪</i>ข้อมูลฉัน</button><button data-t="ln" class="hide"><i>💳</i>ขอกู้</button></div>
     <div id="v_st"></div>
     <div id="v_rc" class="hide"></div>
     <div id="v_dv" class="hide"></div>
     <div id="v_me" class="hide"></div>
+    <div id="v_ln" class="hide"></div>
     <p class="foot">🔒 ข้อมูลของท่านเห็นได้เฉพาะท่านเท่านั้น · กบข.นข.</p>
   </div>
 </div>
@@ -434,7 +435,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 </script>
 <script>
 var $ = function(id){ return document.getElementById(id); };
-var D = null, idle = null;
+var D = null, idle = null, KEY = "";          // KEY = รหัสเข้า เก็บในหน่วยความจำระหว่างใช้งานเท่านั้น ใช้ยืนยันตอนส่งคำขอกู้
 function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function B(v){ v = Math.round((+v || 0) * 100) / 100; var s = Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 ? "−" : "") + s; }
 function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
@@ -450,14 +451,14 @@ function login(){
     b.disabled = false; b.textContent = "เข้าสู่ระบบ ›";
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
     if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; return; }
-    $("pin").value = ""; D = j; start();
+    $("pin").value = ""; D = j; KEY = pin; start();
   }).withFailureHandler(function(x){ b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
 }
 $("go").onclick = login;
 $("eye").onclick = function(){ var p = $("pin"), on = p.type === "password"; p.type = on ? "text" : "password"; $("eye").textContent = on ? "🙈" : "👁️"; p.focus(); };
 $("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
 $("no").onkeydown = function(ev){ if(ev.key === "Enter") $("pin").focus(); };
-function logout(){ D = null; $("v_me").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
+function logout(){ D = null; KEY = ""; $("v_me").innerHTML = ""; $("v_ln").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); clearTimeout(idle); window.scrollTo(0, 0); }
 $("out").onclick = logout;
 function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
@@ -520,9 +521,10 @@ function nkShow(m){
 }
 function start(){
   var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
-  show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe();
+  show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab();
 }
-function tab(t){ ["st", "rc", "dv", "me"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
+function lnTab(){ var on = !!(D && D.loan && D.loan.on); document.querySelector('.tabs [data-t="ln"]').classList[on ? "remove" : "add"]("hide"); drawLn(); }
+function tab(t){ ["st", "rc", "dv", "me", "ln"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
 /* ---------- ข้อมูลของฉัน ----------  ช่อง: [คีย์, ชื่อ, หมวด, ชนิด, จำเป็น] */
@@ -587,6 +589,45 @@ function pfSend(){
     drawMe(true); window.scrollTo(0, 0);
   }).withFailureHandler(function(x){ if(D !== who) return; b.disabled = false; b.textContent = "ส่งข้อมูล"; pfProblem("ส่งไม่สำเร็จ: " + ((x && x.message) || x) + " — ลองกดส่งอีกครั้ง"); })
     .memberSubmit(JSON.stringify(o));
+}
+/* ---------- ขอกู้ออนไลน์ (เป็นเพียงคำขอ คณะกรรมการเป็นผู้อนุมัติ) ---------- */
+function lnSt(st){ return st === "รอพิจารณา" ? "รอคณะกรรมการพิจารณา" : "คณะกรรมการรับเรื่องแล้ว จะแจ้งผลเป็นการส่วนตัว"; }
+function drawLn(sent){
+  var box = $("v_ln"), L = D.loan; if(!L || !L.on){ box.innerHTML = ""; return; }
+  var opts = '<option value="">— เลือกผู้ค้ำ —</option>' + L.members.map(function(m){ return '<option value="' + esc(m.no) + '">' + esc(m.name) + '</option>'; }).join("");
+  var h = "";
+  if(sent) h += '<div class="card"><h2><span class="ico">✅</span>ส่งคำขอเรียบร้อยแล้ว</h2><p>คณะกรรมการจะพิจารณาและแจ้งผลให้ท่านเป็นการส่วนตัว</p></div>';
+  if(L.last) h += '<div class="card"><h2><span class="ico">📨</span>คำขอล่าสุดของท่าน</h2><p><b>' + esc(L.last.type) + ' ' + B(L.last.amt) + ' บาท</b><br><span class="hint">ส่งเมื่อ ' + esc(String(L.last.ts).slice(0, 16)) + ' · ' + lnSt(L.last.st) + '</span></p></div>';
+  h += '<form class="card" id="lnm" novalidate autocomplete="off"><h2><span class="ico">📝</span>ยื่นคำขอกู้</h2>'
+    + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ 2 คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ 1 คน)</option></select>'
+    + '<label for="ln_amt">ยอดเงินที่ต้องการกู้ (บาท)</label><input id="ln_amt" type="number" inputmode="numeric" min="1">'
+    + '<label for="ln_left">เงินคงเหลือต่อเดือนในสลิปเงินเดือน (บาท)</label><input id="ln_left" type="number" inputmode="numeric" min="1">'
+    + '<label for="ln_g1">ผู้ค้ำประกันคนที่ 1</label><select id="ln_g1">' + opts + '</select>'
+    + '<div id="ln_b2"><label for="ln_g2">ผู้ค้ำประกันคนที่ 2</label><select id="ln_g2">' + opts + '</select></div>'
+    + '<label class="chk"><input type="checkbox" id="ln_ok"> ข้าพเจ้าทราบว่านี่เป็นเพียงคำขอ คณะกรรมการเป็นผู้อนุมัติ และได้แจ้งผู้ค้ำประกันแล้ว</label>'
+    + '<div id="ln_err" class="msg e hide"></div><button type="submit" class="go" id="ln_send" style="margin-top:12px">ส่งคำขอกู้</button></form>';
+  box.innerHTML = h;
+  $("ln_type").onchange = function(){ show("ln_b2", this.value !== "dk"); };
+  $("lnm").onsubmit = function(ev){ ev.preventDefault(); lnSend(); };
+}
+function lnProblem(t){ var e = $("ln_err"); e.textContent = t; show("ln_err", true); e.scrollIntoView({behavior:"smooth", block:"center"}); }
+function lnSend(){
+  show("ln_err", false);
+  var o = {type:$("ln_type").value, amt:+$("ln_amt").value || 0, left:+$("ln_left").value || 0, g1:$("ln_g1").value, g2:$("ln_g2").value};
+  if(o.amt <= 0) return lnProblem("กรุณากรอกยอดเงินที่ต้องการกู้");
+  if(o.left <= 0) return lnProblem("กรุณากรอกเงินคงเหลือต่อเดือนในสลิป");
+  if(!o.g1 || (o.type !== "dk" && !o.g2)) return lnProblem("กรุณาเลือกผู้ค้ำประกันให้ครบ " + (o.type === "dk" ? 1 : 2) + " คน");
+  if(o.type !== "dk" && o.g1 === o.g2) return lnProblem("ผู้ค้ำทั้ง 2 คนต้องไม่ซ้ำกัน");
+  if(o.type === "dk") o.g2 = "";
+  if(!$("ln_ok").checked) return lnProblem("กรุณาติ๊กรับทราบก่อนส่ง");
+  var b = $("ln_send"), who = D; b.disabled = true; b.textContent = "⏳ กำลังส่ง…";
+  function fail(t){ b.disabled = false; b.textContent = "ส่งคำขอกู้"; lnProblem(t); }
+  google.script.run.withSuccessHandler(function(r){
+    if(D !== who) return;
+    var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
+    if(j.error) return fail(j.error);
+    D.loan.last = j.last; drawLn(true); window.scrollTo(0, 0);
+  }).withFailureHandler(function(x){ if(D !== who) return; fail("ส่งไม่สำเร็จ: " + ((x && x.message) || x)); }).portalLoan(who.me.no, KEY, JSON.stringify(o));
 }
 document.addEventListener("input", function(){ if(D) touch(); });
 

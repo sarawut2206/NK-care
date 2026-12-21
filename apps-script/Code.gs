@@ -136,6 +136,8 @@ function doPost(e){
       case "saveHistory": out = logList_();                      break;
       case "memberInbox": out = memberInbox_();                  break;
       case "memberMark":  out = memberMark_(req.payload);        break;
+      case "loanInbox":   out = loanInbox_();                    break;
+      case "loanMark":    out = loanMark_(req.payload);          break;
       case "portalStatus":  out = portalStatus_();               break;
       case "portalSetPins": out = portalSetPins_(req.payload);   break;
       case "portalRevoke":  out = portalRevoke_(req.payload);    break;
@@ -160,6 +162,8 @@ function getBackup(payload, tok){ auth_(tok); return JSON.stringify(bkGet_(paylo
 function saveHistory(payload, tok){ auth_(tok); return JSON.stringify(logList_()); }
 function memberInbox(payload, tok){ auth_(tok); return JSON.stringify(memberInbox_()); }
 function memberMark(payload, tok){ auth_(tok); return JSON.stringify(memberMark_(payload)); }
+function loanInbox(payload, tok){ auth_(tok); return JSON.stringify(loanInbox_()); }
+function loanMark(payload, tok){ auth_(tok); return JSON.stringify(loanMark_(payload)); }
 function portalStatus(payload, tok){ auth_(tok); return JSON.stringify(portalStatus_()); }
 function portalSetPins(payload, tok){ auth_(tok); return JSON.stringify(portalSetPins_(payload)); }
 function portalRevoke(payload, tok){ auth_(tok); return JSON.stringify(portalRevoke_(payload)); }
@@ -453,6 +457,105 @@ function portalPublish_(payload){
   } finally { lock.releaseLock(); }
 }
 
+/* ตรวจรหัสเข้าของสมาชิก (ใช้ทั้งตอนเข้าดูข้อมูลและตอนส่งคำขอกู้) · ผ่าน = คืนค่าว่าง */
+function ptlCheck_(sh, r, row, no, pin){
+  var BAD = "รหัสสมาชิกหรือรหัสเข้าไม่ถูกต้อง", now = new Date().getTime();
+  if(!row[2]){ Utilities.sleep(900); return BAD; }
+  if((+row[4] || 0) > now) return "ใส่รหัสผิดหลายครั้ง ระบบล็อกชั่วคราว ลองใหม่อีกครั้งในอีก " + Math.ceil(((+row[4]) - now) / 60000) + " นาที";
+  if(ptlHash_(String(row[1]), no, pin) !== String(row[2])){
+    var f = (+row[3] || 0) + 1, lk = "";
+    if(f >= PTL_MAXFAIL){ lk = now + PTL_LOCKMIN * 60000; f = 0; }
+    sh.getRange(r, 4, 1, 2).setValues([[f, lk]]); Utilities.sleep(900);
+    return lk ? "ใส่รหัสผิดหลายครั้ง ระบบล็อก " + PTL_LOCKMIN + " นาที" : BAD;
+  }
+  sh.getRange(r, 4, 1, 2).setValues([[0, ""]]);
+  return "";
+}
+
+/* ============ คำขอกู้ออนไลน์จากหน้าสมาชิก ============
+   • เป็นเพียงคำขอ — คณะกรรมการเป็นผู้อนุมัติ · เก็บในชีท «คำขอกู้ออนไลน์» และสำรองเป็นไฟล์ลง Google Drive
+   • รหัสโฟลเดอร์ Drive อยู่ในไฟล์ส่วนตัวที่วางใน Apps Script เท่านั้น ห้ามใส่ในไฟล์ที่ขึ้น GitHub */
+var LOAN_FOLDER_DEFAULT = "";
+var SHEET_LOAN = "คำขอกู้ออนไลน์";
+var LOAN_HEAD = ["รหัส","เวลาที่ส่ง","เลขสมาชิก","ชื่อ","ประเภทสินเชื่อ","ยอดขอกู้","เงินคงเหลือต่อเดือน","เลขผู้ค้ำ 1","ผู้ค้ำ 1","เลขผู้ค้ำ 2","ผู้ค้ำ 2","สถานะ","เวลาดำเนินการ","ไฟล์สำรอง"];
+var LOAN_TYPE = {sam:"สินเชื่อสามัญ", dk:"สินเชื่อดูแลกัน"};
+
+function loanSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_LOAN);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_LOAN);
+    sh.getRange(1, 1, 1, LOAN_HEAD.length).setValues([LOAN_HEAD]).setFontWeight("bold").setBackground("#EAF1FB");
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), LOAN_HEAD.length).setNumberFormat("@");
+  }
+  return sh;
+}
+function loanRows_(){
+  var sh = loanSheet_(false); if(!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, LOAN_HEAD.length).getValues().map(function(r, i){
+    return {row:i + 2, id:String(r[0]), ts:String(r[1]), no:String(r[2]), name:String(r[3]), type:String(r[4]), k:String(r[4]) === LOAN_TYPE.dk ? "dk" : "sam",
+      amt:n_(r[5]), left:n_(r[6]), g1:String(r[7]), g1n:String(r[8]), g2:String(r[9]), g2n:String(r[10]), st:String(r[11])};
+  });
+}
+function loanInfo_(no){
+  var mine = loanRows_().filter(function(q){ return q.no === no; }), last = mine.length ? mine[mine.length - 1] : null;
+  return {on:true, members:formMembers_().filter(function(m){ return m.no !== no; }),
+    last:last ? {ts:last.ts, type:last.type, amt:last.amt, st:last.st} : null};
+}
+function loanFolder_(){
+  var id = LOAN_FOLDER_DEFAULT || prop_("LOAN_FOLDER"), base = null;
+  if(id){ try{ base = DriveApp.getFolderById(id); }catch(err){ base = null; } }
+  if(!base) base = bkFolder_();
+  var it = base.getFoldersByName(SHEET_LOAN);
+  return it.hasNext() ? it.next() : base.createFolder(SHEET_LOAN);
+}
+
+/* ทางเข้าสาธารณะ — ต้องมีรหัสเข้าของสมาชิกคนนั้น */
+function portalLoan(no, pin, payload){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var o; try{ o = (typeof payload === "string") ? JSON.parse(payload) : payload; }catch(err){ o = null; }
+  var sh = ptlSheet_(false);
+  if(!o || !sh || !no || no === "_group" || pin.length !== 6) return JSON.stringify({error:"ข้อมูลไม่ครบ ลองเข้าสู่ระบบใหม่"});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) return JSON.stringify({error:"ระบบกำลังยุ่ง กดส่งอีกครั้ง"});
+  try{
+    var map = ptlRows_(sh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก ลองเข้าสู่ระบบใหม่"});
+    var bad = ptlCheck_(sh, r, sh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
+    var k = o.type === "dk" ? "dk" : "sam", amt = Math.round(n_(o.amt)), left = Math.round(n_(o.left)), need = k === "dk" ? 1 : 2;
+    if(amt < 1 || amt > 5000000) return JSON.stringify({error:"กรอกยอดเงินที่ขอกู้ให้ถูกต้อง"});
+    if(left < 1 || left > 1000000) return JSON.stringify({error:"กรอกเงินคงเหลือต่อเดือนให้ถูกต้อง"});
+    var all = formMembers_(), pick = function(x){ return all.filter(function(m){ return m.no === String(x || ""); })[0]; };
+    var me = pick(no), g1 = pick(o.g1), g2 = need === 2 ? pick(o.g2) : null;
+    if(!me) return JSON.stringify({error:"ไม่พบชื่อของท่านในทะเบียนสมาชิก"});
+    if(!g1 || (need === 2 && !g2)) return JSON.stringify({error:"เลือกผู้ค้ำประกันให้ครบ " + need + " คน"});
+    if(g1.no === no || (g2 && (g2.no === no || g2.no === g1.no))) return JSON.stringify({error:"ผู้ค้ำต้องไม่ใช่ผู้กู้ และต้องไม่ซ้ำกัน"});
+    var rows = loanRows_(), ts = now_(), today = ts.slice(0, 10);
+    if(rows.filter(function(q){ return q.no === no && q.ts.slice(0, 10) === today; }).length >= 5) return JSON.stringify({error:"วันนี้ส่งคำขอหลายครั้งแล้ว กรุณาติดต่อฝ่ายการเงิน"});
+    var ws = loanSheet_(true), id = Utilities.getUuid().slice(0, 8), url = "";
+    rows.forEach(function(q){ if(q.no === no && q.k === k && q.st === "รอพิจารณา") ws.getRange(q.row, 12, 1, 2).setValues([["ส่งใหม่แทน", ts]]); });
+    try{
+      var text = ["คำขอกู้ออนไลน์ กบข.นข. (ยังไม่ใช่การอนุมัติ)", "รหัสคำขอ: " + id, "เวลาที่ส่ง: " + ts, "สมาชิก: " + no + " " + me.name, "ประเภท: " + LOAN_TYPE[k],
+        "ยอดเงินที่ขอกู้: " + amt + " บาท", "เงินคงเหลือต่อเดือนตามสลิป: " + left + " บาท", "ผู้ค้ำคนที่ 1: " + g1.no + " " + g1.name,
+        g2 ? "ผู้ค้ำคนที่ 2: " + g2.no + " " + g2.name : ""].join("\n");
+      url = loanFolder_().createFile("คำขอกู้_" + ts.slice(0, 16).replace(/[: ]/g, "-") + "_" + no + ".txt", text, MimeType.PLAIN_TEXT).getUrl();
+    }catch(err){ url = "สำรองไม่สำเร็จ: " + err.message; }
+    var rec = [id, ts, no, me.name, LOAN_TYPE[k], String(amt), String(left), g1.no, g1.name, g2 ? g2.no : "", g2 ? g2.name : "", "รอพิจารณา", "", url];
+    ws.getRange(ws.getLastRow() + 1, 1, 1, rec.length).setValues([rec]);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ok:true, last:{ts:ts, type:LOAN_TYPE[k], amt:amt, st:"รอพิจารณา"}});
+  } finally { lock.releaseLock(); }
+}
+
+/* ฝั่งเหรัญญิก (ต้องมีรหัสเชื่อมต่อ) */
+function loanInbox_(){ return {list:loanRows_().filter(function(q){ return q.st === "รอพิจารณา"; })}; }
+function loanMark_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, st = String((o && o.status) || "");
+  if(["รับเรื่องแล้ว", "อนุมัติ", "ไม่อนุมัติ"].indexOf(st) < 0) throw new Error("สถานะไม่ถูกต้อง");
+  var hit = loanRows_().filter(function(q){ return q.id === String(o.id); })[0];
+  if(!hit) return {ok:true, n:0};
+  loanSheet_(false).getRange(hit.row, 12, 1, 2).setValues([[st, now_()]]);
+  return {ok:true, n:1};
+}
+
 /* ทางเข้าสาธารณะของสมาชิก — ไม่ต้องมีรหัสเชื่อมต่อ แต่ต้องมีรหัสเข้าของคนนั้น */
 function portalLogin(no, pin){
   var BAD = "รหัสสมาชิกหรือรหัสเข้าไม่ถูกต้อง";
@@ -463,19 +566,13 @@ function portalLogin(no, pin){
   try{
     var map = ptlRows_(sh), r = map[no];
     if(!r){ Utilities.sleep(900); return JSON.stringify({error:BAD}); }
-    var row = sh.getRange(r, 1, 1, PTL_FIX + PTL_CH).getValues()[0], now = new Date().getTime();
-    if(!row[2]){ Utilities.sleep(900); return JSON.stringify({error:BAD}); }
-    if((+row[4] || 0) > now) return JSON.stringify({error:"ใส่รหัสผิดหลายครั้ง ระบบล็อกชั่วคราว ลองใหม่อีกครั้งในอีก " + Math.ceil(((+row[4]) - now) / 60000) + " นาที"});
-    if(ptlHash_(String(row[1]), no, pin) !== String(row[2])){
-      var f = (+row[3] || 0) + 1, lk = "";
-      if(f >= PTL_MAXFAIL){ lk = now + PTL_LOCKMIN * 60000; f = 0; }
-      sh.getRange(r, 4, 1, 2).setValues([[f, lk]]); Utilities.sleep(900);
-      return JSON.stringify({error: lk ? "ใส่รหัสผิดหลายครั้ง ระบบล็อก " + PTL_LOCKMIN + " นาที" : BAD});
-    }
-    sh.getRange(r, 4, 1, 2).setValues([[0, ""]]); sh.getRange(r, 8).setValue(now_());
+    var row = sh.getRange(r, 1, 1, PTL_FIX + PTL_CH).getValues()[0];
+    var bad = ptlCheck_(sh, r, row, no, pin); if(bad) return JSON.stringify({error:bad});
+    sh.getRange(r, 8).setValue(now_());
     var data = row.slice(PTL_FIX).join(""); if(!data) return JSON.stringify({error:"ยังไม่มีข้อมูลของท่านในระบบ — แจ้งเหรัญญิกกลุ่ม"});
     var g = map["_group"] ? sh.getRange(map["_group"], PTL_FIX + 1, 1, PTL_CH).getValues()[0].join("") : "";
-    return '{"ok":true,"me":' + data + ',"group":' + (g || "null") + '}';
+    var loan = null; try{ loan = loanInfo_(no); }catch(err){}
+    return '{"ok":true,"me":' + data + ',"group":' + (g || "null") + ',"loan":' + JSON.stringify(loan) + '}';
   } finally { lock.releaseLock(); }
 }
 

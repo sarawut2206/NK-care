@@ -991,7 +991,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-279</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-280</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -4860,6 +4860,56 @@ function nwLoanCalc(k, g){
   return {PK, P, M, B, want, N, i, cap, P0, Mpay, s, over: want > 0 && Mpay > M + 0.005, slack: want > 0 ? r2(M - Mpay) : 0};
 }
 
+/* ============ คำขอกู้จากมือถือสมาชิก — ดึงจากชีท «คำขอกู้ออนไลน์» แล้วเด้งแจ้งผู้ดูแล ============ */
+const NW_OL = {list:[], err:""};
+const olSeen = () => { try{ return JSON.parse(localStorage.getItem("kbk_ol_seen") || "[]"); }catch(e){ return []; } };
+const olSetSeen = () => { try{ localStorage.setItem("kbk_ol_seen", JSON.stringify(NW_OL.list.map(q => q.id))); }catch(e){} };
+function olOpen(){ const p = $("ol_pop"); if(p) p.remove(); olSetSeen(); (S.nlv || (S.nlv = {})).tab = "apps"; goTab(25); }
+function olBadge(){
+  const n = NW_OL.list.length;
+  [document.querySelector('#navtop .ng[data-g="ln"] .grp-ic'), document.querySelector('nav b[data-t="25"] .grp-ic')].forEach(el => { if(!el) return;
+    let d = el.querySelector(".ol-dot"); if(!n){ if(d) d.remove(); return; }
+    if(!d){ d = document.createElement("i"); d.className = "ol-dot"; d.style.cssText = "position:absolute;margin:-9px 0 0 -2px;min-width:17px;height:17px;border-radius:9px;background:#C8323C;color:#fff;font:700 11px/17px sans-serif;text-align:center;font-style:normal;padding:0 3px"; el.appendChild(d); }
+    d.textContent = n; });
+  const seen = olSeen(), fresh = NW_OL.list.filter(q => seen.indexOf(q.id) < 0);
+  let p = $("ol_pop"); if(!fresh.length){ if(p) p.remove(); return; }
+  if(!p){ p = document.createElement("div"); p.id = "ol_pop"; p.className = "noprint"; p.style.cssText = "position:fixed;right:14px;bottom:14px;z-index:999;max-width:min(360px,calc(100vw - 28px));background:#fff;color:#0B2C6B;border:2px solid #C8323C;border-radius:14px;padding:12px 16px;box-shadow:0 8px 28px rgba(0,0,0,.25)"; document.body.appendChild(p); }
+  p.innerHTML = `<b style="font-size:16px">📲 มีคำขอกู้จากมือถือ ${fresh.length} รายการ</b>${fresh.slice(0, 3).map(q => `<div style="font-size:13px">${esc(q.name)} · ${esc(q.type)} ${B0(q.amt)} บาท</div>`).join("")}
+    <div style="display:flex;gap:8px;margin-top:8px"><button id="ol_go">ดูคำขอ</button><button class="ghost" id="ol_later">ภายหลัง</button></div>`;
+  $("ol_go").onclick = olOpen; $("ol_later").onclick = () => { olSetSeen(); p.remove(); };
+}
+async function olPoll(manual){
+  if(!inGAS && !REMOTE) return;
+  if(inGAS && !manual){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }     // ยังไม่เคยใส่รหัส — ไม่เด้งถามเอง
+  try{ const r = bkJson(await gas("loanInbox", "")); NW_OL.list = (r && r.list) || []; NW_OL.err = ""; }
+  catch(e){ NW_OL.err = String((e && e.message) || e); if(manual) alert("ดึงคำขอไม่ได้ — ตรวจว่าได้วางโค้ด Apps Script ฉบับใหม่และ Deploy แล้ว\n" + NW_OL.err); return; }
+  olBadge(); if(tab === 25){ const y = window.scrollY; drawNWLoanDash(); window.scrollTo(0, y); } if(manual) toast(NW_OL.list.length ? `มีคำขอรอพิจารณา ${NW_OL.list.length} รายการ` : "ยังไม่มีคำขอใหม่");
+}
+function olHTML(){
+  return `<div class="card" style="border-left:4px solid ${NW_OL.list.length ? "#C8323C" : "var(--rule)"}"><div class="eyebrow">📲 คำขอจากมือถือสมาชิก${NW_OL.list.length ? ` <span class="pill red">รอพิจารณา ${NW_OL.list.length}</span>` : ""}
+    <button class="ghost sm" data-ol="refresh" style="float:right">↻ ดึงคำขอ</button></div>
+    ${NW_OL.list.length ? NW_OL.list.map(q => `<div style="border-top:1px solid var(--rule);padding:8px 0"><b>${esc(q.name)}</b> <span class="hint">${esc(q.no)} · ${esc(String(q.ts).slice(0, 16))}</span>
+      <div>${esc(q.type)} <b>${B0(q.amt)}</b> บาท · เงินคงเหลือในสลิป ${B0(q.left)} บาท/เดือน</div><div class="hint" style="margin:0">ผู้ค้ำ: ${[q.g1n, q.g2n].filter(Boolean).map(esc).join(" · ")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" data-ol="calc|${esc(q.id)}">🧮 คำนวณวงเงิน</button><button class="ghost sm" data-ol="อนุมัติ|${esc(q.id)}">✓ อนุมัติ + คัดลอกข้อความ</button><button class="ghost sm" data-ol="ไม่อนุมัติ|${esc(q.id)}">✗ ไม่อนุมัติ + คัดลอกข้อความ</button></div></div>`).join("")
+    : `<p class="hint">ยังไม่มีคำขอที่รอพิจารณา</p>`}</div>`;
+}
+async function olAct(v){
+  if(v === "refresh") return olPoll(true);
+  const [act, id] = v.split("|"), q = NW_OL.list.find(x => x.id === id); if(!q) return;
+  if(act === "calc"){
+    if(!NW.person(q.no)){ alert("ไม่พบสมาชิกเลขที่ " + q.no + " ในทะเบียน"); return; }
+    const k = q.k === "dk" ? "dk" : "sam", a = nwAcct(NW.person(q.no), k);
+    (S.nlc || (S.nlc = {}))[k] = {no:q.no, M:q.left, want:q.amt, B:(a && a.shM) || 500, N:Math.min(36, PROD[NLP[k]].maxTerms || 36), i:1, p1:firstDue(), g1:q.g1, g2:q.g2, d:nwToday(), code:"", go:true};
+    Object.assign(S.nlv || (S.nlv = {}), {tab:"req", k}); window.scrollTo(0, 0); drawNWLoanDash(); toast("ใส่ข้อมูลคำขอในเครื่องคำนวณแล้ว ตรวจแล้วกดบันทึกคำขอกู้"); return;
+  }
+  if(!confirm(`บันทึกผล «${act}» คำขอของ ${q.name} ${q.type} ${B0(q.amt)} บาท?`)) return;
+  const nm = "คุณ" + String(q.name).replace(/^คุณ/, "");
+  const msg = `เรียน${nm}\nคำขอกู้${q.type} จำนวน ${B0(q.amt)} บาท ${act === "อนุมัติ" ? "ได้รับการอนุมัติจากคณะกรรมการแล้ว กรุณาติดต่อฝ่ายการเงินเพื่อลงนามสัญญา" : "ยังไม่ได้รับการอนุมัติ กรุณาติดต่อฝ่ายการเงินเพื่อสอบถามรายละเอียด"}\nกบข.นข.`;
+  try{ await gas("loanMark", JSON.stringify({id, status:act})); }catch(e){ alert("บันทึกผลไม่สำเร็จ: " + ((e && e.message) || e)); return; }
+  try{ await navigator.clipboard.writeText(msg); toast("บันทึกผลแล้ว และคัดลอกข้อความแจ้งผลให้แล้ว"); }catch(e){ prompt("คัดลอกข้อความนี้ส่งให้สมาชิก", msg); }
+  NW_OL.list = NW_OL.list.filter(x => x.id !== id); olBadge(); drawNWLoanDash();
+}
+
 /* ---------- คำขอกู้ → สัญญาฉบับเต็ม → ลงทะเบียน ----------
    ① บันทึกคำขอกู้ (ออกเลขที่สัญญาให้ต่อจากเลขล่าสุด) → ② ผู้ขอกู้/ผู้ค้ำกรอกและลงนามเอกสารคำขอ → ③ เมื่ออนุมัติ: พิมพ์สัญญาฉบับเต็ม + บันทึกสัญญาฉบับเต็ม
    ลงทะเบียนการกู้สำเร็จเมื่อทำครบทั้งสองปุ่ม (ยังไม่อนุมัติ/ยังไม่ลงทะเบียนจนกว่าจะครบ) · เก็บที่ S.nw.apps */
@@ -6703,7 +6753,7 @@ function drawNWLoanDash(){
   const sum = a => r2(a.reduce((u, v) => u + v.debt, 0)), nB = a => a.filter(v => v.debt > 0.005).length;
   const tot = r2(R.reduce((u, o) => u + o.short, 0)), left = Math.max(0, PROD["ดูแลกัน"].quota - sum(dk));
   const W = S.nlv || (S.nlv = {}), nPend = nwApps().filter(a => a.status === "ขอกู้").length, nGuar = nwGuarData().alerts.length;
-  if(!W.tab) W.tab = nPend ? "apps" : R.length ? "trk" : "req";
+  if(!W.tab) W.tab = nPend || NW_OL.list.length ? "apps" : R.length ? "trk" : "req";
   if(!W.k) W.k = "sam";
   const tabB = (k, ic, t, n, red) => `<button class="stp-t ${W.tab === k ? "on" : ""}" data-nlv="${k}"><span class="stp-i">${ic}</span><span>${t}</span>${n ? `<span class="stp-n" ${red ? "" : 'style="background:#C4570F"'}>${n}</span>` : ""}</button>`;
   el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🏦 กู้ยืม + ติดตามหนี้</span>
@@ -6714,11 +6764,11 @@ function drawNWLoanDash(){
       <span class="mp o">ดูแลกัน <b>${nB(dk)}</b>/${PROD["ดูแลกัน"].slots} ราย · หนี้ ${B0(sum(dk))} · โควตาเหลือ ${B0(left)}</span>
       <span class="mp ${R.length ? "r" : "g"}">${R.length ? "⚠️ ค้างชำระ" : "✓ ไม่มีค้างชำระ"} <b>${R.length}</b> สัญญา${R.length ? ` · ${B0(tot)} บาท` : ""}</span>
       <span class="mp ${nGuar ? "r" : "g"}">ผู้ค้ำ ${nGuar ? "แจ้งเตือน" : "ปกติ"} <b>${nGuar}</b> <button class="ghost sm" data-gog="1" style="padding:1px 8px">เปิดทะเบียนคุมผู้ค้ำ</button></span></div></div>
-    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
+    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend + NW_OL.list.length)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
     <div class="stp" data-stp="req" ${W.tab === "req" ? "" : "hidden"}>
       <div class="bar" style="margin:0 0 8px"><span class="hint">เลือกประเภทสินเชื่อ</span><button class="${W.k === "sam" ? "" : "ghost "}sm" data-nlk="sam">สินเชื่อสามัญ</button><button class="${W.k === "dk" ? "" : "ghost "}sm" data-nlk="dk">สินเชื่อดูแลกัน</button></div>
       ${nwLoanCardHTML(W.k)}</div>
-    <div class="stp" data-stp="apps" ${W.tab === "apps" ? "" : "hidden"}><div class="card" id="nl_apps"><div class="eyebrow">คำขอกู้และสัญญาใหม่ — รออนุมัติ → ลงทะเบียน${nwApps().filter(a => a.status === "ขอกู้").length ? ` <span class="pill amb">รอดำเนินการ ${nwApps().filter(a => a.status === "ขอกู้").length}</span>` : ""}</div>${nwAppsHTML()}</div></div>
+    <div class="stp" data-stp="apps" ${W.tab === "apps" ? "" : "hidden"}>${olHTML()}<div class="card" id="nl_apps"><div class="eyebrow">คำขอกู้และสัญญาใหม่ — รออนุมัติ → ลงทะเบียน${nwApps().filter(a => a.status === "ขอกู้").length ? ` <span class="pill amb">รอดำเนินการ ${nwApps().filter(a => a.status === "ขอกู้").length}</span>` : ""}</div>${nwAppsHTML()}</div></div>
     <div class="stp" data-stp="trk" ${W.tab === "trk" ? "" : "hidden"}><div class="card" id="nl_trk"><div class="eyebrow">ติดตามหนี้ค้าง</div>${nwTrackHTML(R)}</div></div>
     <div class="stp" data-stp="ret" ${W.tab === "ret" ? "" : "hidden"}><div class="card" id="nl_ret"><div class="eyebrow">ทำสัญญาย้อนหลัง — ผู้กู้ที่ยังไม่มีสัญญา</div>${nwRetroHTML()}</div></div></div>
     <div class="nwdoc" id="nwdoc"></div>`;
@@ -6727,6 +6777,7 @@ function drawNWLoanDash(){
   const redraw = () => { const y = window.scrollY; drawNWLoanDash(); window.scrollTo(0, y); };
   el.querySelectorAll("[data-gog]").forEach(b => b.onclick = () => goTab(28));
   el.querySelectorAll("[data-gocon]").forEach(b => b.onclick = () => goTab(30));
+  el.querySelectorAll("[data-ol]").forEach(b => b.onclick = () => olAct(b.dataset.ol));
   el.querySelectorAll("[data-nlf]").forEach(i => i.addEventListener("change", () => { const [k, f] = i.dataset.nlf.split("|"), g = S.nlc[k];
     g[f] = i.type === "checkbox" ? i.checked : i.type === "number" ? (i.value === "" ? "" : +i.value) : i.value; if(f === "cons"){ redraw(); return; }
     if(f === "no"){ const x = NW.person(g.no); if(x && nwAcct(x, k).shM) g.B = nwAcct(x, k).shM; else if(x && nwAcct(x, k === "sam" ? "dk" : "sam").shM) g.B = nwAcct(x, k === "sam" ? "dk" : "sam").shM; g.go = false; redraw(); } }));
@@ -14573,7 +14624,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
@@ -14902,5 +14953,6 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
 }catch(e){} })();
 boot();
+setTimeout(() => olPoll(false), 9000); setInterval(() => olPoll(false), 180000);          // เด้งเตือนคำขอกู้ใหม่จากมือถือ
 
 </script>
