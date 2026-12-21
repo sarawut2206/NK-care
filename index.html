@@ -1009,7 +1009,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-295</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-296</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -2947,6 +2947,8 @@ function nwPlan(a, withFut){
   else if(!sh && L){ sh = num(L.sh); }
   return {m: (withFut && L && num(L.m)) ? num(L.m) : (+a.inst || (L ? num(L.m) : 0)), sh, shx, sv: +a.svM || 0};
 }
+/* สมาชิกที่เหรัญญิกยืนยันว่าไม่ฝากเพิ่มแล้ว (S.nw.nodep = {เลขสมาชิก:{p:งวดที่เริ่มหยุด}}) */
+const nwDepStop = (no, p) => { const r = S.nw && S.nw.nodep && S.nw.nodep[no]; return !!r && pNum(p) >= pNum(r.p); };
 function nwTimeline(a, project){
   const rs = NW.rowsA(a), fr = NW.futA(a), byP = {}, fut = {}; rs.forEach(r => byP[r.p] = r); fr.forEach(r => fut[r.p] = r);
   const pl = nwPlan(a, true), ss = nwStarts(a), hzN = pNum(ss[ss.length - 1]) + nwHz(a) - 1;
@@ -2968,7 +2970,7 @@ function nwTimeline(a, project){
       debt = r2(debt - pri); shares = r2(shares + pl.sh + pl.shx + pl.sv);
       out.push({p, proj:{m, int, pri, sh:pl.sh, shx:pl.shx, sv:pl.sv, bal:debt}, debt, shares});
       if(debt <= 0.005){ stop = true; payoff = p; }
-    } else if(pl.sh || pl.shx || pl.sv){                                                        // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
+    } else if((pl.sh || pl.shx || pl.sv) && !nwDepStop(a.no, p)){                             // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
       shares = r2(shares + pl.sh + pl.shx + pl.sv);
       out.push({p, proj:{m:r2(pl.sh + pl.shx + pl.sv), int:0, pri:0, sh:pl.sh, shx:pl.shx, sv:pl.sv, bal:0}, debt:0, shares, saver:true});
     }
@@ -7647,6 +7649,7 @@ function nwUnpaid(x, k, toP){
   const a = nwAcct(x, k), pl = nwPlan(a, true), byP = {}, out = [], joinP = x.join ? nwPOfDate(x.join) : "";
   NW.rowsAll(a).forEach(r => byP[r.p] = r);
   if(k === "free" && (!(+a.shM || +a.shxM || +a.svM) || nwState(x).shares >= SHARE_CAP - 0.005)) return out;
+  if(k === "free" && nwDepStop(x.no, toP)) toP = pFrom(pNum(S.nw.nodep[x.no].p) - 1);
   let d = a.debt0, adj = 0;                                     // adj = เงินต้นของงวดค้างที่สมมติว่าชำระไปแล้ว ต้องหักออกจากยอดคงเหลือที่บันทึกไว้ของงวดหลังๆ
   const step = r => { if(r.refi) adj = 0; return r2(Math.max(0, nwStep(d, r) - (has(r.bal) && !r.refi ? adj : 0))); };
   for(let n = pNum(P_ANCHOR); n <= pNum(toP); n++){
@@ -7722,7 +7725,7 @@ function nwStExp(x, p){
     if(r){ const m = num(r.m) || nwSh(r); exp += m; if(r.exp){ items.push({k, a, act:"confirm", m}); pend++; } else { rec += m; done++; items.push({k, a, act:"have", m}); const c = nwShort(r); if(c){ exp += c.m; items.push({k, a, act:"back", m:c.m, o:{p, ...c, part:true}}); pend++; } } return; }
     if(pNum(p) < pNum(nwCurP())){ const u = nwUnpaid(x, k, p).find(q => q.p === p); if(u){ exp += u.m; items.push({k, a, act:"back", m:u.m, o:u}); pend++; } return; }   // งวดที่ผ่านมาแล้วยังไม่จ่าย (ชำระย้อนหลังได้)
     if(k === "free" ? !(+a.shM || +a.shxM || +a.svM) : !(nwStateA(a).debt > 0.005)) return;
-    if(k === "free" && nwFreeCover(x, p)) return;
+    if(k === "free" && (nwDepStop(x.no, p) || nwFreeCover(x, p))) return;
     if(k === "free" && !NW.row(x.no, pFrom(pNum(p) - 1), k) && nwState(x).shares >= SHARE_CAP - 0.005) return;      // หุ้นครบเพดานและหยุดฝากแล้ว
     const o = nwTimeline(a, true).rows.find(q => q.p === p && q.proj);
     if(o){ const m = num(o.proj.m); exp += m; items.push({k, a, act:"fill", m}); pend++; } });
@@ -14172,21 +14175,37 @@ function drawNWSvd(){
 
 /* ---------- เงินจะเข้าเดือนหน้า (แท็บ 53) — ค่างวดผู้กู้ + เงินฝากผู้ฝาก รายคน และเงินที่ควรกันไว้ ---------- */
 const NW_IN = {p:"", months:12, cap:null, skip:true};
+/* บัญชีสัญญาที่ปิดแล้ว นับเป็นเงินฝากต่อเมื่อยังมีการฝากจริงในงวดนี้หรืองวดก่อน */
+const nwDepLive = a => { const c = pNum(nwCurP()); return NW.rowsAll(a).some(q => !q.exp && pNum(q.p) >= c - 1 && pNum(q.p) <= c && !num(q.int) && !num(q.pri) && (num(q.m) > 0.005 || nwSh(q) > 0.005)); };
+/* หุ้นครบเพดาน: ให้เหรัญญิกตรวจแล้วกดยืนยันว่าไม่ฝากเพิ่ม */
+function nwDepCardHTML(D){
+  const NS = (S.nw && S.nw.nodep) || {};
+  const ask = D.cap, done = Object.keys(NS).map(no => NW.person(no)).filter(Boolean);
+  if(!ask.length && !done.length) return "";
+  const last = x => { let p = ""; nwAccts(x).forEach(a => NW.rowsAll(a).forEach(q => { if(!q.exp && (num(q.m) > 0.005 || nwSh(q) > 0.005) && pNum(q.p) <= pNum(nwCurP()) && (!p || pNum(q.p) > pNum(p))) p = q.p; })); return p ? "ฝากล่าสุด " + thPer(p) : "ยังไม่เคยมีรายการฝาก"; };
+  const row = (x, hint, btn) => `<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--rule)"><span style="flex:1 1 220px"><b>${esc(x.name)}</b><div class="hint" style="margin:0">${hint}</div></span>${btn}</div>`;
+  return `<div class="card"><div class="eyebrow">✋ หุ้นครบ ${B0(SHARE_CAP)} บาทแล้ว — ยังฝากต่อไหม</div>
+    ${ask.map(r => row(r.x, "หุ้น " + B0(nwState(r.x).shares) + " · นับฝากเดือนละ " + B0(r.dep) + " · " + last(r.x), `<button class="sm" data-nodep="${esc(r.x.no)}">ยืนยันไม่ฝากเพิ่ม</button>`)).join("")}
+    ${done.map(x => row(x, "ยืนยันแล้ว ไม่ฝากเพิ่มตั้งแต่ " + thPer(NS[x.no].p), `<button class="ghost sm" data-redep="${esc(x.no)}">ให้กลับมาฝาก</button>`)).join("")}</div>`;
+}
 function nwInData(p){
   const stop = new Set(NW_IN.skip ? (NW_SV.list || []).filter(q => q.wait === NW_SVQ[3][2][1]).map(q => q.no) : []);
-  const rows = [], miss = []; let loanNew = 0, skipped = 0;
+  const rows = [], miss = [], capL = []; let loanNew = 0, skipped = 0;
   NW.people().forEach(x => { let loan = 0, int = 0, pri = 0, dep = 0;
     nwAccts(x).forEach(a => { const T = nwTimeline(a, true);
       if(nwStateA(a).debt > 0.005 && T.rows.some(q => q.warn) && miss.indexOf(x.name) < 0) miss.push(x.name);
       const o = T.rows.find(q => q.p === p); if(!o || o.warn || o.gap) return;
       const v = o.r || o.proj || {}, m = o.r ? (num(v.m) || r2(num(v.int) + num(v.pri) + nwSh(v))) : num(v.m);
       if(o.r) loanNew += num(v.loan);
-      if(num(v.int) > 0 || num(v.pri) > 0){ loan += m; int += num(v.int); pri += num(v.pri); } else dep += m; });
+      if(num(v.int) > 0 || num(v.pri) > 0){ loan += m; int += num(v.int); pri += num(v.pri); }
+      else if(!o.proj || a.prod === "free" || nwDepLive(a)) dep += m; });
+    if(loan > 0.005) dep = 0;                                  // ผู้กู้: หุ้น/เงินฝากรวมอยู่ในค่างวดแล้ว
+    if(dep > 0.005 && nwState(x).shares >= SHARE_CAP - 0.005) capL.push({x, dep:r2(dep)});
     if(stop.has(x.no) && dep > 0){ skipped += dep; dep = 0; }
     if(loan > 0.005 || dep > 0.005) rows.push({x, loan:r2(loan), int:r2(int), pri:r2(pri), dep:r2(dep), tot:r2(loan + dep)}); });
   rows.sort((a, b) => String(a.x.no).localeCompare(String(b.x.no), "th", {numeric:true}));
   const sum = k => r2(rows.reduce((u, r) => u + r[k], 0));
-  return {p, rows, miss, loanNew:r2(loanNew), skipped:r2(skipped), loan:sum("loan"), int:sum("int"), pri:sum("pri"), dep:sum("dep"), tot:sum("tot")};
+  return {p, rows, miss, cap:capL, loanNew:r2(loanNew), skipped:r2(skipped), loan:sum("loan"), int:sum("int"), pri:sum("pri"), dep:sum("dep"), tot:sum("tot")};
 }
 /* เงินคืนทุนที่ต้องเตรียม = หุ้นของผู้ที่ตอบแบบสำรวจว่าขอถอน หักหนี้คงเหลือ + สมาชิกที่ออกแล้วแต่ยังไม่ได้คืน */
 function nwInCap(){
@@ -14234,13 +14253,18 @@ function drawNWInc(){
       ${RM !== null && RM >= 0 ? `<p class="hint" style="margin:4px 0 0">ถ้าจะปล่อยกู้ต่อเนื่องทุกเดือน ไม่ควรเกินเดือนละ <b>${B0(RM)}</b> (คิดถึงรอบคืนทุนรอบสุดท้าย)</p>` : ""}
       ${wait.length ? `<p class="hint" style="margin:4px 0 0">มีคำขอกู้รออนุมัติ ${wait.length} ราย รวม ${B0(waitSum)} บาท</p>` : ""}</div>
     ${(NW_SV.list || []).some(q => q.wait === NW_SVQ[3][2][1]) ? `<label class="hint" style="display:flex;gap:8px;align-items:center;margin:0 0 10px"><input type="checkbox" id="in_skip" style="width:auto;flex:0 0 auto"${NW_IN.skip ? " checked" : ""}> ไม่นับเงินฝากของคนที่ตอบว่า «ไม่สะสมเพิ่ม»${D.skipped ? ` (ตัดออก ${B0(D.skipped)} บาท)` : ""}</label>` : ""}
-    ${people("🏦 ผู้กู้ — ค่างวดที่จะเข้า " + B0(D.loan) + " บาท", B1.map(r => [r.x.name, r.loan, "ต้น " + B0(r.pri) + " · ดอกเบี้ย " + B0(r.int) + " · หุ้น " + B0(Math.max(0, r.loan - r.pri - r.int))]))}
-    ${people("🐷 ผู้ฝาก — เงินฝากที่จะเข้า " + B0(D.dep) + " บาท", B2.map(r => [r.x.name, r.dep, ""]))}
+    ${people("🏦 ผู้กู้ — ค่างวด (รวมหุ้นแล้ว) " + B0(D.loan) + " บาท", B1.map(r => [r.x.name, r.loan, "ต้น " + B0(r.pri) + " · ดอกเบี้ย " + B0(r.int) + " · หุ้น " + B0(Math.max(0, r.loan - r.pri - r.int))]))}
+    ${nwDepCardHTML(D)}
+    ${people("🐷 ผู้ฝาก (ไม่มีค่างวดเงินกู้) — เงินฝากที่จะเข้า " + B0(D.dep) + " บาท", B2.map(r => [r.x.name, r.dep, ""]))}
     ${D.miss.length ? `<div class="card"><p class="hint" style="margin:0">⚠ ยังไม่ได้ใส่ยอดงวดละ จึงไม่ถูกนับครบ: ${D.miss.map(esc).join(" · ")}</p></div>` : ""}
     </div><div id="nwdoc" class="nwdoc"></div>`;
   const again = () => { const y = window.scrollY; drawNWInc(); window.scrollTo(0, y); };
   el.querySelectorAll("[data-inp]").forEach(b => b.onclick = () => { NW_IN.p = b.dataset.inp; again(); });
   $("in_p").onchange = e => { NW_IN.p = e.target.value; again(); };
+  el.querySelectorAll("[data-nodep]").forEach(b => b.onclick = () => { const no = b.dataset.nodep, cur = nwCurP(), r = NW.row(no, cur, "free"), from = r && !r.exp ? pFrom(pNum(cur) + 1) : cur;
+    if(!confirm(`ยืนยันว่า ${nwNmOf(no)} ไม่ฝากเพิ่มแล้ว\nตั้งแต่งวด ${thPer(from)} จะไม่นับเป็นเงินเข้าและไม่เรียกเก็บเงินฝาก`)) return;
+    (S.nw.nodep || (S.nw.nodep = {}))[no] = {p:from, at:Date.now()}; save(); again(); toast("บันทึกแล้ว"); });
+  el.querySelectorAll("[data-redep]").forEach(b => b.onclick = () => { delete S.nw.nodep[b.dataset.redep]; save(); again(); toast("กลับมานับเงินฝากแล้ว"); });
   if($("in_plan")) $("in_plan").onclick = () => { navShow("ln"); goTab(54); };
   if($("in_cap")) $("in_cap").onchange = e => { NW_IN.cap = e.target.value === "" ? null : Math.max(0, +e.target.value || 0); again(); };
   if($("in_mo")) $("in_mo").onchange = e => { NW_IN.months = Math.max(1, Math.min(60, +e.target.value || 12)); again(); };
