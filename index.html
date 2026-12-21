@@ -958,7 +958,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-272</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-273</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13846,7 +13846,19 @@ function nwPtlMonSnap(p, C){
 }
 const nwPtlPerfList = o => Object.keys(o || {}).sort((a, b) => pNum(b) - pNum(a)).map(k => o[k]);
 function nwPtlSetDv(id, on){ nwPtlPut(P => { P.dv = nwPtlCfg().dv.map(d => d.id === id ? Object.assign({}, d, {ok:on}) : d); }); setTimeout(() => nwPtlPublish(true), 200); }
-let _ptlFmtTried = false, _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
+let _ptlFmtTried = false, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
+/* รหัสเข้าที่ออกแล้วเก็บไว้ในข้อมูลของโปรแกรม แสดงได้ตลอดจนกว่าจะออกรหัสใหม่หรือยกเลิก (เซิร์ฟเวอร์เก็บเฉพาะแบบแฮช) */
+const nwPtlPins = () => (S.nw && S.nw.portal && S.nw.portal.pins) || {};
+function nwPtlKeepPins(add, drop){ nwPtlPut(P => { const o = Object.assign({}, P.pins, add || {}); (drop || []).forEach(no => { delete o[no]; }); P.pins = o; }); }
+/* อ่านรหัสเดิมจากข้อความที่เคยคัดลอกส่งให้สมาชิก หรือบรรทัดสั้น ๆ «เลขสมาชิก รหัส» */
+function nwPtlReadPins(txt){
+  const byNum = {}; NW.people().forEach(x => { byNum[+x.no] = x.no; });
+  const out = {}, add = (no, pin) => { const k = byNum[+no]; if(k !== undefined) out[k] = pin; };
+  const t = String(txt || ""), re = /รหัสสมาชิก»?\s*กรอก\s*:\s*(\d{1,4})[\s\S]{0,120}?รหัสเข้า»?\s*กรอก\s*:\s*(\d{6})(?!\d)/g;
+  let m; while((m = re.exec(t))) add(m[1], m[2]);
+  t.split("\n").forEach(line => { const q = line.trim().match(/^(\d{1,4})[\s,;:|=-]+(\d{6})$/); if(q) add(q[1], q[2]); });
+  return out;
+}
 const nwPtlGenPin = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, "0"); };
 
 function nwPtlRcOf(x, p){
@@ -13910,19 +13922,19 @@ async function nwPtlIssue(nos){
   if(!nos.length) return; const pins = nos.map(no => ({no, pin:nwPtlGenPin()}));
   _ptlSt.busy = "pin"; drawNWPtl();
   try{ const r = bkJson(await gas("portalSetPins", JSON.stringify({pins}))); if(r && r.error) throw new Error(r.error);
-    pins.forEach(q => { _ptlPins[q.no] = q.pin; }); toast(`ออกรหัสให้ ${pins.length} คนแล้ว — ส่งให้สมาชิก หรือกดพิมพ์ใบแจกรหัสก่อนปิดหน้านี้`); }
+    nwPtlKeepPins(Object.fromEntries(pins.map(q => [q.no, q.pin]))); toast(`ออกรหัสให้ ${pins.length} คนแล้ว — ส่งให้สมาชิก หรือกดพิมพ์ใบแจกรหัส (โปรแกรมเก็บรหัสไว้ให้)`); }
   catch(e){ _ptlSt.err = "ออกรหัสไม่สำเร็จ: " + String((e && e.message) || e); }
   _ptlSt.busy = ""; await nwPtlRefresh();
 }
 const nwPtlMsg = no => { const x = NW.person(no), nm = x ? String(x.name).trim() : "", hi = nm.startsWith("คุณ") ? nm : "คุณ" + nm;
   return `🙏 เรียน ${hi}\n\n🏫 ${ORGF} (กบข.นข.) ขอแจ้งช่องทางสำหรับสมาชิกตรวจสอบข้อมูลของตนเอง ได้แก่ 🧾 ใบเสร็จรับเงินประจำเดือน 🎁 สรุปปันผลประจำปี และ 📊 สถานะของโครงการ ซึ่งสามารถเปิดดูผ่าน 📱 โทรศัพท์มือถือหรือ 💻 คอมพิวเตอร์ได้ ตามขั้นตอนดังนี้\n\n`
-    + `1️⃣ 🔗 เปิดลิงก์: ${nwPtlLink()}\n2️⃣ 🆔 ช่อง «รหัสสมาชิก» กรอก: ${no}\n3️⃣ 🔑 ช่อง «รหัสเข้า» กรอก: ${_ptlPins[no]}\n4️⃣ ✅ กดปุ่ม «เข้าสู่ระบบ»\n\n`
+    + `1️⃣ 🔗 เปิดลิงก์: ${nwPtlLink()}\n2️⃣ 🆔 ช่อง «รหัสสมาชิก» กรอก: ${no}\n3️⃣ 🔑 ช่อง «รหัสเข้า» กรอก: ${nwPtlPins()[no]}\n4️⃣ ✅ กดปุ่ม «เข้าสู่ระบบ»\n\n`
     + `📌 หมายเหตุ\n🔒 รหัสเข้านี้ใช้ได้เฉพาะท่านเท่านั้น โปรดเก็บเป็นความลับและไม่แจ้งผู้อื่น\n⚠️ หากกรอกรหัสผิดติดต่อกัน 5 ครั้ง ระบบจะล็อกชั่วคราว 15 นาที\n🔄 ข้อมูลจะอัปเดตเมื่อกรรมการฝ่ายการเงินบันทึกรายการแล้ว หากพบข้อมูลคลาดเคลื่อนหรือลืมรหัส โปรดแจ้งกรรมการฝ่ายการเงิน\n\n💐 ขอแสดงความนับถือ\n👤 กรรมการฝ่ายการเงิน กบข.นข.`; };
 function nwPtlSlips(){
-  const L = NW.people().filter(x => _ptlPins[x.no]).sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true}));
-  if(!L.length){ toast("ยังไม่มีรหัสที่ออกในรอบนี้ — กดออกรหัสก่อน"); return; }
+  const L = NW.people().filter(x => nwPtlPins()[x.no]).sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true}));
+  if(!L.length){ toast("ยังไม่มีรหัสที่เก็บไว้ — กดออกรหัส หรือนำรหัสเดิมกลับเข้าระบบ"); return; }
   const card = x => `<div style="border:1.5px dashed #555;border-radius:6px;padding:7mm 8mm;break-inside:avoid;font-size:14pt;line-height:1.5"><div style="font-weight:700;font-size:15pt">กบข.นข. — ตรวจสอบใบเสร็จ/ปันผลของท่านเอง</div>
-    <div>ชื่อ: <b>${esc(x.name)}</b></div><div>รหัสสมาชิก: <b>${esc(x.no)}</b> &nbsp; รหัสเข้า: <b style="font-size:20pt;letter-spacing:3px">${esc(_ptlPins[x.no])}</b></div>
+    <div>ชื่อ: <b>${esc(x.name)}</b></div><div>รหัสสมาชิก: <b>${esc(x.no)}</b> &nbsp; รหัสเข้า: <b style="font-size:20pt;letter-spacing:3px">${esc(nwPtlPins()[x.no])}</b></div>
     <div style="font-size:12pt">เปิดลิงก์: ${esc(nwPtlLink())}</div><div style="font-size:11pt;color:#444">รหัสนี้ใช้ได้เฉพาะท่านเท่านั้น โปรดเก็บเป็นความลับ</div></div>`;
   nwPrint(`<div class="receipt nwr"><div style="display:grid;gap:6mm">${L.map(card).join("")}</div></div>`, "ใบแจกรหัสเข้าพอร์ทัลสมาชิก");
 }
@@ -14012,15 +14024,18 @@ function drawNWPtl(){
         <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ptl_auto" style="width:auto" ${C.auto ? "checked" : ""}> แก้รายการแล้วส่งของที่อนุมัติไว้ให้ใหม่เอง</label>
         <span class="hint" style="margin-left:auto">${C.pubAt ? `ส่งล่าสุด ${esc(C.pubAt)} · ${C.pubN} คน` : "ยังไม่เคยส่งข้อมูล"}</span></div>
       <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 4px"><button class="ghost" id="ptl_ref" ${busy ? "disabled" : ""}>${busy === "st" ? "กำลังดึง…" : "🔄 ดึงสถานะรหัส"}</button>
-        <button class="cta" id="ptl_every" ${busy ? "disabled" : ""} title="ออกรหัสใหม่ให้สมาชิกทุกคนในครั้งเดียว">🔑 ออกรหัสให้ครบทุกคน (${ppl.length} คน)</button>
-        <button class="ghost" id="ptl_all" ${busy ? "disabled" : ""} title="ออกรหัสเฉพาะคนที่ยังไม่มีรหัส คนที่มีรหัสแล้วไม่ถูกแตะ">🔑 เฉพาะคนที่ยังไม่มี</button>
-        <button class="ghost" id="ptl_copyall" ${Object.keys(_ptlPins).length ? "" : "disabled"} title="คัดลอกข้อความของทุกคนที่เพิ่งออกรหัส เรียงทีละคน">📋 คัดลอกข้อความทุกคน (${Object.keys(_ptlPins).length})</button>
-        <button class="ghost" id="ptl_slip" ${Object.keys(_ptlPins).length ? "" : "disabled"}>🖨 พิมพ์ใบแจกรหัส (${Object.keys(_ptlPins).length} คน)</button>
+        <button class="ghost" id="ptl_every" ${busy ? "disabled" : ""} title="ออกรหัสใหม่ให้สมาชิกทุกคนในครั้งเดียว">🔑 ออกรหัสให้ครบทุกคน (${ppl.length} คน)</button>
+        <button class="cta" id="ptl_all" ${busy ? "disabled" : ""} title="ออกรหัสเฉพาะคนที่ยังไม่มีรหัส คนที่มีรหัสแล้วไม่ถูกแตะ">🔑 เฉพาะคนที่ยังไม่มี</button>
+        <button class="ghost" id="ptl_copyall" ${Object.keys(nwPtlPins()).length ? "" : "disabled"} title="คัดลอกข้อความของทุกคนที่มีรหัส เรียงทีละคน">📋 คัดลอกข้อความทุกคน (${Object.keys(nwPtlPins()).length})</button>
+        <button class="ghost" id="ptl_slip" ${Object.keys(nwPtlPins()).length ? "" : "disabled"}>🖨 พิมพ์ใบแจกรหัส (${Object.keys(nwPtlPins()).length} คน)</button>
         <span class="hint">${_ptlSt.at ? `ดึงสถานะเมื่อ ${_ptlSt.at} · มีรหัสแล้ว ${nHas}/${ppl.length} คน` : "กด «ดึงสถานะรหัส» ก่อน"}</span></div>
       ${_ptlSt.err ? `<p class="hint" style="color:#C0202E"><b>${esc(_ptlSt.err)}</b></p>` : ""}
-      <div class="hint" style="margin:2px 0 6px">รหัสเข้าเห็นได้เฉพาะตอนที่ออกรหัสในหน้านี้ (ระบบเก็บแบบเข้ารหัสทางเดียว) — ต้องคัดลอก/พิมพ์ส่งให้สมาชิกก่อนปิดหน้านี้ ถ้าลืมให้กด «ออกรหัสใหม่»</div>
-      <div class="tbl" style="max-height:520px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th class="l">สถานะรหัส</th><th class="l">เอกสารที่ส่งให้สมาชิกแล้ว</th><th class="l">เข้าใช้ล่าสุด</th><th class="l">รหัสที่เพิ่งออก</th><th></th></tr></thead><tbody>
-      ${ppl.map(x => { const s = ST[x.no], pin = _ptlPins[x.no];
+      <div class="hint" style="margin:2px 0 6px">รหัสที่ออกแล้วแสดงไว้ตลอด จนกว่าจะกด «ออกรหัสใหม่» หรือ «ยกเลิก» · ผู้ที่เปิดโปรแกรมนี้ได้จะเห็นรหัสของทุกคน</div>
+      <details style="margin:0 0 8px" ${Object.keys(nwPtlPins()).length ? "" : "open"}><summary style="cursor:pointer"><b>📥 นำรหัสเดิมกลับเข้าระบบ</b> <span class="hint">มีรหัสเก็บไว้ ${ppl.filter(x => nwPtlPins()[x.no]).length}/${ppl.length} คน</span></summary>
+        <textarea id="ptl_old" rows="4" style="width:100%;margin-top:6px" placeholder="วางข้อความที่เคยคัดลอกส่งให้สมาชิก (วางทุกคนพร้อมกันได้) หรือพิมพ์บรรทัดละคน เช่น 011 123456"></textarea>
+        <button class="cta sm" id="ptl_oldsave" style="margin-top:4px">บันทึกรหัสเดิม</button> <span class="hint">ไม่ได้ออกรหัสใหม่ รหัสที่สมาชิกใช้อยู่ไม่เปลี่ยน</span></details>
+      <div class="tbl" style="max-height:520px"><table class="ctb"><thead><tr><th class="l">สมาชิก</th><th class="l">สถานะรหัส</th><th class="l">เอกสารที่ส่งให้สมาชิกแล้ว</th><th class="l">เข้าใช้ล่าสุด</th><th class="l">รหัสเข้า</th><th></th></tr></thead><tbody>
+      ${ppl.map(x => { const s = ST[x.no], pin = nwPtlPins()[x.no];
         return `<tr><td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b></td><td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : s && s.lock ? '<span class="pill red">ล็อกชั่วคราว</span>' : s && s.has ? `<span class="pill grn">มีรหัสแล้ว</span><div class="hint">${esc((s.pinAt || "").slice(0, 16))}</div>` : '<span class="pill amb">ยังไม่มีรหัส</span>'}</td>
           <td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : !s || !s.pub ? '<span class="pill amb">ยังไม่ได้ส่ง</span>' : s.fmt === 2 ? `<span class="pill grn">ใบเสร็จ ${s.rcN} · ปันผล ${s.dvN}</span><div class="hint">${esc(String(s.pub).slice(0, 16))} · ${s.kb} KB</div>` : s.fmt === 1 ? '<span class="pill red">ข้อมูลแบบเก่า — กดส่งข้อมูลใหม่</span>' : `<span class="hint">ส่งเมื่อ ${esc(String(s.pub).slice(0, 16))}</span>`}</td>
           <td class="l hint">${s && s.last ? esc(String(s.last).slice(0, 16)) : "—"}</td>
@@ -14109,15 +14124,18 @@ function drawNWPtl(){
   $("ptl_all").onclick = async () => { if(!_ptlSt.at){ await nwPtlRefresh(); if(_ptlSt.err) return; }
     const S2 = _ptlSt.rows, L = ppl.filter(x => !(S2[x.no] && S2[x.no].has)).map(x => x.no); if(!L.length){ toast("ทุกคนมีรหัสแล้ว"); return; } if(confirm(`ออกรหัสให้ ${L.length} คนที่ยังไม่มีรหัส?`)) nwPtlIssue(L); };
   $("ptl_every").onclick = async () => { if(!_ptlSt.at){ await nwPtlRefresh(); if(_ptlSt.err) return; }
-    const n = ppl.filter(x => _ptlSt.rows[x.no] && _ptlSt.rows[x.no].has && !_ptlPins[x.no]).length;
+    const n = ppl.filter(x => _ptlSt.rows[x.no] && _ptlSt.rows[x.no].has).length;
     if(!confirm(`ออกรหัสใหม่ให้สมาชิกทุกคน ${ppl.length} คน ในครั้งเดียว?` + (n ? `\n\n⚠ มี ${n} คนที่มีรหัสเดิมอยู่แล้ว รหัสเดิมจะใช้ไม่ได้ทันที ต้องส่งรหัสใหม่ให้เขาด้วย` : "") + "\n\nหลังออกรหัสแล้ว กด «คัดลอกข้อความทุกคน» หรือ «พิมพ์ใบแจกรหัส» ก่อนปิดหน้านี้")) return;
     nwPtlIssue(ppl.map(x => x.no)); };
-  $("ptl_copyall").onclick = () => { const L = ppl.filter(x => _ptlPins[x.no]); nwMfiCopy(L.map(x => nwPtlMsg(x.no)).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n"), `คัดลอกข้อความของ ${L.length} คนแล้ว — แยกส่งให้สมาชิกทีละคนเป็นการส่วนตัว`); };
+  $("ptl_copyall").onclick = () => { const L = ppl.filter(x => nwPtlPins()[x.no]); nwMfiCopy(L.map(x => nwPtlMsg(x.no)).join("\n\n━━━━━━━━━━━━━━━━━━━━\n\n"), `คัดลอกข้อความของ ${L.length} คนแล้ว — แยกส่งให้สมาชิกทีละคนเป็นการส่วนตัว`); };
   $("ptl_slip").onclick = nwPtlSlips;
+  $("ptl_oldsave").onclick = () => { const o = nwPtlReadPins($("ptl_old").value), n = Object.keys(o).length;
+    if(!n){ alert("ไม่พบรหัสในข้อความ — วางข้อความเต็มที่มีบรรทัด «รหัสสมาชิก» และ «รหัสเข้า» หรือพิมพ์ เลขสมาชิก เว้นวรรค รหัส 6 หลัก"); return; }
+    if(!confirm(`พบรหัสของ ${n} คน บันทึกไว้แสดงในโปรแกรม?`)) return; nwPtlKeepPins(o); redraw(); toast(`เก็บรหัสเดิมแล้ว ${n} คน`); };
   el.querySelectorAll("[data-ptli]").forEach(b => b.onclick = () => { const no = b.dataset.ptli, s = ST[no]; if(s && s.has && !confirm(`ออกรหัสใหม่ให้ ${nwNmOf(no)}? รหัสเดิมจะใช้ไม่ได้ทันที`)) return; nwPtlIssue([no]); });
   el.querySelectorAll("[data-ptlc]").forEach(b => b.onclick = () => nwMfiCopy(nwPtlMsg(b.dataset.ptlc), "คัดลอกข้อความพร้อมรหัสแล้ว — ไปวางส่งให้สมาชิกคนนั้นเป็นการส่วนตัว"));
   el.querySelectorAll("[data-ptlx]").forEach(b => b.onclick = async () => { const no = b.dataset.ptlx; if(!confirm(`ยกเลิกรหัสของ ${nwNmOf(no)}? สมาชิกจะเข้าไม่ได้จนกว่าจะออกรหัสใหม่`)) return;
-    try{ const r = bkJson(await gas("portalRevoke", JSON.stringify({no}))); if(r && r.error) throw new Error(r.error); delete _ptlPins[no]; toast("ยกเลิกรหัสแล้ว"); await nwPtlRefresh(); }catch(e){ toast("ยกเลิกรหัสไม่สำเร็จ: " + String((e && e.message) || e)); } });
+    try{ const r = bkJson(await gas("portalRevoke", JSON.stringify({no}))); if(r && r.error) throw new Error(r.error); nwPtlKeepPins(null, [no]); toast("ยกเลิกรหัสแล้ว"); await nwPtlRefresh(); }catch(e){ toast("ยกเลิกรหัสไม่สำเร็จ: " + String((e && e.message) || e)); } });
   }
   pv();
 }
