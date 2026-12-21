@@ -1017,7 +1017,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-300</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-301</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -5818,7 +5818,6 @@ function nwConDashHTML(){
   const gcnt = {}, gby = {}, gmx = nwGMax(), ppl = NW.people();
   all.forEach(r => { const P = PROD[NLP[r.k]], raw = nwGuarRaw(r.x.no, NLP[r.k]); r.raw = raw;
     raw.forEach(g => { if(g){ gcnt[g] = (gcnt[g] || 0) + 1; (gby[g] = gby[g] || []).push(r.x.name); } }); r.ng = Array.from({length:P.guar}, (_, i) => raw[i]).some(g => !g); });
-  if(annG()) Object.keys(gby).forEach(g => gcnt[g] = new Set(gby[g]).size);
   all.forEach(r => { r.over = r.raw.some(g => g && gcnt[g] > gmx); r.nOld = r.raw.filter((g, i) => g && nwGuarFromOld(r.x.no, NLP[r.k], i)).length; });
   const nNg = all.filter(r => r.ng).length, nOvR = all.filter(r => r.over).length, nOldAll = all.reduce((u, r) => u + r.nOld, 0);
   const gOver = Object.keys(gcnt).filter(g => gcnt[g] > gmx).sort((u, v) => gcnt[v] - gcnt[u]), gFull = Object.keys(gcnt).filter(g => gcnt[g] === gmx), gFree = ppl.filter(m => (gcnt[m.no] || 0) < gmx);
@@ -6442,9 +6441,11 @@ function nwGuarData(){
 /* กำหนดผู้ค้ำ: ตรวจก่อน ถ้าค้ำเกิน/ซ้ำ/ไม่ใช่สมาชิก ฯลฯ แจ้งเตือนและถามยืนยัน — คืน true = ให้บันทึกได้ */
 function nwGuarCheck(no, pk, i, v){
   if(!v) return true; const gmax = nwGMax(), why = [];
-  const ids = []; nwConRows().forEach(r => { const raw = nwGuarRaw(r.x.no, NLP[r.k]); raw.forEach((g, j) => { if(g === v && !(r.x.no === no && NLP[r.k] === pk && j === i)) ids.push(r.x.no); }); });
-  nwApps().forEach(q => { if(q.status === "ขอกู้") [q.g1, q.g2].forEach(z => { if(z === v) ids.push(q.no); }); });
-  const cnt = gCount(ids), next = gCount(ids.concat(no));
+  const keys = new Set(), me = no + "|" + pk;                          // 1 สัญญา = ผู้กู้ + ประเภทสินเชื่อ
+  nwConRows().forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g === v) keys.add(r.x.no + "|" + NLP[r.k]); }));
+  nwApps().forEach(q => { if(q.status === "ขอกู้" && [q.g1, q.g2].includes(v)) keys.add(q.no + "|" + q.prod); });
+  keys.delete(me);
+  const cnt = keys.size, next = cnt + 1;
   if(next > gmax) why.push(`ค้ำเกินเพดาน — ${v} ${nwNmOf(v)} ค้ำอยู่แล้ว ${cnt} ${gUnit()} เพดาน ${gmax} ${gUnit()} (จะเป็น ${next})`);
   if(v === no) why.push("ผู้ค้ำเป็นคนเดียวกับผู้กู้");
   const other = nwGuarRaw(no, pk)[1 - i]; if(other && other === v) why.push("ผู้ค้ำซ้ำกับผู้ค้ำอีกคนของสัญญานี้");
@@ -12296,8 +12297,8 @@ const a1T = (c, old) => c && docA1(c) ? a1Short(c) : old;
 const a1LI = (c, old) => docA1(c) ? `<li><b>${a1Full(c)}</b></li>` : old;
 const a1Ack = c => docA1(c) ? `<p class="i2">ผู้ค้ำยอมรับความเสี่ยงที่ต้องชำระแทนตามส่วนข้างต้น มีสิทธิเรียกคืนจากผู้กู้ และขอผ่อนชำระได้</p>` : "";
 /* เพดานค้ำ: ตามประกาศนับจำนวนผู้กู้ (ราย) ไม่ใช่จำนวนสัญญา */
-const gUnit = () => annG() ? "ราย" : "สัญญา";
-const gCount = ids => annG() ? new Set(ids).size : ids.length;
+const gUnit = () => "สัญญา";                          // เพดานค้ำนับเป็นรายสัญญา: ผู้กู้คนเดียวกันคนละสัญญา = 2
+const gCount = ids => ids.length;
 const oldGMax = () => annG() ? 5 : GUAR_MAX;
 
 const g50UL = c => { const n = g50N(c); return `<ul class="ul"><li>เมื่อผู้กู้ค้างชำระงวดแรก ผู้ให้กู้มีหนังสือแจ้งผู้ค้ำประกันภายใน 60 วันนับแต่วันผิดนัด</li>
@@ -12516,9 +12517,9 @@ function docLoan(c){
 /* ข้อรับทราบของผู้ค้ำก่อนลงนาม: บอกภาระค้ำที่มีอยู่แล้ว (ไม่นับผู้กู้รายนี้) */
 function docGAck(c, gno){
   let n = null, debt = 0;
-  try{ const list = (nwGuarData().by[gno] || []).filter(e => e.r.x.no !== c.no); n = gCount(list.map(e => e.r.x.no)); debt = r2(list.reduce((u, e) => u + e.r.st.debt, 0)); }catch(e){ n = null; }
+  try{ const list = (nwGuarData().by[gno] || []).filter(e => !(e.r.x.no === c.no && NLP[e.r.k] === c.prod)); n = gCount(list.map(e => e.r.x.no)); debt = r2(list.reduce((u, e) => u + e.r.st.debt, 0)); }catch(e){ n = null; }
   const blank = w => `<span class="dt" style="min-width:${w}px"></span>`;
-  return `<p class="i2"><b>ผู้ค้ำรับทราบก่อนลงนาม :</b> ข้าพเจ้าค้ำประกันผู้กู้รายอื่นอยู่แล้ว ${n === null ? blank(40) : `<b class="f">${n}</b>`} ราย หนี้คงเหลือรวม ${n === null ? blank(90) : `<b class="f">${B(debt)}</b>`} บาท ค้ำได้ไม่เกิน 5 คน และทราบว่าเมื่อผู้กู้ไม่ชำระ ข้าพเจ้าต้องรับผิดชอบหนี้ตามสัญญานี้และ${a1Ref()}</p>`;
+  return `<p class="i2"><b>ผู้ค้ำรับทราบก่อนลงนาม :</b> ข้าพเจ้าค้ำประกันสัญญาเงินกู้อื่นอยู่แล้ว ${n === null ? blank(40) : `<b class="f">${n}</b>`} สัญญา หนี้คงเหลือรวม ${n === null ? blank(90) : `<b class="f">${B(debt)}</b>`} บาท ค้ำได้ไม่เกิน 5 สัญญา และทราบว่าเมื่อผู้กู้ไม่ชำระ ข้าพเจ้าต้องรับผิดชอบหนี้ตามสัญญานี้และ${a1Ref()}</p>`;
 }
 function docGuar(c, idx){
   const v2 = docV2(c);
@@ -12652,7 +12653,7 @@ function docConsent(c, idx, blank){
     <p class="i2">ซึ่งจะระบุซ้ำใน “สัญญาค้ำประกัน ผู้ค้ำ-${idx}- ${esc(c.code)||"…………"}”</p>
     <p class="i"><b>2. จำนวนผู้ค้ำประกันของโครงการนี้</b><br>
       ${isDK?'แม้ข้อตกลงทั่วไปจะกำหนดผู้ค้ำ 2 คนขึ้นไป แต่สำหรับ <b>โครงการพิเศษ “สินเชื่อดูแลกัน”</b> นี้ ใช้ <b>ผู้ค้ำ 1 คน</b> ตามประกาศโครงการและมติคณะกรรมการ'
-             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ'}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 คน</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
+             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ'}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 สัญญา</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
     <p class="i"><b>3. ระดับความรับผิดตามระยะเวลาค้างชำระของผู้กู้</b> (อิงหมวดที่ 6)</p>
     ${docG50(c) ? `<ul class="ul"><li>ค้าง 3 งวดติดต่อกัน: ผู้ค้ำรวมกันไม่เกิน <b>50%</b> ของเงินต้นและดอกเบี้ยงวดที่ค้าง (${g50N(c) > 1 ? "คนละ " + g50Pct(g50N(c)) + "%" : "1 คน 50%"}) หักตามใบยินยอมแนบท้าย</li>${a1LI(c, `<li>ค้าง 12 งวดติดต่อกัน: <b>สูงสุด 80%</b> ของยอดหนี้คงเหลือ ไม่เกินวงเงินตามข้อ 1</li>`)}</ul>` : `<ul class="ul"><li>ค้าง 3 เดือน: ผู้ค้ำร่วมรับผิด <b>20%</b> ของยอดค้าง เฉพาะเดือนที่ 2–3</li>
       <li>ค้าง 6 เดือน: ผู้ค้ำร่วมรับผิด <b>50%</b> ของยอดค้าง เฉพาะเดือนที่ 4–6</li>
@@ -15368,13 +15369,13 @@ if($("saveNow")) $("saveNow").onclick = () => saveClick($("saveNow"), null);
 
 /* ============ ทะเบียนประกาศ (แท็บ 50) ============ */
 const NW_ANN_ST = {"ร่าง":"#6b7280", "รอมติ":"#b45309", "ประกาศใช้":"#157a4a", "ยกเลิก":"#b42318"};
-const NW_ANN1 = {id:"A2569-1", yr:2569, no:1, d:"2026-12-21", st:"ประกาศใช้", rev:3, vote:"", rec:"", title:"การค้ำประกันเงินกู้และการดำเนินการเมื่อค้างชำระ", body:[
+const NW_ANN1 = {id:"A2569-1", yr:2569, no:1, d:"2026-12-21", st:"ประกาศใช้", rev:4, vote:"", rec:"", title:"การค้ำประกันเงินกู้และการดำเนินการเมื่อค้างชำระ", body:[
   "เพื่อให้สมาชิกช่วยเหลือกันได้ และรักษาเงินของสมาชิกทุกคน คณะกรรมการจึงประกาศให้สมาชิกทราบในที่ประชุมใหญ่สามัญประจำปี 2569 เมื่อวันที่ 21 ธันวาคม พ.ศ. 2569 ว่าปีนี้และปีถัดไปให้ดำเนินการ ดังนี้",
   "ข้อ 1 จำนวนการค้ำประกัน",
-  "1.1 สมาชิกหนึ่งคนค้ำประกันผู้กู้ได้ **ไม่เกิน 5 คน** ในเวลาเดียวกัน นับเฉพาะผู้กู้ที่ยังมีหนี้คงเหลือ ให้ใช้ข้อนี้แทนข้อกำหนดเดิมที่ให้ค้ำได้ไม่เกิน 3 คน",
+  "1.1 สมาชิกหนึ่งคนค้ำประกันได้ **ไม่เกิน 5 สัญญา** ในเวลาเดียวกัน นับเป็นรายสัญญาเฉพาะสัญญาเงินกู้ที่ยังมีหนี้คงเหลือ การค้ำผู้กู้คนเดียวกันแต่คนละสัญญาให้นับแยกกัน เช่น ค้ำ 2 สัญญาของผู้กู้คนเดียว นับเป็น 2 สัญญา ให้ใช้ข้อนี้แทนข้อกำหนดเดิมที่ให้ค้ำได้ไม่เกิน 3 คน",
   "1.2 **กรรมการค้ำประกันสมาชิกได้** ในฐานะส่วนตัว โดยกรรมการผู้ค้ำต้องงดออกเสียงและไม่เป็นผู้อนุมัติคำขอกู้ที่ตนค้ำ",
   "1.3 เหตุที่เพิ่มจำนวน เพราะสมาชิกช่วยเหลือดูแลเอื้อเฟื้อกัน บางรายหาผู้ค้ำคนใหม่ไม่ได้ จำเป็นต้องให้ผู้ที่รู้จักสนิทกันซึ่งเคยค้ำแล้วค้ำซ้ำ",
-  "1.4 ผู้ค้ำประกันต้องรับผิดชอบหนี้ของผู้กู้ตามสัญญาและประกาศนี้ จึง **ต้องรับทราบความรับผิดก่อนลงนามทุกครั้ง** รวมทั้งจำนวนผู้กู้และยอดหนี้ที่ตนค้ำอยู่แล้ว",
+  "1.4 ผู้ค้ำประกันต้องรับผิดชอบหนี้ของผู้กู้ตามสัญญาและประกาศนี้ จึง **ต้องรับทราบความรับผิดก่อนลงนามทุกครั้ง** รวมทั้งจำนวนสัญญาและยอดหนี้ที่ตนค้ำอยู่แล้ว",
   "ข้อ 2 ผู้กู้ค้างชำระ 3 งวดติดต่อกัน",
   "2.1 กลุ่มแจ้งผู้ค้ำประกันเป็นหนังสือภายใน 60 วันนับแต่ผู้กู้ผิดนัด ยอดเงินต้นและดอกเบี้ยของงวดที่ค้าง ให้หักเงินสะสมของผู้กู้ร้อยละ 50 และผู้ค้ำประกันรับผิด **รวมกันไม่เกินร้อยละ 50** (ผู้ค้ำ 1 คน ไม่เกินร้อยละ 50 · ผู้ค้ำ 2 คน คนละไม่เกินร้อยละ 25) ไม่รับผิดแทนกัน",
   "2.2 การหักเงินสะสมของผู้ค้ำประกันทำตามใบยินยอม เมื่อพ้น 15 วันนับแต่ได้รับหนังสือแจ้งยอด ผู้ค้ำประกันจะชำระเป็นเงินแทนก็ได้",
@@ -15393,7 +15394,16 @@ const NW_ANN1 = {id:"A2569-1", yr:2569, no:1, d:"2026-12-21", st:"ประก�
   "ข้อ 5 การมีผลใช้บังคับ",
   "5.1 ประกาศนี้ใช้บังคับตั้งแต่วันประกาศเป็นต้นไป",
   "5.2 ความรับผิดตามข้อ 3 ใช้กับสัญญากู้และสัญญาค้ำประกันที่ลงนามตั้งแต่วันประกาศ ซึ่งระบุเงื่อนไขนี้ไว้ สัญญาที่ลงนามไว้ก่อนใช้เงื่อนไขเดิม"].join("\n")};
-const nwAnnList = () => (S.nw && Array.isArray(S.nw.ann)) ? S.nw.ann.map(a => a.id === NW_ANN1.id && !a.rev && a.st === "รอมติ" && !a.vote ? NW_ANN1 : a) : [NW_ANN1];   // ยังไม่เคยแก้ = ฉบับตั้งต้น โดยยังไม่เขียนลงข้อมูล
+const nwAnnUp = a => {                                        // ฉบับที่เคยบันทึกก่อนเปลี่ยนเป็น «ไม่เกิน 5 สัญญา»
+  if(a.id !== NW_ANN1.id) return a;
+  if(!a.rev && a.st === "รอมติ" && !a.vote) return NW_ANN1;
+  if((a.rev || 0) >= NW_ANN1.rev) return a;
+  const line = (src, head) => src.split("\n").find(x => x.startsWith(head));
+  let body = String(a.body || "");
+  if(line(body, "1.1 ") && line(body, "1.1 ").includes("ไม่เกิน 5 คน")) body = body.replace(line(body, "1.1 "), () => line(NW_ANN1.body, "1.1 "));
+  return Object.assign({}, a, {body:body.replace("รวมทั้งจำนวนผู้กู้และยอดหนี้ที่ตนค้ำอยู่แล้ว", "รวมทั้งจำนวนสัญญาและยอดหนี้ที่ตนค้ำอยู่แล้ว")});
+};
+const nwAnnList = () => (S.nw && Array.isArray(S.nw.ann)) ? S.nw.ann.map(nwAnnUp) : [NW_ANN1];   // ยังไม่เคยแก้ = ฉบับตั้งต้น โดยยังไม่เขียนลงข้อมูล
 const nwAnnNext = yr => nwAnnList().filter(a => +a.yr === yr).reduce((m, a) => Math.max(m, +a.no || 0), 0) + 1;
 const nwAnnSum = d => { const [y, m, dd] = String(d || "").split("-").map(Number); return y ? dd + "/" + m + "/" + (y + 543) : "—"; };
 function nwAnnBody(a){
