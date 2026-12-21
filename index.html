@@ -991,7 +991,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-282</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-283</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -4850,6 +4850,40 @@ function nwArrears(){
 }
 
 /* เครื่องคำนวณ — สูตรเดียวกับระบบเก่า (วงเงินสูงสุด / ยอดผ่อนจากวงเงินที่ขอ) */
+/* กู้ทับ: หนี้เดิมที่ต้องหักจากเงินกู้ใหม่ = หนี้วันนี้ − เงินต้นของงวดที่ยังไม่ถึงกำหนดและจะชำระก่อนรับเงิน (ทุกงวดก่อนงวดแรกของสัญญาใหม่)
+   งวดที่เลยกำหนดแล้วยังไม่จ่าย ไม่นับว่าจ่าย */
+function nwRefiEst(x, k, p1){
+  const a = nwAcct(x, k), debt = nwStateA(a).debt, pl = nwPlan(a, true), done = new Set(NW.rowsA(a).map(r => r.p));
+  const per = /^2[45]\d\d-\d\d$/.test(p1 || "") ? p1 : perOfISO(p1 || firstDue()), last = pNum(per) - 1, rows = [];
+  let rem = debt, noPlan = false;
+  for(let n = pNum(nwCurP()); n <= last && rem > 0.005; n++){
+    const q = pFrom(n); if(done.has(q) || nwDue(q)) continue;
+    const f = NW.row(x.no, q, k); let int, pri, sh, shx;
+    if(f && (num(f.pri) > 0 || num(f.int) > 0)){ int = num(f.int); pri = num(f.pri); sh = num(f.sh); shx = num(f.shx); }
+    else{ if(!pl.m){ noPlan = true; break; } int = r2(rem * RATE); sh = pl.sh; shx = pl.shx; pri = r2(pl.m - int - sh - shx); }
+    if(!(pri > 0)) continue;
+    pri = Math.min(pri, rem); rem = r2(rem - pri);
+    rows.push({p:q, m:r2(int + pri + sh + shx), int, pri, sh, shx});
+  }
+  return {debt, rows, rest:rem, noPlan};
+}
+/* ยอดกู้ทับของคำขอกู้ 1 รายการ: ลงทะเบียนแล้วใช้ค่าที่บันทึกไว้ ยังไม่ลงคำนวณสด */
+function nwAppRf(a){
+  if(a.reg || a.status === "สำเร็จ") return a.rf && a.rf.debt > 0.005 ? a.rf : null;
+  const x = NW.person(a.no); if(!x) return null;
+  const E = nwRefiEst(x, a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), a.p1 || firstDue(a.dc)); return E.debt > 0.005 ? E : null;
+}
+function nwRefiCard(E, N){
+  const tr = (l, v) => `<tr><td class="l" style="white-space:normal">${l}</td><td class="amt" style="white-space:nowrap">${v}</td></tr>`, cash = r2(N - E.rest);
+  return `<div class="card" style="margin:8px 0 0;border-left:4px solid var(--green)"><div class="eyebrow">🔁 กู้ทับหนี้เดิม — ต้องจ่ายให้ผู้กู้เท่าไร</div>
+    <table style="width:100%;max-width:640px"><tbody>
+      ${tr("หนี้คงเหลือวันนี้", B(E.debt))}
+      ${E.rows.map(e => tr(`− เงินต้นงวด ${thPer(e.p)} ที่จะชำระก่อนรับเงิน<div class="hint" style="margin:0">โอน ${nwWinLbl(e.p)} · ยอด ${B(e.m)} = ต้น ${B(e.pri)} + ดอกเบี้ย ${B(e.int)}${e.sh + e.shx > 0.005 ? " + หุ้น " + B(r2(e.sh + e.shx)) : ""}</div>`, B(e.pri))).join("")}
+      ${tr("<b>= หนี้เดิมที่หักจากเงินกู้ใหม่</b>", "<b>" + B(E.rest) + "</b>")}
+      ${N > 0 ? tr("ยอดกู้ใหม่", B(N)) + tr("<b>เงินที่ต้องจ่ายให้ผู้กู้</b>", `<b style="font-size:21px;color:${cash > 0 ? "var(--green)" : "var(--red)"}">${B(cash)}</b>`) : ""}
+    </tbody></table>
+    <p class="hint" style="margin:6px 0 0">${E.noPlan ? "สัญญาเดิมยังไม่มียอดงวดละ จึงหักงวดล่วงหน้าให้ไม่ได้ — ใส่ที่ «แก้ยอดยกมา»" : E.rows.length ? "คิดว่าผู้กู้ชำระงวดข้างต้นก่อนรับเงิน — ตรวจว่าเงินเข้าแล้วก่อนจ่าย" : "ไม่มีงวดที่จะครบกำหนดก่อนงวดแรกของสัญญาใหม่"}</p></div>`;
+}
 function nwLoanCalc(k, g){
   const PK = NLP[k], P = PROD[PK], M = +g.M || 0, B = +g.B || 0, want = +g.want || 0, N = Math.max(1, Math.min(72, parseInt(g.N || "1", 10))), i = (+g.i || 0) / 100;
   if(M <= 0) return {err:"กรุณากรอกยอดที่หักได้/เดือน (> 0)"};
@@ -4922,7 +4956,7 @@ function nwNextConNo(dateISO){
 const nwCodeUsed = (code, exceptId) => nwCons().concat(S.contracts).some(c => String(c.code || "").trim() === code && c.id !== exceptId) || nwApps().some(a => a.status !== "ยกเลิก" && a.code === code && a.id !== exceptId);
 const nwAppCon = a => ({id:a.cid || ("NC" + a.id), no:a.no, prod:a.prod, k:a.k, d:a.dc || "", p1:a.p1 || "", amt:a.P0, terms:a.N, inst:a.M, shareM:a.B, mode:"calc", exFix:0, g1:a.g1 || "", g2:a.g2 || "",
   open:0, legacy:false, ben:{}, want:a.want || 0, code:a.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok"});
-const nwAppApplyDoc = a => { const ao = {no:a.no, prod:a.prod, M:a.M, Mmax:a.Mmax || a.M, B:a.B, N:a.N, i:a.i, P0:a.P0, want:a.want, cap:a.cap, g1:a.g1, g2:a.g2, code:a.code}; return docApply(ao) + docApplyConsents(ao, a.dc); };
+const nwAppApplyDoc = a => { const ao = {no:a.no, prod:a.prod, M:a.M, Mmax:a.Mmax || a.M, B:a.B, N:a.N, i:a.i, P0:a.P0, want:a.want, cap:a.cap, g1:a.g1, g2:a.g2, code:a.code, rf:nwAppRf(a)}; return docApply(ao) + docApplyConsents(ao, a.dc); };
 const nwAppFullDoc = a => nwConDocs(nwAppCon(a), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
 const nwApprN = a => new Set((a.appr || []).map(q => q.name)).size;
 function nwAppWhyNotFull(a){
@@ -4972,11 +5006,12 @@ function nwFillSched(x, k, p1, src){
 /* บันทึกสัญญาฉบับเต็ม → ลงทะเบียนเงินกู้เข้าทะเบียนผู้กู้อัตโนมัติ (ผู้กู้ขึ้นเป็น «ผู้กู้» ทันที)
    ลงแถวกู้ในเดือนก่อนงวดที่ 1 (เหมือนกู้ทับ: ได้รับเงิน + เริ่มสัญญาใหม่เดือนถัดไป) · ตั้งงวดละ/หุ้นประจำ/หุ้นเพิ่ม/งวดที่ 1 ของสัญญา · ลบแถวนี้ในทะเบียน = คืนค่าเดิม · a.reg = {p, k, prev, pend, p1} */
 function nwAppUnreg(a){
-  const r = a.reg, x = NW.person(a.no); delete a.reg; if(!r || !x) return;
+  const r = a.reg, x = NW.person(a.no); delete a.reg; delete a.rf; if(!r || !x) return;
   const row = NW.row(x.no, r.p, r.k);
   if(row && row.src === "app:" + a.id){ const pay = ["m", "int", "pri", "sh", "shx", "sv"].some(f => has(row[f]));
     if(pay){ ["loan", "bal", "refi", "src", "note"].forEach(f => delete row[f]); } else NW.drop(x.no, r.p, r.k); }
   nwClearSched(x, r.k);
+  S.nw.rows = NW.raw().filter(q => !(q.no === x.no && q.prod === r.k && q.est === a.id && q.exp));     // งวดคาดการณ์ก่อนรับเงิน
   const A = nwAccRef(x, r.k);
   if(A.pend && A.pend.p === r.p1) delete A.pend;
   else { ["starts", "inst", "shM", "shxM"].forEach(f => { if(r.prev[f] === undefined) delete A[f]; else A[f] = Array.isArray(r.prev[f]) ? r.prev[f].slice() : r.prev[f]; }); }
@@ -4987,8 +5022,11 @@ const nwAppBadReg = a => !!(a.reg && String(a.reg.p) < "2400");          // ล�
 function nwAppRegister(a){
   const x = NW.person(a.no); if(!x) return "ไม่พบสมาชิก " + a.no;
   const k = a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), p1 = nwAppP1(a); if(a.reg) nwAppUnreg(a);
-  const acc = nwAcct(x, k), p0 = pFrom(pNum(p1) - 1), N = r2(a.P0), old = NW.row(x.no, p0, k), b = nwBefore(acc, p0), pri = old ? num(old.pri) : 0, rest = r2(b.debt - pri);
+  const E = nwRefiEst(x, k, p1), add = E.rows.filter(e => pNum(e.p) > pNum(nwCurP()) && !NW.row(x.no, e.p, k));   // งวดที่จะชำระก่อนรับเงิน แต่ยังไม่มีในตาราง
+  const acc = nwAcct(x, k), p0 = pFrom(pNum(p1) - 1), N = r2(a.P0), b = nwBefore(acc, p0), inP0 = add.find(e => e.p === p0), old = NW.row(x.no, p0, k), pri = old ? num(old.pri) : inP0 ? inP0.pri : 0, rest = r2(b.debt - add.filter(e => e.p !== p0).reduce((u, e) => u + e.pri, 0) - pri);
   if(N <= rest + 0.005) return `ยอดสัญญา ${B(N)} ไม่มากกว่าหนี้คงเหลือเดิม ${B(rest)} — ลงทะเบียนเงินกู้ไม่ได้`;
+  add.forEach(e => { const w = NW.set(x.no, e.p, k, {m:e.m, int:e.int, pri:e.pri, sh:e.sh, shx:e.shx, est:a.id}); w.exp = true; });
+  a.rf = E;
   const A = nwAccRef(x, k), prev = {starts:A.starts ? A.starts.slice() : undefined, inst:A.inst, shM:A.shM, shxM:A.shxM}, first = !(A.starts && A.starts.length) && !(acc.debt0 > 0) && !NW.rowsAll(acc).filter(r => !(a.code && String(r.note || "").includes("ตามสัญญา " + a.code))).length, prevStarts = first ? [] : nwStarts(acc).slice();          // สัญญาแรกของบัญชี = «สัญญา 1» (ไม่นับงวดโอนเดิม)
   const sc = schedule({prod:a.prod, mode:"calc", amt:N, terms:a.N, inst:a.M, shareM:a.B}), extra = sc.rows[0] ? r2(sc.rows[0].extra) : 0;
   const row = NW.set(x.no, p0, k, {loan:r2(N - rest), bal:N, src:"app:" + a.id, note:`สัญญา ${a.code} ยอด ${B(N)}${rest > 0.005 ? " (กู้ทับ หักหนี้เดิม " + B(rest) + ")" : ""}`});
@@ -5163,7 +5201,7 @@ function nwAppsHTML(){
     ${list.length ? `<div class="tbl" style="max-height:70vh"><table class="apt"><colgroup><col style="width:30%"><col style="width:23%"><col style="width:19%"><col style="width:28%"></colgroup><thead><tr><th class="l">ผู้ขอกู้ / สัญญา</th><th class="l">ยอดอนุมัติ</th><th class="l">ทำสัญญา / งวดที่ 1</th><th class="l">อนุมัติ / เอกสาร</th></tr></thead><tbody>
       ${list.map(a => { const ok = a.status === "สำเร็จ", gs = [a.g1, a.g2].filter(Boolean), p1 = nwAppP1(a), broken = nwAppBadReg(a), inReg = !!a.reg && !broken;
         return `<tr><td class="l"><span class="no">${esc(a.no)}</span><b>${esc(nwNmOf(a.no))}</b><div class="hint">${esc(a.code)} · ${a.prod} · ขอเมื่อ ${thDay(a.at)}</div><div class="hint">ผู้ค้ำ: ${gs.map(g => `${esc(g)} ${esc(nwNmOf(g))}`).join(" · ") || "ยังไม่เลือก"}</div></td>
-          <td class="l">${ok ? `<b>${B(a.P0)}</b> บาท<div class="hint">${a.N} งวด · ผ่อน ${B(a.M)}/เดือน</div>` : `<div class="ap-in"><input class="ce" type="number" step="1000" min="1000" data-napa="${esc(a.id)}|P0" value="${a.P0}" title="แก้ยอดที่อนุมัติ — คำนวณยอดผ่อนใหม่ให้"> บาท</div><div class="ap-in"><input class="ce" type="number" min="3" max="72" data-napa="${esc(a.id)}|N" value="${a.N}" style="width:58px" title="แก้จำนวนงวด"> งวด · ผ่อน <b>${B(a.M)}</b></div>${a.want > 0 && Math.abs(a.want - a.P0) > 0.5 ? `<div class="hint" style="color:#B4452B">ขอ ${B0(a.want)} → อนุมัติ ${B0(a.P0)}</div>` : ""}<div class="hint">สูงสุดตามความสามารถ ${B0(a.cap || a.P0)}${a.Mmax && a.M > a.Mmax + 0.005 ? ` · <span style="color:#B4452B">ผ่อนเกินที่หักได้ ${B0(a.Mmax)}</span>` : ""}</div>`}</td>
+          <td class="l">${ok ? `<b>${B(a.P0)}</b> บาท<div class="hint">${a.N} งวด · ผ่อน ${B(a.M)}/เดือน</div>` : `<div class="ap-in"><input class="ce" type="number" step="1000" min="1000" data-napa="${esc(a.id)}|P0" value="${a.P0}" title="แก้ยอดที่อนุมัติ — คำนวณยอดผ่อนใหม่ให้"> บาท</div><div class="ap-in"><input class="ce" type="number" min="3" max="72" data-napa="${esc(a.id)}|N" value="${a.N}" style="width:58px" title="แก้จำนวนงวด"> งวด · ผ่อน <b>${B(a.M)}</b></div>${a.want > 0 && Math.abs(a.want - a.P0) > 0.5 ? `<div class="hint" style="color:#B4452B">ขอ ${B0(a.want)} → อนุมัติ ${B0(a.P0)}</div>` : ""}<div class="hint">สูงสุดตามความสามารถ ${B0(a.cap || a.P0)}${a.Mmax && a.M > a.Mmax + 0.005 ? ` · <span style="color:#B4452B">ผ่อนเกินที่หักได้ ${B0(a.Mmax)}</span>` : ""}</div>`}${(() => { const E = nwAppRf(a); return E ? `<div class="hint" style="color:var(--green)">หักหนี้เดิม ${B(E.rest)}<br><b>จ่ายให้ผู้กู้ ${B(r2(a.P0 - E.rest))}</b></div>` : ""; })()}</td>
           <td class="l">${ok ? `${thDay(a.dc)}<div class="hint">งวดที่ 1 ${thPer(a.reg && !broken ? a.reg.p1 : p1)}</div>` : `<div class="ap-in"><input class="ce ced" type="date" data-napd="${esc(a.id)}" value="${esc(a.dc || "")}"></div><div class="ap-in">งวดที่ 1 <select data-napp="${esc(a.id)}" style="width:auto">${per(p1)}</select></div>`}</td>
           <td class="l">${ok ? (inReg ? `<span class="pill grn">✓ อนุมัติและเข้าทะเบียนแล้ว ${thDay(a.doneAt)}</span>${nwApTools(a)}` : `<span class="pill red">ยังไม่เข้าทะเบียนผู้กู้</span> ${btn("fix", a, "📥 เข้าทะเบียน", "sm")}`) : `${btn("ok", a, "✅ อนุมัติ + บันทึกสัญญา", "ap-ok")}${broken ? '<div class="hint" style="color:var(--red)">ยังไม่เข้าทะเบียนจริง — กดปุ่มนี้อีกครั้ง</div>' : ""}`}
             <div class="ap-doc"><span class="hint">คำขอ</span>${btn("reapp", a, "PDF", "ghost sm", "แบบคำขอ + หนังสือยินยอมผู้ค้ำ")}${btn("wapp", a, "Word", "ghost sm")}<span class="hint">สัญญา</span>${btn("pfull", a, "PDF", "ghost sm", "สัญญาฉบับเต็ม")}${btn("wfull", a, "Word", "ghost sm")}${ok ? btn("unok", a, "↩", "ghost sm", "ยกเลิกการอนุมัติ (ถอนเงินกู้ออกจากทะเบียน)") : `<button class="del" data-nap="can|${esc(a.id)}" title="ยกเลิกคำขอนี้">×</button>`}</div></td></tr>${_apEd && _apEd.id === a.id && ok && inReg ? nwApEdHTML(a) : ""}`; }).join("")}</tbody></table></div>` : '<p class="hint">ยังไม่มีคำขอกู้ — คำนวณที่การ์ดด้านบนแล้วกด «บันทึกคำขอกู้»</p>'}`;
@@ -5180,8 +5218,8 @@ function nwLoanCardHTML(k){
   const amt = ok ? R.P0 : (+g.want || 0), warn = [];
   if(x){ const st = nwState(x);
     if(st.missed > 0) warn.push(`<span class="pill red">มีงวดค้างชำระ ${st.missed} งวด</span> — ควรให้ชำระก่อนพิจารณา (สัญญาข้อ 6.4)`);
-    if(own > 0.005) warn.push(`<span class="pill amb">มีหนี้สินเชื่อ${PK}เดิม ${B(own)}</span> — ถ้ากู้ทับยอดเดิม ได้รับเงินส่วนต่าง ${amt ? B(r2(amt - own)) : "(หลังคำนวณ)"} บาท`);
   }
+  const rfc = x && own > 0.005 ? nwRefiCard(nwRefiEst(x, k, g.p1), amt) : "";
   if(k === "dk"){
     const left = r2(P.quota - dkUsed + (own > 0 ? own : 0));
     if(amt > P.maxAmt) warn.push(`<span class="pill red">เกินวงเงินสูงสุด ${B0(P.maxAmt)} บาท</span> ของโครงการดูแลกัน`);
@@ -5233,6 +5271,7 @@ function nwLoanCardHTML(k){
       <div><label>วันที่ชำระงวดแรก</label><input type="date" data-nlf="${k}|p1" value="${esc(g.p1 || "")}"></div>${inp("i", "ดอกเบี้ย/เดือน (%)")}
       <div><label>&nbsp;</label><button data-nlc="calc|${k}">คำนวณ</button></div></div>
     ${info}
+    ${rfc}
     ${warn.length ? `<div class="keybox" style="margin-top:8px;border-left:3px solid var(--red)">${warn.map(w => `<div style="margin:3px 0">${w}</div>`).join("")}</div>` : ""}
     ${res}
   </div>`;
@@ -6787,6 +6826,7 @@ function drawNWLoanDash(){
     const p1 = g.p1 || firstDue();
     const wd = act.endsWith("w"), emit = (h, nm) => wd ? nwxRun(nm + " → Word", () => nwxDocx(h, nm + "-" + nwNmOf(g.no))) : nwPrint(h, nm);
     if(act === "apply" || act === "applyw"){ const ao = {no:g.no, prod:PK, M:C.Mpay, Mmax:C.M, B:C.B, N:C.N, i:C.i, P0:C.P0, want:C.want, cap:C.cap, g1:g.g1, g2:g.g2, code:(g.code || "").trim() || nwNextConNo(g.d)};
+      const rx = NW.person(g.no); if(rx){ const E = nwRefiEst(rx, k, p1); if(E.debt > 0.005) ao.rf = E; }
       emit(docApply(ao) + (g.cons !== false ? docApplyConsents(ao, g.d) : ""), "แบบคำขอกู้เงิน"); }
     else if(act === "sched" || act === "schedw") emit(docSched({prod:PK, mode:"calc", amt:C.P0, terms:C.N, inst:C.Mpay, shareM:C.B, no:g.no, code:(g.code || "").trim(), d:g.d, p1}), "ตารางชำระหนี้");
     else if(act === "save"){
@@ -12869,6 +12909,8 @@ function docApply(o){
       <tr><td class="kk"><b>ยอดผ่อนชำระต่อเดือน</b></td><td class="kv2"><b class="f big">${B(o.M)}</b> บาท
         <span class="kh">(เงินต้น + ดอกเบี้ย + หุ้นประจำ ${B(o.B)} บาท + หุ้นเพิ่มตามขั้นบันได)
         ${o.want>0?" · คำนวณจากวงเงินที่ขอ "+B(o.want)+" บาท":""}</span></td></tr>
+      ${o.rf ? `<tr><td class="kk">หักหนี้สินเชื่อเดิม</td><td class="kv2"><b class="f">${B(o.rf.rest)}</b> บาท <span class="kh">— หนี้วันยื่นคำขอ ${B(o.rf.debt)}${o.rf.rows.map(e => ` หักเงินต้นงวด ${thPer(e.p)} ที่จะชำระก่อนรับเงิน ${B(e.pri)}`).join("")}</span></td></tr>
+      <tr><td class="kk"><b>เงินที่ผู้กู้ได้รับจริง</b></td><td class="kv2"><b class="f big">${B(r2(o.P0 - o.rf.rest))}</b> บาท (<b class="f">${bahtText(r2(o.P0 - o.rf.rest))}</b>)</td></tr>` : ""}
       <tr><td class="kk">วัตถุประสงค์การกู้</td><td class="kv2"><span class="dt" style="min-width:100%"></span></td></tr>
       <tr><td class="kk">งวดแรกที่ประสงค์ชำระ</td><td class="kv2">เดือน <span class="dt" style="min-width:90px"></span>
         พ.ศ. <span class="dt" style="min-width:60px"></span> <span class="kh">· กำหนดชำระภายในวันที่ 5 ของทุกเดือน</span></td></tr>
