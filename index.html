@@ -958,7 +958,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-269</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-270</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -1144,7 +1144,7 @@ async function verifyNW(){
     else setStatus(`⚠ Sheets เก็บทะเบียนใหม่ไม่ครบ (${n}/${want}) — ต้องวาง Code.gs ล่าสุดใน Apps Script แล้ว Deploy เวอร์ชันใหม่`, "bad");
   }catch(e){ setStatus("⚠ ตรวจอ่านกลับจาก Sheets ไม่ได้: " + (e.message||e), "bad"); }
 }
-function save(){
+function save(){ _oweMemo = null;
   if(!S) return;
   if(nwLockEnforce()){ toast("⚠ งวดที่ปิดแล้วถูกแก้ไข — ระบบคืนค่าเดิมให้ (ถ้าจำเป็นต้องแก้ ไปที่ «ปิดงวด / ล็อกย้อนหลัง» แล้วปลดล็อกพร้อมระบุเหตุผล)"); setTimeout(() => { try{ draw(); }catch(e){} }, 0); }
   clearTimeout(_saveT);
@@ -2807,12 +2807,13 @@ const NW = {
   row(no,p,prod){ return NW.raw().find(r=>r.no===no && r.p===p && r.prod===prod) || null; },
   has(no,p){ return NW.all().some(r=>r.no===no && r.p===p); },                              // งวดนี้มีบันทึกอะไรสักบัญชี
   set(no,p,prod,patch){
+    _oweMemo = null;
     let r = NW.row(no,p,prod); if(!r){ r = {no, p, prod}; NW.raw().push(r); }
     Object.keys(patch).forEach(k=>{ const v = patch[k]; if(v===""||v==null||v===false) delete r[k]; else r[k] = v; });
     if(pNum(p) > pNum(nwCurP())) r.exp = true; else delete r.exp;          // งวดที่ยังไม่ถึง = ล่วงหน้า (รอยืนยัน) · แก้เองในงวดที่ถึงแล้ว = ยืนยันแล้ว
     r.ts = Date.now(); return r;
   },
-  drop(no,p,prod){ S.nw.rows = NW.raw().filter(r=>!(r.no===no && r.p===p && r.prod===prod)); }
+  drop(no,p,prod){ _oweMemo = null; S.nw.rows = NW.raw().filter(r=>!(r.no===no && r.p===p && r.prod===prod)); }
 };
 function nwAcct(x, k){
   const A = (x.acc && x.acc[k]) || {}, ac = x.acc || {};
@@ -2857,15 +2858,9 @@ function nwStateA(a){
   rs.forEach(r=>byP[r.p] = r);
   let debt = a.debt0, shares = a.share0;
   rs.forEach(r=>{ debt = nwStep(debt, r); shares = +(shares + nwShN(r)).toFixed(2); });
-  // ค้าง = เดือนที่เลยกำหนดแล้วตั้งแต่ ม.ค.69 ที่ยังมีหนี้ แต่ไม่มีเงินชำระ — นับติดกันล่าสุด
-  const curN = pNum(nwCurP()), lastDue = nwDue(pFrom(curN)) ? curN : curN - 1;
-  let missed = 0, d = a.debt0;
-  for(let n = pNum(P_ANCHOR); n <= lastDue; n++){
-    const r = byP[pFrom(n)], before = d;
-    if(r) d = nwStep(d, r);
-    if(before > 0.005){ if(r && (num(r.m) > 0.005 || r.relief)) missed = 0; else missed++; }
-  }
-  return {rows:rs, debt:+debt.toFixed(2), shares:+shares.toFixed(2), missed,
+  // งวดค้าง/จ่ายล่าสุด มาจาก nwOwe (ชุดเดียวกับแท็บตรวจสอบการชำระ) — คิดเมื่อถูกเรียกใช้
+  let O; const owe = () => O || (O = a.prod === "free" || !a.x ? {n:0, run:0} : nwOweAcct(nwOwe(a.x), a.prod));
+  return {rows:rs, debt:+debt.toFixed(2), shares:+shares.toFixed(2), get missed(){ return owe().n; }, get run(){ return owe().run; },
           last: rs.length ? rs[rs.length-1].p : "",
           paid: +rs.reduce((s,r)=>s+num(r.m),0).toFixed(2), int: +rs.reduce((s,r)=>s+num(r.int),0).toFixed(2),
           dep: +rs.reduce((s,r)=>s+nwSh(r),0).toFixed(2)};
@@ -2874,7 +2869,8 @@ function nwStateA(a){
 function nwState(x){
   const parts = nwAccts(x).map(a => nwStateA(a)), by = {}; NW_ACC.forEach((k, i) => by[k] = parts[i]);
   const rs = NW.rows(x.no), sum = k => +parts.reduce((s, q) => s + q[k], 0).toFixed(2), debt = sum("debt");
-  return {rows:rs, debt, shares:sum("shares"), missed:Math.max(0, ...parts.map(q => q.missed)),
+  let O; const owe = () => O || (O = nwOwe(x));
+  return {rows:rs, debt, shares:sum("shares"), get missed(){ return owe().n; }, get run(){ return owe().run; }, get wait(){ return owe().wait; }, get lastPaid(){ return owe().lastPaid; }, get nAll(){ return owe().nAll; },
           last: rs.length ? rs[rs.length-1].p : "", kind: debt > 0.005 ? "loan" : "save",
           paid:sum("paid"), int:sum("int"), dep:sum("dep"), by};
 }
@@ -3191,7 +3187,7 @@ function nwBreakHTML(x, editable){
   const sum = f => r2(accs.reduce((t, o) => t + f(o), 0));
   const rowsH = accs.map(({a, st, T}) => {
     const act = a.debt0 > 0 || st.rows.length || a.share0 > 0 || st.debt > 0;
-    const status = a.prod === "free" ? "" : st.debt > 0.005 ? (st.missed ? `<span class="pill red">ค้าง ${st.missed} เดือน</span>` : (T && T.payoff ? `คาดว่าหมด ${thPer(T.payoff)}` : (T && T.over ? `<span class="pill red">เกินงวดที่ ${T.over.hz}</span>` : "")))
+    const status = a.prod === "free" ? "" : st.debt > 0.005 ? (st.missed ? `<span class="pill red">ค้าง ${st.missed} งวด</span>` : (T && T.payoff ? `คาดว่าหมด ${thPer(T.payoff)}` : (T && T.over ? `<span class="pill red">เกินงวดที่ ${T.over.hz}</span>` : "")))
       : (act ? '<span class="pill grn">ไม่มีหนี้</span>' : "");
     return `<tr${editable ? ` data-vt="${a.prod}"` : ""} style="${editable ? "cursor:pointer;" : ""}${act ? "" : "opacity:.55"}">
       <td class="l"><b>${NW_ACCN[a.prod]}</b>${a.starts.length ? `<div class="hint">งวดที่ 1: ${thPer(a.starts[0])}${a.starts.length > 1 ? ` · กู้ทับ ${a.starts.length - 1} ครั้ง` : ""}</div>` : ""}</td><td class="${cl}">${a.prod === "free" ? "—" : B(a.debt0)}</td><td class="${cl}">${a.prod === "free" ? "—" : B(st.debt)}</td>
@@ -3416,7 +3412,7 @@ function nwPanel(x, kind){
     <div class="pe-hd">
     <div class="eyebrow"><span class="no">${esc(x.no)}</span>${esc(x.name)}
       <span class="pill ${kind==="loan"?"":"grn"}">${kind==="loan"?"ผู้กู้":"ผู้ฝาก"}</span>
-      ${st.missed && kind==="loan" ? `<span class="pill red">ค้าง ${st.missed} เดือน</span>` : ""}
+      ${st.missed && kind==="loan" ? `<span class="pill red">ค้าง ${st.missed} งวด</span>` : ""}
       ${tel?`<span class="hint">โทร ${esc(tel)}</span>`:""}
       <span style="margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span class="hint" id="nw_savemsg" title="บันทึกให้เองทุกครั้งที่กรอก — กดปุ่มเพื่อสั่งบันทึกและตรวจว่าขึ้น Sheets แล้ว"></span>
         <button class="cta sm" id="nw_save1" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก) แล้วอ่านกลับยืนยัน">☁ บันทึก</button>
@@ -3455,7 +3451,7 @@ function nwDocHTML(x, kind){
       <tr><td>ทุนเรือนหุ้นยกมา ณ 31 ธ.ค.68</td><td class="n">${B(+x.share0||0)}</td></tr>
       ${nwDebt0(x) > 0 ? `<tr><td>หนี้ยกมา ณ 31 ธ.ค.68</td><td class="n">${B(nwDebt0(x))}</td></tr>` : ""}
       <tr class="hl"><td><b>ทุนเรือนหุ้นสะสมรวม ณ วันนี้</b></td><td class="n"><b>${B(st.shares)}</b></td></tr>
-      ${st.debt > 0 || nwDebt0(x) > 0 ? `<tr class="hl"><td><b>หนี้คงเหลือรวม ณ วันนี้</b></td><td class="n"><b>${B(st.debt)}</b>${st.missed?` · ค้าง ${st.missed} เดือน`:""}</td></tr>` : ""}
+      ${st.debt > 0 || nwDebt0(x) > 0 ? `<tr class="hl"><td><b>หนี้คงเหลือรวม ณ วันนี้</b></td><td class="n"><b>${B(st.debt)}</b>${st.missed?` · ค้าง ${st.missed} งวด`:""}</td></tr>` : ""}
       <tr><td>ดอกเบี้ยที่ชำระรวม (${nwRangeShort(D)})</td><td class="n">${B(sm.int)}</td></tr>
     </tbody></table>
     <div style="margin-top:10px"><b>สรุปแยกประเภท</b>${nwBreakHTML(x, false)}</div>
@@ -3907,7 +3903,7 @@ function drawNW(kind){
         ${list.map(a=>`<button class="pl ${a.x.no===S.nsel[kind]?"on":""}" data-ns="${esc(a.x.no)}">
           <span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b>
           <span class="amt">${B0(kind==="loan" ? a.st.debt : a.st.shares)}</span>
-          <span class="sub">${a.st.last ? "ล่าสุด " + thPer(a.st.last) : "ยังไม่ได้บันทึก"}${a.st.missed && kind==="loan" ? ` · <b style="color:var(--red)">ค้าง ${a.st.missed} เดือน</b>` : ""}</span></button>`).join("")
+          <span class="sub">${kind === "loan" ? `${a.st.lastPaid ? "จ่ายล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการชำระ"}${a.st.missed ? ` · <b style="color:var(--red)">ค้าง ${a.st.missed} งวด</b>` : ""}${a.st.wait.length ? ` · <b style="color:var(--brand2)">รอลงรับ ${a.st.wait.length}</b>` : ""}` : `${a.st.lastPaid ? "ฝากล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการฝาก"}${a.st.nAll ? ` · <b style="color:var(--red)">ยังไม่ฝาก ${a.st.nAll} งวด</b>` : ""}`}</span></button>`).join("")
           || '<p class="hint" style="padding:10px 4px">ไม่พบ</p>'}
       </div>
       ${nwOutHTML()}
@@ -4714,21 +4710,18 @@ const nwLv = n => n >= 6 ? 3 : n >= 3 ? 2 : n >= 1 ? 1 : 0;
 /* ผู้ค้างชำระ = นิยามเดียวกับสถานะ «ค้าง n งวด» ในทะเบียน: เดือนที่เลยกำหนดแล้วตั้งแต่ ม.ค.69 ที่ยังมีหนี้แต่ไม่มีรายการชำระ นับติดต่อกันถึงงวดล่าสุด
    (จ่ายแล้วเริ่มนับใหม่ · เดือนที่ผ่อนผัน/หักหุ้นชดเชยแล้วไม่นับ · ไม่เทียบยอดกับงวดละ เพราะงวดละเปลี่ยนได้เมื่อกู้ทับ) */
 function nwArrears(){
-  const cur = pNum(nwCurP()), lastDue = nwDue(pFrom(cur)) ? cur : cur - 1, out = [];
-  NW.people().forEach(x => nwAccts(x).filter(a => a.prod !== "free").forEach(a => {
-    const st = nwStateA(a); if(!(st.debt > 0.005)) return;
-    const pl = nwPlan(a), inst = +a.inst || pl.m; if(!inst) return;
-    const byP = {}; NW.rowsA(a).forEach(r => byP[r.p] = r);
-    let d = a.debt0; const rows = [];
-    for(let n = pNum(P_ANCHOR); n <= lastDue; n++){
-      const p = pFrom(n), r = byP[p], before = d; if(r) d = nwStep(d, r);
-      if(before <= 0.005) continue;
-      if(r && (num(r.m) > 0.005 || r.relief)){ rows.length = 0; continue; }                 // จ่ายแล้ว / ผ่อนผัน = เริ่มนับใหม่ (เหมือนสถานะในทะเบียน)
-      const exp = Math.min(inst, r2(before * (1 + RATE) + pl.sh + pl.shx)), itr = r2(before * RATE), shr = r2(Math.min(pl.sh + pl.shx, Math.max(0, exp - itr))), pri = r2(Math.max(0, exp - itr - shr));
-      rows.push({p, exp, got:0, short:exp, pri, kind:"ไม่มีรายการชำระ"});          // pri = ส่วนเงินต้นของงวดที่ค้าง (ใช้คิดดอกเบี้ยผิดนัด — ไม่คิดจากดอกเบี้ย/เงินหุ้น)
-    }
-    if(rows.length && st.missed > 0) out.push({x, a, st, inst, rows, short: r2(rows.reduce((u, w) => u + w.short, 0)), missed: st.missed, debt: st.debt, pk: NLP[a.prod]});
-  }));
+  const out = [], lastDue = nwLastDue();
+  NW.people().forEach(x => { const O = nwOwe(x); if(!O.n) return; const U = {};
+    nwAccts(x).filter(a => a.prod !== "free").forEach(a => {
+      const st = nwStateA(a); if(!(st.debt > 0.005)) return;
+      const ms = O.months.filter(m => m.by[a.prod] > 0.005); if(!ms.length) return;
+      nwUnpaid(x, a.prod, nwCurP()).forEach(u => U[a.prod + u.p] = u);
+      const rows = ms.map(m => { const u = U[a.prod + m.p], r = NW.row(x.no, m.p, a.prod), got = r && !r.exp ? num(r.m) : 0, all = (m.by.sam || 0) + (m.by.dk || 0) + (m.by.free || 0),
+        short = r2(m.by[a.prod] * Math.min(1, m.short / (all || 1)));
+        return {p:m.p, exp:r2(got + short), got, short, pri:u ? Math.min(num(u.pri), short) : 0, kind:got > 0.005 ? "ชำระไม่ครบ" : "ไม่มีรายการชำระ"}; });          // pri = ส่วนเงินต้นของงวดที่ค้าง (ใช้คิดดอกเบี้ยผิดนัด)
+      const inst = +a.inst || nwPlan(a).m || rows[0].exp;
+      out.push({x, a, st, inst, rows, short:r2(rows.reduce((u, w) => u + w.short, 0)), missed:rows.length, run:nwRun(ms, lastDue), debt:st.debt, pk:NLP[a.prod]});
+    }); });
   return out.sort((u, v) => v.missed - u.missed || v.short - u.short);
 }
 
@@ -5201,7 +5194,7 @@ function nwTrackHTML(R){
       ${R.map(o => { const k = nwLv(o.missed), tel = (prof(o.x.no) || {}).tel, c0 = nwCon(o.x.no, o.pk), gs = nwGuarOf(o.x.no, o.pk);
         return `<tr><td class="l ${k >= 2 ? "sevr" : "sevy"}"><span class="no">${esc(o.x.no)}</span><b>${esc(o.x.name)}</b>${tel ? `<div class="hint">โทร ${esc(tel)}</div>` : ""}</td>
           <td class="l">สินเชื่อ${o.pk}<div class="hint">งวดละ ${B(o.inst)}</div></td>
-          <td class="amt"><span class="pill ${k >= 2 ? "red" : "yel"}">ขาด ${o.rows.length} งวด</span><div class="hint">${o.missed ? `ติดต่อกัน ${o.missed} งวดล่าสุด` : "งวดล่าสุดชำระแล้ว"}</div></td>
+          <td class="amt"><span class="pill ${k >= 2 ? "red" : "yel"}">ขาด ${o.rows.length} งวด</span><div class="hint">${o.run ? `ติดต่อกัน ${o.run} งวดล่าสุด` : "งวดล่าสุดชำระแล้ว"}</div></td>
           <td class="l" style="white-space:normal;max-width:260px">${o.rows.map(w => `${thPer(w.p)}${w.got > 0 ? ` <span class="hint">(รับ ${B0(w.got)})</span>` : ""}`).join(" · ")}</td>
           <td class="amt" style="color:var(--red)"><b>${B(o.short)}</b></td><td class="amt">${B(o.debt)}</td>
           <td class="l" style="white-space:normal;max-width:190px">${gs.map(q => `${esc(q)} ${esc(nwNmOf(q))}`).join("<br>") || "—"}</td>
@@ -6331,7 +6324,7 @@ function nwLitDoc(cs){
       <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}%/เดือน จากเงินต้นที่ค้างเท่านั้น (เฉพาะงวดที่ค้างเกิน 90 วัน · รวมดอกเบี้ยปกติแล้วไม่เกิน 15%/ปี)</td><td class="n">${B(cs.D.pen)}</td></tr>
       ${L.feeIn ? `<tr><td>ค่าทวงถาม (เลือกรวมในยอดเรียกร้อง)</td><td class="n">${B(cs.D.fee)}</td></tr>` : ""}
       <tr class="hl"><td><b>ยอดเรียกร้อง ณ วันที่ทำใบปะหน้า</b>${L.feeIn ? "" : " (ไม่รวมค่าทวงถาม)"}</td><td class="n"><b>${B(cs.claim)}</b></td></tr>
-      <tr><td>เงินต้นคงเหลือตามสัญญา ณ วันนี้ · ผู้ค้ำร่วมรับผิดตามข้อตกลง: ${litShare(o.missed, o.debt, c)}</td><td class="n">${B(o.debt)}</td></tr></tbody></table>
+      <tr><td>เงินต้นคงเหลือตามสัญญา ณ วันนี้ · ผู้ค้ำร่วมรับผิดตามข้อตกลง: ${litShare(o.run, o.debt, c)}</td><td class="n">${B(o.debt)}</td></tr></tbody></table>
     <div class="ksec">๓ รายการเอกสาร (${cs.done} / ${items.length} · ${cs.pct}%)</div>
     <table class="kt kw"><thead><tr><th style="width:34px">มี</th><th class="l">รายการ</th><th class="l">สถานะ / หมายเหตุ</th></tr></thead><tbody>
       ${items.map(q => `<tr><td class="c">${q.ok ? "☑" : "☐"}</td><td>${esc(q.t)}${q.crit ? " <b>*</b>" : ""}</td><td>${q.auto ? esc(q.d) : q.law ? esc(q.law) : ""}</td></tr>`).join("")}</tbody></table>
@@ -6419,13 +6412,13 @@ function drawNWLit(){
   const C = nwLitData(), LG = nwLit().legal, today = nwToday(), AN = nwAnn();
   if(!C.some(q => q.key === S.litSel)) S.litSel = C[0] ? C[0].key : "";
   const sel = C.find(q => q.key === S.litSel);
-  const n90 = C.filter(q => q.maxDl > 90).length, n1y = C.filter(q => q.o.missed >= 12).length, nLate = C.filter(q => q.nLate > 0).length, nReady = C.filter(q => q.pct === 100).length;
+  const n90 = C.filter(q => q.maxDl > 90).length, n1y = C.filter(q => q.o.run >= 12).length, nLate = C.filter(q => q.nLate > 0).length, nReady = C.filter(q => q.pct === 100).length;
   const sumClaim = r2(C.reduce((u, q) => u + q.claim, 0)), feeAll = r2(C.reduce((u, q) => u + q.D.fee, 0)), feeN = C.filter(q => q.D.fee > 0).length;
   const alerts = [];
   C.forEach(q => { const nm = `${q.o.x.no} ${q.o.x.name} (${q.pk})`;
     if(q.nLate) alerts.push({lvl:"red", key:q.key, t:`${nm}: เลยกำหนดบอกกล่าวผู้ค้ำ 60 วันแล้ว ${q.nLate} งวด — ผู้ค้ำอาจพ้นความรับผิดเท่าที่เสียหาย (ม.686) · ส่งหนังสือแจ้งผู้ค้ำทันทีและบันทึกในแฟ้ม`});
     else if(q.nextLeft !== null && q.nextLeft <= 30) alerts.push({lvl:"amb", key:q.key, t:`${nm}: ต้องส่งหนังสือแจ้งผู้ค้ำภายใน ${q.nextLeft} วัน (ครบ 90 วันของงวดที่ค้าง)`});
-    if(q.o.missed >= 12 && q.stage < 3) alerts.push({lvl:"red", key:q.key, t:`${nm}: ค้างติดต่อกัน ${q.o.missed} งวด เข้าเกณฑ์ข้อ 3.3 (ยกระดับเป็นคดี) — ควรประชุมลงมติและส่งชุดเอกสารให้ทนาย`});
+    if(q.o.run >= 12 && q.stage < 3) alerts.push({lvl:"red", key:q.key, t:`${nm}: ค้างติดต่อกัน ${q.o.run} งวด เข้าเกณฑ์ข้อ 3.3 (ยกระดับเป็นคดี) — ควรประชุมลงมติและส่งชุดเอกสารให้ทนาย`});
     if(q.P.guar && q.gs.filter(Boolean).length < q.P.guar) alerts.push({lvl:"amb", key:q.key, t:`${nm}: ผู้ค้ำยังไม่ครบ ${q.P.guar} คน — กำหนดที่ทะเบียนคุมผู้ค้ำก่อนส่งหนังสือ`}); });
   alerts.sort((a, b) => (a.lvl === "red" ? 0 : 1) - (b.lvl === "red" ? 0 : 1));
   const age = [{l:"≤30 วัน", f:d => d <= 30, c:"#9AA6BC"}, {l:"31–90", f:d => d > 30 && d <= 90, c:"#1F3A68"}, {l:"91–180", f:d => d > 90 && d <= 180, c:"#C4570F"}, {l:"181–365", f:d => d > 180 && d <= 365, c:"#C0202E"}, {l:">1 ปี", f:d => d > 365, c:"#7A0E1A"}]
@@ -6444,8 +6437,8 @@ function drawNWLit(){
         <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="lt_print">🖨 พิมพ์ใบปะหน้า + ตารางยอดหนี้</button>${nwxBtns("lt")}<button class="ghost sm" data-lgo="track">ไปหนังสือแจ้ง/ทวงถาม</button><button class="ghost sm" data-lgo="guar">ทะเบียนคุมผู้ค้ำ</button></span></div>
       <div class="stats" style="margin:8px 0">
         <div class="stat"><div class="k">ยอดเรียกร้อง</div><div class="v">${B0(sel.claim)} <small>บาท</small></div><div class="hint">ค้าง ${B(o.short)} + ดอกผิดนัด ${B(sel.D.pen)}${L.feeIn ? " + ค่าทวง " + B(sel.D.fee) : ""}</div></div>
-        <div class="stat"><div class="k">ค้างชำระ</div><div class="v">${o.missed} <small>งวด</small></div><div class="hint">นานสุด ${sel.maxDl} วัน${o.missed >= 12 ? " · เข้าเกณฑ์ข้อ 3.3" : ""}</div></div>
-        <div class="stat"><div class="k">เงินต้นคงเหลือ</div><div class="v">${B0(o.debt)} <small>บาท</small></div><div class="hint">ผู้ค้ำร่วมรับผิด: ${litShare(o.missed, o.debt, sel.c)}</div></div>
+        <div class="stat"><div class="k">ค้างชำระ</div><div class="v">${o.missed} <small>งวด</small></div><div class="hint">นานสุด ${sel.maxDl} วัน${o.run >= 12 ? " · เข้าเกณฑ์ข้อ 3.3" : ""}</div></div>
+        <div class="stat"><div class="k">เงินต้นคงเหลือ</div><div class="v">${B0(o.debt)} <small>บาท</small></div><div class="hint">ผู้ค้ำร่วมรับผิด: ${litShare(o.run, o.debt, sel.c)}</div></div>
         <div class="stat" style="border-top-color:${sel.pct === 100 ? "var(--green)" : "var(--gold)"}"><div class="k">ความพร้อมเอกสาร</div><div class="v">${sel.pct}%</div><div class="hint">${sel.done} / ${sel.items.length} รายการ</div></div></div>
       <div class="keybox" style="margin:8px 0;font-size:13px"><b>ค่าใช้จ่ายส่งหนังสือ ${B(sel.D.fee)} บาท</b> — โปรแกรมไม่คิดค่าทวงถามอัตราร้อยละอัตโนมัติแล้ว (มีเฉพาะที่ใส่เองตามจริง) แนะนำ <b>ไม่รวมในยอดเรียกร้อง</b> จนกว่าทนายยืนยัน (ดู «ประเด็นถามทนาย»)
         <label class="rlf" style="margin-left:10px"><input type="checkbox" data-lfc="${k}|feeIn" ${L.feeIn ? "checked" : ""}> รวมค่าใช้จ่ายส่งหนังสือในยอดเรียกร้อง</label></div>
@@ -8168,20 +8161,17 @@ function nwChkDetailHTML(x, q, c){
         <button class="ghost sm" data-kreg="${esc(x.no + "|" + q + "|" + ((owing[0] || D.lines[0] || {}).k || "sam"))}">📒 เปิดในทะเบียน</button></div>`; })()}
     ${D.need.length ? `<p class="msg bad" style="margin:6px 0 0">⚠ ไม่มีตารางผ่อนที่บอกว่างวดนี้รวมเงินฝากหุ้นหรือไม่ — กรุณาแทรกตารางผ่อนของคนนี้ (ระบบไม่นับว่าค้างเงินฝากหุ้น) <button class="sm" data-kimp="${esc(x.no)}">📷 แทรกตารางผ่อน</button></p>` : ""}</div>`;
 }
-function nwChkData(year){
-  const cur = nwCurP(), months = [], got = {}, last = {};
-  for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const q = pFrom(n); if(q.slice(0, 4) === year) months.push(q); }
-  (S.tx || []).forEach(t => { if(!t.d) return; nwStParts(t).forEach(q => { if(!q.no) return; const k = q.no + "|" + q.p; got[k] = r2((got[k] || 0) + q.amt); if(!last[k] || t.d > last[k]) last[k] = t.d; }); });
-  const rows = NW.people().map(x => {
+/* ---- งวดค้างต่อคน: แหล่งเดียวใช้ทุกหน้า (ตรงกับแท็บตรวจสอบการชำระ) ---- */
+function nwChkPerson(x, got, last, cur){
     const unp = {}; NW_ACC.forEach(k => { const map = {}; nwUnpaid(x, k, cur).forEach(u => map[u.p] = u); unp[k] = map; });
     const curE = nwStExp(x, cur), cells = {}; let owe = 0, nMiss = 0, nWait = 0;
     for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){
-      const q = pFrom(n); let exp = 0, paid = 0, cv = 0, done = 0, relief = 0, d = "";
-      NW_ACC.forEach(k => { const r = NW.row(x.no, q, k);
-        if(r && !r.exp){ const m = num(r.m) || nwSh(r); if(m > 0.005){ paid += m; cv += num(r.cv); done++; if(r.d && r.d > d) d = r.d; const c = nwShort(r); if(c) exp += c.m; } else if(r.relief) relief++; return; }
-        if(r){ exp += num(r.m) || nwSh(r); return; }
-        if(q === cur){ const it = curE.items.find(i => i.k === k && (i.act === "fill" || i.act === "back")); if(it) exp += it.m; return; }
-        if(unp[k][q]) exp += unp[k][q].m; });
+      const q = pFrom(n); let exp = 0, paid = 0, cv = 0, done = 0, relief = 0, d = ""; const by = {};
+      NW_ACC.forEach(k => { const r = NW.row(x.no, q, k), add = v => { exp += v; by[k] = r2((by[k] || 0) + v); };
+        if(r && !r.exp){ const m = num(r.m) || nwSh(r); if(m > 0.005){ paid += m; cv += num(r.cv); done++; if(r.d && r.d > d) d = r.d; const c = nwShort(r); if(c) add(c.m); } else if(r.relief) relief++; return; }
+        if(r){ add(num(r.m) || nwSh(r)); return; }
+        if(q === cur){ const it = curE.items.find(i => i.k === k && (i.act === "fill" || i.act === "back")); if(it) add(it.m); return; }
+        if(unp[k][q]) add(unp[k][q].m); });
       exp = r2(exp); paid = r2(paid);
       const key = x.no + "|" + q, extra = r2(Math.max(0, (got[key] || 0) - paid)); let st, short = 0;
       if(exp > 0.005){
@@ -8190,10 +8180,37 @@ function nwChkData(year){
       } else st = done ? (cv > 0.005 ? "cv" : "paid") : relief ? "relief" : "none";
       const fa = nwAcct(x, "free"), ask = st === "paid" && num(fa.shM) + num(fa.shxM) > 0 && !NW.row(x.no, q, "free") && nwFreeCover(x, q) === "ask";
       if(ask) st = "ask";
-      cells[q] = {st, exp, paid, cv:r2(cv), got:got[key] || 0, short, d:d || last[key] || ""};
+      cells[q] = {st, by, exp, paid, cv:r2(cv), got:got[key] || 0, short, d:d || last[key] || ""};
     }
     return {x, cells, owe, nMiss, nWait, loan:nwState(x).debt > 0.005};
-  });
+}
+function nwTxGot(no){
+  const got = {}, last = {};
+  (S.tx || []).forEach(t => { if(!t.d || (no && memOf(t) !== no && !(Array.isArray(t.al) && t.al.some(q => q.no === no)))) return; nwStParts(t).forEach(q => { if(!q.no) return; const k = q.no + "|" + q.p; got[k] = r2((got[k] || 0) + q.amt); if(!last[k] || t.d > last[k]) last[k] = t.d; }); });
+  return {got, last};
+}
+const nwRun = (months, lastDue) => { const s = new Set(months.map(m => m.n)); let r = 0; while(s.has(lastDue - r)) r++; return r; };      // ค้างติดต่อกันล่าสุด (ใช้กับเกณฑ์ผู้ค้ำ/ฟ้อง)
+const nwLastDue = () => { const c = pNum(nwCurP()); return nwDue(pFrom(c)) ? c : c - 1; };
+let _oweMemo = null;          // จำผลไว้เฉพาะรอบวาดจอเดียว — ล้างเมื่อบันทึก/แก้ทะเบียน
+function nwOwe(x){
+  if(!_oweMemo){ _oweMemo = new Map(); setTimeout(() => { _oweMemo = null; }, 0); }
+  let v = _oweMemo.get(x); if(!v){ v = nwOweCalc(x); if(_oweMemo) _oweMemo.set(x, v); } return v;
+}
+function nwOweCalc(x){
+  const cur = nwCurP(), lastDue = nwLastDue(), G = nwTxGot(x.no), D = nwChkPerson(x, G.got, G.last, cur), months = [], wait = []; let lastPaid = "", nAll = 0;
+  for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const p = pFrom(n), c = D.cells[p];
+    if(c.paid > 0.005 || c.st === "wait") lastPaid = p;
+    if(c.st === "wait") wait.push(p);
+    if((c.st === "miss" || c.st === "part") && n <= lastDue) nAll++;
+    if((c.st === "miss" || c.st === "part") && n <= lastDue && (c.by.sam || 0) + (c.by.dk || 0) > 0.005) months.push({p, n, short:c.short, by:c.by}); }
+  return {months, wait, lastPaid, nAll, n:months.length, run:nwRun(months, lastDue)};
+}
+const nwOweAcct = (O, k) => { const ms = O.months.filter(m => m.by[k] > 0.005); return {months:ms, n:ms.length, run:nwRun(ms, nwLastDue())}; };
+function nwChkData(year){
+  const cur = nwCurP(), months = [], got = {}, last = {};
+  for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const q = pFrom(n); if(q.slice(0, 4) === year) months.push(q); }
+  (S.tx || []).forEach(t => { if(!t.d) return; nwStParts(t).forEach(q => { if(!q.no) return; const k = q.no + "|" + q.p; got[k] = r2((got[k] || 0) + q.amt); if(!last[k] || t.d > last[k]) last[k] = t.d; }); });
+  const rows = NW.people().map(x => nwChkPerson(x, got, last, cur));
   return {cur, months, rows, got, last};
 }
 const nwChkTip = (q, c) => `${thPer(q)} · ${NW_CHK[c.st][2]}${c.paid ? " · ชำระ " + B(c.paid) : ""}${c.exp ? " · ต้องชำระเพิ่ม " + B(c.exp) : ""}${c.got ? " · เงินโอน " + B(c.got) : ""}`;
@@ -8258,7 +8275,7 @@ function drawNWChk(){
         <thead><tr><th title="ติ๊กรับเงินเดือนที่ตรวจ ให้ทุกคนที่แสดง"><input type="checkbox" id="kc_all"><div>${MTH_TH[+p.split("-")[1] - 1]}</div></th><th class="l">สมาชิก · ยอด ${thPer(p)}</th>${D.months.map(m => `<th${m === p ? ' style="background:var(--gold);color:#000"' : ""}>${MTH_TH[+m.split("-")[1] - 1]}</th>`).join("")}<th>ยอดค้าง</th><th></th></tr></thead><tbody>
         ${list.map(a => { const c = a.cells[p], key = a.x.no + "|" + p, amt = r2(c.exp + c.paid);
           return `<tr><td>${open(c) ? `<input type="checkbox" class="kc-x" data-kr="${esc(key)}">` : c.st === "paid" || c.st === "cv" ? '<b style="color:#0F6B4A">✓</b>' : ""}</td>
-            <td class="l"><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b><div class="hint">${amt ? `ต้องชำระ ${B(amt)}` : "ไม่มียอด"}${c.paid ? ` · ชำระแล้ว ${B(c.paid)}${c.d ? " " + thDay(c.d) : ""}` : ""}${c.cv ? ` · หักหุ้น ${B(c.cv)}` : ""}</div></td>
+            <td class="l"><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b><div class="hint">${amt ? `ต้องชำระ ${B(amt)}` : "ไม่มียอด"}${c.paid ? ` · ชำระแล้ว ${B(c.paid)}${c.d ? " " + thDay(c.d) : ""}` : ""}${c.cv ? ` · หักหุ้น ${B(c.cv)}` : ""}${a.owe ? (lp => lp ? ` · จ่ายล่าสุด ${thPer(lp)}` : " · ปีนี้ยังไม่มีการชำระ")(Object.keys(a.cells).filter(m => a.cells[m].paid > 0.005 || a.cells[m].st === "wait").sort((u, v) => pNum(u) - pNum(v)).pop()) : ""}</div></td>
             ${D.months.map(m => `<td>${cell(a, m)}</td>`).join("")}
             <td class="amt">${a.owe ? `<b style="color:#C0202E">${B(a.owe)}</b><div class="hint">${a.nMiss} งวด</div>` : "—"}</td>
             <td>${a.owe ? `<button type="button" class="kc-f" data-kfind="${esc(a.x.no)}" title="หาเงินโอนในสเตทเมนท์มาใส่ให้คนนี้ (เช่น เพื่อนโอนแทน)">🔎</button>` : ""}</td></tr>${W.det && W.det.startsWith(a.x.no + "|") && a.cells[W.det.split("|")[1]] ? `<tr class="kc-det"><td colspan="${D.months.length + 4}">${nwChkDetailHTML(a.x, W.det.split("|")[1], a.cells[W.det.split("|")[1]])}</td></tr>` : ""}`; }).join("") || `<tr><td colspan="${D.months.length + 4}" class="hint" style="text-align:left">ไม่พบ</td></tr>`}</tbody></table></div>
@@ -12594,12 +12611,8 @@ function nwBurden(no){
   const x = NW.person(no); if(!x || !NW.on()) return null;
   const st = nwState(x), accs = nwAccts(x).filter(a => a.prod !== "free"), open = accs.filter(a => nwStateA(a).debt > 0.005);
   const G = nwGuarData(), g = G.guars.find(q => q.no === no);
-  const curN = pNum(nwCurP()), lastDue = nwDue(pFrom(curN)) ? curN : curN - 1; let missAll = 0;
-  accs.forEach(a => { const byP = {}; NW.rowsA(a).forEach(r => byP[r.p] = r); let d = a.debt0;
-    for(let n = pNum(P_ANCHOR); n <= lastDue; n++){ const r = byP[pFrom(n)], before = d; if(r) d = nwStep(d, r);
-      if(before > 0.005 && !(r && (num(r.m) > 0.005 || r.relief))) missAll++; } });
-  const status = st.missed > 0 ? `<b style="color:#B3261E">ค้างชำระ ${st.missed} งวดติดต่อกัน</b>` + (missAll > st.missed ? ` · ผิดนัดสะสม ${missAll} งวด` : "")
-    : missAll > 0 ? `ไม่มีงวดค้างขณะนี้ · เคยผิดนัด ${missAll} งวด (นับตั้งแต่ ม.ค.69)` : (st.last || open.length ? "ชำระตรงเวลา ไม่เคยผิดนัด (นับตั้งแต่ ม.ค.69)" : "ยังไม่มีประวัติการชำระในทะเบียนใหม่");
+  const status = st.missed > 0 ? `<b style="color:#B3261E">ค้างชำระ ${st.missed} งวด</b>` + (st.run > 1 ? ` · ติดต่อกันล่าสุด ${st.run} งวด` : "") + (st.lastPaid ? ` · จ่ายล่าสุด ${thPer(st.lastPaid)}` : "")
+    : (st.last || open.length ? "ไม่มีงวดค้างชำระ (นับตั้งแต่ ม.ค.69)" : "ยังไม่มีประวัติการชำระในทะเบียนใหม่");
   return {shares:st.shares, debt:st.debt, nOpen:open.length, parts:open.map(a => `${NW_ACCS[a.prod]} ${B(nwStateA(a).debt)}`), gN:g ? g.n : 0, gDebt:g ? g.debt : 0, status, asOf:nwToday()};
 }
 
