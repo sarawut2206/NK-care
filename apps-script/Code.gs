@@ -143,6 +143,9 @@ function doPost(e){
       case "portalSetPins": out = portalSetPins_(req.payload);   break;
       case "portalRevoke":  out = portalRevoke_(req.payload);    break;
       case "portalPublish": out = portalPublish_(req.payload);   break;
+      case "newsSet":     out = newsSet_(req.payload);           break;
+      case "newsAdmin":   out = newsAdmin_();                    break;
+      case "newsRemove":  out = newsRemove_();                   break;
       default: throw new Error("ไม่รู้จักคำสั่ง: " + req.action);
     }
   }catch(err){
@@ -170,6 +173,9 @@ function portalStatus(payload, tok){ auth_(tok); return JSON.stringify(portalSta
 function portalSetPins(payload, tok){ auth_(tok); return JSON.stringify(portalSetPins_(payload)); }
 function portalRevoke(payload, tok){ auth_(tok); return JSON.stringify(portalRevoke_(payload)); }
 function portalPublish(payload, tok){ auth_(tok); return JSON.stringify(portalPublish_(payload)); }
+function newsSet(payload, tok){ auth_(tok); return JSON.stringify(newsSet_(payload)); }
+function newsAdmin(payload, tok){ auth_(tok); return JSON.stringify(newsAdmin_()); }
+function newsRemove(payload, tok){ auth_(tok); return JSON.stringify(newsRemove_()); }
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -474,6 +480,104 @@ function ptlCheck_(sh, r, row, no, pin){
   return "";
 }
 
+/* ============ ประกาศถึงสมาชิก (รูปภาพ) + การกดรับทราบ ============
+   • เหรัญญิกเลือกรูปในโปรแกรม → เก็บในชีทซ่อน «_ประกาศสมาชิก» (ไม่ขึ้นเว็บสาธารณะ) → สมาชิกเห็นหลังเข้าสู่ระบบเท่านั้น
+   • สมาชิกกด «รับทราบ» → จดลงชีท «รับทราบประกาศ» คนละ 1 แถวต่อประกาศ */
+var SHEET_NEWS = "_ประกาศสมาชิก", SHEET_ACK = "รับทราบประกาศ", NEWS_MAX = 900000;
+
+function newsSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_NEWS);
+  if(!sh && create){ sh = ss_().insertSheet(SHEET_NEWS); sh.hideSheet(); }
+  return sh;
+}
+function newsMeta_(){
+  var sh = newsSheet_(false); if(!sh || sh.getLastRow() < 2) return null;
+  var h = sh.getRange(1, 1, 1, 3).getValues()[0];
+  return h[0] ? {id:String(h[0]), title:String(h[1]).trim(), at:String(h[2])} : null;
+}
+function newsImg_(){          // ท่อนรูปขึ้นต้นด้วย | กันชีตอ่านเป็นสูตร
+  var sh = newsSheet_(false);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().map(function(r){ return String(r[0]).slice(1); }).join("");
+}
+function ackSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_ACK);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_ACK);
+    sh.getRange(1, 1, sh.getMaxRows(), 5).setNumberFormat("@");
+    sh.getRange(1, 1, 1, 5).setValues([["เวลาที่กดรับทราบ", "เลขสมาชิก", "ชื่อ", "รหัสประกาศ", "หัวข้อ"]]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function ackList_(id){
+  var sh = ackSheet_(false); if(!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
+    .filter(function(r){ return String(r[3]) === id; })
+    .map(function(r){ return {ts:String(r[0]), no:String(r[1]), name:String(r[2])}; });
+}
+function ackOf_(id, no){
+  var hit = ackList_(id).filter(function(a){ return a.no === no; })[0];
+  return hit ? hit.ts : "";
+}
+
+/* ฝั่งเหรัญญิก */
+function newsSet_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload;
+  var img = String((o && o.img) || ""), title = fClean_(o && o.title, 120);
+  if(!title) throw new Error("กรุณาใส่หัวข้อประกาศ");
+  if(!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(img)) throw new Error("ไฟล์รูปไม่ถูกต้อง");
+  if(img.length > NEWS_MAX) throw new Error("รูปใหญ่เกินไป");
+  if(/^[=+\-@]/.test(title)) title = " " + title;
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) throw new Error("ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var sh = newsSheet_(true), rows = [], i;
+    sh.clearContents();
+    sh.getRange(1, 1, sh.getMaxRows(), 3).setNumberFormat("@");
+    sh.getRange(1, 1, 1, 3).setValues([["N" + new Date().getTime(), title, now_()]]);
+    for(i = 0; i < img.length; i += CHUNK) rows.push(["|" + img.substr(i, CHUNK)]);
+    sh.getRange(2, 1, rows.length, 1).setValues(rows);
+    SpreadsheetApp.flush();
+    return {ok:true, news:newsMeta_()};
+  } finally { lock.releaseLock(); }
+}
+function newsAdmin_(){
+  var m = newsMeta_(); if(!m) return {ok:true, news:null, acks:[]};
+  var acks = ackList_(m.id); m.img = newsImg_();
+  return {ok:true, news:m, acks:acks};
+}
+function newsRemove_(){
+  var sh = newsSheet_(false); if(sh) sh.clearContents();
+  return {ok:true};
+}
+
+/* ฝั่งสมาชิก — ต้องมีรหัสเข้าของคนนั้น */
+function newsMember_(no, pin, fn){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var psh = ptlSheet_(false);
+  if(!psh || !no || no === "_group" || pin.length !== 6) return JSON.stringify({error:"ข้อมูลไม่ครบ ลองเข้าสู่ระบบใหม่"});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) return JSON.stringify({error:"ระบบกำลังยุ่ง ลองใหม่อีกครั้ง"});
+  try{
+    var map = ptlRows_(psh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก ลองเข้าสู่ระบบใหม่"});
+    var bad = ptlCheck_(psh, r, psh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
+    var m = newsMeta_(); if(!m) return JSON.stringify({error:"ประกาศนี้ถูกถอนแล้ว"});
+    return JSON.stringify(fn(no, m));
+  } finally { lock.releaseLock(); }
+}
+function portalNews(no, pin){
+  return newsMember_(no, pin, function(no, m){ m.ack = ackOf_(m.id, no); m.img = newsImg_(); return {ok:true, news:m}; });
+}
+function portalAck(no, pin, id){
+  return newsMember_(no, pin, function(no, m){
+    if(m.id !== String(id)) return {error:"ประกาศถูกเปลี่ยนแล้ว ออกจากระบบแล้วเข้าใหม่"};
+    var ts = ackOf_(m.id, no); if(ts) return {ok:true, at:ts};
+    var me = formMembers_().filter(function(x){ return x.no === no; })[0];
+    var sh = ackSheet_(true); ts = now_();
+    sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setValues([[ts, no, me ? me.name : "", m.id, m.title]]);
+    SpreadsheetApp.flush();
+    return {ok:true, at:ts};
+  });
+}
+
 /* ============ คำขอกู้ออนไลน์จากหน้าสมาชิก ============
    • เป็นเพียงคำขอ — คณะกรรมการเป็นผู้อนุมัติ · เก็บในชีท «คำขอกู้ออนไลน์» และสำรองเป็นไฟล์ลง Google Drive
    • รหัสโฟลเดอร์ Drive อยู่ในไฟล์ส่วนตัวที่วางใน Apps Script เท่านั้น ห้ามใส่ในไฟล์ที่ขึ้น GitHub */
@@ -638,7 +742,8 @@ function portalLogin(no, pin){
     var data = row.slice(PTL_FIX).join(""); if(!data) return JSON.stringify({error:"ยังไม่มีข้อมูลของท่านในระบบ — แจ้งเหรัญญิกกลุ่ม"});
     var g = map["_group"] ? sh.getRange(map["_group"], PTL_FIX + 1, 1, PTL_CH).getValues()[0].join("") : "";
     var loan = null; try{ loan = loanInfo_(no); }catch(err){}
-    return '{"ok":true,"me":' + data + ',"group":' + (g || "null") + ',"loan":' + JSON.stringify(loan) + '}';
+    var news = null; try{ news = newsMeta_(); if(news) news.ack = ackOf_(news.id, no); }catch(err){}
+    return '{"ok":true,"me":' + data + ',"group":' + (g || "null") + ',"loan":' + JSON.stringify(loan) + ',"news":' + JSON.stringify(news) + '}';
   } finally { lock.releaseLock(); }
 }
 
