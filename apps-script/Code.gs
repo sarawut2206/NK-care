@@ -545,6 +545,61 @@ function portalLoan(no, pin, payload){
   } finally { lock.releaseLock(); }
 }
 
+/* ============ แบบสำรวจประชุมสามัญ จากหน้าสมาชิก — ชีต «แบบสำรวจสมาชิก» + «สรุปสำรวจ» ============ */
+var SHEET_SURVEY = "แบบสำรวจสมาชิก", SHEET_SURVEY_SUM = "สรุปสำรวจ";
+var SURVEY_Q = [
+  ["st", "สถานะ", ["ผู้ฝากอย่างเดียว", "ผู้กู้อย่างเดียว", "ผู้ฝากและเป็นผู้ค้ำ", "ผู้กู้และเป็นผู้ค้ำ"]],
+  ["wd", "การถอนทุนคืน", ["ไม่ได้ขอถอนทุนคืน", "อยู่ระหว่างขอถอนทุนคืน"]],
+  ["keep", "ยังขอถอนต่อหรือไม่", ["ยังคงขอถอนทุนคืน", "ขอยกเลิก อยู่เป็นสมาชิกต่อ", "ยังไม่ตัดสินใจ"]],
+  ["wait", "สะสมระหว่างรอถอน", ["สะสมต่อจนถึงวันถอนทุน", "ไม่สะสมเพิ่ม"]],
+  ["full", "หุ้นครบ 60,000", ["ครบ 60,000 บาทแล้ว", "ยังไม่ครบ", "ไม่แน่ใจ"]],
+  ["more", "ฝากสะสมเพิ่ม", ["ต้องการฝากเพิ่ม", "ฝากเท่าเดิม", "ยังไม่ตัดสินใจ"]]];
+
+function surveySheet_(){
+  var sh = ss_().getSheetByName(SHEET_SURVEY);
+  if(sh) return sh;
+  var head = ["เวลาที่ส่ง","เลขสมาชิก","ชื่อ"].concat(SURVEY_Q.map(function(q){ return q[1]; })).concat(["เพิ่มเดือนละ (บาท)","ข้อเสนอแนะ"]);
+  sh = ss_().insertSheet(SHEET_SURVEY);
+  sh.getRange(1, 1, sh.getMaxRows(), head.length).setNumberFormat("@");
+  sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold").setBackground("#EAF1FB");
+  sh.setFrozenRows(1);
+  var sum = ss_().getSheetByName(SHEET_SURVEY_SUM) || ss_().insertSheet(SHEET_SURVEY_SUM);
+  var rows = [["หัวข้อ","คำตอบ","จำนวน (คน)"], ["ผู้ตอบทั้งหมด", "", "=COUNTA('" + SHEET_SURVEY + "'!B2:B)"]];
+  SURVEY_Q.forEach(function(q, i){
+    var col = String.fromCharCode(68 + i);
+    q[2].forEach(function(o){ rows.push([q[1], o, "=COUNTIF('" + SHEET_SURVEY + "'!" + col + "2:" + col + ",\"" + o + "\")"]); });
+  });
+  sum.clear();
+  sum.getRange(1, 1, rows.length, 3).setValues(rows);
+  sum.getRange(1, 1, 1, 3).setFontWeight("bold").setBackground("#EAF1FB");
+  sum.setFrozenRows(1); sum.setColumnWidth(1, 200); sum.setColumnWidth(2, 260);
+  return sh;
+}
+
+/* ทางเข้าสาธารณะ — ต้องมีรหัสเข้าของสมาชิกคนนั้น · ส่งซ้ำ = แก้คำตอบเดิม */
+function portalSurvey(no, pin, payload){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var o; try{ o = (typeof payload === "string") ? JSON.parse(payload) : payload; }catch(err){ o = null; }
+  var psh = ptlSheet_(false);
+  if(!o || !psh || !no || no === "_group" || pin.length !== 6) return JSON.stringify({error:"ข้อมูลไม่ครบ ลองเข้าสู่ระบบใหม่"});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) return JSON.stringify({error:"ระบบกำลังรับคำตอบคนอื่นอยู่ กดส่งอีกครั้ง"});
+  try{
+    var map = ptlRows_(psh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก ลองเข้าสู่ระบบใหม่"});
+    var bad = ptlCheck_(psh, r, psh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
+    var me = formMembers_().filter(function(m){ return m.no === no; })[0];
+    var safe = function(v){ return /^[=+\-@]/.test(v) ? " " + v : v; };
+    var ans = SURVEY_Q.map(function(q){ return q[2].indexOf(o[q[0]]) >= 0 ? o[q[0]] : ""; });
+    if(!ans[0] || !ans[1]) return JSON.stringify({error:"กรุณาตอบคำถามให้ครบ"});
+    var add = String(o.add || "").replace(/\D/g, "").slice(0, 7);
+    var rec = [now_(), no, me ? me.name : ""].concat(ans).concat([add, safe(fClean_(o.note, 500))]);
+    var sh = surveySheet_(), last = sh.getLastRow(), at = last + 1;
+    if(last > 1){ sh.getRange(2, 2, last - 1, 1).getValues().forEach(function(v, i){ if(String(v[0]) === no) at = i + 2; }); }
+    sh.getRange(at, 1, 1, rec.length).setValues([rec]);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ok:true});
+  } finally { lock.releaseLock(); }
+}
+
 /* ฝั่งเหรัญญิก (ต้องมีรหัสเชื่อมต่อ) */
 function loanInbox_(){ return {list:loanRows_().filter(function(q){ return q.st === "รอพิจารณา"; })}; }
 function loanMark_(payload){
