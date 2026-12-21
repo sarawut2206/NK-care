@@ -75,6 +75,10 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .tile .v{font-size:23px;font-weight:600;color:var(--c-navy);margin-top:2px;overflow-wrap:anywhere;line-height:1.25}.tile .u{font-size:13.5px;color:var(--c-soft);font-weight:400}
 .note{display:flex;gap:10px;background:#FFF8E5;border:1px solid #F0D58C;border-radius:14px;padding:11px 13px;white-space:pre-wrap;margin-top:10px}
 .note>span{font-size:22px;line-height:1.3}
+.pf{margin-top:10px}
+.pfr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 2px;border-bottom:1px solid var(--c-line,#DCE3EF)}
+.pfr b{white-space:nowrap;font-size:17px}
+.pfr small{font-weight:400;color:var(--c-soft)}
 .rcn{font-size:13px;color:var(--c-soft);font-weight:400}
 .empty{text-align:center;padding:26px 12px}.empty .big{font-size:52px;line-height:1.1}.empty h3{margin:6px 0 2px;color:var(--c-navy);font-size:19px}.empty p{margin:0;color:var(--c-soft);font-size:15px}
 /* ---- เลือกเดือน/รอบ + ปุ่มเอกสาร ---- */
@@ -474,15 +478,18 @@ function tic(t){ t = String(t || ""); for(var i = 0; i < TICO.length; i++) if(t.
 function empty(ic, t, sub){ return '<div class="card empty"><div class="big">' + ic + '</div><h3>' + t + '</h3><p>' + sub + '</p></div>'; }
 function drawSt(){
   var g = D.group, h = "";
-  if(!g || (!(g.items || []).length && !g.text && !g.doc)){ $("v_st").innerHTML = empty("📊", "ยังไม่มีข้อมูลสถานะ", "เหรัญญิกยังไม่ได้เผยแพร่ข้อมูลสถานะ"); return; }
+  if(!g || (!(g.items || []).length && !g.text && !g.doc && !(g.perf || []).length)){ $("v_st").innerHTML = empty("📊", "ยังไม่มีข้อมูลสถานะ", "เหรัญญิกยังไม่ได้เผยแพร่ข้อมูลสถานะ"); return; }
   if(g.text || (g.items || []).length){
     h += '<div class="card"><h2><span class="ico">📊</span><span>สถานะ กบข.นข.' + (g.at ? '<br><span class="rcn">ข้อมูล ณ ' + esc(g.at) + '</span>' : '') + '</span></h2>';
     if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile"><div class="l"><i>' + tic(i.l) + '</i>' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div></div>'; }).join("") + '</div>';
     if(g.text) h += '<div class="note"><span>📢</span><div>' + esc(g.text) + '</div></div>';
     h += '</div>';
   }
+  var pf = g.perf || [];
+  if(pf.length) h += '<div class="card noprint"><h2><span class="ico">📅</span><span>ผลประกอบการรายเดือน</span></h2><select id="pfs" aria-label="เลือกเดือนของผลประกอบการ">' + pf.map(function(r, i){ return '<option value="' + i + '">' + esc(r.t) + '</option>'; }).join("") + '</select><div id="pfv"></div></div>';
   if(g.doc) h += '<div class="bar noprint"><button class="pri" data-img="d_st" data-nm="สรุปสถานะ กบข.นข.">💾 บันทึกเป็นรูป</button><button class="gh" onclick="window.print()">🖨 พิมพ์ / PDF</button></div><div class="hint2 noprint"><span>🔍</span><span>เอกสารย่อให้พอดีจอ · กด «บันทึกเป็นรูป» เพื่อดูเต็มขนาดและขยายอ่าน</span></div>' + wrapDoc(g.doc, "d_st");
   $("v_st").innerHTML = h; bindImg("v_st");
+  if(pf.length){ var show1 = function(){ var r = pf[+$("pfs").value]; $("pfv").innerHTML = '<div class="pf">' + (r.rows || []).map(function(q){ return '<div class="pfr"><span>' + esc(q[0]) + '</span><b>' + esc(q[1]) + ' <small>บาท</small></b></div>'; }).join("") + '</div><p class="hint">ข้อมูล ณ วันที่อนุมัติ ' + esc(r.at) + '</p>'; }; $("pfs").onchange = show1; show1(); }
 }
 
 function drawRc(){

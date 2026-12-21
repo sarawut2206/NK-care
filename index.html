@@ -958,7 +958,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-270</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-271</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -9022,7 +9022,7 @@ function drawNWRc(){
         <select id="rc_m" style="width:auto;font-size:17px;font-weight:700">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div>
       <div class="mh-n">ใบเสร็จเดือนนี้ <b>${withR.length}</b> ใบ <span class="hint">จาก ${list.length} คน${nStat ? ` · รวมใบสรุปสถานะ ${nStat} ใบ` : ""}</span></div></div>
     <div class="mh-pills"><span class="mp g">💵 รับเงินสด <b>${B0(r2(T("m") - T("cv")))}</b>${T("cv") > 0 ? ` <span class="hint">(+หักหุ้น ${B0(T("cv"))})</span>` : ""}</span><span class="mp o">ดอกเบี้ย <b>${B0(T("int"))}</b></span><span class="mp b">เงินต้น <b>${B0(T("pri"))}</b></span><span class="mp">ฝากหุ้น <b>${B0(r2(T("sh") + T("shx") + T("sv")))}</b></span></div>
-    <div class="rc-cta">${(() => { nwPtlMig(); const ok = nwPtlCfg().rcOk.includes(p); return `<button class="${ok ? "ghost" : "cta"}" id="rc_apr" style="${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบเสร็จเดือนนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : "✅ อนุมัติให้สมาชิกเห็นเดือนนี้"}</button>`; })()}<button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
+    <div class="rc-cta">${(() => { nwPtlMig(); const ok = nwPtlCfg().rcOk.includes(p); return `<button class="${ok ? "ghost" : "cta"}" id="rc_apr" style="${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบเสร็จเดือนนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ · อนุมัติรายคนได้ที่หน้าพอร์ทัลสมาชิก">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : (nwPtlCfg().rcOne[p] || []).length ? `✅ อนุมัติให้ครบทุกคน (ตอนนี้เห็น ${nwPtlCfg().rcOne[p].length} คน)` : "✅ อนุมัติให้สมาชิกเห็นเดือนนี้"}</button>`; })()}<button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
       <button class="ghost" id="rc_w" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rc_i" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นรูป PNG (หลายใบ = ไฟล์ ZIP)">บันทึกเป็นรูป</button>
       <details class="bk-help" style="margin:0 0 0 auto"><summary>ℹ️ ใช้ยังไง</summary><div style="max-width:520px"><div class="hint">ดึงจากรายการที่กรอกไว้ในทะเบียนเดือน ${nwPFull(p)} · ใบเสร็จ 1 คนต่อ 1 หน้า A4 · ยอดยกมา/คงเหลือคือยอด ณ สิ้นเดือน · คนที่ไม่มีรายการในเดือนนี้จะไม่ถูกพิมพ์ ยกเว้นผู้ที่ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาทและไม่ฝากต่อ ระบบจะออก «ใบสรุปสถานะทุนเรือนหุ้น» แสดงยอดหุ้นสะสมปัจจุบันให้ · ทะเบียนคุมรวมทุกใบที่ออกในเดือนนี้ พร้อมช่องลงชื่อผู้รับใบเสร็จ</div></div></details></div></div>
   <div class="stp-bar" style="top:0"><button class="stp-t ${f === "all" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="all"><span>👥</span><span>ทุกคน</span><span class="stp-n" style="background:${f === "all" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nEveryone}</span></button><button class="stp-t ${f === "loan" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="loan"><span>💳</span><span>ผู้กู้</span><span class="stp-n" style="background:${f === "loan" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nLoan}</span></button><button class="stp-t ${f === "save" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="save"><span>🐷</span><span>ผู้ฝาก</span><span class="stp-n" style="background:${f === "save" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nSave}</span></button>
@@ -13806,6 +13806,7 @@ function nwPtlCfg(){
   const P = (S.nw && S.nw.portal) || {}, st = P.st || {}, on = st.on || {};
   const dvA = Array.isArray(P.dv) ? P.dv : [];
   return {dv:dvA, dvOk:dvA.filter(d => d.ok !== false), rcOk:Array.isArray(P.rcOk) ? P.rcOk.slice().sort() : [], auto:!!P.auto, pubAt:P.pubAt || "", pubN:+P.pubN || 0,
+    rcOne:P.rcOne || {}, perf:P.perf || {}, stat:P.stat || null, sdoc:P.sdoc !== false, mon:P.mon || {},
     on:{mem:on.mem !== false, shares:on.shares !== false, debt:on.debt !== false, loaners:on.loaners !== false, intr:!!on.intr, rate:!!on.rate, lastp:on.lastp !== false},
     text:st.text || "", rows:Array.isArray(st.rows) ? st.rows : []};
 }
@@ -13815,7 +13816,35 @@ const nwPtlPut = fn => { if(!S.nw) return; S.nw.portal = S.nw.portal || {}; fn(S
 function nwPtlMig(){ const P = (S.nw && S.nw.portal) || {}; if(!S.nw || Array.isArray(P.rcOk)) return;
   const a = []; if(P.pubAt){ const up = P.upto && pNum(P.upto) <= pNum(nwCurP()) ? P.upto : nwCurP(); for(let n = pNum(P_ANCHOR); n <= pNum(up); n++) a.push(pFrom(n)); }
   nwPtlPut(Q => { Q.rcOk = a; }); }
-function nwPtlSetRc(p, on){ nwPtlMig(); nwPtlPut(P => { const m = new Set(P.rcOk || []); if(on) m.add(p); else m.delete(p); P.rcOk = [...m].sort(); }); setTimeout(() => nwPtlPublish(true), 200); }
+function nwPtlSetRc(p, on){ nwPtlMig(); nwPtlPut(P => { const m = new Set(P.rcOk || []); if(on) m.add(p); else { m.delete(p); if(P.rcOne) delete P.rcOne[p]; } P.rcOk = [...m].sort(); }); setTimeout(() => nwPtlPublish(true), 200); }
+/* อนุมัติใบเสร็จรายคน: rcOk = เดือนที่อนุมัติให้ทุกคน · rcOne[เดือน] = เลขสมาชิกที่อนุมัติรายคน */
+const nwPtlSeen = (no, p, C) => C.rcOk.includes(p) || (C.rcOne[p] || []).includes(no);
+function nwPtlSetRcNos(p, nos, on){
+  nwPtlMig(); nwPtlPut(P => {
+    const all = (P.rcOk || []).includes(p); P.rcOne = P.rcOne || {};
+    if(on){ if(all) return; P.rcOne[p] = [...new Set((P.rcOne[p] || []).concat(nos))].sort(); }
+    else {
+      const base = all ? NW.people().map(x => x.no) : (P.rcOne[p] || []);
+      if(all) P.rcOk = P.rcOk.filter(q => q !== p);
+      P.rcOne[p] = base.filter(no => !nos.includes(no));
+      if(!P.rcOne[p].length) delete P.rcOne[p];
+    }
+  });
+  setTimeout(() => nwPtlPublish(true), 200);
+}
+/* ผลประกอบการรายเดือน: สมาชิกเห็นเฉพาะเดือนที่อนุมัติ และเห็นตัวเลข ณ ตอนที่อนุมัติ (เก็บภาพตัวเลขไว้) */
+const NW_PTL_MON = [["recv", "รับชำระรวม"], ["int", "ดอกเบี้ยรับ"], ["pri", "รับคืนเงินต้น"], ["sh", "หุ้นและเงินฝากเพิ่ม"], ["loan", "ปล่อยกู้ใหม่"], ["exp", "ค่าใช้จ่าย"], ["net", "ดอกเบี้ยหลังหักค่าใช้จ่าย"], ["shT", "ทุนเรือนหุ้นรวมสิ้นเดือน"], ["dbT", "หนี้คงเหลือรวมสิ้นเดือน"]];
+function nwPtlMonData(p){
+  const R = NW.all().filter(r => r.p === p), sum = f => r2(R.reduce((u, r) => u + f(r), 0));
+  const t = nwDashData().tot.find(q => q.p === p) || {int:0, sh:0, dbt:0}, exp = nwExpSum(p, p);
+  return {recv:sum(r => nwRowTot(r)), int:r2(t.int), pri:sum(r => num(r.pri)), sh:sum(r => num(r.sh) + num(r.shx) + num(r.sv)),
+    loan:r2(nwAllCons().filter(it => it.p === p).reduce((u, it) => u + (+it.amt || 0), 0)), exp, net:r2(t.int - exp), shT:r2(t.sh), dbT:r2(t.dbt)};
+}
+function nwPtlMonSnap(p, C){
+  const d = nwPtlMonData(p);
+  return {p, t:nwPFull(p), at:thDay(nwToday()), rows:NW_PTL_MON.filter(([k]) => C.mon[k] !== false).map(([k, l]) => [l, B0(d[k])])};
+}
+const nwPtlPerfList = o => Object.keys(o || {}).sort((a, b) => pNum(b) - pNum(a)).map(k => o[k]);
 function nwPtlSetDv(id, on){ nwPtlPut(P => { P.dv = nwPtlCfg().dv.map(d => d.id === id ? Object.assign({}, d, {ok:on}) : d); }); setTimeout(() => nwPtlPublish(true), 200); }
 let _ptlFmtTried = false, _ptlPins = {}, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
 const nwPtlGenPin = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return String(a[0] % 1000000).padStart(6, "0"); };
@@ -13838,7 +13867,7 @@ function nwPtlDvOf(x, d){
 }
 const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
 function nwPtlMember(x, C){
-  const rc = []; C.rcOk.forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
+  const rc = []; [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
   return {no:x.no, name:x.name, at:thDay(nwToday()), fmt:2, rc, dv};
 }
@@ -13852,7 +13881,7 @@ function nwPtlGroup(C){
   if(o.rate && C.dvOk.length){ const d = C.dvOk.slice().sort((u, v) => pNum(v.to) - pNum(u.to))[0]; items.push({l:"อัตราปันผล (" + nwRangeLbl(d) + ")", v:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`}); }
   if(o.lastp) items.push({l:"ข้อมูลล่าสุด ณ งวด", v:thPer(nwCurP())});
   C.rows.forEach(r => { if(String(r.l || "").trim() && String(r.v || "").trim()) items.push({l:String(r.l).trim(), v:String(r.v).trim()}); });
-  let doc = ""; try{ doc = nwPtlMin(nwStatusDoc()); }catch(e){ doc = ""; }
+  let doc = ""; if(C.sdoc){ try{ doc = nwPtlMin(nwStatusDoc()); }catch(e){ doc = ""; } }
   return {at:thDay(nwToday()), text:C.text, items, doc, logo:NW_LOGO};
 }
 async function nwPtlPublish(silent){
@@ -13860,8 +13889,10 @@ async function nwPtlPublish(silent){
   if(!silent && !confirm("ส่งข้อมูลให้สมาชิกทุกคนเห็นตอนนี้? (ใบเสร็จที่อนุมัติแล้ว " + C.rcOk.length + " เดือน · ปันผลที่อนุมัติแล้ว " + C.dvOk.length + " รอบ)")) return;
   _ptlSt.busy = "pub"; if(!silent) drawNWPtl();
   try{
-    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C))})), group = JSON.stringify(nwPtlGroup(C));
-    const r = bkJson(await gas("portalPublish", JSON.stringify({members, group}))); if(r && r.error) throw new Error(r.error);
+    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C))}));
+    /* ตัวเลขกลุ่มไม่ส่งตามไปเอง — สมาชิกเห็นชุดที่อนุมัติล่าสุด · ครั้งแรกสุดส่งแค่โลโก้ให้ใบเสร็จ */
+    const pay = {members}; if(!C.pubAt && !C.stat) pay.group = JSON.stringify({at:"", text:"", items:[], doc:"", logo:NW_LOGO, perf:[]});
+    const r = bkJson(await gas("portalPublish", JSON.stringify(pay))); if(r && r.error) throw new Error(r.error);
     nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; P.fmt = 2; });
     _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : ""));
   }catch(e){ _ptlSt.err = "ส่งข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; if(silent) toast(_ptlSt.err); }
@@ -13895,6 +13926,22 @@ function nwPtlSlips(){
     <div style="font-size:12pt">เปิดลิงก์: ${esc(nwPtlLink())}</div><div style="font-size:11pt;color:#444">รหัสนี้ใช้ได้เฉพาะท่านเท่านั้น โปรดเก็บเป็นความลับ</div></div>`;
   nwPrint(`<div class="receipt nwr"><div style="display:grid;gap:6mm">${L.map(card).join("")}</div></div>`, "ใบแจกรหัสเข้าพอร์ทัลสมาชิก");
 }
+const NW_PTL_PAGE = "https:\/\/sarawut2206.github.io/NK-care/member-portal.html";
+let _ptlHtml = "", _ptlSel = {p:"", set:new Set()};
+/* หน้าตัวอย่าง = ไฟล์หน้าเว็บสมาชิกตัวจริง ใส่ข้อมูลชุดที่กำลังจะส่ง (ไม่ต้องเข้ารหัส ไม่มีอะไรถูกส่งออก) */
+async function nwPtlPreview(data, kind, pick){
+  const f = $("ptl_pv"); if(!f) return;
+  if(!_ptlHtml){
+    try{ const r = await fetch(NW_PTL_PAGE + "?t=" + Date.now()); if(!r.ok) throw new Error(r.status); _ptlHtml = await r.text(); }
+    catch(e){ f.srcdoc = '<meta charset="utf-8"><p style="font-family:sans-serif;padding:16px">โหลดตัวอย่างไม่ได้ (ต้องต่ออินเทอร์เน็ต) ลองกดรีเฟรชหน้า</p>'; return; }
+  }
+  const json = JSON.stringify(data).replace(/</g, "\\u003c"), a = JSON.stringify([kind, pick || ""]).replace(/</g, "\\u003c");
+  const boot = "<style>#fatal,#out,#sp{display:none !important}</style><script>(function(){var w=document.querySelector('.wrap');if(w)w.inert=false;D=" + json + ";start();var a=" + a
+    + ";tab(a[0]);var id=a[0]==='rc'?'rcs':a[0]==='dv'?'dvs':'pfs',el=document.getElementById(id);if(el&&a[1]){for(var i=0;i<el.options.length;i++){if(el.options[i].text===a[1]){el.value=el.options[i].value;if(el.onchange)el.onchange();break;}}}fit();})();<\/script>";
+  const page = _ptlHtml.replace(/<div id="sp"[\s\S]*?<\/script>/, "");
+  const at = page.lastIndexOf("<\/body>");
+  f.srcdoc = page.slice(0, at) + boot + page.slice(at);
+}
 function drawNWPtl(){
   const el = $("tab48"); if(!el) return;
   if(tab !== 48){ el.innerHTML = ""; return; }
@@ -13906,31 +13953,63 @@ function drawNWPtl(){
   const perSel = (id, v) => `<select id="${id}" style="width:auto">${Array.from({length:30}, (_, i) => pFrom(pNum(P_ANCHOR) - 8 + i)).map(p => `<option value="${p}" ${p === v ? "selected" : ""}>${thPer(p)}</option>`).join("")}</select>`;
   const ck = (k, t) => `<label style="display:flex;gap:6px;align-items:center;margin:3px 14px 3px 0"><input type="checkbox" data-ptlon="${k}" style="width:auto" ${C.on[k] ? "checked" : ""}> ${t}</label>`;
   const nHas = ppl.filter(x => ST[x.no] && ST[x.no].has).length;
-  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📲 พอร์ทัลสมาชิก</span><span class="pg-n">ให้สมาชิกดูใบเสร็จรายเดือน · ปันผล · สถานะ ด้วยรหัสของตัวเอง</span></div>
-    <div class="card" style="border-left:4px solid #0F6B4A"><div class="eyebrow">① ลิงก์สำหรับสมาชิก <span class="hint" style="margin-left:8px">ส่งลิงก์เดียวให้ทุกคน · แต่ละคนเข้าด้วยรหัสสมาชิก + รหัสเข้าของตัวเอง · เห็นเฉพาะข้อมูลตัวเอง</span></div>
-      <div class="bar" style="margin:6px 0 0;gap:8px;flex-wrap:wrap"><input id="ptl_url" value="${esc(nwPtlLink())}" readonly style="flex:1;min-width:260px" onfocus="this.select()"><button class="cta sm" id="ptl_copy">📋 คัดลอกลิงก์</button><button class="ghost sm" id="ptl_open">👁 ลองเปิด</button></div>
-      <div class="hint">สมาชิกไม่เข้าโปรแกรมนี้ และไม่เห็นข้อมูลคนอื่น · ใช้ลิงก์ฐานเดียวกับแบบฟอร์มข้อมูลสมาชิก</div></div>
-    <div class="card"><div class="eyebrow">② กำหนดสิ่งที่สมาชิกเห็น <span class="hint" style="margin-left:8px">มี 3 หัวข้อ — แก้แล้วกด «ส่งข้อมูลให้สมาชิก» ด้านล่าง สมาชิกถึงจะเห็นของใหม่</span></div>
-      <div style="display:grid;gap:14px">
-        <div><b>1) สถานะ กบข.นข.</b> <span class="hint">ติ๊กตัวเลขที่ให้สมาชิกเห็น (เป็นยอดรวมของกลุ่ม ไม่ใช่ของรายคน)</span>
-          <div style="display:flex;flex-wrap:wrap;margin:4px 0">${ck("mem", "จำนวนสมาชิก")}${ck("shares", "ทุนเรือนหุ้นรวม")}${ck("debt", "หนี้เงินกู้คงเหลือรวม")}${ck("loaners", "จำนวนผู้กู้")}${ck("intr", "ดอกเบี้ยรับสะสม")}${ck("rate", "อัตราปันผลรอบล่าสุด")}${ck("lastp", "ข้อมูล ณ งวดล่าสุด")}</div>
-          <div class="hint" style="margin:2px 0">ข้อความประกาศถึงสมาชิก (ไม่บังคับ)</div><textarea id="ptl_txt" rows="3" style="width:100%" placeholder="เช่น กำหนดชำระงวดหน้า ภายในวันที่ 5 · ประกาศปันผลวันที่ …">${esc(C.text)}</textarea>
-          <div class="hint" style="margin:6px 0 2px">หัวข้อเพิ่มเอง (ชื่อ → ค่า) เช่น «เงินพร้อมปล่อยกู้ → มี»</div>
-          ${C.rows.map((r, i) => `<div class="bar" style="margin:3px 0;gap:6px"><input data-ptlrl="${i}" value="${esc(r.l)}" placeholder="ชื่อหัวข้อ" style="width:200px"><input data-ptlrv="${i}" value="${esc(r.v)}" placeholder="ค่า" style="width:220px"><button class="ghost sm" data-ptlrd="${i}">ลบ</button></div>`).join("")}
-          <button class="ghost sm" id="ptl_radd" style="margin-top:4px">＋ เพิ่มหัวข้อ</button></div>
-        <div><b>2) ใบเสร็จรายเดือน</b> <span class="hint">สมาชิกเห็นเฉพาะเดือนที่ «อนุมัติ» แล้ว — เดือนใหม่ที่ยังไม่อนุมัติ สมาชิกจะยังไม่เห็น (กดอนุมัติได้ที่นี่ หรือที่ปุ่มในหน้า «ใบเสร็จรายเดือน»)</span>
-          <div class="tbl" style="margin:4px 0;max-height:240px"><table class="ctb"><thead><tr><th class="l">เดือน</th><th class="l">สถานะ</th><th></th></tr></thead><tbody>${rcMonths.map(q => { const ok = C.rcOk.includes(q);
-            return `<tr><td class="l"><b>${nwPFull(q)}</b> <span class="hint">งวด ${nwRound(q)}</span></td><td class="l">${ok ? '<span class="pill grn">อนุมัติแล้ว — สมาชิกเห็น</span>' : '<span class="pill amb">ยังไม่อนุมัติ — สมาชิกไม่เห็น</span>'}</td><td><button class="${ok ? "ghost" : "cta"} sm" data-ptlrc="${q}">${ok ? "ถอนการอนุมัติ" : "✅ อนุมัติ"}</button></td></tr>`; }).join("")}</tbody></table></div>
-          <button class="ghost sm" id="ptl_rcall">✅ อนุมัติทุกเดือนที่ยังไม่อนุมัติ (ถึง ${thPer(cur)})</button></div>
-        <div><b>3) ปันผลประจำปี</b> <span class="hint">เพิ่ม «รอบปันผล» เมื่อประกาศอัตราแล้ว แล้วกด «อนุมัติ» สมาชิกถึงจะเห็น (ที่ยังไม่อนุมัติ สมาชิกไม่เห็น) · ดูย้อนหลังได้ทุกรอบที่อนุมัติ</span>
-          ${C.dv.length ? `<div class="tbl" style="margin:4px 0"><table class="ctb"><thead><tr><th class="l">รอบปันผล</th><th>อัตราหุ้น %</th><th>อัตราดอกเบี้ย %</th><th class="l">สถานะ</th><th></th></tr></thead><tbody>${C.dv.map((d, i) => `<tr><td class="l"><b>${esc(nwRangeLbl(d))}</b></td><td class="amt">${d.rs}</td><td class="amt">${d.ri}</td><td class="l">${d.ok !== false ? '<span class="pill grn">อนุมัติแล้ว — สมาชิกเห็น</span>' : '<span class="pill amb">รออนุมัติ — สมาชิกไม่เห็น</span>'}</td><td style="white-space:nowrap"><button class="${d.ok !== false ? "ghost" : "cta"} sm" data-ptlda="${esc(d.id)}">${d.ok !== false ? "ถอน" : "✅ อนุมัติ"}</button> <button class="ghost sm" data-ptldd="${i}">ลบ</button></td></tr>`).join("")}</tbody></table></div>` : '<div class="hint" style="margin:4px 0">ยังไม่มีรอบปันผล — สมาชิกจะเห็นว่า «ยังไม่มีการประกาศปันผล»</div>'}
-          <div class="bar" style="margin:4px 0 0;gap:6px;flex-wrap:wrap">ตั้งแต่ ${perSel("ptl_df", D0.from)} ถึง ${perSel("ptl_dt", D0.to)} หุ้น <input id="ptl_drs" type="number" step="0.01" value="${D0.rs}" style="width:80px"> % ดอกเบี้ย <input id="ptl_dri" type="number" step="0.01" value="${D0.ri}" style="width:80px"> % <button class="cta sm" id="ptl_dadd">＋ เพิ่มรอบปันผล (รออนุมัติ)</button></div>
-          <div class="hint">ค่าตั้งต้นดึงจากหน้า «ใบสรุป + ปันผล» · ตัวเลขของแต่ละคนคำนวณด้วยสูตรเดียวกับใบสรุปในโปรแกรม</div></div>
-      </div></div>
-    <div class="card" style="border-left:4px solid #C4570F"><div class="eyebrow">③ รหัสเข้าและส่งข้อมูล</div>
+  const sec = S.ptlSec === "pin" ? "pin" : "ok", kind = ["rc", "st", "dv"].includes(S.ptlK) ? S.ptlK : "rc";
+  const rp = rcMonths.includes(S.ptlRp) ? S.ptlRp : cur, mp = rcMonths.includes(S.ptlMp) ? S.ptlMp : cur;
+  const who = ppl.some(x => x.no === S.ptlWho) ? S.ptlWho : (ppl[0] || {}).no;
+  if(_ptlSel.p !== rp) _ptlSel = {p:rp, set:new Set()};
+  const sw = (attr, val, list) => `<div class="seg2" style="margin:0 0 10px;flex-wrap:wrap">${list.map(([k, t]) => `<button data-${attr}="${k}" class="${k === val ? "on" : ""}">${t}</button>`).join("")}</div>`;
+
+  /* ── ใบเสร็จ: เลือกรายคน ── */
+  let left = "";
+  if(kind === "rc"){
+    const L = ppl.map(x => ({x, c:nwRc(x, rp)})).filter(a => a.c.has || a.c.stat), seen = L.filter(a => nwPtlSeen(a.x.no, rp, C)).length, wait = L.filter(a => a.c.has && !nwPtlSeen(a.x.no, rp, C)).length;
+    left = `<div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap">เดือน <select id="ptl_rp" style="width:auto">${rcMonths.map(q => `<option value="${q}" ${q === rp ? "selected" : ""}>${nwPFull(q)}</option>`).join("")}</select>
+        <span class="pill grn">สมาชิกเห็นแล้ว ${seen}/${L.length}</span> ${wait ? `<span class="pill amb">ชำระแล้ว รอคุณอนุมัติ ${wait}</span>` : ""}</div>
+      <div class="bar" style="margin:0 0 6px;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="ptl_spaid">☑ เลือกคนที่ชำระแล้วและรออนุมัติ</button><button class="ghost sm" id="ptl_sall">เลือกทั้งหมด</button><button class="ghost sm" id="ptl_snone">ล้าง</button></div>
+      <div class="tbl" style="max-height:420px;overflow:auto"><table class="ctb"><tbody>${L.map(({x, c}) => `<tr data-ptlw="${esc(x.no)}" style="cursor:pointer${x.no === who ? ";background:#E9F0FB" : ""}">
+          <td style="width:30px"><input type="checkbox" data-ptlck="${esc(x.no)}" style="width:auto" ${_ptlSel.set.has(x.no) ? "checked" : ""}></td>
+          <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b><div class="hint">${c.has ? `ชำระแล้ว ${B(c.t.m)} บาท` : "ยังไม่ชำระเดือนนี้"}</div></td>
+          <td class="l">${nwPtlSeen(x.no, rp, C) ? '<span class="pill grn">เห็นแล้ว</span>' : '<span class="pill amb">ยังไม่โชว์</span>'}</td></tr>`).join("") || '<tr><td class="hint">ยังไม่มีใบเสร็จของเดือนนี้</td></tr>'}</tbody></table></div>
+      <div class="bar" style="margin:8px 0 0;gap:8px;flex-wrap:wrap"><button class="cta" id="ptl_ok">✅ อนุมัติให้โชว์ (<span class="ptl_n">${_ptlSel.set.size}</span> คน)</button><button class="ghost" id="ptl_no">🚫 ถอน ไม่ให้โชว์</button></div>`;
+  }
+  /* ── ผลประกอบการรายเดือน + ตัวเลขสถานะกลุ่ม ── */
+  else if(kind === "st"){
+    const d = nwPtlMonData(mp), L = nwPtlPerfList(C.perf), done = C.perf[mp];
+    left = `<div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap">เดือน <select id="ptl_mp" style="width:auto">${rcMonths.map(q => `<option value="${q}" ${q === mp ? "selected" : ""}>${nwPFull(q)}</option>`).join("")}</select>
+        ${done ? `<span class="pill grn">สมาชิกเห็นแล้ว (อนุมัติ ${esc(done.at)})</span>` : '<span class="pill amb">ยังไม่โชว์ — รอคุณอนุมัติ</span>'}</div>
+      <div class="hint">ติ๊กตัวเลขของเดือนนี้ที่จะให้สมาชิกเห็น</div>
+      <div class="tbl" style="margin:4px 0"><table class="ctb"><tbody>${NW_PTL_MON.map(([k, l]) => `<tr><td style="width:30px"><input type="checkbox" data-ptlmon="${k}" style="width:auto" ${C.mon[k] !== false ? "checked" : ""}></td><td class="l">${l}</td><td class="amt">${B(d[k])}</td></tr>`).join("")}</tbody></table></div>
+      <details style="margin:6px 0"><summary style="cursor:pointer"><b>ตัวเลขสถานะกลุ่ม · ข้อความประกาศ</b></summary>
+        <div style="display:flex;flex-wrap:wrap;margin:6px 0">${ck("mem", "จำนวนสมาชิก")}${ck("shares", "ทุนเรือนหุ้นรวม")}${ck("debt", "หนี้เงินกู้คงเหลือรวม")}${ck("loaners", "จำนวนผู้กู้")}${ck("intr", "ดอกเบี้ยรับสะสม")}${ck("rate", "อัตราปันผลรอบล่าสุด")}${ck("lastp", "ข้อมูล ณ งวดล่าสุด")}
+          <label style="display:flex;gap:6px;align-items:center;margin:3px 0"><input type="checkbox" id="ptl_sdoc" style="width:auto" ${C.sdoc ? "checked" : ""}> แนบเอกสารสรุป 1 หน้า (มีตัวเลขทั้งหมดของกลุ่ม)</label></div>
+        <textarea id="ptl_txt" rows="3" style="width:100%" placeholder="ข้อความประกาศถึงสมาชิก (ไม่บังคับ)">${esc(C.text)}</textarea>
+        <div class="hint" style="margin:6px 0 2px">หัวข้อเพิ่มเอง (ชื่อ → ค่า)</div>
+        ${C.rows.map((r, i) => `<div class="bar" style="margin:3px 0;gap:6px;flex-wrap:wrap"><input data-ptlrl="${i}" value="${esc(r.l)}" placeholder="ชื่อหัวข้อ" style="width:180px"><input data-ptlrv="${i}" value="${esc(r.v)}" placeholder="ค่า" style="width:160px"><button class="ghost sm" data-ptlrd="${i}">ลบ</button></div>`).join("")}
+        <button class="ghost sm" id="ptl_radd" style="margin-top:4px">＋ เพิ่มหัวข้อ</button></details>
+      <div class="bar" style="margin:8px 0 0"><button class="cta" id="ptl_mok" ${busy ? "disabled" : ""}>✅ ${done ? "อนุมัติใหม่ (อัปเดตตัวเลข)" : "อนุมัติให้โชว์"} ${nwPFull(mp)}</button></div>
+      ${L.length ? `<div class="hint" style="margin:10px 0 4px">เดือนที่สมาชิกเห็นอยู่</div>${L.map(q => `<div class="bar" style="margin:2px 0;gap:8px"><span class="pill grn">${esc(q.t)}</span><button class="ghost sm" data-ptlmx="${q.p}">ถอน</button></div>`).join("")}` : ""}
+      <p class="hint" style="margin:8px 0 0">${C.stat ? `ตัวเลขกลุ่มที่สมาชิกเห็นตอนนี้ คือชุดที่อนุมัติเมื่อ ${esc(C.stat.at)}` : "สมาชิกยังเห็นตัวเลขกลุ่มชุดเดิมที่ส่งไว้ก่อนหน้า จนกว่าจะกดอนุมัติ"}</p>`;
+  }
+  /* ── ปันผล ── */
+  else {
+    left = `<div class="hint">สมาชิกเห็นเฉพาะรอบที่กด «อนุมัติ»</div>
+      ${C.dv.length ? C.dv.map((d, i) => `<div class="card" style="margin:6px 0;padding:10px 12px"><b>${esc(nwRangeLbl(d))}</b> <span class="hint">หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%</span>
+          <div class="bar" style="margin:6px 0 0;gap:8px;flex-wrap:wrap">${d.ok !== false ? '<span class="pill grn">สมาชิกเห็นแล้ว</span>' : '<span class="pill amb">ยังไม่โชว์</span>'}<button class="${d.ok !== false ? "ghost" : "cta"} sm" data-ptlda="${esc(d.id)}">${d.ok !== false ? "🚫 ถอน" : "✅ อนุมัติให้โชว์"}</button><button class="ghost sm" data-ptlpv="${esc(d.id)}">👁 ดูตัวอย่าง</button><button class="ghost sm" data-ptldd="${i}">ลบ</button></div></div>`).join("") : '<div class="hint" style="margin:6px 0">ยังไม่มีรอบปันผล</div>'}
+      <div class="bar" style="margin:8px 0 0;gap:6px;flex-wrap:wrap">ตั้งแต่ ${perSel("ptl_df", D0.from)} ถึง ${perSel("ptl_dt", D0.to)} หุ้น <input id="ptl_drs" type="number" step="0.01" value="${D0.rs}" style="width:80px"> % ดอกเบี้ย <input id="ptl_dri" type="number" step="0.01" value="${D0.ri}" style="width:80px"> % <button class="cta sm" id="ptl_dadd">＋ เพิ่มรอบ (รออนุมัติ)</button></div>`;
+  }
+
+  const okHtml = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
+      <div class="card" style="flex:1 1 440px;min-width:0;margin:0">${sw("ptlk", kind, [["rc", "🧾 ใบเสร็จ"], ["st", "📊 ผลประกอบการ"], ["dv", "🎁 ปันผล"]])}${left}</div>
+      <div class="card" style="flex:1 1 380px;max-width:480px;min-width:0;margin:0">
+        <div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap"><b>👁 ตัวอย่างที่สมาชิกจะเห็น</b><select id="ptl_who" style="width:auto;max-width:230px">${ppl.map(x => `<option value="${esc(x.no)}" ${x.no === who ? "selected" : ""}>${esc(x.no)} ${esc(x.name)}</option>`).join("")}</select></div>
+        <p class="hint" id="ptl_pvn" style="margin:0 0 6px"></p>
+        <iframe id="ptl_pv" title="ตัวอย่างหน้าสมาชิก" style="width:100%;height:640px;border:1px solid var(--rule);border-radius:8px;background:#fff"></iframe></div></div>`;
+  const pinHtml = `<div class="card" style="border-left:4px solid #0F6B4A"><div class="eyebrow">① ลิงก์สำหรับสมาชิก <span class="hint" style="margin-left:8px">ส่งลิงก์เดียวให้ทุกคน · แต่ละคนเข้าด้วยรหัสสมาชิก + รหัสเข้าของตัวเอง</span></div>
+      <div class="bar" style="margin:6px 0 0;gap:8px;flex-wrap:wrap"><input id="ptl_url" value="${esc(nwPtlLink())}" readonly style="flex:1;min-width:260px" onfocus="this.select()"><button class="cta sm" id="ptl_copy">📋 คัดลอกลิงก์</button><button class="ghost sm" id="ptl_open">👁 ลองเปิด</button></div></div>
+    <div class="card" style="border-left:4px solid #C4570F"><div class="eyebrow">② รหัสเข้าของสมาชิก</div>
       <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0">
-        <button class="cta" id="ptl_pub" ${busy ? "disabled" : ""}>${busy === "pub" ? "กำลังส่ง…" : "📤 ส่งข้อมูลให้สมาชิก"}</button>
-        <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ptl_auto" style="width:auto" ${C.auto ? "checked" : ""}> ส่งให้อัตโนมัติทุกครั้งที่บันทึก (ประมาณ 15 วินาทีหลังบันทึก)</label>
+        <button class="cta" id="ptl_pub" ${busy ? "disabled" : ""}>${busy === "pub" ? "กำลังส่ง…" : "📤 ส่งใบเสร็จ/ปันผลที่อนุมัติแล้วอีกครั้ง"}</button>
+        <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ptl_auto" style="width:auto" ${C.auto ? "checked" : ""}> แก้รายการแล้วส่งของที่อนุมัติไว้ให้ใหม่เอง</label>
         <span class="hint" style="margin-left:auto">${C.pubAt ? `ส่งล่าสุด ${esc(C.pubAt)} · ${C.pubN} คน` : "ยังไม่เคยส่งข้อมูล"}</span></div>
       <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 4px"><button class="ghost" id="ptl_ref" ${busy ? "disabled" : ""}>${busy === "st" ? "กำลังดึง…" : "🔄 ดึงสถานะรหัส"}</button>
         <button class="cta" id="ptl_every" ${busy ? "disabled" : ""} title="ออกรหัสใหม่ให้สมาชิกทุกคนในครั้งเดียว">🔑 ออกรหัสให้ครบทุกคน (${ppl.length} คน)</button>
@@ -13946,27 +14025,84 @@ function drawNWPtl(){
           <td class="l">${!_ptlSt.at ? '<span class="hint">—</span>' : !s || !s.pub ? '<span class="pill amb">ยังไม่ได้ส่ง</span>' : s.fmt === 2 ? `<span class="pill grn">ใบเสร็จ ${s.rcN} · ปันผล ${s.dvN}</span><div class="hint">${esc(String(s.pub).slice(0, 16))} · ${s.kb} KB</div>` : s.fmt === 1 ? '<span class="pill red">ข้อมูลแบบเก่า — กดส่งข้อมูลใหม่</span>' : `<span class="hint">ส่งเมื่อ ${esc(String(s.pub).slice(0, 16))}</span>`}</td>
           <td class="l hint">${s && s.last ? esc(String(s.last).slice(0, 16)) : "—"}</td>
           <td class="l">${pin ? `<b style="font-family:monospace;font-size:16px;letter-spacing:2px">${esc(pin)}</b>` : '<span class="hint">—</span>'}</td>
-          <td style="white-space:nowrap"><button class="ghost sm" data-ptli="${esc(x.no)}" ${busy ? "disabled" : ""}>${s && s.has ? "ออกรหัสใหม่" : "ออกรหัส"}</button>${pin ? ` <button class="ghost sm" data-ptlc="${esc(x.no)}">📋 คัดลอกข้อความ</button>` : ""}${s && s.has ? ` <button class="ghost sm" data-ptlx="${esc(x.no)}" title="ยกเลิกรหัส — สมาชิกเข้าไม่ได้จนกว่าจะออกรหัสใหม่">ยกเลิก</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div></div>`;
+          <td style="white-space:nowrap"><button class="ghost sm" data-ptli="${esc(x.no)}" ${busy ? "disabled" : ""}>${s && s.has ? "ออกรหัสใหม่" : "ออกรหัส"}</button>${pin ? ` <button class="ghost sm" data-ptlc="${esc(x.no)}">📋 คัดลอกข้อความ</button>` : ""}${s && s.has ? ` <button class="ghost sm" data-ptlx="${esc(x.no)}" title="ยกเลิกรหัส — สมาชิกเข้าไม่ได้จนกว่าจะออกรหัสใหม่">ยกเลิก</button>` : ""}</td></tr>`; }).join("")}</tbody></table></div></div>`;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📲 พอร์ทัลสมาชิก</span><span class="pg-n">สมาชิกเห็นเฉพาะสิ่งที่คุณอนุมัติ</span></div>
+    ${sw("ptls", sec, [["ok", "① ดูตัวอย่าง และอนุมัติ"], ["pin", "② ลิงก์และรหัสสมาชิก"]])}
+    ${_ptlSt.err && sec === "ok" ? `<p class="hint" style="color:#C0202E"><b>${esc(_ptlSt.err)}</b></p>` : ""}
+    ${sec === "ok" ? okHtml : pinHtml}</div>`;
   const redraw = () => { const y = window.scrollY; drawNWPtl(); window.scrollTo(0, y); };
-  $("ptl_copy").onclick = () => nwMfiCopy(nwPtlLink(), "คัดลอกลิงก์แล้ว"); $("ptl_open").onclick = () => window.open(nwPtlLink(), "_blank", "noopener");
-  el.querySelectorAll("[data-ptlon]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; P.st.on = Object.assign({}, nwPtlCfg().on, {[i.dataset.ptlon]:i.checked}); }); });
-  $("ptl_txt").onchange = e => nwPtlPut(P => { P.st = P.st || {}; P.st.text = e.target.value.trim(); });
+  /* ตัวอย่าง = ของที่เห็นอยู่ + รายการที่กำลังดู (ถึงยังไม่อนุมัติ) */
+  const pv = () => {
+    if(!$("ptl_pv")) return;
+    const c = nwPtlCfg(), x = NW.person(S.ptlWho || who); if(!x) return;
+    const c2 = Object.assign({}, c, {rcOk:c.rcOk.slice(), rcOne:Object.assign({}, c.rcOne), dvOk:c.dvOk.slice()});
+    let pick = "", note = "";
+    if(kind === "rc"){
+      const ok = nwPtlSeen(x.no, rp, c), R = nwRc(x, rp); if(!R.has && !R.stat){ note = "คนนี้ไม่มีใบเสร็จของเดือนที่เลือก"; } else if(!ok) c2.rcOne[rp] = (c2.rcOne[rp] || []).concat(x.no);
+      pick = nwPFull(rp); note = note || (ok ? "✅ ใบเสร็จเดือนนี้ สมาชิกคนนี้เห็นแล้ว" : "⏳ ใบเสร็จเดือนนี้ยังไม่อนุมัติ — นี่คือตัวอย่าง สมาชิกยังไม่เห็น");
+    } else if(kind === "st"){
+      pick = nwPFull(mp); note = "⏳ ตัวอย่างหน้าสถานะ ถ้ากดอนุมัติเดือนนี้ตอนนี้";
+    } else {
+      const d = c.dv.find(q => q.id === S.ptlDv) || c.dv[c.dv.length - 1];
+      if(d){ if(d.ok === false) c2.dvOk.push(d); pick = nwRangeLbl(d); note = d.ok === false ? "⏳ รอบนี้ยังไม่อนุมัติ — สมาชิกยังไม่เห็น" : "✅ รอบนี้สมาชิกเห็นแล้ว"; }
+    }
+    const perf = kind === "st" ? Object.assign({}, c.perf, {[mp]:nwPtlMonSnap(mp, c)}) : c.perf;
+    let g; if(kind === "st") g = Object.assign(nwPtlGroup(c2), {perf:nwPtlPerfList(perf)});
+    else g = Object.assign({at:"", text:"", items:[], doc:""}, c.stat || {}, {logo:NW_LOGO, perf:nwPtlPerfList(perf)});
+    $("ptl_pvn").textContent = note;
+    nwPtlPreview({me:nwPtlMember(x, c2), group:g}, kind, pick);
+  };
+  el.querySelectorAll("[data-ptls]").forEach(b => b.onclick = () => { S.ptlSec = b.dataset.ptls; drawNWPtl(); });
+  el.querySelectorAll("[data-ptlk]").forEach(b => b.onclick = () => { S.ptlK = b.dataset.ptlk; redraw(); });
+  if($("ptl_who")) $("ptl_who").onchange = e => { S.ptlWho = e.target.value; redraw(); };
+  if($("ptl_rp")) $("ptl_rp").onchange = e => { S.ptlRp = e.target.value; redraw(); };
+  if($("ptl_mp")) $("ptl_mp").onchange = e => { S.ptlMp = e.target.value; redraw(); };
+  const nSel = () => el.querySelectorAll(".ptl_n").forEach(q => { q.textContent = _ptlSel.set.size; });
+  el.querySelectorAll("[data-ptlck]").forEach(i => i.onchange = () => { if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); nSel(); });
+  el.querySelectorAll("[data-ptlw]").forEach(tr => tr.onclick = e => { if(e.target.matches("input")) return; S.ptlWho = tr.dataset.ptlw; el.querySelectorAll("[data-ptlw]").forEach(q => { q.style.background = q === tr ? "#E9F0FB" : ""; }); if($("ptl_who")) $("ptl_who").value = S.ptlWho; pv(); });
+  const pick = f => { el.querySelectorAll("[data-ptlck]").forEach(i => { i.checked = f(i.dataset.ptlck); if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); }); nSel(); };
+  if($("ptl_spaid")) $("ptl_spaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRc(x, rp).has && !nwPtlSeen(no, rp, nwPtlCfg()); });
+  if($("ptl_sall")) $("ptl_sall").onclick = () => pick(() => true);
+  if($("ptl_snone")) $("ptl_snone").onclick = () => pick(() => false);
+  const setSel = on => { const nos = [..._ptlSel.set]; if(!nos.length){ toast("ติ๊กเลือกสมาชิกก่อน"); return; }
+    if(!confirm(on ? `อนุมัติใบเสร็จ ${nwPFull(rp)} ให้ ${nos.length} คนที่เลือกเห็นในพอร์ทัล?` : `ถอนใบเสร็จ ${nwPFull(rp)} ของ ${nos.length} คนที่เลือก ไม่ให้สมาชิกเห็น?`)) return;
+    nwPtlSetRcNos(rp, nos, on); _ptlSel.set = new Set(); redraw(); toast(on ? "อนุมัติแล้ว กำลังส่งไปยังลิงก์สมาชิก…" : "ถอนแล้ว กำลังส่งไปยังลิงก์สมาชิก…"); };
+  if($("ptl_ok")) $("ptl_ok").onclick = () => setSel(true);
+  if($("ptl_no")) $("ptl_no").onclick = () => setSel(false);
+  el.querySelectorAll("[data-ptlmon]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.mon = Object.assign({}, P.mon, {[i.dataset.ptlmon]:i.checked}); }); pv(); });
+  if($("ptl_sdoc")) $("ptl_sdoc").onchange = e => { nwPtlPut(P => { P.sdoc = e.target.checked; }); pv(); };
+  /* ส่งตัวเลขกลุ่มเฉพาะตอนกดอนุมัติหรือถอน — ส่งสำเร็จก่อนจึงบันทึกว่าโชว์แล้ว */
+  const sendGroup = async (group, commit, done) => {
+    _ptlSt.busy = "pub"; _ptlSt.err = "";
+    try{ const r = bkJson(await gas("portalPublish", JSON.stringify({members:[], group:JSON.stringify(group)}))); if(r && r.error) throw new Error(r.error);
+      if((r.big || []).length) throw new Error("ข้อมูลใหญ่เกิน ลองไม่แนบเอกสารสรุป 1 หน้า"); nwPtlPut(commit); toast(done); }
+    catch(e){ _ptlSt.err = "ส่งข้อมูลไม่สำเร็จ สมาชิกยังเห็นของเดิม: " + String((e && e.message) || e); toast(_ptlSt.err); }
+    _ptlSt.busy = ""; if(tab === 48) redraw();
+  };
+  if($("ptl_mok")) $("ptl_mok").onclick = () => { if(!confirm(`อนุมัติผลประกอบการ ${nwPFull(mp)} ให้สมาชิกทุกคนเห็น ตามตัวอย่าง?`)) return;
+    const c = nwPtlCfg(), snap = nwPtlMonSnap(mp, c), perf = Object.assign({}, c.perf, {[mp]:snap}), g = nwPtlGroup(c);
+    sendGroup(Object.assign({}, g, {perf:nwPtlPerfList(perf)}), P => { P.perf = perf; P.stat = {at:g.at, text:g.text, items:g.items}; }, "อนุมัติแล้ว สมาชิกเห็นผลประกอบการเดือนนี้"); };
+  el.querySelectorAll("[data-ptlmx]").forEach(b => b.onclick = () => { const q = b.dataset.ptlmx, c = nwPtlCfg();
+    if(!confirm(`ถอนผลประกอบการ ${nwPFull(q)} ไม่ให้สมาชิกเห็น?\n\nเอกสารสรุป 1 หน้าจะถูกถอดออกด้วย จนกว่าจะอนุมัติใหม่`)) return;
+    const perf = Object.assign({}, c.perf); delete perf[q];
+    sendGroup(Object.assign({at:"", text:"", items:[]}, c.stat || {}, {doc:"", logo:NW_LOGO, perf:nwPtlPerfList(perf)}), P => { P.perf = perf; }, "ถอนแล้ว"); });
+  el.querySelectorAll("[data-ptlpv]").forEach(b => b.onclick = () => { S.ptlDv = b.dataset.ptlpv; pv(); });
+  el.querySelectorAll("[data-ptlon]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; P.st.on = Object.assign({}, nwPtlCfg().on, {[i.dataset.ptlon]:i.checked}); }); pv(); });
+  if($("ptl_txt")) $("ptl_txt").onchange = e => nwPtlPut(P => { P.st = P.st || {}; P.st.text = e.target.value.trim(); });
+  if($("ptl_txt")) $("ptl_txt").addEventListener("change", () => pv());
   const rowsSet = f => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); f(r); P.st.rows = r; }); redraw(); };
-  $("ptl_radd").onclick = () => rowsSet(r => r.push({l:"", v:""}));
+  if($("ptl_radd")) $("ptl_radd").onclick = () => rowsSet(r => r.push({l:"", v:""}));
   el.querySelectorAll("[data-ptlrl]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrl].l = i.value; P.st.rows = r; }); });
   el.querySelectorAll("[data-ptlrv]").forEach(i => i.onchange = () => { nwPtlPut(P => { P.st = P.st || {}; const r = nwPtlCfg().rows.map(q => Object.assign({}, q)); r[+i.dataset.ptlrv].v = i.value; P.st.rows = r; }); });
   el.querySelectorAll("[data-ptlrd]").forEach(b => b.onclick = () => rowsSet(r => r.splice(+b.dataset.ptlrd, 1)));
-  el.querySelectorAll("[data-ptlrc]").forEach(b => b.onclick = () => { const q = b.dataset.ptlrc, ok = nwPtlCfg().rcOk.includes(q);
-    if(!ok && !confirm(`อนุมัติใบเสร็จ ${nwPFull(q)} ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlSetRc(q, !ok); redraw(); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); });
-  $("ptl_rcall").onclick = () => { const L = rcMonths.filter(q => !nwPtlCfg().rcOk.includes(q)); if(!L.length){ toast("อนุมัติครบทุกเดือนแล้ว"); return; }
-    if(!confirm(`อนุมัติใบเสร็จอีก ${L.length} เดือน ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlMig(); nwPtlPut(P => { P.rcOk = [...new Set((P.rcOk || []).concat(L))].sort(); }); redraw(); nwPtlPublish(true); };
   el.querySelectorAll("[data-ptlda]").forEach(b => b.onclick = () => { const id = b.dataset.ptlda, d = nwPtlCfg().dv.find(q => q.id === id), ok = d && d.ok !== false;
     if(!ok && !confirm("อนุมัติรอบปันผลนี้ให้สมาชิกทุกคนเห็นในพอร์ทัล?")) return; nwPtlSetDv(id, !ok); redraw(); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); });
-  $("ptl_dadd").onclick = () => { const f = $("ptl_df").value, t = $("ptl_dt").value, rs = +$("ptl_drs").value, ri = +$("ptl_dri").value;
+  if($("ptl_dadd")) $("ptl_dadd").onclick = () => { const f = $("ptl_df").value, t = $("ptl_dt").value, rs = +$("ptl_drs").value, ri = +$("ptl_dri").value;
     if(pNum(t) < pNum(f)){ alert("งวดสิ้นสุดต้องไม่ก่อนงวดเริ่มต้น"); return; } if(!(rs >= 0) || !(ri >= 0)){ alert("กรอกอัตราปันผลให้ถูกต้อง"); return; }
     if(C.dv.some(d => d.from === f && d.to === t && +d.rs === rs && +d.ri === ri)){ toast("มีรอบปันผลนี้อยู่แล้ว"); return; }
     nwPtlPut(P => { P.dv = nwPtlCfg().dv.concat([{id:"d" + Date.now().toString(36), from:f, to:t, rs, ri, ok:false}]); }); redraw(); };
   el.querySelectorAll("[data-ptldd]").forEach(b => b.onclick = () => { if(!confirm("ลบรอบปันผลนี้ออกจากที่สมาชิกเห็น (ส่งข้อมูลใหม่แล้วจะหายไป)?")) return; nwPtlPut(P => { const a = nwPtlCfg().dv.slice(); a.splice(+b.dataset.ptldd, 1); P.dv = a; }); redraw(); });
+  if(sec === "pin"){
   $("ptl_pub").onclick = () => nwPtlPublish(false);
   $("ptl_auto").onchange = e => { nwPtlPut(P => { P.auto = e.target.checked; }); if(e.target.checked) toast("เปิดส่งอัตโนมัติแล้ว — ทุกครั้งที่บันทึกสำเร็จ ระบบส่งข้อมูลให้สมาชิกเอง"); };
   $("ptl_ref").onclick = nwPtlRefresh;
@@ -13982,6 +14118,8 @@ function drawNWPtl(){
   el.querySelectorAll("[data-ptlc]").forEach(b => b.onclick = () => nwMfiCopy(nwPtlMsg(b.dataset.ptlc), "คัดลอกข้อความพร้อมรหัสแล้ว — ไปวางส่งให้สมาชิกคนนั้นเป็นการส่วนตัว"));
   el.querySelectorAll("[data-ptlx]").forEach(b => b.onclick = async () => { const no = b.dataset.ptlx; if(!confirm(`ยกเลิกรหัสของ ${nwNmOf(no)}? สมาชิกจะเข้าไม่ได้จนกว่าจะออกรหัสใหม่`)) return;
     try{ const r = bkJson(await gas("portalRevoke", JSON.stringify({no}))); if(r && r.error) throw new Error(r.error); delete _ptlPins[no]; toast("ยกเลิกรหัสแล้ว"); await nwPtlRefresh(); }catch(e){ toast("ยกเลิกรหัสไม่สำเร็จ: " + String((e && e.message) || e)); } });
+  }
+  pv();
 }
 
 /* ============ คาดการณ์เงินเข้า รายปี (แท็บ 47) — จำลองเท่านั้น ไม่แก้ข้อมูลในทะเบียน ============
