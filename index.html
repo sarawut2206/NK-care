@@ -573,6 +573,24 @@ tr.grow td{color:var(--soft);background:#FAFBFD}
 tr.prow:hover td,tr.grow:hover td{background:var(--faint)}
 tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-bottom:1.5px solid var(--brand2)}
 .nwdoc{display:none}
+.svpage{max-width:700px;margin:0 auto;background:#fff;color:#14213D;font-family:"Sarabun","IBM Plex Sans Thai",sans-serif;line-height:1.4;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.svpage *{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}
+.svpage .sv-hd{display:flex;gap:12px;align-items:center;margin-bottom:12px}.svpage .sv-hd img{width:62px;height:62px;object-fit:contain}
+.svpage h1{font-size:23px;line-height:1.25;margin:0;color:#0B2C6B}.svpage .sv-mut{color:#52607A;font-size:13px;margin:2px 0 0}
+.svpage h2{font-size:16px;margin:0 0 8px;color:#0B2C6B}
+.svpage .sv-box{border:1.5px solid #D3DEEF;border-radius:14px;padding:12px 14px;margin-bottom:10px;break-inside:avoid}
+.svpage .sv-kpi,.svpage .sv-two,.svpage .sv-three{display:grid;gap:10px}.svpage .sv-kpi,.svpage .sv-three{grid-template-columns:repeat(3,minmax(0,1fr))}.svpage .sv-two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.svpage .sv-tile{border-radius:14px;background:#F1F5FC;padding:10px;text-align:center}.svpage .sv-tile .e{font-size:28px;line-height:1.2}
+.svpage .sv-tile b{display:block;font-size:30px;line-height:1.15;color:#0B2C6B}.svpage .sv-tile span{font-size:13px;color:#33405C}
+.svpage .sv-people{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 8px}
+.svpage .sv-big{font-size:19px;font-weight:700;margin:0 0 6px}
+.svpage .sv-row{margin-bottom:8px}.svpage .sv-lb{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.svpage .sv-tr{height:13px;border-radius:7px;background:#E8EEF8;overflow:hidden}.svpage .sv-tr i{display:block;height:100%;border-radius:7px;background:#2a78d6}
+.svpage .sv-quote{background:#F1F5FC;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:14px}
+.svpage .sv-sum{background:#0B2C6B;color:#fff;border-radius:14px;padding:12px 16px;font-size:15px}
+@media(max-width:560px){.svpage .sv-two{grid-template-columns:minmax(0,1fr)}.svpage .sv-tile b{font-size:24px}}
+@page svp{size:A4;margin:12mm}
+@media print{body.nwprint .nwdoc .svpage{page:svp;max-width:none;margin:0;zoom:1.16}.svpage .sv-two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .ov-wrap{overflow:hidden}
 .ov-paper{width:210mm;box-sizing:border-box;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:15mm 20mm 18mm 30mm;margin:10px 0 0}
 .ovp{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.2;color:#000;text-align:left}
@@ -991,7 +1009,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-288</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-289</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -1017,7 +1035,7 @@ tr.gr-over td{background:#FFF8F8}
   <b class="ng" data-g="ln" title="กู้ยืม + ติดตามหนี้ · ทะเบียนสัญญา · ผู้ค้ำ · ชุดฟ้องร้อง"><span class="grp-ic">🏦</span><span class="nl">สินเชื่อและหนี้<small>เงินปล่อยกู้ · สัญญา · ผู้ค้ำ</small></span></b>
   <div class="ngs" data-g="ln" hidden><b data-t="44"><span class="grp-ic">💰</span>เงินพร้อมปล่อยกู้</b><b data-t="47"><span class="grp-ic">📅</span>คาดการณ์เงินเข้า รายปี</b><b data-t="25"><span class="grp-ic">🏦</span>กู้ยืม + ติดตามหนี้</b><b data-t="30"><span class="grp-ic">📑</span>ทะเบียนสัญญากู้</b><b data-t="36"><span class="grp-ic">🗂️</span>สัญญาทั้งหมด</b><b data-t="28"><span class="grp-ic">🛡️</span>ทะเบียนคุมผู้ค้ำ</b><b data-t="29"><span class="grp-ic">⚖️</span>ชุดฟ้องร้อง</b><b data-t="35"><span class="grp-ic">💵</span>สรุปยอดเบิก</b><b data-t="40"><span class="grp-ic">🔚</span>ปิดหนี้ก่อนกำหนด + รับชำระ</b></div>
   <b class="ng" data-g="ac" title="ใบสรุป + ปันผล · ค่าใช้จ่ายดำเนินงาน"><span class="grp-ic">🧮</span><span class="nl">บัญชีและปันผล<small>ใบสรุป · ปิดงวด · ตรวจสอบ</small></span></b>
-  <div class="ngs" data-g="ac" hidden><b data-t="51"><span class="grp-ic">🏛️</span>ประชุมสามัญประจำปี</b><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="46"><span class="grp-ic">💵</span>ใบปันผล + ใบเบิกเงิน</b><b data-t="49"><span class="grp-ic">🏧</span>เบิกประจำเดือน</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b><b data-t="42"><span class="grp-ic">🔒</span>ปิดงวด / ล็อกย้อนหลัง</b><b data-t="43"><span class="grp-ic">📋</span>ตรวจสอบและรายงาน</b><b data-t="45"><span class="grp-ic">📈</span>งบ · ความเสี่ยง · จำลอง</b></div>
+  <div class="ngs" data-g="ac" hidden><b data-t="51"><span class="grp-ic">🏛️</span>ประชุมสามัญประจำปี</b><b data-t="52"><span class="grp-ic">📊</span>ผลสำรวจสมาชิก</b><b data-t="22"><span class="grp-ic">🧾</span>ใบสรุป + ปันผล</b><b data-t="46"><span class="grp-ic">💵</span>ใบปันผล + ใบเบิกเงิน</b><b data-t="49"><span class="grp-ic">🏧</span>เบิกประจำเดือน</b><b data-t="31"><span class="grp-ic">💸</span>ค่าใช้จ่ายดำเนินงาน</b><b data-t="42"><span class="grp-ic">🔒</span>ปิดงวด / ล็อกย้อนหลัง</b><b data-t="43"><span class="grp-ic">📋</span>ตรวจสอบและรายงาน</b><b data-t="45"><span class="grp-ic">📈</span>งบ · ความเสี่ยง · จำลอง</b></div>
   <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
   <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · สำรอง</small></span></b>
@@ -1074,6 +1092,7 @@ tr.gr-over td{background:#FFF8F8}
 <section id="tab49"></section>
 <section id="tab50"></section>
 <section id="tab51"></section>
+<section id="tab52"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
 <section id="tab11"></section>
@@ -13881,7 +13900,7 @@ function nwSvShare(no){
   return last ? last.shares : +x.share0 || 0;
 }
 function nwSvInner(){
-  const hd = `<div class="eyebrow">📋 ผลแบบสำรวจสมาชิก <button class="ghost sm" data-svr="1" style="float:right">↻ ดึงคำตอบล่าสุด</button></div>`;
+  const hd = `<div class="eyebrow">📋 ผลแบบสำรวจสมาชิก <button class="ghost sm" data-svr="1" style="float:right">↻ ดึงคำตอบล่าสุด</button></div><button class="sm" data-svg="1" style="margin-bottom:8px">📊 ดูเป็นกราฟ 1 หน้า A4</button>`;
   if(NW_SV.busy) return hd + `<p class="hint">⏳ กำลังดึงคำตอบ…</p>`;
   if(NW_SV.err) return hd + `<p class="hint">ยังดึงผลไม่ได้ ต้องวางโค้ด Apps Script ฉบับล่าสุด แล้ว Deploy เวอร์ชันใหม่ก่อน ระหว่างนี้ดูได้ที่ Google Sheet ชีต «สรุปสำรวจ»<br>(${esc(NW_SV.err)})</p>`;
   if(!NW_SV.list) return hd + `<p class="hint">กดปุ่ม «ดึงคำตอบล่าสุด»</p>`;
@@ -13903,7 +13922,7 @@ function nwSvInner(){
     <details style="margin-top:12px"><summary>ดูคำตอบรายคน (${L.length})</summary>${L.map(q => `<div style="border-top:1px solid var(--rule);padding:6px 0"><b>${esc(q.name)}</b><div class="hint" style="margin:0">${NW_SVQ.map(v => q[v[0]]).filter(Boolean).map(esc).join(" · ")}</div></div>`).join("")}</details>
     ${left.length ? `<details style="margin-top:8px"><summary>ยังไม่ตอบ (${left.length} คน)</summary><p style="margin:6px 0 0">${left.map(x => esc(x.name)).join(" · ")}</p></details>` : ""}`;
 }
-function nwSvPaint(){ const el = $("sv_box"); if(el) el.innerHTML = nwSvInner(); }
+function nwSvPaint(){ const el = $("sv_box"); if(el) el.innerHTML = nwSvInner(); if(tab === 52) drawNWSvd(); }
 async function nwSvLoad(manual){
   if(NW_SV.busy) return;
   if(!inGAS && !REMOTE){ if(manual) alert("เปิดโปรแกรมจากลิงก์ /exec ก่อน จึงจะดึงคำตอบได้"); return; }
@@ -13912,6 +13931,52 @@ async function nwSvLoad(manual){
   try{ const r = bkJson(await gas("surveyInbox", "")); if(r && r.error) throw new Error(r.error); NW_SV.list = (r && r.list) || []; NW_SV.at = new Date().toTimeString().slice(0, 5); }
   catch(e){ NW_SV.err = String((e && e.message) || e); }
   NW_SV.busy = false; nwSvPaint();
+}
+
+/* ---------- หน้า «ผลสำรวจสมาชิก» (แท็บ 52) — กราฟสรุป 1 หน้า A4 สำหรับนำเสนอสมาชิก ไม่แสดงรายชื่อ ---------- */
+let NW_SVD_SUM = false;
+function nwSvdPage(){
+  const L = NW_SV.list || [], n = L.length, total = NW.people().length;
+  const cnt = (k, v) => L.filter(q => q[k] === v).length, has = k => L.filter(q => q[k]).length;
+  const opt = k => NW_SVQ.find(v => v[0] === k)[2];
+  const wd = cnt("wd", opt("wd")[1]), cancel = cnt("keep", opt("keep")[1]), more = cnt("more", opt("more")[0]);
+  const person = col => `<svg viewBox="0 0 24 24" width="29" height="29" aria-hidden="true"><circle cx="12" cy="7" r="4.6" fill="${col}"/><path d="M3 22c0-5 4-8.6 9-8.6s9 3.6 9 8.6z" fill="${col}"/></svg>`;
+  const bars = (k, labels, icons) => { const base = has(k) || 1;
+    return opt(k).map((o, i) => [labels[i], cnt(k, o), icons[i]]).filter(r => r[1]).map(([l, v, e]) => `<div class="sv-row"><div class="sv-lb"><span>${e} ${l}</span><b>${v} คน</b></div><div class="sv-tr"><i style="width:${v * 100 / base}%"></i></div></div>`).join("") || `<p class="sv-mut">ยังไม่มีคำตอบ</p>`; };
+  const tile = (e, v, t) => `<div class="sv-tile"><div class="e">${e}</div><b>${v}</b><span>${t}</span></div>`;
+  const notes = L.map(q => String(q.note || "").trim()).filter(t => t.replace(/[-.\s]/g, ""));
+  const W = L.filter(q => q.wd === opt("wd")[1] && q.keep !== opt("keep")[1]);
+  const sum = NW_SVD_SUM && W.length ? `<p class="sv-mut" style="font-size:14px">หุ้นสะสมรวมของผู้ขอถอนทุนคืน (ตามระบบ) <b>${B0(W.reduce((t, q) => t + nwSvShare(q.no), 0))}</b> บาท</p>` : "";
+  return `<div class="svpage">
+    <div class="sv-hd"><img src="${NW_LOGO}" alt=""><div><h1>ผลสำรวจความคิดเห็นสมาชิก กบข.นข.</h1><p class="sv-mut">ประชุมสามัญประจำปี · ข้อมูล ณ ${thDay(nwToday())}${NW_SV.at ? " เวลา " + NW_SV.at + " น." : ""}</p></div></div>
+    <div class="sv-kpi" style="margin-bottom:10px">${tile("🙋", n + " / " + total, "สมาชิกที่ตอบแล้ว (คน)")}${tile("💸", wd, "ขอถอนทุนคืน (คน)")}${tile("➕", more, "อยากฝากเพิ่ม (คน)")}</div>
+    <div class="sv-box"><h2>💸 การถอนทุนคืน</h2>
+      <p class="sv-big">ผู้ตอบ ${n} คน ขอถอนทุนคืน <span style="color:#B4471C">${wd} คน</span> · อยู่ต่อ <span style="color:#1F5FB0">${n - wd} คน</span></p>
+      <div class="sv-people" role="img" aria-label="ขอถอนทุนคืน ${wd} คน จาก ${n} คน">${person("#eb6834").repeat(wd)}${person("#2a78d6").repeat(Math.max(0, n - wd))}</div>
+      ${wd ? `<div class="sv-lb"><span>ในกลุ่มที่ขอถอน : ยังคงขอถอน <b>${cnt("keep", opt("keep")[0])}</b> · ขอยกเลิก <b>${cancel}</b> · ยังไม่ตัดสินใจ <b>${cnt("keep", opt("keep")[2])}</b></span></div>
+      <div class="sv-lb"><span>ระหว่างรอถอน : 🐷 สะสมหุ้นต่อ <b>${cnt("wait", opt("wait")[0])}</b> · ⏸️ ไม่สะสมเพิ่ม <b>${cnt("wait", opt("wait")[1])}</b></span></div>` : ""}${sum}</div>
+    <div class="sv-two">
+      <div class="sv-box"><h2>👥 สถานะของผู้ตอบ</h2>${bars("st", ["ผู้ฝากอย่างเดียว", "ผู้กู้อย่างเดียว", "ผู้ฝากและผู้ค้ำ", "ผู้กู้และผู้ค้ำ"], ["🐷", "🏦", "🤝", "🤝"])}</div>
+      <div class="sv-box"><h2>🎯 หุ้นครบ 60,000 บาทแล้วหรือยัง</h2>${bars("full", ["ครบแล้ว", "ยังไม่ครบ", "ไม่แน่ใจ"], ["✅", "⏳", "❓"])}</div></div>
+    <div class="sv-box"><h2>➕ สมาชิกที่อยู่ต่อ อยากฝากสะสมเพิ่มไหม (ตอบ ${has("more")} คน)</h2>
+      <div class="sv-three">${tile("😊", more, "ต้องการฝากเพิ่ม")}${tile("👌", cnt("more", opt("more")[1]), "ฝากเท่าเดิม")}${tile("🤔", cnt("more", opt("more")[2]), "ยังไม่ตัดสินใจ")}</div></div>
+    <div class="sv-box"><h2>💬 ข้อเสนอแนะจากสมาชิก</h2>${notes.length ? notes.slice(0, 4).map(t => `<div class="sv-quote">“${esc(t.length > 90 ? t.slice(0, 90) + "…" : t)}”</div>`).join("") + (notes.length > 4 ? `<p class="sv-mut">และอีก ${notes.length - 4} ข้อความ</p>` : "") : `<p class="sv-mut">ยังไม่มีข้อเสนอแนะ</p>`}</div>
+    <div class="sv-sum">📌 ผลนี้เป็นการสำรวจความประสงค์ ยังไม่ใช่การยื่นหรือยกเลิกคำขออย่างเป็นทางการ<br>ยังไม่ได้ตอบ ${Math.max(0, total - n)} คน · เข้าหน้าสมาชิกในมือถือ แล้วกดเมนู «สำรวจ»</div>
+  </div>`;
+}
+function drawNWSvd(){
+  const el = $("tab52"); if(!el) return;
+  if(tab !== 52){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("ผลสำรวจสมาชิก"); bindNwImport(); return; }
+  const ok = NW_SV.list && NW_SV.list.length;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📊 ผลสำรวจสมาชิก</span><span class="pg-n">สรุปเป็นกราฟ 1 หน้า A4 · ไม่แสดงรายชื่อ</span></div>
+    <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="cta" id="svd_pr"${ok ? "" : " disabled"}>🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="svd_re">↻ ดึงคำตอบล่าสุด</button>
+      <label class="hint" style="margin:0"><input type="checkbox" id="svd_sum"${NW_SVD_SUM ? " checked" : ""}> แสดงยอดหุ้นรวมของผู้ขอถอน</label></div></div>
+    <div class="card">${ok ? nwSvdPage() : NW_SV.busy ? `<p class="hint">⏳ กำลังดึงคำตอบ…</p>` : NW_SV.err ? `<p class="hint">ยังดึงคำตอบไม่ได้ ต้องวางโค้ด Apps Script ฉบับล่าสุด แล้ว Deploy เวอร์ชันใหม่ก่อน<br>(${esc(NW_SV.err)})</p>` : `<p class="hint">กดปุ่ม «ดึงคำตอบล่าสุด»</p>`}</div></div><div id="nwdoc" class="nwdoc"></div>`;
+  $("svd_re").onclick = () => nwSvLoad(true);
+  $("svd_sum").onchange = e => { NW_SVD_SUM = e.target.checked; drawNWSvd(); };
+  $("svd_pr").onclick = () => nwPrint(nwSvdPage(), "ผลสำรวจสมาชิก กบข.นข.");
+  if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
 }
 
 /* ============ ประชุมสามัญประจำปี (แท็บ 51) — เอกสารที่ต้องใช้ในวันประชุมและวันจ่ายปันผล ============ */
@@ -14006,7 +14071,7 @@ function drawNWAgm(){
     <div class="card"><button class="cta" data-agm="all" style="width:100%">🖨 พิมพ์ชุดประชุมทั้งหมด (เข้าประชุม · ตรวจสอบ · รับเงิน · รับทราบ · รายงาน)</button>
       <details style="margin-top:10px"><summary>แก้ไขวาระการประชุม</summary><textarea id="ag_items" rows="8" style="width:100%;font-size:14px;margin-top:6px">${esc(nwAgmItems(X).join("\n"))}</textarea><p class="hint">หนึ่งบรรทัดคือหนึ่งวาระ · ลบข้อความทั้งหมดเพื่อกลับไปใช้ค่าตั้งต้น</p></details></div>
   </div><div id="nwdoc" class="nwdoc"></div>`;
-  $("sv_box").onclick = e => { if(e.target.closest("[data-svr]")) nwSvLoad(true); };
+  $("sv_box").onclick = e => { if(e.target.closest("[data-svr]")) nwSvLoad(true); if(e.target.closest("[data-svg]")) goTab(52); };
   if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
   const set = patch => { S.nw.agm = Object.assign({}, S.nw.agm || {}, patch); save(); drawNWAgm(); };
   [["ag_d", "d"], ["ag_place", "place"], ["ag_time", "time"], ["ag_no", "no"], ["ag_items", "items"]].forEach(([id, k]) => $(id).onchange = e => set({[k]:e.target.value.trim()}));
@@ -14880,7 +14945,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -15021,7 +15086,7 @@ function drawNWDoc(){
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {52:"drawNWSvd",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
