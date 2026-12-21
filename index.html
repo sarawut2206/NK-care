@@ -1009,7 +1009,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-291</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-292</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13984,16 +13984,129 @@ function nwSvdPage(){
     <div class="sv-sum">📌 ผลนี้เป็นการสำรวจความประสงค์ ยังไม่ใช่การยื่นหรือยกเลิกคำขออย่างเป็นทางการ<br>ยังไม่ได้ตอบ ${Math.max(0, total - n)} คน · เข้าหน้าสมาชิกในมือถือ แล้วกดเมนู «สำรวจ»</div>
   </div>`;
 }
+/* ---------- วางแผนคืนทุน (ในหน้าผลสำรวจ) — กรอกวันที่ขอถอนรายคน แล้วคำนวณเงินที่ต้องกัน ----------
+   S.nw.rtplan = {เลขสมาชิก:{d:วันที่, paid, add}} · S.nw.rtcfg = {bank, lump, lend} */
+let NW_SVD_TAB = "sum";
+const nwRtPlan = () => (S.nw.rtplan || (S.nw.rtplan = {}));
+function nwRtCfg(){ const g = (S.nw && S.nw.rtcfg) || {}, C = nwCashCfg(); return {bank:has(g.bank) && g.bank !== "" ? +g.bank : (C.bank !== null ? C.bank : 0), bankD:has(g.bank) && g.bank !== "" ? "" : C.bankD, lump:+g.lump || 0, lend:+g.lend || 0}; }
+const nwRtMk = iso => pFrom((+iso.slice(0, 4) + 543) * 12 + (+iso.slice(5, 7)) - 1);          // เดือนปฏิทินของวันที่ เป็นงวด พ.ศ.
+const nwRtEnd = p => { const n = pNum(p) - 543 * 12, y = Math.floor(n / 12), m = n % 12 + 1; return nwIso(n, new Date(y, m, 0).getDate()); };
+function nwRtAvail(d){ let last = "", k = 0; for(let n = pNum(nwCurP()) + 1; k < 60 && nwWin(pFrom(n)).to <= d; n++){ last = pFrom(n); k++; } return {p:last, n:k}; }      // งวดที่เก็บเงินได้ทันก่อนวันถอน
+function nwRtAmount(x, d, keep){
+  const av = d ? nwRtAvail(d).p : ""; let grow = 0, debt = 0;
+  nwAccts(x).forEach(a => { const st = nwStateA(a); let s1 = st.shares, d1 = st.debt;
+    if(av) nwTimeline(a, true).rows.forEach(o => { if(!o.warn && !o.gap && pNum(o.p) > pNum(nwCurP()) && pNum(o.p) <= pNum(av)){ s1 = o.shares; d1 = o.debt; } });
+    if(keep || st.debt > 0.005) grow += s1 - st.shares; debt += d1; });
+  const share = r2(nwSvShare(x.no) + grow); return {share, debt:r2(debt), pay:r2(Math.max(0, share - debt))};
+}
+function nwRtList(){
+  const P = nwRtPlan(), sv = new Map((NW_SV.list || []).filter(q => q.wd === NW_SVQ[1][2][1] && q.keep !== NW_SVQ[2][2][1]).map(q => [q.no, q])), G = nwGuarData();
+  const nos = [...new Set([...sv.keys(), ...Object.keys(P).filter(no => P[no].add || P[no].d)])];
+  return nos.map(no => { const x = NW.person(no); if(!x) return null; const q = sv.get(no), pl = P[no] || {}, keep = !!(q && q.wait === NW_SVQ[3][2][0]);
+    const now = nwRtAmount(x, "", keep), at = pl.d ? nwRtAmount(x, pl.d, keep) : now;
+    const g = ((G.by && G.by[no]) || []).filter(e => e.r.st.debt > 0.005);
+    return {no, x, q, keep, d:pl.d || "", paid:!!pl.paid, added:!q, now, at, gN:g.length, gDebt:r2(g.reduce((u, e) => u + e.r.st.debt, 0))}; })
+    .filter(Boolean).sort((a, b) => (a.d || "9999").localeCompare(b.d || "9999") || String(a.q ? a.q.ts : "").localeCompare(String(b.q ? b.q.ts : "")));
+}
+function nwRtSim(L, cache){
+  const C = nwRtCfg(), cur = pNum(nwCurP()), ex = nwExpFc(), open = L.filter(r => r.d && !r.paid);
+  const lastDue = open.reduce((m, r) => Math.max(m, pNum(nwRtMk(r.d))), 0), H = Math.min(48, Math.max(12, lastDue - cur));
+  const rows = []; let bal = r2(C.bank - C.lump);
+  const first = open.filter(r => pNum(nwRtMk(r.d)) <= cur); bal = r2(bal - first.reduce((u, r) => u + r.at.pay, 0));
+  rows.push({p:pFrom(cur), inn:0, out:C.lump, due:first, bal});
+  for(let i = 1; i <= H; i++){ const p = pFrom(cur + i), D = cache[p] || (cache[p] = nwInData(p)), to = nwWin(p).to;
+    let inn = D.tot; L.forEach(r => { if(r.paid || (r.d && r.d < to)){ const o = D.rows.find(z => z.x.no === r.no); if(o) inn -= o.tot; } });          // คืนทุนแล้ว ไม่มีเงินเข้าจากคนนั้นอีก
+    const due = open.filter(r => nwRtMk(r.d) === p), out = r2(ex + C.lend + D.loanNew);
+    bal = r2(bal + inn - out - due.reduce((u, r) => u + r.at.pay, 0)); rows.push({p, inn:r2(inn), out, due, bal}); }
+  let need = 0, now = 0, cum = 0;
+  open.slice().sort((a, b) => a.d.localeCompare(b.d)).forEach(r => { cum += r.at.pay; const short = cum + C.lump - C.bank; if(short <= 0) return;
+    const n = nwRtAvail(r.d).n; if(!n) now = Math.max(now, short); else need = Math.max(need, short / n); });
+  const six = rows.slice(1, 7), avg = six.reduce((u, r) => u + r.inn, 0) / (six.length || 1);
+  return {C, rows, need:r2(need), now:r2(now), avg:r2(avg), ex, lendCap:r2(avg - ex - need)};
+}
+/* เสนอวันให้คนที่ยังไม่ได้กรอก: เดือนแรกที่จ่ายได้โดยเงินสะสมไม่ติดลบ เรียงตามลำดับที่ตอบแบบสำรวจ */
+function nwRtSuggest(){
+  const P = nwRtPlan(), cache = {}; let n = 0; const todo = nwRtList().filter(r => !r.d && !r.paid).map(r => r.no);
+  todo.forEach(no => { const cur = pNum(nwCurP());
+    for(let i = 1; i <= 36; i++){ const d = nwRtEnd(pFrom(cur + i)), prev = P[no];
+      P[no] = Object.assign({}, prev || {}, {d});
+      const R = nwRtSim(nwRtList(), cache).rows;
+      if(R.filter(r => pNum(r.p) >= cur + i).every(r => r.bal >= 0)){ n++; return; }
+      if(prev) P[no] = prev; else delete P[no]; } });
+  return {n, left:todo.length - n};
+}
+function nwRtHTML(){
+  const L = nwRtList(), cache = {}, V = nwRtSim(L, cache), C = V.C, un = L.filter(r => !r.paid), dated = un.filter(r => r.d), noD = un.filter(r => !r.d);
+  const sum = A => r2(A.reduce((u, r) => u + r.at.pay, 0)), mNow = nwRtMk(nwToday()), mNext = pFrom(pNum(mNow) + 1);
+  const inM = p => dated.filter(r => nwRtMk(r.d) === p || (p === mNow && pNum(nwRtMk(r.d)) < pNum(p)));
+  const tile = (t, v, h) => `<div style="border:1px solid var(--rule);border-radius:12px;padding:10px;text-align:center"><div class="hint" style="margin:0">${t}</div><b style="font-size:22px">${v}</b><div class="hint" style="margin:0">${h}</div></div>`;
+  const bad = V.rows.filter(r => r.bal < 0);
+  const inp = (id, t, v, h) => `<label class="hint" style="margin:0">${t}<input id="${id}" type="number" step="any" min="0" value="${v}" style="width:100%">${h ? `<span class="hint" style="margin:0;display:block">${h}</span>` : ""}</label>`;
+  let dv = 0; try{ dv = nwDvpData().cashPay; }catch(e){}
+  const others = NW.people().filter(x => !L.some(r => r.no === x.no));
+  return `<div class="card"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+      ${tile("ต้องคืนทั้งหมด", B0(sum(un)), un.length + " คน")}
+      ${tile("เดือนนี้ " + thPer(mNow), B0(sum(inM(mNow))), inM(mNow).length + " คน")}
+      ${tile("เดือนหน้า " + thPer(mNext), B0(sum(inM(mNext))), inM(mNext).length + " คน")}
+      ${tile("ยังไม่กำหนดวัน", B0(sum(noD)), noD.length + " คน")}</div></div>
+    <div class="card"><div class="eyebrow">① เงินที่มี และที่จะใช้</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start">
+      ${inp("rt_bank", "เงินในบัญชีตอนนี้ (บาท)", C.bank, C.bankD ? "ยอดที่กรอกไว้เมื่อ " + thDay(C.bankD) : "")}
+      ${inp("rt_lump", "รายจ่ายก้อนเดียวที่ต้องจ่ายเร็ว ๆ นี้", C.lump, dv ? "ปันผลเงินสดตามใบปันผล " + B0(dv) + " บาท ถ้ายังไม่จ่ายให้กรอกที่นี่" : "")}
+      ${inp("rt_lend", "จะปล่อยกู้ใหม่เดือนละ (บาท)", C.lend, "")}</div></div>
+    <div class="mhero" style="border-left-color:${bad.length ? "#C0202E" : "#0F6B4A"}"><div class="mh-top"><div class="mh-t" style="font-size:22px">${!dated.length ? "ใส่วันที่ขอถอนด้านล่างก่อน" : "ควรกันเงินเดือนละ " + B0(Math.ceil(V.need)) + " บาท"}</div>
+      <div class="mh-n">${dated.length ? `เงินเข้าเฉลี่ย ${B0(V.avg)} − ค่าใช้จ่าย ${B0(V.ex)} − กันคืนทุน ${B0(Math.ceil(V.need))} = <b>ปล่อยกู้ได้เดือนละประมาณ ${B0(Math.max(0, V.lendCap))} บาท</b>` : ""}</div></div>
+      ${V.now > 0 ? `<p style="color:#C0202E;margin:6px 0 0">⚠ มีคนถอนก่อนเงินงวดหน้าจะเข้า เงินตอนนี้ขาดอยู่ ${B0(V.now)} บาท ให้เลื่อนวัน</p>` : ""}
+      ${bad.length ? `<p style="color:#C0202E;margin:6px 0 0">⚠ ตามแผนนี้เงินไม่พอตั้งแต่ ${thPer(bad[0].p)} (ติดลบสูงสุด ${B0(-Math.min(...bad.map(r => r.bal)))} บาท) ให้เลื่อนวันถอน หรือลดการปล่อยกู้</p>` : dated.length ? `<p style="color:#0F6B4A;margin:6px 0 0">✓ เงินพอทุกเดือนตามแผนนี้</p>` : ""}</div>
+    <div class="card"><div class="eyebrow">② กรอกวันที่ขอถอนรายคน</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"><button class="sm" id="rt_sug"${noD.length ? "" : " disabled"}>✨ เสนอวันให้คนที่ยังไม่กรอก</button>
+        <button class="ghost sm" id="rt_clr">ล้างวันที่ทั้งหมด</button>
+        <select id="rt_add" style="width:auto"><option value="">+ เพิ่มคนอื่นที่ขอถอน</option>${others.map(x => `<option value="${esc(x.no)}">${esc(x.name)}</option>`).join("")}</select></div>
+      <p class="hint" style="margin:0 0 8px">ปุ่มเสนอวันจะเลือกวันเร็วที่สุดที่เงินจ่ายไหว หลังหักยอดปล่อยกู้ในข้อ ① เรียงตามลำดับที่ตอบแบบสำรวจ แก้วันที่เองได้</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;align-items:start">${L.map(r => `<div style="border:1px solid var(--rule);border-radius:12px;padding:10px 12px;${r.paid ? "opacity:.55" : ""}">
+        <b>${esc(r.x.name)}</b>
+        <div class="hint" style="margin:0">หุ้นตอนนี้ ${B0(r.now.share)}${r.now.debt > 0.005 ? ` · หนี้ ${B0(r.now.debt)}` : ""}${r.q ? ` · ${r.keep ? "สะสมต่อ" : "ไม่สะสมเพิ่ม"}` : " · เพิ่มเอง"}</div>
+        <label class="hint" style="margin:6px 0 0">วันที่ขอถอน<input type="date" data-rtd="${esc(r.no)}" value="${r.d}" style="width:100%"></label>
+        <div style="margin-top:4px">ต้องจ่าย <b style="font-size:18px">${B0(r.at.pay)}</b> บาท${r.d && r.at.debt > 0.005 ? ` <span class="hint">(หุ้น ${B0(r.at.share)} หักหนี้ ${B0(r.at.debt)})</span>` : ""}</div>
+        ${r.gN ? `<div style="color:#B4452B;font-size:13px">⚠ ยังค้ำให้ ${r.gN} ราย หนี้คงเหลือ ${B0(r.gDebt)} ตรวจก่อนคืนทุน</div>` : ""}
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><label class="hint" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-rtp="${esc(r.no)}" style="width:auto;flex:0 0 auto"${r.paid ? " checked" : ""}> จ่ายคืนแล้ว</label>${r.added ? `<button class="ghost sm" data-rtx="${esc(r.no)}">เอาออก</button>` : ""}</div></div>`).join("") || `<p class="hint">ยังไม่มีผู้ขอถอน กดดึงคำตอบล่าสุด</p>`}</div></div>
+    <div class="card"><div class="eyebrow">③ เงินคงเหลือรายเดือน (สมมติทุกคนจ่ายครบ)</div>
+      ${V.rows.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:6px 0;${r.bal < 0 ? "background:#FDF1F1" : ""}">
+        <div><b>${thPer(r.p)}</b> <span class="hint">${i ? `เข้า ${B0(r.inn)} · ออก ${B0(r.out)}` : `เงินตอนนี้ ${B0(C.bank)}${r.out ? " · จ่ายก้อนเดียว " + B0(r.out) : ""}`}</span>
+          ${r.due.length ? `<div>💸 คืนทุน ${r.due.length} คน ${B0(sum(r.due))} : <span class="hint">${r.due.map(z => esc(z.x.name)).join(" · ")}</span></div>` : ""}</div>
+        <b style="white-space:nowrap;color:${r.bal < 0 ? "#C0202E" : "#0F6B4A"}">${B0(r.bal)}</b></div>`).join("")}
+      <p class="hint" style="margin:8px 0 0">เงินเข้าแต่ละงวดเก็บระหว่างวันที่ 25 ถึง 5 · คนที่คืนทุนแล้วจะไม่นับค่างวดและเงินฝากของคนนั้นต่อ · ค่าใช้จ่ายใช้ค่าเฉลี่ย</p></div>`;
+}
+function nwRtBind(){
+  const again = () => { const y = window.scrollY; drawNWSvd(); window.scrollTo(0, y); }, keep = () => { save(); again(); };
+  const set = (no, patch) => { const P = nwRtPlan(); P[no] = Object.assign({}, P[no] || {}, patch); if(!P[no].d && !P[no].paid && !P[no].add) delete P[no]; keep(); };
+  [["rt_bank", "bank"], ["rt_lump", "lump"], ["rt_lend", "lend"]].forEach(([id, k]) => $(id).onchange = e => { S.nw.rtcfg = Object.assign({}, S.nw.rtcfg || {}, {[k]:e.target.value === "" ? "" : Math.max(0, +e.target.value || 0)}); keep(); });
+  document.querySelectorAll("#tab52 [data-rtd]").forEach(i => i.onchange = () => set(i.dataset.rtd, {d:i.value}));
+  document.querySelectorAll("#tab52 [data-rtp]").forEach(i => i.onchange = () => set(i.dataset.rtp, {paid:i.checked}));
+  document.querySelectorAll("#tab52 [data-rtx]").forEach(b => b.onclick = () => { delete nwRtPlan()[b.dataset.rtx]; keep(); });
+  $("rt_add").onchange = e => { if(e.target.value) set(e.target.value, {add:true}); };
+  $("rt_sug").onclick = () => { const r = nwRtSuggest(); save(); again(); toast(`เสนอวันให้ ${r.n} คน${r.left ? ` · อีก ${r.left} คนเงินยังไม่พอใน 36 เดือน` : ""} แก้วันที่ได้`); };
+  $("rt_clr").onclick = () => { if(!confirm("ล้างวันที่ขอถอนที่กรอกไว้ทั้งหมด?")) return; const P = nwRtPlan(); Object.keys(P).forEach(no => { delete P[no].d; if(!P[no].paid && !P[no].add) delete P[no]; }); keep(); };
+}
 function drawNWSvd(){
   const el = $("tab52"); if(!el) return;
   if(tab !== 52){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("ผลสำรวจสมาชิก"); bindNwImport(); return; }
   const ok = NW_SV.list && NW_SV.list.length;
-  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📊 ผลสำรวจสมาชิก</span><span class="pg-n">สรุปเป็นกราฟ 1 หน้า A4 · ไม่แสดงรายชื่อ</span></div>
+  const tabs = `<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">${[["sum", "📊 สรุปสำหรับสมาชิก"], ["plan", "💸 วางแผนคืนทุน"]].map(([k, t]) => `<button class="${NW_SVD_TAB === k ? "cta" : "ghost"}" data-svt="${k}">${t}</button>`).join("")}</div>`;
+  const tabBind = () => el.querySelectorAll("[data-svt]").forEach(b => b.onclick = () => { NW_SVD_TAB = b.dataset.svt; drawNWSvd(); });
+  if(NW_SVD_TAB === "plan"){
+    el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📊 ผลสำรวจสมาชิก</span><span class="pg-n">วางแผนเงินคืนทุน · มีรายชื่อ ไม่ควรฉายในที่ประชุม</span></div>${tabs}
+      <div style="margin-bottom:10px"><button class="ghost sm" id="svd_re">↻ ดึงคำตอบล่าสุด</button>${NW_SV.busy ? ` <span class="hint">⏳ กำลังดึง…</span>` : NW_SV.err ? ` <span class="hint">ดึงไม่ได้: ${esc(NW_SV.err)}</span>` : ""}</div>${nwRtHTML()}</div><div id="nwdoc" class="nwdoc"></div>`;
+    tabBind(); nwRtBind(); $("svd_re").onclick = () => nwSvLoad(true);
+    if(!NW_SV.list && !NW_SV.err) nwSvLoad(false);
+    return;
+  }
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📊 ผลสำรวจสมาชิก</span><span class="pg-n">สรุปเป็นกราฟ 1 หน้า A4 · ไม่แสดงรายชื่อ</span></div>${tabs}
     <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="cta" id="svd_pr"${ok ? "" : " disabled"}>🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="svd_re">↻ ดึงคำตอบล่าสุด</button><button class="ghost" id="svd_who"${ok ? "" : " disabled"}>${NW_SVD_WHO ? "🙈 ซ่อนรายชื่อ" : "👥 ดูรายชื่อ"}</button>
       <label class="hint" style="margin:0"><input type="checkbox" id="svd_sum"${NW_SVD_SUM ? " checked" : ""}> แสดงยอดหุ้นรวมของผู้ขอถอน</label></div></div>
     ${ok && NW_SVD_WHO ? nwSvdWho() : ""}
     <div class="card">${ok ? nwSvdPage() : NW_SV.busy ? `<p class="hint">⏳ กำลังดึงคำตอบ…</p>` : NW_SV.err ? `<p class="hint">ยังดึงคำตอบไม่ได้ ต้องวางโค้ด Apps Script ฉบับล่าสุด แล้ว Deploy เวอร์ชันใหม่ก่อน<br>(${esc(NW_SV.err)})</p>` : `<p class="hint">กดปุ่ม «ดึงคำตอบล่าสุด»</p>`}</div></div><div id="nwdoc" class="nwdoc"></div>`;
+  tabBind();
   $("svd_re").onclick = () => nwSvLoad(true);
   $("svd_who").onclick = () => { NW_SVD_WHO = !NW_SVD_WHO; drawNWSvd(); };
   $("svd_sum").onchange = e => { NW_SVD_SUM = e.target.checked; drawNWSvd(); };
