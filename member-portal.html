@@ -61,6 +61,7 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 /* ---- ผู้ใช้ ---- */
 .who{display:flex;align-items:center;gap:12px;margin:-8px 0 12px;background:var(--c-card);border:1px solid var(--c-line);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);position:relative}
 .av{width:46px;height:46px;border-radius:50%;background:linear-gradient(140deg,var(--c-gold),#FFD875);display:grid;place-items:center;font-size:24px;flex:none}
+.who .av.has{width:64px;height:64px;font-size:0;background-size:cover;background-position:center top;box-shadow:0 0 0 3px var(--c-gold)}
 .who .nm{flex:1;min-width:0}.who b{display:block;font-size:19px;color:var(--c-navy);font-weight:600;overflow-wrap:anywhere}.who span{display:block;font-size:13px;color:var(--c-soft)}
 .who button{width:auto;padding:9px 12px;font-size:14.5px}
 /* ---- เมนูล่าง ---- */
@@ -454,8 +455,64 @@ $("out").onclick = logout;
 function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
 
+/* รูปโปรไฟล์: อ่านจากหน้าบุคลากรของเว็บโรงเรียนแล้วจับคู่ด้วยชื่อ — ไม่เก็บรายชื่อไว้ในโค้ด ไม่ส่งข้อมูลสมาชิกออกไป */
+var NK_WEB = "https:\/\/www.nk.ac.th\/";
+var NK_STAFF = NK_WEB + "main\/?rest_route=\/wp\/v2\/pages&per_page=100&include=117,121,123,125,127,129,131,133,135,137,139,141,143,147,149,2134&_fields=content";
+var NK_L = null, NK_P = null;
+function nkParts(n){
+  var t = String(n || "").replace(/[\u200b\u00a0\s]+/g, " ").trim()
+    .replace(/^(ว่าที่ ?)?(ร\. ?ต\. ?|ร้อยตรี ?)?(หญิง ?)?(นางสาว|น\. ?ส\.|นาง|นาย|คุณ|ดร\.)? ?/, "").replace(/\u0e4c/g, "").replace(/ษ/g, "ศ").split(" ");
+  return [t[0] || "", t.slice(1).join("")];
+}
+function nkDist(a, b){
+  var p = [], c, i, j; for(j = 0; j <= b.length; j++) p[j] = j;
+  for(i = 1; i <= a.length; i++){ c = [i]; for(j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; }
+  return p[b.length];
+}
+/* ชื่อต้องตรง นามสกุลตรงหรือสะกดต่างเล็กน้อย และเจอคนเดียวเท่านั้น */
+function nkMatch(name, L){
+  var k = nkParts(name), f = k[0], l = k[1]; if(!f) return "";
+  var same = L.filter(function(w){ return w.f === f; }), i;
+  for(i = 0; i < same.length; i++) if(same[i].l === l) return same[i].url;
+  var near = same.filter(function(w){ return l && w.l && (nkDist(w.l, l) <= 2 || (Math.min(w.l.length, l.length) >= 4 && (w.l.indexOf(l) === 0 || l.indexOf(w.l) === 0))); });
+  return near.length === 1 ? near[0].url : "";
+}
+function nkSafe(u){
+  u = String(u || "");
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) || (u.indexOf(NK_WEB) === 0 && !/["'()\\\s]/.test(u));
+}
+function nkParse(pages){
+  var out = [];
+  pages.forEach(function(p){
+    var doc = new DOMParser().parseFromString(p.content.rendered, "text/html");
+    Array.prototype.forEach.call(doc.querySelectorAll(".tmm_member"), function(m){
+      var ph = m.querySelector(".tmm_photo"), fn = m.querySelector(".tmm_fname"), ln = m.querySelector(".tmm_lname");
+      var u = ph && /url\(["']?(https:[^"')\s]+)/.exec(ph.getAttribute("style") || "");
+      if(!u || !fn || !nkSafe(u[1])) return;
+      var name = (fn.textContent + " " + (ln ? ln.textContent : "")).replace(/\s+/g, " ").trim(), k = nkParts(name);
+      out.push({f:k[0], l:k[1], name:name, url:u[1]});
+    });
+  });
+  return out;
+}
+function nkLoad(){
+  if(NK_P) return NK_P;
+  try{ var c = JSON.parse(localStorage.getItem("nkStaff1") || "null"); if(c && Date.now() - c.at < 7 * 864e5 && c.l.length) NK_L = c.l; }catch(e){}
+  NK_P = NK_L ? Promise.resolve(NK_L) : fetch(NK_STAFF, {credentials:"omit", referrerPolicy:"no-referrer"})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ NK_L = nkParse(j); try{ localStorage.setItem("nkStaff1", JSON.stringify({at:Date.now(), l:NK_L})); }catch(e){} return NK_L; })
+    .catch(function(){ NK_P = null; return []; });
+  return NK_P;
+}
+function nkShow(m){
+  var av = document.querySelector(".who .av"), no = m.no;
+  function put(u){ if(!D || !D.me || D.me.no !== no) return; av.style.backgroundImage = u ? 'url("' + u + '")' : ""; av.classList[u ? "add" : "remove"]("has"); }
+  av.style.backgroundImage = ""; av.classList.remove("has");
+  if(m.ph && nkSafe(m.ph)) return put(m.ph);
+  nkLoad().then(function(L){ put(nkMatch(m.name, L)); });
+}
 function start(){
-  var m = D.me || {}; LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
+  var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
   show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv();
 }
 function tab(t){ ["st", "rc", "dv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }

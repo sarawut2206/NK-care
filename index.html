@@ -465,6 +465,18 @@ table.hmx th.nm{z-index:3}
 .pl b{font-weight:600}
 .pl .amt{font-family:"IBM Plex Mono",monospace;font-size:12.5px}
 .pl .sub{grid-column:2/4;font-size:11px;color:var(--soft)}
+.ava{width:34px;height:34px;flex:none;border-radius:50%;background:var(--faint) center top/cover no-repeat;display:inline-grid;place-items:center;font-style:normal;font-size:17px;padding:0;border:1px solid var(--rule)}
+.ava.has{font-size:0}
+td .ava{vertical-align:middle;margin-right:4px}
+.pl:has(.ava){grid-template-columns:34px auto 1fr auto}
+.pl .ava{grid-row:1/3;align-self:center}
+.pl:has(.ava) .sub{grid-column:3/5}
+button.ava.big{width:58px;height:58px;font-size:28px;cursor:pointer}
+button.ava.big.has{font-size:0}
+.eyebrow>button.ava{order:-1}
+.nk-edit{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.nk-edit[hidden]{display:none}
+.nk-edit select{max-width:260px}
 .pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(122px,1fr));gap:10px;align-items:end}
 .pf input,.pf select{padding:7px 9px;font-size:14px}
 .pfchk{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:26px}
@@ -958,7 +970,7 @@ tr.gr-over td{background:#FFF8F8}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-274</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.21-275</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3404,13 +3416,98 @@ function nwMemSumHTML(x, st){
     ${live.length ? cell(miss ? "⚠️" : done ? "✅" : "⏳", "สถานะการชำระ", miss ? `<b style="color:#C0202E">ค้างชำระ ${miss} เดือน</b> <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>` : done ? `ชำระเดือนนี้ (${thPer(nowP)}) แล้ว <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>` : `ยังไม่บันทึกเดือนนี้ (${thPer(nowP)}) <span class="hint">บันทึกล่าสุด ${st.last ? thPer(st.last) : "—"}</span>`, miss ? "bad" : done ? "ok" : "") : ""}
     ${early}</div></div>`;
 }
+/* รูปโปรไฟล์: อ่านจากหน้าบุคลากรของเว็บโรงเรียนแล้วจับคู่ด้วยชื่อ — ไม่เก็บรายชื่อไว้ในโค้ด ไม่ส่งข้อมูลสมาชิกออกไป */
+var NK_WEB = "https:\/\/www.nk.ac.th\/";
+var NK_STAFF = NK_WEB + "main\/?rest_route=\/wp\/v2\/pages&per_page=100&include=117,121,123,125,127,129,131,133,135,137,139,141,143,147,149,2134&_fields=content";
+var NK_L = null, NK_P = null;
+function nkParts(n){
+  var t = String(n || "").replace(/[\u200b\u00a0\s]+/g, " ").trim()
+    .replace(/^(ว่าที่ ?)?(ร\. ?ต\. ?|ร้อยตรี ?)?(หญิง ?)?(นางสาว|น\. ?ส\.|นาง|นาย|คุณ|ดร\.)? ?/, "").replace(/\u0e4c/g, "").replace(/ษ/g, "ศ").split(" ");
+  return [t[0] || "", t.slice(1).join("")];
+}
+function nkDist(a, b){
+  var p = [], c, i, j; for(j = 0; j <= b.length; j++) p[j] = j;
+  for(i = 1; i <= a.length; i++){ c = [i]; for(j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j-1] + 1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1)); p = c; }
+  return p[b.length];
+}
+/* ชื่อต้องตรง นามสกุลตรงหรือสะกดต่างเล็กน้อย และเจอคนเดียวเท่านั้น */
+function nkMatch(name, L){
+  var k = nkParts(name), f = k[0], l = k[1]; if(!f) return "";
+  var same = L.filter(function(w){ return w.f === f; }), i;
+  for(i = 0; i < same.length; i++) if(same[i].l === l) return same[i].url;
+  var near = same.filter(function(w){ return l && w.l && (nkDist(w.l, l) <= 2 || (Math.min(w.l.length, l.length) >= 4 && (w.l.indexOf(l) === 0 || l.indexOf(w.l) === 0))); });
+  return near.length === 1 ? near[0].url : "";
+}
+function nkSafe(u){
+  u = String(u || "");
+  return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u) || (u.indexOf(NK_WEB) === 0 && !/["'()\\\s]/.test(u));
+}
+function nkParse(pages){
+  var out = [];
+  pages.forEach(function(p){
+    var doc = new DOMParser().parseFromString(p.content.rendered, "text/html");
+    Array.prototype.forEach.call(doc.querySelectorAll(".tmm_member"), function(m){
+      var ph = m.querySelector(".tmm_photo"), fn = m.querySelector(".tmm_fname"), ln = m.querySelector(".tmm_lname");
+      var u = ph && /url\(["']?(https:[^"')\s]+)/.exec(ph.getAttribute("style") || "");
+      if(!u || !fn || !nkSafe(u[1])) return;
+      var name = (fn.textContent + " " + (ln ? ln.textContent : "")).replace(/\s+/g, " ").trim(), k = nkParts(name);
+      out.push({f:k[0], l:k[1], name:name, url:u[1]});
+    });
+  });
+  return out;
+}
+function nkLoad(){
+  if(NK_P) return NK_P;
+  try{ var c = JSON.parse(localStorage.getItem("nkStaff1") || "null"); if(c && Date.now() - c.at < 7 * 864e5 && c.l.length) NK_L = c.l; }catch(e){}
+  NK_P = NK_L ? Promise.resolve(NK_L) : fetch(NK_STAFF, {credentials:"omit", referrerPolicy:"no-referrer"})
+    .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function(j){ NK_L = nkParse(j); try{ localStorage.setItem("nkStaff1", JSON.stringify({at:Date.now(), l:NK_L})); }catch(e){} return NK_L; })
+    .catch(function(){ NK_P = null; return []; });
+  return NK_P;
+}
+function nkPhoto(no){
+  const own = ((S.nw && S.nw.photo) || {})[no]; if(own && nkSafe(own)) return own;
+  const x = NW.person(no); return x && NK_L ? nkMatch(x.name, NK_L) : "";
+}
+function nkFill(root){
+  const put = () => root.querySelectorAll("[data-ph]").forEach(e => { const u = nkPhoto(e.dataset.ph); e.style.backgroundImage = u ? `url("${u}")` : ""; e.classList.toggle("has", !!u); });
+  put(); nkLoad().then(put);
+}
+function nkSet(no, url){
+  const m = Object.assign({}, S.nw.photo || {}); if(url) m[no] = url; else delete m[no];
+  S.nw.photo = m; save();
+}
+/* ย่อรูปจากเครื่องเป็นสี่เหลี่ยมจัตุรัส 180px ก่อนเก็บ (ราว 10 KB ต่อคน) */
+function nkFromFile(file, done){
+  const img = new Image(), src = URL.createObjectURL(file);
+  img.onload = () => { const k = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 180;
+    c.getContext("2d").drawImage(img, (img.width - k) / 2, (img.height - k) / 4, k, k, 0, 0, 180, 180); URL.revokeObjectURL(src); done(c.toDataURL("image\/jpeg", .82)); };
+  img.onerror = () => { URL.revokeObjectURL(src); alert("เปิดรูปนี้ไม่ได้ ลองรูปแบบ JPG หรือ PNG"); };
+  img.src = src;
+}
+const nkAvaHTML = no => `<button type="button" class="ava big" id="nk_ava" data-ph="${esc(no)}" title="แตะเพื่อเปลี่ยนรูป">👤</button>`;
+const nkEditHTML = () => `<div class="nk-edit" id="nk_edit" hidden><select id="nk_sel"><option value="">กำลังโหลดรูปจากเว็บโรงเรียน…</option></select>
+      <button type="button" class="ghost sm" id="nk_up">📁 รูปจากเครื่อง</button><button type="button" class="ghost sm" id="nk_auto">ใช้รูปอัตโนมัติ</button><input type="file" id="nk_file" accept=".jpg,.jpeg,.png,.webp" hidden></div>`;
+function nkBind(root, no, redraw){
+  nkFill(root);
+  const box = root.querySelector("#nk_edit"), btn = root.querySelector("#nk_ava"); if(!box || !btn) return;
+  const sel = box.querySelector("#nk_sel"), file = box.querySelector("#nk_file");
+  btn.onclick = () => { box.hidden = !box.hidden; if(box.hidden) return;
+    nkLoad().then(L => { if(sel.options.length > 1) return;
+      sel.options[0].textContent = L.length ? "เลือกรูปจากเว็บโรงเรียน…" : "โหลดรูปจากเว็บโรงเรียนไม่ได้";
+      L.slice().sort((a, b) => a.name.localeCompare(b.name, "th")).forEach(w => sel.add(new Option(w.name, w.url))); }); };
+  sel.onchange = () => { if(sel.value){ nkSet(no, sel.value); redraw(); } };
+  box.querySelector("#nk_up").onclick = () => file.click();
+  file.onchange = () => { if(file.files[0]) nkFromFile(file.files[0], u => { nkSet(no, u); redraw(); }); };
+  box.querySelector("#nk_auto").onclick = () => { nkSet(no, ""); redraw(); };
+}
 function nwPanel(x, kind){
   const st = nwState(x), tel = (prof(x.no)||{}).tel, view = (S.npv && S.npv[x.no]) || "all", D = nwDivCfg(), sm = nwSum(x, D), by = st.by;
   const tabs = [["all", "สรุปรวม"], ...NW_ACC.map(k => [k, NW_ACCN[k]])].map(([k, l]) => `<button class="vt ${view===k?"on":""}" data-vt="${k}">${l}${
     k === "all" ? "" : `<span class="vtn">${k === "free" ? "หุ้น " + B0(by.free.shares) : "หนี้ " + B0(by[k].debt)}</span>`}</button>`).join("");
   return `<div class="card" style="border-left:4px solid ${kind==="loan"?"var(--brand2)":"var(--green)"}">
     <div class="pe-hd">
-    <div class="eyebrow"><span class="no">${esc(x.no)}</span>${esc(x.name)}
+    <div class="eyebrow">${nkAvaHTML(x.no)}<span class="no">${esc(x.no)}</span>${esc(x.name)}
       <span class="pill ${kind==="loan"?"":"grn"}">${kind==="loan"?"ผู้กู้":"ผู้ฝาก"}</span>
       ${st.missed && kind==="loan" ? `<span class="pill red">ค้าง ${st.missed} งวด</span>` : ""}
       ${tel?`<span class="hint">โทร ${esc(tel)}</span>`:""}
@@ -3420,6 +3517,7 @@ function nwPanel(x, kind){
         <details class="pe-more"><summary>⋯ เพิ่มเติม</summary><div>
           <button class="ghost sm" id="nw_p2" title="ตามรูปแบบใบสรุปเดิม ช่วงและอัตราตั้งที่แท็บ ใบสรุป + ปันผล">ใบสรุป + ปันผล</button>
           <button class="ghost sm" id="nw_out" style="color:var(--danger)" title="ลบออกจากทะเบียน — กู้คืนได้">ลาออก / ลบสมาชิก</button></div></details></span></div>
+    ${nkEditHTML()}
     <div class="vtabs">${tabs}<span class="pj" id="pe_jump"></span></div>
     </div>
     <div class="stats pst">
@@ -3901,7 +3999,7 @@ function drawNW(kind){
       <input id="nq" placeholder="ค้นชื่อ / เลขสมาชิก" value="${esc(S.nq||"")}">
       <div class="pe-list">
         ${list.map(a=>`<button class="pl ${a.x.no===S.nsel[kind]?"on":""}" data-ns="${esc(a.x.no)}">
-          <span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b>
+          <i class="ava" data-ph="${esc(a.x.no)}">👤</i><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b>
           <span class="amt">${B0(kind==="loan" ? a.st.debt : a.st.shares)}</span>
           <span class="sub">${kind === "loan" ? `${a.st.lastPaid ? "จ่ายล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการชำระ"}${a.st.missed ? ` · <b style="color:var(--red)">ค้าง ${a.st.missed} งวด</b>` : ""}${a.st.wait.length ? ` · <b style="color:var(--brand2)">รอลงรับ ${a.st.wait.length}</b>` : ""}` : `${a.st.lastPaid ? "ฝากล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการฝาก"}${a.st.nAll ? ` · <b style="color:var(--red)">ยังไม่ฝาก ${a.st.nAll} งวด</b>` : ""}`}</span></button>`).join("")
           || '<p class="hint" style="padding:10px 4px">ไม่พบ</p>'}
@@ -3913,6 +4011,7 @@ function drawNW(kind){
   <div class="nwdoc" id="nwdoc"></div>`;
 
   bindNwImport();
+  nkBind(el, cur ? cur.x.no : "", () => { const y = window.scrollY; drawNW(kind); window.scrollTo(0, y); });
   const calTo = () => { const r = $("nw_cur"), b = r && r.closest(".tbl"); if(b) b.scrollTop = Math.max(0, r.offsetTop - b.clientHeight/2); };
   $("nw_cal").ontoggle = e => { S.ncal = e.target.open; if(e.target.open) calTo(); };
   if($("cv_all")){ $("cv_all").ontoggle = e => { S.ncvall = e.target.open; };
@@ -5962,9 +6061,10 @@ function nwMdbEditor(no){
   const p = prof(no), g = (f, l, t, o) => mfIn(no, f, l, t, o), st = nwState(x);
   const myCons = nwCons().filter(c => c.no === no), gOf = nwCons().filter(c => c.g1 === no || c.g2 === no);
   return `<div class="card" id="mdb_ed" style="border-left:4px solid var(--brand2)">
-    <div class="eyebrow"><span class="no">${esc(no)}</span>${esc(x.name)} <span class="pill ${st.debt > 0.005 ? "" : "grn"}">${st.debt > 0.005 ? "ผู้กู้" : "ผู้ฝาก"}</span>
+    <div class="eyebrow">${nkAvaHTML(no)}<span class="no">${esc(no)}</span>${esc(x.name)} <span class="pill ${st.debt > 0.005 ? "" : "grn"}">${st.debt > 0.005 ? "ผู้กู้" : "ผู้ฝาก"}</span>
       <span data-mpill="${esc(no)}">${nwMdbPill(no)}</span>
       <span style="margin-left:auto"><button class="ghost sm" id="mdb_prev">◀ คนก่อนหน้า</button> <button class="ghost sm" id="mdb_next">คนถัดไป ▶</button></span></div>
+    ${nkEditHTML()}
     ${nwOcrHTML(no)}
     <div class="eyebrow" style="margin-top:6px">ข้อมูลสมาชิก</div>
     <div class="pf">${g("name", "ชื่อ–สกุล (ใส่คำนำหน้าได้ — ใช้พิมพ์ในเอกสาร)", "text", {span:2})}${g("cid", "เลขบัตรประชาชน (๑๓ หลัก)", "text", {ph:"x-xxxx-xxxxx-xx-x"})}${g("dob", "วันเกิด", "date")}
@@ -6071,11 +6171,12 @@ function drawNWMdb(){
         <select id="mdb_f" style="width:auto"><option value="all">ทุกคน</option><option value="miss" ${f === "miss" ? "selected" : ""}>ขาดข้อมูล</option><option value="loan" ${f === "loan" ? "selected" : ""}>ผู้กู้</option><option value="save" ${f === "save" ? "selected" : ""}>ผู้ฝาก</option></select>
         <button class="ghost sm" id="mdb_csv" style="margin-left:auto" title="ไฟล์มีข้อมูลส่วนบุคคล เก็บรักษาให้ปลอดภัย">ส่งออก CSV</button></div>
       <div class="tbl" style="max-height:300px"><table><thead><tr><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">เลขบัตรประชาชน</th><th class="l">ตำแหน่ง</th><th class="l">โทร</th><th class="l">ที่อยู่</th><th class="l">ความครบถ้วน</th></tr></thead><tbody>
-        ${list.map(x => { const p = prof(x.no); return `<tr data-mdbr="${esc(x.no)}" style="cursor:pointer${x.no === sel ? ";background:var(--faint)" : ""}"><td class="l">${esc(x.no)}</td><td class="l"><b>${esc(x.name)}</b></td>
+        ${list.map(x => { const p = prof(x.no); return `<tr data-mdbr="${esc(x.no)}" style="cursor:pointer${x.no === sel ? ";background:var(--faint)" : ""}"><td class="l">${esc(x.no)}</td><td class="l"><i class="ava" data-ph="${esc(x.no)}">👤</i> <b>${esc(x.name)}</b></td>
           <td class="l">${p.cid ? esc(mfCid(p.cid)) : "—"}</td><td class="l">${esc(p.pos || "—")}</td><td class="l">${esc(p.tel || "—")}</td>
           <td class="l" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(p.addr || "—")}</td><td class="l" data-mpill="${esc(x.no)}">${nwMdbPill(x.no)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่พบ</td></tr>'}</tbody></table></div></div>
     ${sel ? nwMdbEditor(sel) : ""}</div>`;
   nwBindMf(el); if(sel) nwBindOcr(el, sel);
+  nkBind(el, sel, () => { const y = window.scrollY; drawNWMdb(); window.scrollTo(0, y); });
   nwMfiBind(el, () => { const y = window.scrollY; drawNWMdb(); window.scrollTo(0, y); });
   const go = d => { const j = idx + d; if(list[j]){ S.mdbSel = list[j].no; drawNWMdb(); const e = $("mdb_ed"); if(e) e.scrollIntoView({block:"start"}); } };
   if($("mdb_prev")) $("mdb_prev").onclick = () => go(-1); if($("mdb_next")) $("mdb_next").onclick = () => go(1);
@@ -13886,7 +13987,7 @@ const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s
 function nwPtlMember(x, C){
   const rc = []; [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
-  return {no:x.no, name:x.name, at:thDay(nwToday()), fmt:2, rc, dv};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
