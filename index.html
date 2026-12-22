@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-312</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-313</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14385,6 +14385,7 @@ function drawNWPair(){
 /* ---------- เมนูเฉพาะกิจ: โอนหุ้นระหว่าง 2 ราย → วิเคราะห์สัญญา → ทำสัญญาใหม่ + ปิดสัญญาเดิม ----------
    ทุกขั้นที่แก้ข้อมูลมีปุ่มย้อนกลับ (เก็บภาพข้อมูลทั้งชุดก่อนแก้) · อ่านข้อมูลจากทะเบียนเดิม ไม่มีตารางแยก */
 const nwXfers = () => (S.nw.xfer || (S.nw.xfer = []));
+const nwXferNext = d => { const yy = String(+String(d || nwToday()).slice(0, 4) + 543).slice(2); return `โอนหุ้น ${yy}/${String(nwXfers().filter(q => String(q.no || "").indexOf("โอนหุ้น " + yy + "/") === 0).length + 1).padStart(3, "0")}`; };
 function nwTfRec(){ const P = NW_PAIR; return nwXfers().filter(q => (q.from === P.a && q.to === P.b) || (q.from === P.b && q.to === P.a)).pop() || null; }
 function nwTfPlan(){
   const P = NW_PAIR, A = nwPairInfo(P.a), C = nwPairInfo(P.b); if(!A || !C || A.x.no === C.x.no) return null;
@@ -14400,12 +14401,12 @@ function nwTfPlan(){
 /* ---- เอกสารชุดโอนหุ้น + รับโอนหนี้ + สัญญากู้ใหม่ ---- */
 const nwTfSg = (name, role) => `<div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div><div>( ${name ? esc(name) : ".............................................."} )</div><div class="rl">${role}</div><div class="rl">วันที่ ..............................</div></div>`;
 const nwTfHd = (t, D) => `${logo()}<div class="kt1">${t}</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
-    <div class="rt">เลขที่: <b class="f">${esc(D.ref === "ร่าง" ? "ร่าง" : D.ref)}</b></div><div class="rt">ทำที่ โรงเรียนมัธยมวัดหนองแขม</div><div class="rt" style="margin-top:5px">วันที่ ${thDate(D.d)}</div>`;
+    <div class="rt">เลขที่บันทึกการโอนหุ้น: <b class="f">${esc(D.ref)}</b>${D.draft ? " (ร่าง)" : ""}</div><div class="rt">ทำที่ โรงเรียนมัธยมวัดหนองแขม</div><div class="rt" style="margin-top:5px">วันที่ ${thDate(D.d)}</div>`;
 const nwTfPt = (role, no, name) => party(role, name, no, prof(no));
 function nwTfData(T, X, opt){
   const rec = T.rec, fr = T.fr.x, to = T.to.x, F = X.F, amt = rec ? rec.amt : T.amt, nm = no => { const q = no ? NW.person(no) : null; return q ? {no, name:q.name} : null; };
   const cats = rec ? rec.cats : (T.byCat ? T.pick.map(([k, t]) => [t, T.fr.src[k]]) : [["ตามจำนวนที่กำหนด", T.amt]]);
-  return {d:rec ? rec.d : nwToday(), ref:rec ? rec.id : "ร่าง", fr:{no:fr.no, name:fr.name}, to:{no:to.no, name:to.name}, amt, cats,
+  return {d:rec ? rec.d : nwToday(), ref:rec ? (rec.no || rec.id) : nwXferNext(nwToday()), draft:!rec, fr:{no:fr.no, name:fr.name}, to:{no:to.no, name:to.name}, amt, cats,
     sh:{frB:rec ? r2(T.fr.st.shares + rec.amt) : T.fr.st.shares, frA:rec ? T.fr.st.shares : T.after(T.fr), toB:rec ? r2(T.to.st.shares - rec.amt) : T.to.st.shares, toA:rec ? T.to.st.shares : T.after(T.to)},
     bor:{no:X.bor.no, name:X.bor.name}, oth:{no:X.oth.no, name:X.oth.name}, cl:X.cl.map(z => ({no:z.x.no, name:z.x.name, pk:NLP[z.k], code:z.code, debt:z.debt})),
     ebRest:X.Eb.rest, ebCode:((nwCon(X.bor.no, "สามัญ") || {}).code) || "", N:X.N, T:opt ? opt.t : 0, Mp:opt ? opt.Mp : 0, Bm:X.Bm, p1:X.p1, dc:X.dc, code:(F.code || "").trim() || nwNextConNo(X.dc),
@@ -14414,7 +14415,7 @@ function nwTfData(T, X, opt){
 function nwTfSummary(D){
   const row = (a, b, c) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`, fr = D.fr, to = D.to;
   const dbt = no => no === D.bor.no ? r2(D.ebRest) : D.cl.filter(z => z.no === no).reduce((u, z) => u + z.debt, 0);
-  return `<div class="kpage"><div class="kt1">ใบสรุปการโอนหุ้นและโอนหนี้ระหว่างสมาชิก</div><div class="rt">เลขที่: <b class="f">${esc(D.ref)}</b> · วันที่ ${thDate(D.d)}</div>
+  return `<div class="kpage"><div class="kt1">ใบสรุปการโอนหุ้นและโอนหนี้ระหว่างสมาชิก</div><div class="rt">เลขที่บันทึกการโอนหุ้น: <b class="f">${esc(D.ref)}</b>${D.draft ? " (ร่าง)" : ""} · วันที่ ${thDate(D.d)}</div>
     <div class="ksec">1 · รายการที่ดำเนินการ</div>
     <table class="kt"><tbody><tr><td>โอนหุ้น ${B(D.amt)} บาท</td><td><b>${esc(fr.name)}</b> (${esc(fr.no)}) → <b>${esc(to.name)}</b> (${esc(to.no)})<br><span class="kh">${D.cats.map(([t, v]) => esc(t) + " " + B(v)).join(" · ")}</span></td></tr>
       <tr><td>โอนหนี้และรวมเป็นสัญญาเดียว</td><td><b>${esc(D.oth.name)}</b> (${esc(D.oth.no)}) → <b>${esc(D.bor.name)}</b> (${esc(D.bor.no)})</td></tr></tbody></table>
@@ -14426,7 +14427,7 @@ function nwTfSummary(D){
     <table class="kt"><tbody><tr><td>เลขที่สัญญา</td><td><b>${esc(D.code)}</b></td></tr><tr><td>วงเงิน</td><td><b>${B(D.N)}</b> บาท (${bahtText(D.N)})</td></tr>
       <tr><td>จำนวนงวด / ผ่อนต่อเดือน / งวดแรก</td><td><b>${D.T || "…"}</b> งวด / <b>${D.Mp ? B(D.Mp) : "…"}</b> บาท (รวมหุ้นประจำ) / ${thDate(D.p1)}</td></tr>
       <tr><td>สัญญาเดิมที่ปิด</td><td>${D.cl.map(z => esc(z.code || z.pk) + " (" + esc(z.name.split(/\s+/)[0]) + " " + B(z.debt) + ")").join(" · ")}${D.ebCode ? " · " + esc(D.ebCode) + " (ถูกแทนที่ด้วยสัญญาใหม่)" : ""}</td></tr></tbody></table>
-    <div class="ksigs" style="grid-template-columns:1fr 1fr 1fr">${nwTfSg("", "ผู้จัดทำ / เหรัญญิก")}${nwTfSg("", "ผู้ตรวจสอบ")}${nwTfSg("", "ประธาน — อนุมัติ")}</div></div>`;
+    <div class="ksigs" style="grid-template-columns:1fr 1fr 1fr">${nwTfSg(FIN(), "ผู้จัดทำ / กรรมการฝ่ายบัญชี")}${nwTfSg(DEBT(), "กรรมการฝ่ายติดตามหนี้ (ผู้ตรวจสอบ)")}${nwTfSg(CHAIR(), "ประธานคณะกรรมการ — อนุมัติ")}</div></div>`;
 }
 function nwTfDocShare(D){
   const fr = D.fr, to = D.to, over = D.sh.toA > D.cap + 0.005;
@@ -14452,14 +14453,14 @@ function nwTfDocShare(D){
     <p class="i">5.2 การโอนหุ้นนี้ไม่ทำให้หนี้ของฝ่ายใดเปลี่ยนไปโดยตัวมันเอง การรับโอนหนี้ (ถ้ามี) ให้เป็นไปตามหนังสือสัญญายอมรับภาระหนี้ที่ทำแยกต่างหาก</p>
     ${over ? `<p class="i">5.3 หุ้นของผู้รับโอนหลังโอนเกินเพดาน ${B0(D.cap)} บาท ส่วนที่เกินให้ถือเป็น «ฝากเพิ่มพิเศษ» แยกบัญชีตามข้อตกลงกลุ่มบุคคล</p>` : ""}
     <div class="h">ข้อ 6. เงินปันผลประจำปี</div>
-    <p class="i">เงินปันผลของหุ้นที่โอนในปีที่โอน ให้คิดตามหลักเกณฑ์ของกลุ่มบุคคล โดยใช้ยอดหุ้นของแต่ละฝ่ายหลังโอนตั้งแต่วันที่บันทึกการโอนเป็นต้นไป</p>
+    <p class="i">เงินปันผลที่กลุ่มบุคคลจ่ายแล้วก่อนวันโอน เป็นสิทธิ์ของผู้โอนและไม่ถูกเรียกคืน การโอนนี้ไม่กระทบเงินปันผลดังกล่าว ส่วนปันผลของรอบถัดไปให้คิดตามยอดหุ้นของแต่ละฝ่ายหลังโอนตั้งแต่วันที่บันทึกการโอน</p>
     <div class="h">ข้อ 7. การฝากหุ้นต่อเดือนของผู้โอน</div>
     <p class="i">ผู้โอนแจ้งความประสงค์เกี่ยวกับการฝากหุ้นสมัครใจรายเดือนหลังโอน (ทำเครื่องหมาย)<br>
       &nbsp;&nbsp;☐ หยุดฝากเพิ่มสมัครใจตั้งแต่งวดถัดไป &nbsp;&nbsp; ☐ ฝากต่อ เดือนละ ........................ บาท (ไม่เกินเพดานหุ้นของกลุ่ม)</p>
     <div class="h">ข้อ 8. ข้อตกลงที่ใช้บังคับ</div>
     <p class="i">ผู้โอนและผู้รับโอนได้อ่านและยอมรับ ${DOC_AGREEREF} หากข้อใดขัดกับสัญญานี้หรือกฎหมาย ให้บังคับตามกฎหมายและสัญญานี้ตามลำดับ ค่าตอบแทนระหว่างผู้โอนกับผู้รับโอน (ถ้ามี) เป็นเรื่องของสองฝ่าย กลุ่มบุคคลไม่เกี่ยวข้อง</p>
     <p>สัญญานี้ทำขึ้นเป็นสามฉบับ มีข้อความตรงกัน ผู้โอน ผู้รับโอน และกลุ่มบุคคลเก็บไว้ฝ่ายละหนึ่งฉบับ คู่สัญญาได้อ่านและเข้าใจข้อความโดยตลอดแล้ว จึงลงลายมือชื่อไว้เป็นหลักฐาน</p>
-    <div class="ksigs" style="grid-template-columns:1fr 1fr;margin-top:10px">${nwTfSg(fr.name, "ผู้โอน")}${nwTfSg(to.name, "ผู้รับโอน")}${nwTfSg("", "ประธาน / ผู้แทนคณะกรรมการ (ให้ความยินยอม)")}${nwTfSg("", "เหรัญญิก (บันทึกทะเบียน)")}${nwTfSg("", "พยาน")}${nwTfSg("", "พยาน")}</div>`;
+    <div class="ksigs" style="grid-template-columns:1fr 1fr;margin-top:10px">${nwTfSg(fr.name, "ผู้โอน")}${nwTfSg(to.name, "ผู้รับโอน")}${nwTfSg(CHAIR(), "ประธานคณะกรรมการ (ให้ความยินยอม)")}${nwTfSg(FIN(), "กรรมการฝ่ายบัญชี (บันทึกทะเบียน)")}${nwTfSg("", "พยาน")}${nwTfSg("", "พยาน")}</div>`;
   return [p1, p2].map((b, i) => pg(i + 1, 2, b, "ผู้โอน")).join("");
 }
 function nwTfDocDebt(D){
@@ -14489,7 +14490,7 @@ function nwTfDocDebt(D){
       <tr><td>ผู้ค้ำประกัน</td><td>${g.length ? g.map((q, i) => `${i + 1}. ${esc(q.name)} (${esc(q.no)})`).join("<br>") : "……………………………………………"}</td></tr></tbody></table></div>`;
   const p2 = `<p class="i">3.1 ผู้รับโอนหนี้ลงนามในสัญญาเงินกู้ฉบับใหม่พร้อมหนังสือนี้ และถือว่าสัญญาเงินกู้ฉบับใหม่ใช้แทนหนี้ตามข้อ 1 ทั้งหมด</p>
     <div class="h">ข้อ 4. การโอนหุ้นที่เกี่ยวข้อง</div>
-    <p class="i">ผู้โอนหนี้โอนหุ้นให้ผู้รับโอนหนี้ ${B(D.amt)} บาท ตามสัญญาโอนหุ้นที่ทำพร้อมกัน โดยสมัครใจ เพื่อเป็นหลักประกันของผู้รับโอนหนี้ ทั้งนี้ผู้โอนหนี้ยืนยันว่าไม่มีบุคคลใดบังคับหรือกดดันให้โอน</p>
+    <p class="i">ผู้โอนหนี้โอนหุ้นให้ผู้รับโอนหนี้ ${B(D.amt)} บาท ตามสัญญาโอนหุ้นและบันทึกการโอนหุ้นเลขที่ <b>${esc(D.ref)}</b> โดยสมัครใจ เพื่อเป็นหลักประกันของผู้รับโอนหนี้ ทั้งนี้ผู้โอนหนี้ยืนยันว่าไม่มีบุคคลใดบังคับหรือกดดันให้โอน</p>
     <div class="h">ข้อ 5. การปิดบัญชีสัญญาเดิม</div>
     <p class="i">5.1 ผู้ให้กู้จะปิดบัญชีหนี้และหยุดการหักยอดผ่อนชำระของสัญญาเดิมตามข้อ 1 นับแต่วันที่ทำสัญญาใหม่ และบันทึกในทะเบียนว่า ปิดเพราะโอนหนี้ไปสัญญา <b>${esc(D.code)}</b></p>
     <p class="i">5.2 ผู้ค้ำประกันของสัญญาเดิมที่โอนหนี้พ้นจากความรับผิดตามสัญญาเดิมนั้น เว้นแต่ผู้ที่ลงนามค้ำประกันสัญญาใหม่ ซึ่งรับผิดตามหนังสือค้ำประกันและหนังสือยินยอมของสัญญาใหม่</p>
@@ -14497,7 +14498,7 @@ function nwTfDocDebt(D){
     <p class="i">หากผู้รับโอนหนี้ผิดนัดชำระสัญญาใหม่ ให้ใช้ค่าทวงถาม ดอกเบี้ยผิดนัด และขั้นตอนต่อผู้ค้ำประกันตามสัญญาเงินกู้ฉบับใหม่และข้อตกลงกลุ่มบุคคล ผู้โอนหนี้ไม่ต้องรับผิดชอบหนี้ตามสัญญาใหม่ เว้นแต่ได้ลงนามเป็นผู้ค้ำประกัน</p>
     <div class="h">ข้อ 7. ข้อตกลงที่ใช้บังคับ</div>
     <p class="i">คู่สัญญาได้อ่านและยอมรับ ${DOC_AGREEREF} การแจ้งและการเก็บหลักฐานทำได้ด้วยระบบดิจิทัลของกลุ่มบุคคล หนังสือนี้ทำเป็นสามฉบับ มีข้อความตรงกัน ผู้ให้กู้ ผู้โอนหนี้ และผู้รับโอนหนี้ถือไว้ฝ่ายละหนึ่งฉบับ</p>
-    <div class="ksigs" style="grid-template-columns:1fr 1fr;margin-top:10px">${nwTfSg(oth.name, "ผู้โอนหนี้")}${nwTfSg(bor.name, "ผู้รับโอนหนี้")}${nwTfSg("", "ประธาน — ผู้ให้กู้ (ให้ความยินยอม)")}${nwTfSg("", "เหรัญญิก — ผู้ให้กู้")}${nwTfSg(g[0] ? g[0].name : "", "ผู้ค้ำประกันสัญญาใหม่ ที่ 1 (รับทราบ)")}${nwTfSg(g[1] ? g[1].name : "", "ผู้ค้ำประกันสัญญาใหม่ ที่ 2 (รับทราบ)")}${nwTfSg("", "พยาน")}${nwTfSg("", "พยาน")}</div>`;
+    <div class="ksigs" style="grid-template-columns:1fr 1fr;margin-top:10px">${nwTfSg(oth.name, "ผู้โอนหนี้")}${nwTfSg(bor.name, "ผู้รับโอนหนี้")}${nwTfSg(CHAIR(), "ประธานคณะกรรมการ — ผู้ให้กู้ (ให้ความยินยอม)")}${nwTfSg(FIN(), "กรรมการฝ่ายบัญชี — ผู้ให้กู้")}${nwTfSg(g[0] ? g[0].name : "", "ผู้ค้ำประกันสัญญาใหม่ ที่ 1 (รับทราบ)")}${nwTfSg(g[1] ? g[1].name : "", "ผู้ค้ำประกันสัญญาใหม่ ที่ 2 (รับทราบ)")}${nwTfSg("", "พยาน")}${nwTfSg("", "พยาน")}</div>`;
   return [p1, p2].map((b, i) => pg(i + 1, 2, b, "ผู้รับโอนหนี้")).join("");
 }
 function nwTfPrint(which){
@@ -14519,11 +14520,11 @@ function nwTfApprove(T){
   if(nwLockedP(p)) return "งวด " + thPer(p) + " ถูกล็อกแล้ว — ปลดล็อกก่อนจึงบันทึกได้";
   if(!(T.amt > 0.005)) return "ยังไม่ได้เลือกหุ้นที่จะโอน";
   if(T.amt > T.fr.st.shares + 0.005) return "จำนวนโอนมากกว่าหุ้นของผู้โอน";
-  const id = "X" + Math.random().toString(36).slice(2, 7), note = m => `โอนหุ้น ${m} (${id})`;
+  const id = "X" + Math.random().toString(36).slice(2, 7), no = nwXferNext(d), note = m => `โอนหุ้น ${m} (${no})`;
   const put = (no, amt, why) => { const r0 = NW.row(no, p, "free"), cur = r0 ? num(r0.sh) : 0, xa = r0 ? num(r0.xfAmt) : 0;
     NW.set(no, p, "free", {sh:r2(cur + amt), xfAmt:r2(xa + amt), d, note:((r0 && r0.note) ? r0.note + " · " : "") + why}); };
   put(fr.no, -T.amt, note("ให้ " + to.name)); put(to.no, T.amt, note("รับจาก " + fr.name));
-  nwXfers().push({id, d, p, from:fr.no, to:to.no, amt:T.amt, cats:T.byCat ? T.pick.map(([k, t]) => [t, T.fr.src[k]]) : [["ตามจำนวนที่กำหนด", T.amt]]});
+  nwXfers().push({id, no, d, p, from:fr.no, to:to.no, amt:T.amt, cats:T.byCat ? T.pick.map(([k, t]) => [t, T.fr.src[k]]) : [["ตามจำนวนที่กำหนด", T.amt]]});
   return "";
 }
 function nwTfSaveUndo(){ const st = NW_PAIR.ustack || []; NW_PAIR.undo = st.length ? st[st.length - 1] : null; try{ if(st.length) localStorage.setItem("kbk_pair_undo", JSON.stringify(st)); else localStorage.removeItem("kbk_pair_undo"); }catch(e){} }
@@ -14538,7 +14539,7 @@ try{ let u = JSON.parse(localStorage.getItem("kbk_pair_undo") || "null"); if(u &
 function nwTfApproveOnly(){
   const T = nwTfPlan(); if(!T || T.rec) return;
   if(!(T.amt > 0.005)){ alert("ยังไม่ได้เลือกหุ้นที่จะโอน"); return; }
-  const dl = T.dd >= 0.5 ? `\n\nปันผลหุ้นปี 2569 (ประมาณ): ${T.fr.short} −${B(T.dd)} · ${T.to.short} +${B(T.dd)}` : "";
+  const dl = "";
   if(!confirm(`อนุมัติโอนหุ้น ${B(T.amt)} บาท\nจาก ${T.fr.x.name}  →  ${T.to.x.name}\n\nระบบบันทึกรายการโอนในงวด ${thPer(nwCurP())} แล้วสรุปหุ้นปัจจุบันให้ จากนั้นจึงทำสัญญาใหม่ในขั้นถัดไป (ย้อนกลับได้)${dl}`)) return;
   const snap = JSON.stringify(S.nw), w = nwTfApprove(T);
   if(w){ S.nw = JSON.parse(snap); _oweMemo = null; alert(w); return; }
@@ -14649,7 +14650,6 @@ function drawNWPairTf(){
   const warn = rec ? "" : `<div class="card"><div class="eyebrow">ข้อควรรู้ก่อนอนุมัติ</div>${[
     T.after(to) > SHARE_CAP + 0.005 ? [bad, `${esc(to.short)} จะมีหุ้น ${B(T.after(to))} เกินเพดาน ${B0(SHARE_CAP)} อยู่ ${B(T.after(to) - SHARE_CAP)}`] : null,
     T.pick.some(([k]) => k === "prior") ? [amb, "รวมหุ้นก่อนทำสัญญาด้วย — ระวังกระทบสิทธิ์/วงเงินกู้ของผู้โอน"] : null,
-    T.dd >= 0.5 ? [amb, `ปันผลหุ้นปี 2569 คิดจากหุ้นสิ้นงวด: ${esc(fr.short)} −${B(T.dd)} · ${esc(to.short)} +${B(T.dd)} ถ้าบันทึกโอนตอนนี้`] : null,
     (mon > 0.005 || monV > 0.005) ? [amb, `ยอดที่ ${esc(fr.short)} ส่งเข้าหุ้นอยู่ต่อเดือน: ในสัญญา ${B(mon)}${monV > 0.005 ? ` · สมัครใจ ${B(monV)}` : ""} — สัญญาเดิมที่ปิดจะหยุดส่งยอดในสัญญา ส่วนฝากสมัครใจต้องตัดสินใจเอง (ระบุในสัญญาโอนหุ้นข้อ 7)`] : null,
     [ok, `การอนุมัติจะทำพร้อมกัน: โอนหุ้น → รับโอนหนี้ → ออกสัญญาใหม่ → ปิดสัญญาเดิมทั้งหมด (ย้อนกลับได้ทั้งชุด)`]].filter(Boolean).map(([c, t]) => `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${c}">${t}</div>`).join("")}</div>`;
   if(!rec){
