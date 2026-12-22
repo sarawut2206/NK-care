@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-316</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-317</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8733,7 +8733,7 @@ function nwJoinDoc(f0){
     <div class="ksec">ส่วนที่ 2 · การสมัครและเงินหุ้น</div>
     ${kf(["หุ้นแรกเข้า (บาท)", dt(money(f.d0), 90)], ["หุ้นประจำรายเดือน (บาท)", dt(money(f.shM), 90)])}
     ${kf(["วิธีชำระ", ck(false, "โอนเข้าบัญชีกลุ่ม") + " &nbsp; " + ck(false, "เงินสด") + " &nbsp; " + ck(false, "อื่น ๆ") + " " + dt("", 120)])}
-    <div class="kh" style="margin:1px 0 0">บัญชีรับโอนของกลุ่ม: ${e(ga.bank)} · เลขที่บัญชี <b>${ga.no ? e(ga.no) : "........................"}</b><br>ชื่อบัญชี ${e(ga.name)}</div>
+    <div class="ack" style="margin:3px 0 2px;padding:4px 8px"><b>โอนหุ้นเข้าบัญชีกลุ่ม</b> ${e(ga.bank)} · เลขที่บัญชี <b>${ga.no ? e(ga.no) : "........................"}</b><br>ชื่อบัญชี ${e(ga.name)}</div>
     <div class="ksec">ส่วนที่ 3 · บัญชีธนาคาร และบุคคลที่ติดต่อได้</div>
     ${kf(["ธนาคาร", dt(f.bank, 90), 1], ["เลขที่บัญชี", dt(f.bno, 110), 1.2], ["ชื่อบัญชี", dt(f.bname, 120), 1.4])}
     ${kf(["ผู้รับผลประโยชน์ (ชื่อ–สกุล)", dt(f.benName, 200), 3], ["ความสัมพันธ์", dt(f.benRel, 70), 1.6], ["โทร", dt(f.benTel, 90), 1.4])}
