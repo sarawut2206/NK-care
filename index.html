@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-313</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-314</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8703,22 +8703,61 @@ function drawNWChk(){
 const NW_PRE = ["นาย", "นาง", "นางสาว", "ว่าที่ ร.ต.", "อื่น ๆ"];
 const nwCidOk = v => { const d = String(v || "").replace(/\D/g, ""); if(d.length !== 13) return false; let t = 0; for(let i = 0; i < 12; i++) t += +d[i] * (13 - i); return (11 - t % 11) % 10 === +d[12]; };
 const nwJoinDef = () => { const mx = NW.everyone().reduce((m, q) => { const n = parseInt(q.no, 10); return isNaN(n) ? m : Math.max(m, n); }, 0); return {no:String(mx + 1).padStart(3, "0"), pre:"นาย", name:"", cid:"", dob:"", pos:"", svc:"", sal:"", tel:"", line:"", email:"", addr:"", bank:"", bno:"", bname:"", d:nwToday(), d0:"", shM:500, benName:"", benRel:"", benTel:"", ecName:"", ecTel:"", note:""}; };
-function nwJoinDoc(f){
-  const row = (a, b, c, d) => `<tr><td class="l" style="width:18%"><b>${a}</b></td><td class="l" style="width:32%">${b || "&nbsp;"}</td><td class="l" style="width:18%"><b>${c}</b></td><td class="l" style="width:32%">${d || "&nbsp;"}</td></tr>`, e = esc;
+function nwJoinDoc(f0){
+  /* f0 = null → ใบสมัครเปล่า (ให้ผู้สมัครกรอกด้วยมือ) · มีค่า → เติมข้อมูลที่กรอกในหน้าจอลงช่อง */
+  const f = f0 || {}, blank = !f0, e = esc;
+  const dt = (v, w) => v ? `<b class="fill" style="flex:1">${e(v)}</b>` : `<span class="dot" style="flex:1;min-width:${Math.round(w / 5)}px"></span>`;
+  const ck = (on, t) => `<span style="white-space:nowrap">${on ? "☑" : "☐"} ${t}</span>`;
   const full = ((f.pre && f.pre !== "อื่น ๆ" ? f.pre : "") + (f.name || "")).trim();
-  return nwKd(pg(1, 1, `${logo()}<div class="kt1">ใบสมัครสมาชิก</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
-    <div class="kmeta2"><span>เลขที่สมาชิก ${e(f.no) || "........"}</span><span>วันที่สมัคร ${f.d ? nwThL(f.d) : "………………………"}</span></div>
-    <p class="i2" style="margin:4px 0">ข้าพเจ้ามีความประสงค์สมัครเป็นสมาชิกกลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม และขอให้ข้อมูลดังต่อไปนี้</p>
-    <table class="kt"><tbody>
-      ${row("ชื่อ–สกุล", e(full), "เลขบัตรประชาชน", e(mfCid(f.cid)))}${row("วัน/เดือน/ปีเกิด", f.dob ? nwThL(f.dob) : "", "ตำแหน่ง/วิทยฐานะ", e(f.pos))}
-      ${row("อายุราชการ (ปี)", e(f.svc), "เงินเดือน (บาท)", f.sal ? B(+f.sal) : "")}${row("โทรศัพท์", e(f.tel), "LINE ID / อีเมล", e([f.line, f.email].filter(Boolean).join(" / ")))}
-      <tr><td class="l"><b>ที่อยู่</b></td><td class="l" colspan="3">${e(f.addr) || "&nbsp;<br>&nbsp;"}</td></tr>
-      ${row("ธนาคาร", e(f.bank), "เลขที่บัญชี", e(f.bno))}<tr><td class="l"><b>ชื่อบัญชี</b></td><td class="l" colspan="3">${e(f.bname) || "&nbsp;"}</td></tr>
-      ${row("ผู้รับผลประโยชน์", e(f.benName), "ความสัมพันธ์/โทร", e([f.benRel, f.benTel].filter(Boolean).join(" · ")))}${row("ผู้ติดต่อฉุกเฉิน", e(f.ecName), "โทร", e(f.ecTel))}
-      ${row("หุ้นแรกเข้า (บาท)", f.d0 ? B(+f.d0) : "", "หุ้นประจำรายเดือน (บาท)", f.shM ? B(+f.shM) : "")}</tbody></table>
-    <p class="i2" style="margin:8px 0 2px">ข้าพเจ้าขอรับรองว่าข้อมูลข้างต้นเป็นความจริง และยอมรับปฏิบัติตามข้อตกลงกลุ่มบุคคลฯ ทุกประการ รวมถึงการส่งหุ้นรายเดือนและการชำระเงินตามกำหนด โดยยินยอมให้กลุ่มเก็บ ใช้ และเปิดเผยข้อมูลส่วนบุคคลนี้เท่าที่จำเป็นต่อการดำเนินงานของกลุ่ม</p>
-    <p class="kh" style="margin:2px 0 0">เอกสารที่แนบ: สำเนาบัตรประชาชน · สำเนาสมุดบัญชีธนาคาร · สลิปเงินเดือนล่าสุด</p>
-    <div class="ksigs" style="grid-template-columns:1fr 1fr 1fr;margin:14px auto 0">${sigOf("ผู้สมัคร", full)}${sigOf("กรรมการฝ่ายการเงิน (ผู้รับสมัคร)", FIN())}${sigOf("ประธานคณะกรรมการ (อนุมัติ)", CHAIR())}</div>`, ""));
+  const kf = (...a) => `<div class="kf" style="gap:6px 14px">${a.map(x => `<span style="display:flex;gap:5px;align-items:flex-end;flex:${x[2] || 1} 1 0;white-space:nowrap">${x[0]} ${x[1]}</span>`).join("")}</div>`;
+  const money = v => +v > 0 ? B(+v) : "";
+  const head = `${logo()}<div class="kt1">ใบสมัครสมาชิก</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
+    <div class="kh" style="text-align:center;margin:2px 0 4px"><b>สิ่งที่เรายึดมั่น</b> · ช่วยเหลือ (ยามเดือดร้อน) · ดูแล (เงินของทุกคน) · มั่นคง (จากรุ่นสู่รุ่น)</div>`;
+  const p1 = `${head}
+    <div class="kmeta2"><span>เลขที่สมาชิก (เจ้าหน้าที่กรอก) ${dt(f.no, 70)}</span><span>วันที่สมัคร ${f.d ? e(nwThL(f.d)) : dt("", 150)}</span></div>
+    <div class="ksec">ส่วนที่ 1 · ข้อมูลผู้สมัคร</div>
+    ${kf(["คำนำหน้า", NW_PRE.map(q => ck(f.pre === q && !blank, q === "อื่น ๆ" ? "อื่น ๆ ........" : q)).join(" &nbsp; ")])}
+    ${kf(["ชื่อ–สกุล", dt(f.name, 300), 3], ["เลขบัตรประชาชน", dt(mfCid(f.cid), 135), 2])}
+    ${kf(["วัน/เดือน/ปีเกิด", f.dob ? `<b class="fill" style="flex:1">${e(nwThL(f.dob))}</b>` : dt("", 100), 2], ["ตำแหน่ง/วิทยฐานะ", dt(f.pos, 150), 2])}
+    ${kf(["อายุราชการ", dt(f.svc, 30) + " ปี", 1], ["เงินเดือน (บาท)", dt(f.sal ? B(+f.sal) : "", 80), 1.3], ["โทรศัพท์", dt(f.tel, 105), 1.4])}
+    ${kf(["LINE ID", dt(f.line, 110), 1], ["อีเมล", dt(f.email, 230), 2])}
+    ${kf(["ที่อยู่ตามทะเบียนบ้าน", dt(f.addr, 400)])}
+    ${kf(["&nbsp;", dt("", 560)])}
+    ${kf(["ที่อยู่สำหรับส่งหนังสือ", ck(false, "ตามทะเบียนบ้าน") + " &nbsp; " + ck(false, "ที่อื่น") + " " + dt("", 150)])}
+    <div class="ksec">ส่วนที่ 2 · การสมัครและเงินหุ้น</div>
+    ${kf(["หุ้นแรกเข้า (บาท)", dt(money(f.d0), 90)], ["หุ้นประจำรายเดือน (บาท)", dt(money(f.shM), 90)])}
+    ${kf(["วิธีชำระ", ck(false, "โอนเข้าบัญชีกลุ่ม") + " &nbsp; " + ck(false, "เงินสด") + " &nbsp; " + ck(false, "อื่น ๆ") + " " + dt("", 120)])}
+    <div class="ksec">ส่วนที่ 3 · บัญชีธนาคาร และบุคคลที่ติดต่อได้</div>
+    ${kf(["ธนาคาร", dt(f.bank, 90), 1], ["เลขที่บัญชี", dt(f.bno, 110), 1.2], ["ชื่อบัญชี", dt(f.bname, 120), 1.4])}
+    ${kf(["ผู้รับผลประโยชน์ (ชื่อ–สกุล)", dt(f.benName, 200), 3], ["ความสัมพันธ์", dt(f.benRel, 70), 1.6], ["โทร", dt(f.benTel, 90), 1.4])}
+    ${kf(["ผู้ติดต่อฉุกเฉิน (ชื่อ–สกุล)", dt(f.ecName, 200), 3], ["โทร", dt(f.ecTel, 100), 1.5])}
+    <div class="kh">การระบุชื่อผู้รับผลประโยชน์ไม่ใช่พินัยกรรม เงินสะสมของสมาชิกที่เสียชีวิตจ่ายแก่ผู้จัดการมรดกหรือทายาทตามกฎหมาย</div>
+    <div class="ksec">ส่วนที่ 4 · คุณสมบัติ (ผู้สมัครรับรองตามข้อตกลง)</div>
+    <div class="ack" style="margin:4px 0">
+      <div>☐ เป็นข้าราชการครูหรือบุคลากรทางการศึกษา โรงเรียนมัธยมวัดหนองแขม</div>
+      <div>☐ สมัครใจเข้าร่วมกลุ่มและจะปฏิบัติตามข้อตกลงกลุ่มบุคคลฯ</div>
+      <div>☐ ยินยอมชำระเงินเข้ากลุ่มตามที่ตกลง (หุ้นประจำรายเดือน และยอดผ่อนเมื่อมีการกู้)</div></div>`;;
+  const p2 = `    <div class="ksec" style="margin-top:0">ส่วนที่ 5 · เอกสารประกอบการสมัคร (แนบมาพร้อมใบสมัคร)</div>
+    <div class="ack" style="margin:4px 0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
+      <div>☐ สำเนาบัตรประชาชน</div><div>☐ สำเนาทะเบียนบ้าน</div>
+      <div>☐ สำเนาสมุดบัญชีธนาคาร (หน้าแรก)</div><div>☐ สลิปเงินเดือนล่าสุด</div></div>
+    <div class="ksec">ส่วนที่ 6 · ข้อควรทราบก่อนสมัคร (สรุปจากข้อตกลง ฉบับประกาศใช้ 26 มีนาคม 2569)</div>
+    <ul class="ul">
+      <li>กลุ่มไม่เป็นนิติบุคคลและไม่ใช่สถาบันการเงิน เงินสะสมไม่ได้รับการคุ้มครองเงินฝาก ไม่รับประกันผลตอบแทน ปันผลและเฉลี่ยคืนเป็นไปตามมติที่ประชุมใหญ่</li>
+      <li>ส่งหุ้นประจำรายเดือนทุกงวด ชำระภายในวันที่ 5 ของทุกเดือน (โอนได้ตั้งแต่วันที่ 25 ของเดือนก่อนหน้า)</li>
+      <li>กู้ได้ 2 ประเภท: <b>สามัญ</b> ดอกเบี้ย 1% ต่อเดือน (ลดต้นลดดอก) ไม่เกิน 72 งวด ผู้ค้ำ 2 คน · <b>ดูแลกัน</b> ไม่เกิน 35,000 บาท ไม่เกิน 36 งวด ผู้ค้ำ 1 คน · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</li>
+      <li>ผู้กู้ต้องฝากหุ้นประจำทุกงวดและฝากหุ้นเพิ่มตามระเบียบ · ผู้ค้ำต้องเป็นสมาชิกที่ไม่ค้างชำระ ค้ำได้ไม่เกิน ${nwGMax()} สัญญา</li>
+      <li>ถอนทุนคืน: ยื่นคำร้องเป็นหนังสือ คืนเป็นรอบทุก 6 เดือน (2 คนต่อรอบ) ตามสภาพคล่อง · ต้องปิดหนี้และไม่มีภาระค้ำประกัน</li></ul>
+    <div class="ksec">ส่วนที่ 7 · คำรับรองและความยินยอม</div>
+    <div class="ack" style="margin:4px 0"><div>☐ ข้าพเจ้าได้รับสำเนาและได้อ่านข้อตกลงกลุ่มบุคคลฯ ฉบับประกาศใช้ 26 มีนาคม 2569 แล้ว และตกลงปฏิบัติตามทุกประการ รวมถึงการส่งหุ้นรายเดือนและการชำระเงินตามกำหนด</div>
+      <div>☐ ข้าพเจ้ารับรองว่าข้อมูลและเอกสารที่ยื่นเป็นความจริงทุกประการ</div>
+      <div>☐ ข้าพเจ้าทราบว่าการแก้ไขข้อตกลงภายหลังไม่เพิ่มภาระตามสัญญาที่ลงนามแล้ว เว้นแต่ข้าพเจ้ายินยอมเป็นหนังสือ</div></div>
+    <p class="i2" style="margin:6px 0 2px"><b>ข้อมูลส่วนบุคคล</b> กลุ่มเก็บและใช้ข้อมูลข้างต้นเพื่อบริหารสมาชิกภาพ เงินกู้ การค้ำประกัน การติดตามหนี้ และการตรวจสอบบัญชี เก็บตลอดสมาชิกภาพและต่อไปตามอายุความ สมาชิกขอดู แก้ไข หรือคัดค้านได้ที่คณะกรรมการ</p>
+    <p class="i2" style="margin:2px 0 4px">ยินยอมให้ตรวจสอบสถานภาพการจ้างกับต้นสังกัดเท่าที่จำเป็น &nbsp; ☐ ยินยอม &nbsp; ☐ ไม่ยินยอม</p>
+    <div class="ksigs" style="grid-template-columns:1fr 1fr 1fr;margin:12px auto 0">${sigOf("ผู้สมัคร", full)}${sigOf("กรรมการฝ่ายการเงิน (ผู้รับสมัคร)", FIN())}${sigOf("ประธานคณะกรรมการ (อนุมัติ)", CHAIR())}</div>
+    <div class="ack" style="margin:10px 0 0"><div><b>สำหรับคณะกรรมการ</b> &nbsp; เอกสารครบ ☐ &nbsp; ผลพิจารณา ☐ อนุมัติ &nbsp; ☐ ไม่อนุมัติ เพราะ ${dt("", 130)}</div>
+      <div>เลขที่สมาชิกที่ได้รับ ${dt("", 70)} &nbsp; บันทึกในทะเบียนเมื่อ ${dt("", 120)}</div></div>`;
+  return nwKd(pg(1, 2, p1, "") + pg(2, 2, p2, ""));
 }
 function drawNWJoin(){
   const el = $("tab38"); if(!el) return;
@@ -8728,7 +8767,8 @@ function drawNWJoin(){
   const inp = (k, lbl, o) => { o = o || {}; return `<div${o.span ? ` style="grid-column:span ${o.span}"` : ""}><label>${lbl}</label>${o.area ? `<textarea data-jf="${k}" rows="2" placeholder="${o.ph || ""}">${esc(f[k])}</textarea>` : `<input type="${o.t || "text"}" ${o.t === "number" ? 'step="' + (o.st || 1) + '" min="0"' : ""} data-jf="${k}" value="${esc(f[k])}" placeholder="${o.ph || ""}">`}${o.hint ? `<div class="hint" style="color:${o.bad ? "#B4452B" : "inherit"}">${o.hint}</div>` : ""}</div>`; };
   const recent = NW.everyone().filter(q => q.join).sort((a, b) => String(b.join).localeCompare(String(a.join))).slice(0, 8);
   el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">📝 สมัครสมาชิก — เพิ่มสมาชิกใหม่</div>
-      <div class="hint">กรอกข้อมูลผู้สมัครครั้งเดียว → ระบบเพิ่มเข้าทะเบียนสมาชิก/ฐานข้อมูลสมาชิก ลงหุ้นแรกเข้า และตั้งหุ้นประจำรายเดือนให้ · พิมพ์ใบสมัครให้ผู้สมัครลงนามได้ (กดพิมพ์ก่อนบันทึกก็ได้)</div></div></div>
+      <div class="hint">กรอกข้อมูลผู้สมัครครั้งเดียว → ระบบเพิ่มเข้าทะเบียนสมาชิก/ฐานข้อมูลสมาชิก ลงหุ้นแรกเข้า และตั้งหุ้นประจำรายเดือนให้ · พิมพ์ใบสมัครให้ผู้สมัครลงนามได้ (กดพิมพ์ก่อนบันทึกก็ได้)</div></div>
+      <div class="bar" style="margin:0;flex-wrap:wrap"><button id="jn_blank">🖨 พิมพ์ใบสมัครเปล่า (ให้สมาชิกใหม่กรอกเอง)</button><button class="ghost" id="jn_blankw">Word</button></div></div>
     <div class="card"><div class="ds-ttl">👤 ข้อมูลผู้สมัคร</div>
       <div class="pf">${inp("no", "เลขที่สมาชิก (ถัดไปให้อัตโนมัติ)", {hint:dup ? `⚠ เลขที่นี้ใช้แล้ว (${esc(dup.name)})` : "", bad:true})}
         <div><label>คำนำหน้า</label><select data-jf="pre">${NW_PRE.map(q => `<option ${f.pre === q ? "selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2})}
@@ -8738,14 +8778,16 @@ function drawNWJoin(){
       <div class="pf">${inp("bank", "ธนาคาร")}${inp("bno", "เลขที่บัญชี")}${inp("bname", "ชื่อบัญชี", {span:2})}${inp("benName", "ผู้รับผลประโยชน์ (ชื่อ–สกุล)", {span:2})}${inp("benRel", "ความสัมพันธ์")}${inp("benTel", "โทร ผู้รับผลประโยชน์")}${inp("ecName", "ผู้ติดต่อฉุกเฉิน (ชื่อ)", {span:2})}${inp("ecTel", "โทร ผู้ติดต่อฉุกเฉิน")}${inp("note", "หมายเหตุ")}</div>
       <div class="ds-ttl" style="margin-top:12px">💎 การสมัคร · หุ้น</div>
       <div class="pf">${inp("d", "วันที่สมัคร", {t:"date"})}${inp("d0", "หุ้นแรกเข้า (บาท) — ลงเป็นการฝากหุ้นเดือนที่สมัคร", {t:"number", st:100, span:2})}${inp("shM", "หุ้นประจำรายเดือน (บาท)", {t:"number", st:50})}</div>
-      <div class="bar" style="margin-top:12px;flex-wrap:wrap"><button id="jn_save" ${dup || !(f.name || "").trim() ? "disabled" : ""}>✅ บันทึกสมาชิกใหม่</button><button class="ghost" id="jn_print">🖨 พิมพ์ใบสมัคร / PDF</button><button class="ghost" id="jn_word">Word</button><button class="ghost" id="jn_clear">ล้างฟอร์ม</button>
+      <div class="bar" style="margin-top:12px;flex-wrap:wrap"><button id="jn_save" ${dup || !(f.name || "").trim() ? "disabled" : ""}>✅ บันทึกสมาชิกใหม่</button><button class="ghost" id="jn_print">🖨 พิมพ์ใบสมัคร (กรอกแล้ว) / PDF</button><button class="ghost" id="jn_word">Word</button><button class="ghost" id="jn_clear">ล้างฟอร์ม</button>
         <span class="hint">${f.no ? `เลขที่ ${esc(f.no)}` : ""}${(f.name || "").trim() ? ` · ${esc(((f.pre !== "อื่น ๆ" ? f.pre : "") + f.name).trim())}` : " · ยังไม่ได้กรอกชื่อ"}</span></div></div>
     ${recent.length ? `<div class="card"><div class="ds-ttl">🆕 สมัครล่าสุด</div><div class="tbl"><table><thead><tr><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">วันที่สมัคร</th><th>หุ้นประจำ/เดือน</th><th></th></tr></thead><tbody>
       ${recent.map(q => `<tr><td class="l">${esc(q.no)}</td><td class="l"><b>${esc(q.name)}</b></td><td class="l">${thDay(q.join)}</td><td class="amt">${B(+((q.acc && q.acc.free && q.acc.free.shM) || 0))}</td><td><button class="ghost sm" data-jedit="${esc(q.no)}">แก้ข้อมูล</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div><div class="nwdoc" id="nwdoc"></div>`;
   el.querySelectorAll("[data-jf]").forEach(i => i.addEventListener("change", () => { f[i.dataset.jf] = i.value; if(["no", "name", "cid"].includes(i.dataset.jf)){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); } }));
+  $("jn_blank").onclick = () => nwPrint(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า");
+  $("jn_blankw").onclick = () => nwxRun("ใบสมัคร (เปล่า) → Word", () => nwxDocx(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า"));
   $("jn_clear").onclick = () => { S.njoin = nwJoinDef(); drawNWJoin(); };
   $("jn_print").onclick = () => nwPrint(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no));
-  $("jn_word").onclick = () => nwxRun("ใบสมัคร → Word", () => nwxDocx(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no), NWX_ONE));
+  $("jn_word").onclick = () => nwxRun("ใบสมัคร → Word", () => nwxDocx(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no)));
   el.querySelectorAll("[data-jedit]").forEach(b => b.onclick = () => { S.mdbSel = b.dataset.jedit; goTab(27); });
   $("jn_save").onclick = () => {
     const no = String(f.no || "").trim(), name = (f.name || "").trim();
