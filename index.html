@@ -1054,7 +1054,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-325</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-326</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8857,7 +8857,7 @@ function nwShData(f){
   if(!full) is.push(["amb", "ยังไม่ได้กรอกชื่อผู้รับโอน (สมาชิกใหม่)"]);
   if(to.cid && !nwCidOk(to.cid)) is.push(["amb", "เลขบัตรประชาชนผู้รับโอนไม่ผ่านการตรวจ"]);
   if(f.pick && f.pick === f.fr) is.push(["bad", "ผู้รับโอนเป็นคนเดียวกับผู้ขอถอนทุน"]);
-  if(amt > SHARE_CAP + 0.005) is.push(["amb", `จำนวนเงินเกินเพดานหุ้นของกลุ่ม ${B0(SHARE_CAP)} บาท`]);
+  if(amt > NW_SHCAP + 0.005) is.push(["amb", `จำนวนเงินเกินเพดานหุ้นของกลุ่ม ${B0(NW_SHCAP)} บาท`]);
   if(!nwGrpAcct().no) is.push(["amb", "ยังไม่ได้กรอกเลขที่บัญชีกลุ่ม — กรอกในช่อง «บัญชีรับโอนของกลุ่ม» ด้านบน (ถ้าไม่กรอก หนังสือจะเว้นเป็นจุดให้เขียนเอง)"]);
   return {x, p, bu, bal, amt, full, to, issues:is, all:f.mode === "all", rest:r2(Math.max(0, bal - amt)), ok:!is.some(q => q[0] === "bad")};
 }
