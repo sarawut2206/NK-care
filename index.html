@@ -8859,7 +8859,7 @@ function nwShData(f){
   if(to.cid && !nwCidOk(to.cid)) is.push(["amb", "เลขบัตรประชาชนผู้รับโอนไม่ผ่านการตรวจ"]);
   if(f.pick && f.pick === f.fr) is.push(["bad", "ผู้รับโอนเป็นคนเดียวกับผู้ขอถอนทุน"]);
   if(amt > SHARE_CAP + 0.005) is.push(["amb", `จำนวนเงินเกินเพดานหุ้นของกลุ่ม ${B0(SHARE_CAP)} บาท`]);
-  if(!nwGrpAcct().no) is.push(["amb", "ยังไม่ได้ตั้งเลขที่บัญชีกลุ่ม — ตั้งที่เมนู «สมัครสมาชิก» ช่อง «บัญชีรับโอนของกลุ่ม» (ถ้าไม่ตั้ง หนังสือจะเว้นเป็นจุดให้เขียนเอง)"]);
+  if(!nwGrpAcct().no) is.push(["amb", "ยังไม่ได้กรอกเลขที่บัญชีกลุ่ม — กรอกในช่อง «บัญชีรับโอนของกลุ่ม» ด้านบน (ถ้าไม่กรอก หนังสือจะเว้นเป็นจุดให้เขียนเอง)"]);
   return {x, p, bu, bal, amt, full, to, issues:is, all:f.mode === "all", rest:r2(Math.max(0, bal - amt)), ok:!is.some(q => q[0] === "bad")};
 }
 function nwShDoc(f, D){
@@ -8925,7 +8925,9 @@ function drawNWSh(){
         ${inp("cid", "เลขบัตรประชาชน", {ph:(S.njoin && S.njoin.name && S.njoin.cid) || ""})}${inp("pos", "ตำแหน่ง", {span:2, ph:(S.njoin && S.njoin.name && S.njoin.pos) || ""})}${inp("tel", "โทรศัพท์", {ph:(S.njoin && S.njoin.name && S.njoin.tel) || ""})}${inp("addr", "ที่อยู่", {span:4, area:1, ph:(S.njoin && S.njoin.name && S.njoin.addr) || ""})}</div></div>
     <div class="card"><div class="ds-ttl">3) วันที่และกำหนดการ</div>
       <div class="pf">${inp("d", "วันที่ทำหนังสือ", {t:"date"})}${inp("due", "ผู้รับโอนต้องโอนเงินภายในวันที่", {t:"date"})}${inp("round", "วันที่คาดว่าผู้ขอถอนทุนจะได้รับเงิน (ตามรอบคิว)", {t:"date"})}</div>
-      <div class="hint" style="margin-top:6px">บัญชีรับโอนของกลุ่ม: ${esc(nwGrpAcct().bank)} ${nwGrpAcct().no ? esc(nwGrpAcct().no) : "(ยังไม่ได้ตั้ง)"} · บัญชีรับเงินของผู้ขอถอนทุน ดึงจากฐานข้อมูลสมาชิก (ถ้ามี)</div></div>
+      <div class="ds-ttl" style="margin-top:12px">🏦 บัญชีรับโอนของกลุ่ม (พิมพ์ลงข้อ 2.1)</div>
+      <div class="pf"><div><label>ธนาคาร</label><input data-ga="bank" value="${esc(nwGrpAcct().bank)}"></div><div><label>เลขที่บัญชี</label><input data-ga="no" value="${esc(nwGrpAcct().no)}" placeholder="กรอกครั้งเดียว"></div><div style="grid-column:span 2"><label>ชื่อบัญชี</label><input data-ga="name" value="${esc(nwGrpAcct().name)}"></div></div>
+      <div class="hint" style="margin-top:6px">กรอกครั้งเดียว ระบบจำไว้ในข้อมูลโปรแกรมของคุณ (ใช้ร่วมกับหน้า «สมัครสมาชิก» ไม่อยู่ในโค้ดบน GitHub) · บัญชีรับเงินของผู้ขอถอนทุน ดึงจากฐานข้อมูลสมาชิก (ถ้ามี)</div></div>
     <div class="card"><div class="ds-ttl">ตรวจเงื่อนไข</div>${chips}
       <div class="bar" style="margin:10px 0 0;flex-wrap:wrap"><button class="cta" id="sh_print">🖨 พิมพ์หนังสือ (2 หน้า) / PDF</button><button class="ghost" id="sh_word">Word</button><button class="ghost" id="sh_clear">ล้างฟอร์ม</button></div></div>
     <div class="card"><div class="ds-ttl">ขั้นตอนหลังพิมพ์</div>
@@ -8943,6 +8945,7 @@ function drawNWSh(){
     if(k === "pick" && f.pick){ const q = NW.person(f.pick), pr = q ? prof(q.no) : {}; if(q){ const pn = String(pr.name || "").trim(), pre = NW_PRE.find(z => z !== "อื่น ๆ" && pn.indexOf(z) === 0);
       f.pre = pre || ""; f.name = pre ? pn.slice(pre.length).trim() : (q.name || ""); f.cid = pr.cid || ""; f.pos = pr.pos || ""; f.tel = pr.tel || ""; f.addr = pr.addr || ""; } }
     save(); if(["fr", "mode", "pick", "cid", "amt", "name"].includes(k)) redo(); }));
+  el.querySelectorAll("[data-ga]").forEach(i => i.addEventListener("change", () => { S.nw.grpAcct = Object.assign({}, S.nw.grpAcct || {}, {[i.dataset.ga]: i.value.trim()}); save(); toast("บันทึกบัญชีรับโอนแล้ว"); redo(); }));
   $("sh_print").onclick = () => nwPrint(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่");
   $("sh_word").onclick = () => nwxRun("หนังสือโอนหุ้น → Word", () => nwxDocx(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่" + (D.x ? "-" + D.x.no : ""), {Zk:NWX_SH}));
   $("sh_copy").onclick = () => { const t = $("sh_say"); t.select(); try{ navigator.clipboard.writeText(t.value); }catch(x){ document.execCommand("copy"); } toast("คัดลอกแล้ว"); };
