@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-308</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-309</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14283,7 +14283,7 @@ function drawNWRt(){
 }
 /* ---------- เมนูเฉพาะกิจ: เทียบสมาชิก 2 ราย (ชั่วคราว — ลบเมนูนี้ได้เมื่อเคลียร์เสร็จ) ----------
    ไม่เขียนอะไรลงข้อมูลสมาชิก: ตัวเลขมาจากทะเบียนเดิมทั้งหมด · ช่องจำลองไม่ถูกบันทึก */
-const NW_PAIR = {a:"018", b:"024", dir:"ab", amt:"", who:"a", n:"", extra:"", tf:"b", tamt:"", tc:{inCon:true, vol:true, prior:false, free:false}};
+const NW_PAIR = {a:"018", b:"024", dir:"ab", amt:"", who:"a", n:"", extra:"", tf:"b", tamt:"", tc:{inCon:true, vol:true, prior:false, free:false}, c:{T:"", B:"", M:"", g1:"", g2:"", dc:"", code:"", extra:"", no:""}, undo:null};
 const nwPm = (D, n) => !(D > 0.005) ? 0 : n > 0 ? r2(D * RATE / (1 - Math.pow(1 + RATE, -n))) : r2(D);
 function nwPairInfo(no){
   const x = NW.person(no); if(!x) return null;
@@ -14377,15 +14377,20 @@ function drawNWPair(){
   el.innerHTML = `<div class="nwscreen">${head}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px">${card(A)}${card(C)}</div>${cmp}${ana}${s1}${s2}</div>`;
   pairBind(el);
 }
-/* ---------- เมนูเฉพาะกิจ: แผนโอนหุ้นระหว่าง 2 ราย (ชั่วคราว — ไม่แก้ข้อมูล ใช้ดูว่าต้องโอนอะไรให้ใคร) ---------- */
+/* ---------- เมนูเฉพาะกิจ: โอนหุ้นระหว่าง 2 ราย → วิเคราะห์สัญญา → ทำสัญญาใหม่ + ปิดสัญญาเดิม ----------
+   ทุกขั้นที่แก้ข้อมูลมีปุ่มย้อนกลับ (เก็บภาพข้อมูลทั้งชุดก่อนแก้) · อ่านข้อมูลจากทะเบียนเดิม ไม่มีตารางแยก */
+const nwXfers = () => (S.nw.xfer || (S.nw.xfer = []));
+function nwTfRec(){ const P = NW_PAIR; return nwXfers().filter(q => (q.from === P.a && q.to === P.b) || (q.from === P.b && q.to === P.a)).pop() || null; }
 function nwTfPlan(){
   const P = NW_PAIR, A = nwPairInfo(P.a), C = nwPairInfo(P.b); if(!A || !C || A.x.no === C.x.no) return null;
-  const fr = P.tf === "a" ? A : C, to = fr === A ? C : A, over = Math.max(0, r2(fr.st.shares - SHARE_CAP));
+  [A, C].forEach(q => { q.short = String(q.x.name || q.x.no).split(/\s+/)[0]; });
+  const rec = nwTfRec(), fr = rec ? (rec.from === A.x.no ? A : C) : (P.tf === "a" ? A : C), to = fr === A ? C : A, over = Math.max(0, r2(fr.st.shares - SHARE_CAP));
   const cats = [["prior", "หุ้นก่อนทำสัญญา / ยกมา"], ["inCon", "หุ้นสะสมเพิ่มในสัญญากู้"], ["vol", "ฝากเพิ่มโดยสมัครใจ"], ["free", "ฝากหุ้นอื่น (ไม่ผูกสัญญา)"]];
   const pick = cats.filter(([k]) => P.tc[k] && fr.src[k] > 0.005), sumC = r2(pick.reduce((u, [k]) => u + fr.src[k], 0));
   const amt = P.tamt === "" ? sumC : Math.min(Math.max(0, num(P.tamt)), fr.st.shares), byCat = P.tamt === "" || Math.abs(amt - sumC) < 0.005;
   const after = p => r2(p.st.shares + (p === fr ? -amt : amt)), cov = p => p.cons.map(q => ({c:q.c, tot:r2(after(p) + q.gs.reduce((u, g) => u + g.sh, 0)), debt:q.debt}));
-  return {A, C, fr, to, over, cats, pick, sumC, amt, byCat, after, cov};
+  const Dv = nwDivCfg(), dd = r2(amt * Dv.rs / 100 * nwSum(fr.x, Dv).months / 12);
+  return {A, C, fr, to, over, cats, pick, sumC, amt, byCat, after, cov, rec, Dv, dd};
 }
 function nwTfDoc(){
   const T = nwTfPlan(); if(!T) return "";
@@ -14400,51 +14405,176 @@ function nwTfDoc(){
       ${row("หุ้น − หนี้ หลังโอน", B(T.after(T.fr) - T.fr.st.debt), B(T.after(T.to) - T.to.st.debt))}</tbody></table>
     <p class="note">ผู้โอน ........................................ ผู้รับโอน ........................................ ผู้อนุมัติ ........................................</p></div>`;
 }
+/* ---- บันทึกการโอน: ตัดหุ้นออกจากบัญชี «ฝากหุ้นอื่น» ของผู้โอน แล้วเพิ่มให้ผู้รับ (งวดปัจจุบัน ไม่แตะแถวที่มียอดชำระ) ---- */
+function nwTfApprove(T){
+  const P = NW_PAIR, p = nwCurP(), d = nwToday(), fr = T.fr.x, to = T.to.x;
+  if(nwLockedP(p)) return "งวด " + thPer(p) + " ถูกล็อกแล้ว — ปลดล็อกก่อนจึงบันทึกได้";
+  if(!(T.amt > 0.005)) return "ยังไม่ได้เลือกหุ้นที่จะโอน";
+  if(T.amt > T.fr.st.shares + 0.005) return "จำนวนโอนมากกว่าหุ้นของผู้โอน";
+  const id = "X" + Math.random().toString(36).slice(2, 7), note = m => `โอนหุ้น ${m} (${id})`;
+  const put = (no, amt, why) => { const r0 = NW.row(no, p, "free"), cur = r0 ? num(r0.sh) : 0, xa = r0 ? num(r0.xfAmt) : 0;
+    NW.set(no, p, "free", {sh:r2(cur + amt), xfAmt:r2(xa + amt), d, note:((r0 && r0.note) ? r0.note + " · " : "") + why}); };
+  put(fr.no, -T.amt, note("ให้ " + to.name)); put(to.no, T.amt, note("รับจาก " + fr.name));
+  nwXfers().push({id, d, p, from:fr.no, to:to.no, amt:T.amt, cats:T.byCat ? T.pick.map(([k, t]) => [t, T.fr.src[k]]) : [["ตามจำนวนที่กำหนด", T.amt]]});
+  return "";
+}
+function nwTfSetUndo(tag, json){ NW_PAIR.undo = {tag, json}; try{ localStorage.setItem("kbk_pair_undo", JSON.stringify(NW_PAIR.undo)); }catch(e){} }
+function nwTfApproveUI(){
+  const T = nwTfPlan(); if(!T) return;
+  const dl = T.dd >= 0.5 ? `\n\nปันผลหุ้นปี 2569 (ประมาณ): ${T.fr.short} −${B(T.dd)} · ${T.to.short} +${B(T.dd)}\n(เพราะปันผลคิดจากหุ้นสิ้นงวด ถ้าไม่ต้องการ ให้ยังไม่กดอนุมัติจนกว่าจะจ่ายปันผล)` : "";
+  if(!confirm(`อนุมัติโอนหุ้น ${B(T.amt)} บาท\nจาก ${T.fr.x.name}  →  ${T.to.x.name}\n\nระบบจะบันทึกรายการโอนในงวด ${thPer(nwCurP())} (ย้อนกลับได้)${dl}`)) return;
+  const snap = JSON.stringify(S.nw), w = nwTfApprove(T);
+  if(w){ S.nw = JSON.parse(snap); alert(w); return; }
+  nwTfSetUndo("อนุมัติโอนหุ้น " + B(T.amt) + " บาท", snap); save(); draw(); toast("บันทึกการโอนหุ้นแล้ว — ต่อด้วยการวิเคราะห์สัญญาด้านล่าง");
+}
+function nwTfUndoUI(){
+  const u = NW_PAIR.undo; if(!u){ alert("ไม่มีรายการให้ย้อนกลับ (ย้อนกลับได้เฉพาะรายการล่าสุดในเครื่องนี้)"); return; }
+  if(!confirm(`ย้อนกลับ: ${u.tag}\n\nข้อมูลทั้งชุดจะกลับเป็นก่อนทำรายการนี้ รายการอื่นที่แก้หลังจากนั้นจะหายไปด้วย — ยืนยัน?`)) return;
+  S.nw = JSON.parse(u.json); NW_PAIR.undo = null; try{ localStorage.removeItem("kbk_pair_undo"); }catch(e){} _oweMemo = null; save(); draw(); toast("ย้อนกลับแล้ว");
+}
+try{ const u = JSON.parse(localStorage.getItem("kbk_pair_undo") || "null"); if(u && u.json) NW_PAIR.undo = u; }catch(e){}
+/* ---- วิเคราะห์สัญญาใหม่: ผู้กู้รับหนี้ทั้งสองสัญญาเป็นสัญญาเดียว ---- */
+function nwTfClosers(bor, oth, p1P){
+  const out = [];
+  [[oth, "sam"], [oth, "dk"], [bor, "dk"]].forEach(([x, k]) => { const a = nwAcct(x, k), st = nwStateA(a); if(!(st.debt > 0.005)) return;
+    const c = nwCon(x.no, NLP[k]); out.push({x, k, a, st, E:nwRefiEst(x, k, p1P), code:(c && c.code) || "", debt:r2(st.debt)}); });
+  return out;
+}
+function nwTfCtx(T){
+  const P = NW_PAIR, F = P.c, bor = NW.person(F.no || T.to.x.no), oth = NW.person(bor.no === T.A.x.no ? T.C.x.no : T.A.x.no);
+  const dc = F.dc || nwToday(), p1 = firstDue(dc), p1P = perOfISO(p1), p0 = pFrom(pNum(p1P) - 1);
+  const cl = nwTfClosers(bor, oth, p1P), Eb = nwRefiEst(bor, "sam", p1P), sumCl = r2(cl.reduce((u, z) => u + z.debt, 0));
+  const nMin = r2(Eb.rest + sumCl), extra = Math.max(0, num(F.extra)), N = r2(nMin + extra);
+  const ac = nwAcct(bor, "sam"), Bm = has(F.B) && F.B !== "" ? Math.max(0, num(F.B)) : (ac.shM || 500);
+  const cap = has(F.M) && F.M !== "" ? Math.max(0, num(F.M)) : r2(T.A.pay + T.C.pay);
+  if(!F.gtouch){ const gl = [].concat(nwGuarRaw(oth.no, "สามัญ"), nwGuarRaw(bor.no, "สามัญ"), nwGuarRaw(oth.no, "ดูแลกัน"), nwGuarRaw(bor.no, "ดูแลกัน")).filter((v, i, a) => v && v !== bor.no && v !== oth.no && a.indexOf(v) === i);
+    F.g1 = gl[0] || ""; F.g2 = gl[1] || ""; }
+  return {F, bor, oth, dc, p1, p1P, p0, cl, Eb, sumCl, nMin, extra, N, Bm, cap, curPay:r2(T.A.pay + T.C.pay)};
+}
+function nwTfOptions(X, g){
+  return [12, 24, 36, 48, 60, 72].map(t => { const Mp = reqPayment(X.N, X.Bm, t, RATE, false), sc = schedule({prod:"สามัญ", mode:"calc", amt:X.N, terms:t, inst:Mp, shareM:X.Bm});
+    const cv = nwCover("sam", g, {P0:X.N, N:t, B:X.Bm, M:X.cap, Mpay:Mp}), fit = Mp <= X.cap + 0.005, cOk = !cv || cv.covered || (cv.ok && cv.Bs !== null && cv.Bn <= X.Bm + 0.005) || (cv.ok && cv.cur && cv.cur.cover >= 1 - 1e-9);
+    return {t, Mp, int:sc.totInt, fit, cOk, cv, good:fit && cOk}; });
+}
+function nwTfMake(T, X, opt){
+  const F = X.F, g1 = F.g1 || "", g2 = F.g2 || "", code = (F.code || "").trim() || nwNextConNo(X.dc), PK = "สามัญ", bor = X.bor, oth = X.oth;
+  if(!opt) return "เลือกจำนวนงวดจากตารางวิเคราะห์ก่อน";
+  if(nwLockedP(X.p0)) return "งวด " + thPer(X.p0) + " ถูกล็อกแล้ว — ปลดล็อกก่อนจึงทำสัญญาได้";
+  if(!g1 || !g2) return "ต้องเลือกผู้ค้ำ 2 คน";
+  if(g1 === g2 || [g1, g2].includes(bor.no)) return "ผู้ค้ำต้องเป็นคนละคน และไม่ใช่ผู้กู้";
+  if(nwCodeUsed(code)) return `เลขที่สัญญา ${code} ถูกใช้แล้ว`;
+  for(const z of X.cl){ if(z.E.rows.length) return `${z.x.name} ยังมีงวดที่ต้องชำระก่อนถึงงวดแรกของสัญญาใหม่ — ลงรับชำระให้ครบก่อน`; if(z.st.missed > 0) return `${z.x.name} มีงวดค้างชำระ — เคลียร์ก่อนจึงปิดสัญญาได้`; }
+  if(X.Eb.rows.length || nwStateA(nwAcct(bor, "sam")).missed > 0) return `${bor.name} มีงวดที่ยังไม่ได้ลงรับชำระ — ลงรับให้ครบก่อน`;
+  if(!(X.N > X.Eb.rest + 0.005)) return "ยอดสัญญาใหม่ต้องมากกว่าหนี้สามัญเดิมของผู้กู้";
+  const a = {id:"A" + Math.random().toString(36).slice(2, 8), status:"ขอกู้", no:bor.no, k:"sam", prod:PK, P0:X.N, N:opt.t, M:opt.Mp, Mmax:X.cap, B:X.Bm, i:RATE, want:X.N, cap:r2(maxPrincipal(X.cap, X.Bm, opt.t, RATE, false)),
+    g1, g2, p1:X.p1, dc:X.dc, code, at:nwToday(), savedFull:true, merge:X.cl.map(z => ({no:z.x.no, k:z.k, code:z.code, debt:z.debt}))};
+  nwApps().push(a);
+  const why = nwAppWhyNotFull(a); if(why.length){ S.nw.apps = nwApps().filter(q => q.id !== a.id); return "ยังออกสัญญาไม่ได้:\n• " + why.join("\n• "); }
+  X.cl.forEach(z => { const row = NW.row(z.x.no, X.p0, z.k) || NW.set(z.x.no, X.p0, z.k, {});
+    row.closeTo = {code, to:bor.no, was:z.debt}; row.bal = 0; row.note = (row.note ? row.note + " · " : "") + `ปิดสัญญา ${z.code || ""} โอนหนี้ ${B(z.debt)} ไปสัญญา ${code} ของ ${bor.name}`; row.ts = Date.now();
+    NW.rowsAll(z.a).filter(r => r.exp && pNum(r.p) > pNum(X.p0)).forEach(r => NW.drop(z.x.no, r.p, z.k));
+    const c = nwCon(z.x.no, NLP[z.k]); if(c) c.closed = {d:nwToday(), to:code, no:bor.no}; });
+  const w = nwAppRegister(a); if(w){ S.nw.apps = nwApps().filter(q => q.id !== a.id); return w; }
+  a.savedFull = true; nwAppFinalize(a);
+  const row = NW.row(bor.no, X.p0, "sam"); if(row && X.cl.length){ row.merge = a.merge; row.note = (row.note ? row.note + " · " : "") + "รวมหนี้ " + X.cl.map(z => `${z.x.name} ${B(z.debt)}`).join(", "); }
+  const rec = nwTfRec(); if(rec) rec.ctr = {code, id:a.id, N:X.N, T:opt.t, M:opt.Mp, d:nwToday(), from:X.cl.map(z => z.code).filter(Boolean)};
+  return "";
+}
+function nwTfMakeUI(){
+  const T = nwTfPlan(); if(!T) return; const X = nwTfCtx(T), g = {no:X.bor.no, g1:X.F.g1, g2:X.F.g2}, opt = nwTfOptions(X, g).find(o => String(o.t) === String(X.F.T));
+  const code = (X.F.code || "").trim() || nwNextConNo(X.dc);
+  if(!opt){ alert("เลือกจำนวนงวดจากตารางวิเคราะห์ก่อน (กดปุ่ม «เลือก»)"); return; }
+  for(const [i, v] of [X.F.g1, X.F.g2].entries()) if(v && !nwGuarCheck(X.bor.no, "สามัญ", i, v)) return;
+  const lst = X.cl.map(z => `• ปิด ${z.code || NLP[z.k]} ของ ${z.x.name} (หนี้ ${B(z.debt)})`).concat([`• ${X.bor.name}: สัญญาสามัญเดิม (หนี้ ${B(X.Eb.rest)}) ถูกแทนที่ด้วยสัญญาใหม่`]).join("\n");
+  if(!confirm(`ทำสัญญาใหม่ ${code}\nผู้กู้: ${X.bor.name}\nวงเงิน ${B(X.N)} บาท · ${opt.t} งวด · ผ่อนรวมหุ้น ${B(opt.Mp)}/เดือน\nงวดแรก ${thDay(X.p1)}\n\n${lst}\n\nระบบจะบันทึกลงทะเบียนทันที (ย้อนกลับได้) — ยืนยัน?`)) return;
+  const snap = JSON.stringify(S.nw), w = nwTfMake(T, X, opt);
+  if(w){ S.nw = JSON.parse(snap); alert(w); return; }
+  const had = NW_PAIR.undo; nwTfSetUndo("ทำสัญญาใหม่ " + code + " (ย้อนกลับ = กลับไปก่อนโอนหุ้น)", had && had.json ? had.json : snap);
+  NW_PAIR.undo.step2 = snap; save(); draw(); toast("ทำสัญญาใหม่ " + code + " และปิดสัญญาเดิมแล้ว");
+}
 function drawNWPairTf(){
   const el = $("tab56"); if(!el) return;
   if(tab !== 56){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("เฉพาะกิจ โอนหุ้น 2 ราย"); bindNwImport(); return; }
   const P = NW_PAIR, people = NW.people(), opt = sel => people.map(x => `<option value="${esc(x.no)}"${x.no === sel ? " selected" : ""}>${esc(x.no)} ${esc(x.name)}</option>`).join("");
-  const A0 = nwPairInfo(P.a), C0 = nwPairInfo(P.b);
-  const head = `<div class="pg-hd"><span class="pg-t">🔁 เฉพาะกิจ: โอนหุ้นระหว่าง 2 ราย</span><span class="pg-n">เมนูชั่วคราว · ดูว่าต้องโอนอะไรให้ใคร · ไม่แก้ข้อมูลในระบบ</span></div>
-    <div class="card"><div class="bar" style="margin:0;flex-wrap:wrap"><label>คนที่ 1 <select data-pp="a">${opt(P.a)}</select></label><label>คนที่ 2 <select data-pp="b">${opt(P.b)}</select></label></div></div>`;
-  const T = nwTfPlan();
-  if(!T){ el.innerHTML = `<div class="nwscreen">${head}<div class="card"><p class="hint">เลือกสมาชิก 2 คนที่ไม่ซ้ำกัน</p></div></div><div class="nwdoc" id="nwdoc"></div>`; pairBind(el); return; }
-  const ok = "#0F6B4A", bad = "#C0202E", tone = v => v >= -0.005 ? ok : bad, fr = T.fr, to = T.to;
-  const cb = ([k, t]) => `<label style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #E3E9F4"><input type="checkbox" data-pc="${k}" ${P.tc[k] ? "checked" : ""} ${fr.src[k] > 0.005 ? "" : "disabled"}><span style="flex:1">${t}</span><b>${B(fr.src[k])}</b></label>`;
+  const head = `<div class="pg-hd"><span class="pg-t">🔁 เฉพาะกิจ: โอนหุ้น → ทำสัญญาใหม่</span><span class="pg-n">เมนูชั่วคราว · โอนหุ้น วิเคราะห์สัญญา ทำสัญญาใหม่ ปิดสัญญาเดิม · ทุกขั้นย้อนกลับได้</span></div>
+    <div class="card"><div class="bar" style="margin:0;flex-wrap:wrap"><label>คนที่ 1 <select data-pp="a">${opt(P.a)}</select></label><label>คนที่ 2 <select data-pp="b">${opt(P.b)}</select></label>
+      <span class="hint">💾 ก่อนกดอนุมัติ ควรกด «ส่งออกไฟล์สำรอง» ที่แถบด้านบนไว้ก่อนหนึ่งครั้ง</span></div></div>`;
+  const T = nwTfPlan(), doc = `<div class="nwdoc" id="nwdoc"></div>`;
+  if(!T){ el.innerHTML = `<div class="nwscreen">${head}<div class="card"><p class="hint">เลือกสมาชิก 2 คนที่ไม่ซ้ำกัน</p></div></div>${doc}`; pairBind(el); return; }
+  const ok = "#0F6B4A", bad = "#C0202E", amb = "#8A5A00", tone = v => v >= -0.005 ? ok : bad, fr = T.fr, to = T.to, rec = T.rec, done = !!(rec && rec.ctr);
+  const undoBar = P.undo ? `<button class="ghost sm" data-ppb="undo">↩ ย้อนกลับ: ${esc(P.undo.tag)}</button>` : "";
+  const cbx = ([k, t]) => `<label style="display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #E3E9F4"><input type="checkbox" data-pc="${k}" ${P.tc[k] ? "checked" : ""} ${fr.src[k] > 0.005 && !rec ? "" : "disabled"} style="width:20px;height:20px;flex:none;margin:0"><span style="flex:1;min-width:0">${t}</span><b style="white-space:nowrap">${B(fr.src[k])}</b></label>`;
+  const tile = (t, v, c, sub) => `<div class="stat"><div class="k">${t}</div><div class="v" style="font-size:19px;color:${c || "inherit"}">${v}</div>${sub ? `<div class="hint" style="margin:0">${sub}</div>` : ""}</div>`;
   const mon = r2(fr.st.rows.filter(w => w.p === fr.st.last).reduce((u, w) => u + num(w.shx) + num(w.sh), 0)), monV = r2(fr.st.rows.filter(w => w.p === fr.st.last).reduce((u, w) => u + num(w.sv), 0));
-  const src = `<div class="card"><div class="eyebrow">1) เลือกว่าจะโอนหุ้นส่วนไหน</div>
-    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><label>ผู้โอน <select data-pp="tf"><option value="a"${P.tf === "a" ? " selected" : ""}>${esc(T.A.short)}</option><option value="b"${P.tf === "b" ? " selected" : ""}>${esc(T.C.short)}</option></select></label>
+  /* ขั้น 1 */
+  const pre = rec ? "" : `<div class="card"><div class="eyebrow">1) เลือกว่าจะโอนหุ้นส่วนไหน</div>
+    <div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><label>ผู้โอน <select data-pp="tf"><option value="a"${P.tf === "a" ? " selected" : ""}>${esc(T.A.short)}</option><option value="b"${P.tf === "b" ? " selected" : ""}>${esc(T.C.short)}</option></select></label>
       <span class="hint">หุ้นของ ${esc(fr.short)} ทั้งหมด ${B(fr.st.shares)} บาท${T.over > 0.005 ? ` · เกินเพดาน ${B0(SHARE_CAP)} อยู่ <b>${B(T.over)}</b>` : ""}</span></div>
-    ${T.cats.map(cb).join("")}
+    ${T.cats.map(cbx).join("")}
     <div class="bar" style="margin:10px 0 0;flex-wrap:wrap"><label>หรือกำหนดจำนวนเอง (บาท) <input type="number" min="0" step="100" data-pp="tamt" value="${P.tamt === "" ? "" : T.amt}" style="width:130px"></label>${T.over > 0.005 ? `<button class="ghost sm" data-ppb="cap">โอนเท่าส่วนเกินเพดาน ${B(T.over)}</button>` : ""}</div></div>`;
-  const out = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:12px">
-    <div class="card" style="margin:0;border-left:4px solid ${bad}"><div class="eyebrow">⬆ ${esc(fr.short)} โอนออก</div><div style="font-size:24px;font-weight:700;color:${bad}">${B(T.amt)}</div>
-      ${T.byCat ? T.pick.map(([k, t]) => `<div>${t}: <b>${B(fr.src[k])}</b></div>`).join("") : `<div class="hint">ตามจำนวนที่กำหนดเอง</div>`}<div class="hint" style="margin-top:6px">หุ้นเหลือ ${B(T.after(fr))}</div></div>
-    <div class="card" style="margin:0;border-left:4px solid ${ok}"><div class="eyebrow">⬇ ${esc(to.short)} รับโอน</div><div style="font-size:24px;font-weight:700;color:${ok}">${B(T.amt)}</div>
-      ${T.byCat ? T.pick.map(([k, t]) => `<div>${t}: <b>${B(fr.src[k])}</b></div>`).join("") : `<div class="hint">ตามจำนวนที่กำหนดเอง</div>`}<div class="hint" style="margin-top:6px">หุ้นรวมเป็น ${B(T.after(to))}</div></div></div>`;
-  const row = (t, f, g) => `<tr><td>${t}</td><td>${f}</td><td>${g}</td></tr>`, num2 = (v, c) => `<b style="color:${c}">${B(v)}</b>`;
-  const covL = p => T.cov(p).map(q => { const okc = q.tot >= q.debt - 0.005; return `<span style="color:${okc ? ok : bad};font-weight:700">${okc ? "✓ คุ้ม" : "⚠ ไม่คุ้ม ขาด " + B0(q.debt - q.tot)}</span>`; }).join(" ") || "—";
-  const tbl = `<div class="card"><div class="eyebrow">2) ก่อน → หลังโอน</div><table class="pairt"><thead><tr><th>รายการ</th><th>${esc(fr.short)} (โอน)</th><th>${esc(to.short)} (รับ)</th></tr></thead><tbody>
-    ${row("หุ้นก่อนโอน", B(fr.st.shares), B(to.st.shares))}${row("หุ้นหลังโอน", `<b>${B(T.after(fr))}</b>`, `<b>${B(T.after(to))}</b>`)}${row("หนี้คงเหลือ", B(fr.st.debt), B(to.st.debt))}
-    ${row("หุ้น − หนี้ หลังโอน", num2(T.after(fr) - fr.st.debt, tone(T.after(fr) - fr.st.debt)), num2(T.after(to) - to.st.debt, tone(T.after(to) - to.st.debt)))}${row("หุ้นผู้กู้ + ผู้ค้ำ หลังโอน", covL(fr), covL(to))}</tbody></table>
-    <div style="margin-top:8px">${[
-      T.after(to) > SHARE_CAP + 0.005 ? [bad, `${esc(to.short)} จะมีหุ้น ${B(T.after(to))} เกินเพดาน ${B0(SHARE_CAP)} อยู่ ${B(T.after(to) - SHARE_CAP)}`] : null,
-      T.after(fr) < fr.st.debt - 0.005 ? ["#8A5A00", `${esc(fr.short)} หุ้นหลังโอนน้อยกว่าหนี้ ${B(fr.st.debt - T.after(fr))} — ส่วนต่างพึ่งผู้ค้ำมากขึ้น`] : null,
-      T.cov(fr).some(q => q.tot < q.debt - 0.005) ? [bad, `หลังโอน หุ้นผู้กู้ + ผู้ค้ำของ ${esc(fr.short)} ไม่คุ้มหนี้`] : null,
-      T.pick.some(([k]) => k === "prior") ? ["#8A5A00", "รวมหุ้นก่อนทำสัญญาด้วย — ระวังกระทบสิทธิ์/วงเงินกู้ของผู้โอน"] : null,
-      (mon > 0.005 || monV > 0.005) ? ["#8A5A00", `ยอดที่ ${esc(fr.short)} ส่งเข้าหุ้นอยู่ต่อเดือน: ในสัญญา ${B(mon)}${monV > 0.005 ? ` · สมัครใจ ${B(monV)}` : ""} — ถ้าโอนไปแล้ว ต้องตัดสินใจว่าจะส่งต่อหรือหยุด`] : null].filter(Boolean).map(([c, t]) => `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${c}">${t}</div>`).join("")}</div></div>`;
-  el.innerHTML = `<div class="nwscreen">${head}${src}${out}${tbl}<div class="card"><button class="cta" data-ppb="prt">🖨 พิมพ์แผนโอนหุ้น</button> <span class="hint">พิมพ์เป็นเอกสารให้ผู้โอน ผู้รับ ผู้อนุมัติเซ็น · หน้านี้ไม่ได้แก้ข้อมูลหุ้นในระบบ</span></div></div><div class="nwdoc" id="nwdoc"></div>`;
+  const aF = rec ? fr.st.shares : T.after(fr), aT = rec ? to.st.shares : T.after(to), bF = rec ? r2(fr.st.shares + rec.amt) : fr.st.shares, bT = rec ? r2(to.st.shares - rec.amt) : to.st.shares, amt = rec ? rec.amt : T.amt;
+  const tiles = `<div class="card"><div class="eyebrow">${rec ? "✅ โอนแล้ว — สถานะปัจจุบัน" : "ผลถ้าโอนตอนนี้"}</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">
+      <div style="border-left:4px solid ${bad};padding-left:10px"><b>⬆ ${esc(fr.short)} (ผู้โอน)</b> <span class="hint">โอนออก ${B(amt)}</span>
+        <div class="stats" style="margin:6px 0 0">${tile("หุ้นหลังโอน", B(aF), ok, "ก่อน " + B(bF))}${tile("หนี้", B(fr.st.debt), bad)}${tile("หุ้น − หนี้", B(aF - fr.st.debt), tone(aF - fr.st.debt))}</div></div>
+      <div style="border-left:4px solid ${ok};padding-left:10px"><b>⬇ ${esc(to.short)} (ผู้รับโอน)</b> <span class="hint">รับ ${B(amt)}</span>
+        <div class="stats" style="margin:6px 0 0">${tile("หุ้นหลังโอน", B(aT), ok, "ก่อน " + B(bT))}${tile("หนี้", B(to.st.debt), bad)}${tile("หุ้น − หนี้", B(aT - to.st.debt), tone(aT - to.st.debt))}</div></div></div>
+    ${rec ? `<div class="hint" style="margin-top:8px">โอนเมื่อ ${thDay(rec.d)} · ${rec.cats.map(([t, v]) => esc(t) + " " + B(v)).join(" · ")}</div>` : ""}</div>`;
+  const warn = rec ? "" : `<div class="card"><div class="eyebrow">ข้อควรรู้ก่อนอนุมัติ</div>${[
+    T.after(to) > SHARE_CAP + 0.005 ? [bad, `${esc(to.short)} จะมีหุ้น ${B(T.after(to))} เกินเพดาน ${B0(SHARE_CAP)} อยู่ ${B(T.after(to) - SHARE_CAP)}`] : null,
+    T.cov(fr).some(q => q.tot < q.debt - 0.005) ? [bad, `หลังโอน หุ้นผู้กู้ + ผู้ค้ำของ ${esc(fr.short)} ไม่คุ้มหนี้`] : null,
+    T.pick.some(([k]) => k === "prior") ? [amb, "รวมหุ้นก่อนทำสัญญาด้วย — ระวังกระทบสิทธิ์/วงเงินกู้ของผู้โอน"] : null,
+    T.dd >= 0.5 ? [amb, `ปันผลหุ้นปี 2569 คิดจากหุ้นสิ้นงวด: ${esc(fr.short)} −${B(T.dd)} · ${esc(to.short)} +${B(T.dd)} ถ้าบันทึกโอนตอนนี้`] : null,
+    (mon > 0.005 || monV > 0.005) ? [amb, `ยอดที่ ${esc(fr.short)} ส่งเข้าหุ้นอยู่ต่อเดือน: ในสัญญา ${B(mon)}${monV > 0.005 ? ` · สมัครใจ ${B(monV)}` : ""} — ต้องตัดสินใจว่าจะส่งต่อหรือหยุด`] : null,
+    [ok, `หนี้ของทั้งสองคนไม่เปลี่ยนจากการโอนหุ้น — การรวม/ปิดสัญญาอยู่ในขั้น 3`]].filter(Boolean).map(([c, t]) => `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${c}">${t}</div>`).join("")}
+    <div class="bar" style="margin:10px 0 0;flex-wrap:wrap"><button class="cta" data-ppb="appr" ${T.amt > 0.005 ? "" : "disabled"}>✅ อนุมัติโอนหุ้น ${B(T.amt)}</button><button class="ghost sm" data-ppb="prt">🖨 พิมพ์แผนโอน</button>${undoBar}</div></div>`;
+  if(!rec){ el.innerHTML = `<div class="nwscreen">${head}${pre}${tiles}${warn}</div>${doc}`; pairBind(el); return; }
+  /* ขั้น 2–3: วิเคราะห์สัญญา + ทำสัญญาใหม่ */
+  const X = nwTfCtx(T), F = P.c, g = {no:X.bor.no, g1:F.g1, g2:F.g2}, opts = nwTfOptions(X, g), sel = opts.find(o => String(o.t) === String(F.T)), best = opts.find(o => o.good);
+  const doneBox = done ? `<div class="card" style="border-left:4px solid ${ok};background:#F1FBF6"><div class="eyebrow">✅ ทำสัญญาใหม่แล้ว</div><div style="font-size:18px;font-weight:700">${esc(rec.ctr.code)} · ${B(rec.ctr.N)} บาท · ${rec.ctr.T} งวด · ผ่อนรวมหุ้น ${B(rec.ctr.M)}/เดือน</div>
+    <div class="hint">ปิดสัญญาเดิมแล้ว: ${rec.ctr.from.length ? rec.ctr.from.map(esc).join(", ") : "—"} และสัญญาสามัญเดิมของผู้กู้ถูกแทนที่ · พิมพ์สัญญา/ใบยินยอมได้ที่ «คำขอกู้ → สัญญา»</div>
+    <div class="bar" style="margin:8px 0 0;flex-wrap:wrap"><button class="cta" data-ppb="apps">📂 เปิดคำขอกู้ → สัญญา (พิมพ์เอกสาร)</button>${undoBar}</div></div>` : "";
+  const clTbl = `<table class="pairt"><thead><tr><th>สัญญาที่เกี่ยวข้อง</th><th>หนี้</th><th>จัดการ</th></tr></thead><tbody>
+    ${X.cl.map(z => `<tr><td>${esc(z.code || NLP[z.k])} · ${esc(z.x.short || z.x.name.split(" ")[0])}</td><td>${B(z.debt)}</td><td>ปิด</td></tr>`).join("")}
+    <tr><td>${esc(X.bor.name.split(" ")[0])} · สามัญเดิม</td><td>${B(X.Eb.rest)}</td><td>แทนที่</td></tr>
+    <tr><td><b>ยอดสัญญาใหม่ขั้นต่ำ</b></td><td><b>${B(X.nMin)}</b></td><td></td></tr></tbody></table>`;
+  const ana = `<div class="card"><div class="eyebrow">2) วิเคราะห์สัญญาใหม่ — ผู้กู้ ${esc(X.bor.name)}</div>
+    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><label>ผู้กู้ <select data-pp="c.no"><option value="${esc(T.A.x.no)}"${X.bor.no === T.A.x.no ? " selected" : ""}>${esc(T.A.short)}</option><option value="${esc(T.C.x.no)}"${X.bor.no === T.C.x.no ? " selected" : ""}>${esc(T.C.short)}</option></select></label>
+      <label>ยอดหักได้/เดือน (บาท) <input type="number" min="0" step="100" data-pp="c.M" value="${F.M === "" ? X.cap : F.M}" style="width:120px"></label>
+      <label>หุ้นประจำ/เดือน <input type="number" min="0" step="50" data-pp="c.B" value="${F.B === "" ? X.Bm : F.B}" style="width:100px"></label>
+      <label>เงินใหม่เพิ่ม <input type="number" min="0" step="1000" data-pp="c.extra" value="${F.extra}" style="width:110px"></label></div>
+    ${clTbl}
+    <div class="hint" style="margin:6px 0">ยอดสัญญาใหม่ <b>${B(X.N)}</b> · ยอดหักได้เริ่มต้น = ที่ทั้งสองคนส่งอยู่ตอนนี้รวมกัน ${B(X.curPay)}/เดือน · วงเงินที่ผ่อนไหวที่ 72 งวด = <b>${B(maxPrincipal(X.cap, X.Bm, 72, RATE, false))}</b></div>
+    <table class="pairt"><thead><tr><th>งวด</th><th>ผ่อน/เดือน</th><th>ดอกเบี้ยรวม</th><th>ผล</th></tr></thead><tbody>
+      ${opts.map(o => `<tr${sel && sel.t === o.t ? ' style="background:#FFF8E5"' : ""}><td><b>${o.t}</b>${best && best.t === o.t ? " ⭐" : ""}</td><td>${B(o.Mp)}</td><td>${B0(o.int)}</td>
+        <td style="white-space:normal!important"><span style="color:${o.fit ? ok : bad}">${o.fit ? "✓ ผ่อนไหว" : "✗ เกินยอดหัก " + B0(o.Mp - X.cap)}</span><br><span style="color:${o.cOk ? ok : bad}">${o.cOk ? "✓ หุ้นคุ้ม" : (o.cv && o.cv.Bs !== null && o.cv.Bn > X.Bm + 0.005 ? "⚠ ต้องหุ้นประจำ " + B0(o.cv.Bn) + "/เดือน" : "⚠ หุ้นไม่คุ้ม — เพิ่มผู้ค้ำ/ลดยอด")}</span><br><button class="ghost sm" data-ppb="t:${o.t}">เลือก</button></td></tr>`).join("")}</tbody></table>
+    <p class="hint" style="margin:6px 0 0">${best ? `⭐ แนะนำ ${best.t} งวด — งวดน้อยสุดที่ผ่อนไหวและหุ้นคุ้ม ผ่อน ${B(best.Mp)}/เดือน เทียบที่ส่งอยู่ ${B(X.curPay)}` : `ไม่มีจำนวนงวดที่ผ่อนไหวและหุ้นคุ้มพร้อมกัน — เพิ่มยอดหักได้ ลดยอด หรือเพิ่มหุ้น/ผู้ค้ำ`}</p></div>`;
+  const gsel = (key, v) => `<select data-pp="c.${key}"><option value="">— เลือกผู้ค้ำ —</option>${people.filter(x => x.no !== X.bor.no).map(x => `<option value="${esc(x.no)}"${x.no === v ? " selected" : ""}>${esc(x.no)} ${esc(x.name)} (หุ้น ${B0(nwState(x).shares)})</option>`).join("")}</select>`;
+  const mk = `<div class="card"><div class="eyebrow">3) ทำสัญญาใหม่ + ปิดสัญญาเดิม</div>
+    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><label>ผู้ค้ำ 1 ${gsel("g1", F.g1)}</label><label>ผู้ค้ำ 2 ${gsel("g2", F.g2)}</label></div>
+    <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><label>วันที่ทำสัญญา <input type="date" data-pp="c.dc" value="${X.dc}"></label><label>เลขที่สัญญา <input type="text" data-pp="c.code" value="${esc(F.code)}" placeholder="${esc(nwNextConNo(X.dc))}" style="width:150px"></label>
+      <span class="hint">งวดแรก ${thDay(X.p1)}</span></div>
+    <div class="hint" style="margin-bottom:8px">${sel ? `เลือก: <b>${sel.t} งวด</b> · ผ่อน ${B(sel.Mp)}/เดือน` : "ยังไม่ได้เลือกจำนวนงวดจากตารางด้านบน"}</div>
+    <button class="cta" data-ppb="mk" ${done ? "disabled" : ""}>📝 ทำสัญญาใหม่ + ปิดสัญญาเดิมทั้งหมด</button> ${undoBar}
+    <p class="hint" style="margin:8px 0 0">ระบบจะ: ปิดหนี้ของสัญญาที่เกี่ยวข้องทั้งหมด · ออกสัญญาใหม่ (กู้ทับ) ลงทะเบียนผู้กู้ · ตั้งตารางผ่อนใหม่ · ตัดผู้ค้ำสัญญาเก่าที่ปิดแล้ว — แล้วไปพิมพ์สัญญาและใบยินยอมได้ที่ «คำขอกู้ → สัญญา»</p></div>`;
+  el.innerHTML = `<div class="nwscreen">${head}${doneBox}${tiles}${done ? "" : ana + mk}</div>${doc}`;
   pairBind(el);
 }
 function pairBind(el){
   const again = () => { const y = window.scrollY; if(tab === 56) drawNWPairTf(); else drawNWPair(); window.scrollTo(0, y); };
-  el.querySelectorAll("[data-pp]").forEach(i => i.onchange = () => { NW_PAIR[i.dataset.pp] = i.value; if(i.dataset.pp === "a" || i.dataset.pp === "b"){ NW_PAIR.amt = ""; NW_PAIR.n = ""; NW_PAIR.tamt = ""; } if(i.dataset.pp === "tf") NW_PAIR.tamt = ""; again(); });
+  el.querySelectorAll("[data-pp]").forEach(i => i.onchange = () => { if(i.dataset.pp.slice(0, 2) === "c."){ const f = i.dataset.pp.slice(2); NW_PAIR.c[f] = i.value; if(f === "g1" || f === "g2") NW_PAIR.c.gtouch = true; if(f === "no"){ NW_PAIR.c.gtouch = false; NW_PAIR.c.T = ""; } again(); return; }
+    NW_PAIR[i.dataset.pp] = i.value; if(i.dataset.pp === "a" || i.dataset.pp === "b"){ NW_PAIR.amt = ""; NW_PAIR.n = ""; NW_PAIR.tamt = ""; } if(i.dataset.pp === "tf") NW_PAIR.tamt = ""; again(); });
   el.querySelectorAll("[data-pc]").forEach(i => i.onchange = () => { NW_PAIR.tc[i.dataset.pc] = i.checked; NW_PAIR.tamt = ""; again(); });
   el.querySelectorAll("[data-ppb]").forEach(b => b.onclick = () => {
     const A = nwPairInfo(NW_PAIR.a), C = nwPairInfo(NW_PAIR.b); if(!A || !C) return;
     if(b.dataset.ppb === "cap"){ const f = NW_PAIR.tf === "a" ? A : C; NW_PAIR.tamt = String(Math.max(0, r2(f.st.shares - SHARE_CAP))); again(); return; }
     if(b.dataset.ppb === "prt"){ nwPrint(nwTfDoc()); return; }
+    if(b.dataset.ppb === "appr"){ nwTfApproveUI(); return; }
+    if(b.dataset.ppb === "undo"){ nwTfUndoUI(); return; }
+    if(b.dataset.ppb === "mk"){ nwTfMakeUI(); return; }
+    if(b.dataset.ppb === "apps"){ (S.nlv || (S.nlv = {})).tab = "apps"; goTab(25); return; }
+    if(b.dataset.ppb.slice(0, 2) === "t:"){ NW_PAIR.c.T = b.dataset.ppb.slice(2); again(); return; }
     const fr = NW_PAIR.dir === "ab" ? A : C, to = NW_PAIR.dir === "ab" ? C : A;
     NW_PAIR.amt = String(Math.floor(Math.min(fr.st.debt, Math.max(0, to.st.shares - to.st.debt)))); again(); });
 }
