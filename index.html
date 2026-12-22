@@ -1054,7 +1054,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-326</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-327</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8778,16 +8778,45 @@ function nwJoinDoc(f0, wd){
       <div>เลขที่สมาชิกที่ได้รับ ${dt("", 70)} &nbsp; บันทึกในทะเบียนเมื่อ ${dt("", 120)}</div></div>`;
   return nwKd(pg(1, 2, p1, "") + pg(2, 2, p2, ""));
 }
+/* ผู้สนใจสมัครจากเว็บไซต์ nk-care.online — ชีท «ผู้สมัครออนไลน์» ใน Google Sheets (ต้องวาง Code.gs ฉบับใหม่) */
+const NW_AP = {list:[], err:"", loaded:false, busy:false};
+async function apPoll(manual){
+  if(!inGAS && !REMOTE) return;
+  if(inGAS && !manual){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }
+  NW_AP.busy = true;
+  try{ const r = bkJson(await gas("applyInbox", "")); if(r && r.error) throw new Error(r.error); NW_AP.list = (r && r.list) || []; NW_AP.err = ""; }
+  catch(e){ NW_AP.err = String((e && e.message) || e); if(manual) alert("ดึงรายชื่อผู้สมัครไม่ได้ — ตรวจว่าได้วางโค้ด Apps Script ฉบับใหม่และ Deploy เวอร์ชันใหม่แล้ว\n\n" + NW_AP.err); }
+  NW_AP.busy = false;
+  if(tab === 38){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); }
+  if(manual && !NW_AP.err) toast(NW_AP.list.length ? `มีผู้สนใจสมัคร ${NW_AP.list.length} ราย` : "ยังไม่มีผู้สมัครใหม่จากเว็บไซต์");
+}
+async function apMark(ids, status){
+  try{ await gas("applyMark", JSON.stringify({ids, status})); NW_AP.list = NW_AP.list.filter(q => !ids.includes(q.id) || status === "ติดต่อแล้ว").map(q => ids.includes(q.id) ? Object.assign({}, q, {st:status}) : q); }
+  catch(e){ alert("บันทึกสถานะไม่ได้: " + String((e && e.message) || e)); }
+  if(tab === 38){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); }
+}
+function apHTML(){
+  const L = NW_AP.list;
+  return `<div class="card" style="border-left:4px solid ${L.some(q => q.st === "รอติดต่อ") ? "#C8323C" : "var(--rule)"}"><div class="ds-ttl">🌐 ผู้สนใจสมัครจากเว็บไซต์ nk-care.online${L.length ? ` · ${L.length} ราย` : ""}</div>
+    ${NW_AP.err ? `<div class="hint" style="color:#C8323C">ดึงรายชื่อไม่ได้: ${esc(NW_AP.err)}</div>` : ""}
+    ${L.length ? `<div class="tbl"><table><thead><tr><th class="l">ส่งเมื่อ</th><th class="l">ชื่อ</th><th class="l">โทรศัพท์</th><th class="l">LINE</th><th class="l">ข้อความ</th><th></th></tr></thead><tbody>
+      ${L.map(q => `<tr><td class="l">${thDay(String(q.ts).slice(0, 10))} ${esc(String(q.ts).slice(11, 16))}</td><td class="l"><b>${esc(((q.pre && q.pre !== "อื่น ๆ" ? q.pre : "") + q.name).trim())}</b>${q.st === "ติดต่อแล้ว" ? ` <span class="hint">· ติดต่อแล้ว</span>` : ""}</td><td class="l">${esc(q.tel)}</td><td class="l">${esc(q.line)}</td><td class="l">${esc(q.note)}</td>
+        <td style="white-space:nowrap"><button class="ghost sm" data-apuse="${esc(q.id)}">ใช้ข้อมูลนี้</button> ${q.st === "รอติดต่อ" ? `<button class="ghost sm" data-apok="${esc(q.id)}">ติดต่อแล้ว</button> ` : ""}<button class="ghost sm" data-apskip="${esc(q.id)}">ข้าม</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="hint">${NW_AP.busy ? "กำลังดึงรายชื่อ…" : NW_AP.loaded && !NW_AP.err ? "ยังไม่มีผู้สมัครใหม่จากเว็บไซต์" : "กดรีเฟรชเพื่อดึงรายชื่อผู้สนใจสมัคร (ต้องใส่รหัสเชื่อมต่อ)"}</div>`}
+    <div class="bar" style="margin:8px 0 0"><button class="ghost sm" id="ap_re">🔄 รีเฟรช</button><span class="hint">กด «ใช้ข้อมูลนี้» เพื่อใส่ชื่อ–โทรศัพท์ในฟอร์มด้านล่าง แล้วกรอกส่วนที่เหลือต่อ · ข้อมูลทั้งหมดอยู่ในชีท «ผู้สมัครออนไลน์»</span></div></div>`;
+}
 function drawNWJoin(){
   const el = $("tab38"); if(!el) return;
   if(tab !== 38){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("สมัครสมาชิก"); bindNwImport(); return; }
+  if(!NW_AP.loaded){ NW_AP.loaded = true; apPoll(false); }
   const f = S.njoin || (S.njoin = nwJoinDef()), dup = f.no && NW.everyone().find(q => q.no === f.no), cidBad = f.cid && !nwCidOk(f.cid);
   const inp = (k, lbl, o) => { o = o || {}; return `<div${o.span ? ` style="grid-column:span ${o.span}"` : ""}><label>${lbl}</label>${o.area ? `<textarea data-jf="${k}" rows="2" placeholder="${o.ph || ""}">${esc(f[k])}</textarea>` : `<input type="${o.t || "text"}" ${o.t === "number" ? 'step="' + (o.st || 1) + '" min="0"' : ""} data-jf="${k}" value="${esc(f[k])}" placeholder="${o.ph || ""}">`}${o.hint ? `<div class="hint" style="color:${o.bad ? "#B4452B" : "inherit"}">${o.hint}</div>` : ""}</div>`; };
   const recent = NW.everyone().filter(q => q.join).sort((a, b) => String(b.join).localeCompare(String(a.join))).slice(0, 8);
   el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">📝 สมัครสมาชิก — เพิ่มสมาชิกใหม่</div>
       <div class="hint">กรอกข้อมูลผู้สมัครครั้งเดียว → ระบบเพิ่มเข้าทะเบียนสมาชิก/ฐานข้อมูลสมาชิก ลงหุ้นแรกเข้า และตั้งหุ้นประจำรายเดือนให้ · พิมพ์ใบสมัครให้ผู้สมัครลงนามได้ (กดพิมพ์ก่อนบันทึกก็ได้)</div></div>
       <div class="bar" style="margin:0;flex-wrap:wrap"><button id="jn_blank">🖨 ${nwJoinPdfGet() ? "พิมพ์ใบสมัครสำเร็จรูปของกลุ่ม (PDF)" : "พิมพ์ใบสมัครเปล่า (ให้สมาชิกใหม่กรอกเอง)"}</button><button class="ghost" id="jn_blankw">Word</button></div></div>
+    ${apHTML()}
     <div class="card"><div class="ds-ttl">👤 ข้อมูลผู้สมัคร</div>
       <div class="pf">${inp("no", "เลขที่สมาชิก (ถัดไปให้อัตโนมัติ)", {hint:dup ? `⚠ เลขที่นี้ใช้แล้ว (${esc(dup.name)})` : "", bad:true})}
         <div><label>คำนำหน้า</label><select data-jf="pre">${NW_PRE.map(q => `<option ${f.pre === q ? "selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2})}
@@ -8809,6 +8838,11 @@ function drawNWJoin(){
       ${recent.map(q => `<tr><td class="l">${esc(q.no)}</td><td class="l"><b>${esc(q.name)}</b></td><td class="l">${thDay(q.join)}</td><td class="amt">${B(+((q.acc && q.acc.free && q.acc.free.shM) || 0))}</td><td><button class="ghost sm" data-jedit="${esc(q.no)}">แก้ข้อมูล</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div><div class="nwdoc" id="nwdoc"></div>`;
   el.querySelectorAll("[data-jf]").forEach(i => i.addEventListener("change", () => { f[i.dataset.jf] = i.value; if(["no", "name", "cid"].includes(i.dataset.jf)){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); } }));
   el.querySelectorAll("[data-ga]").forEach(i => i.addEventListener("change", () => { S.nw.grpAcct = Object.assign({}, S.nw.grpAcct || {}, {[i.dataset.ga]: i.value.trim()}); save(); toast("บันทึกบัญชีรับโอนแล้ว"); }));
+  $("ap_re").onclick = () => apPoll(true);
+  el.querySelectorAll("[data-apuse]").forEach(b => b.onclick = () => { const q = NW_AP.list.find(z => z.id === b.dataset.apuse); if(!q) return;
+    S.njoin = Object.assign(nwJoinDef(), {pre:NW_PRE.includes(q.pre) ? q.pre : "นาย", name:q.name, tel:q.tel, line:q.line, apid:q.id}); drawNWJoin(); window.scrollTo(0, 0); toast("ใส่ข้อมูลในฟอร์มแล้ว กรอกส่วนที่เหลือต่อได้เลย"); });
+  el.querySelectorAll("[data-apok]").forEach(b => b.onclick = () => apMark([b.dataset.apok], "ติดต่อแล้ว"));
+  el.querySelectorAll("[data-apskip]").forEach(b => b.onclick = () => { if(confirm("ข้ามรายชื่อนี้ (ซ่อนจากรายการ ข้อมูลยังอยู่ในชีท)?")) apMark([b.dataset.apskip], "ข้าม"); });
   $("jn_pdfup").onclick = () => $("jn_pdf").click();
   $("jn_pdf").onchange = e => { const fl = e.target.files[0]; if(!fl) return;
     if(!/\.pdf$/i.test(fl.name)){ alert("กรุณาเลือกไฟล์ PDF"); return; }
@@ -8833,6 +8867,7 @@ function drawNWJoin(){
     Object.keys(pr).forEach(k => { if(pr[k] === "") delete pr[k]; }); (S.profile || (S.profile = {}))[no] = pr;
     if(typeof DB !== "undefined" && DB.members && !DB.members.some(m => m.no === no)) DB.members.push({no, name, share:0});
     if(d0 > 0) NW.set(no, nwPOfDate(jd), "free", {sh:d0, m:d0, d:jd, note:"หุ้นแรกเข้า (สมัครสมาชิก)"});
+    if(f.apid){ const aid = f.apid; apMark([aid], "นำเข้าแล้ว"); }
     S.njoin = nwJoinDef(); save(); drawNWJoin(); toast(`เพิ่มสมาชิก ${no} ${name} แล้ว — ไปกรอกข้อมูลที่เหลือได้ที่ «ฐานข้อมูลสมาชิก»`);
   };
 }
@@ -15867,7 +15902,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "newsSet", "newsAdmin", "newsRemove"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();

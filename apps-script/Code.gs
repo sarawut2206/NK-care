@@ -120,6 +120,8 @@ function doPost(e){
   var out;
   try{
     var req = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if(req && req.action === "apply")  // ผู้สนใจสมัครจากเว็บไซต์ — ไม่ต้องใช้รหัส เขียนได้แค่ชีท «ผู้สมัครออนไลน์» ชีตเดียว
+      return ContentService.createTextOutput(JSON.stringify(applySubmit_(req.payload))).setMimeType(ContentService.MimeType.JSON);
     var want = token_();
     if(!want)                       throw new Error("ยังไม่ได้ตั้ง REMOTE_TOKEN ใน Apps Script — เมนู กบข.นข. → ตั้งค่ารหัสเชื่อมต่อ");
     if(String(req.token) !== want)  throw new Error("รหัสเชื่อมต่อไม่ถูกต้อง");
@@ -146,6 +148,8 @@ function doPost(e){
       case "newsSet":     out = newsSet_(req.payload);           break;
       case "newsAdmin":   out = newsAdmin_();                    break;
       case "newsRemove":  out = newsRemove_();                   break;
+      case "applyInbox":  out = applyInbox_();                   break;
+      case "applyMark":   out = applyMark_(req.payload);         break;
       default: throw new Error("ไม่รู้จักคำสั่ง: " + req.action);
     }
   }catch(err){
@@ -176,6 +180,8 @@ function portalPublish(payload, tok){ auth_(tok); return JSON.stringify(portalPu
 function newsSet(payload, tok){ auth_(tok); return JSON.stringify(newsSet_(payload)); }
 function newsAdmin(payload, tok){ auth_(tok); return JSON.stringify(newsAdmin_()); }
 function newsRemove(payload, tok){ auth_(tok); return JSON.stringify(newsRemove_()); }
+function applyInbox(payload, tok){ auth_(tok); return JSON.stringify(applyInbox_()); }
+function applyMark(payload, tok){ auth_(tok); return JSON.stringify(applyMark_(payload)); }
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -364,6 +370,76 @@ function memberMark_(payload){
   try{
     var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), n = 0;
     vals.forEach(function(r, i){ if(ids.indexOf(String(r[0])) >= 0){ sh.getRange(i + 2, FORM_ST + 1).setValue(st); sh.getRange(i + 2, FORM_ST + 3).setValue(now_()); n++; } });
+    return {ok:true, n:n};
+  } finally { lock.releaseLock(); }
+}
+
+/* ============ ผู้สนใจสมัครสมาชิกจากเว็บไซต์ nk-care.online ============
+   • ฟอร์มสั้น ๆ บนเว็บไซต์ (ชื่อ · โทรศัพท์ · LINE) ส่งเข้ามาที่ doPost action "apply" — ไม่ต้องใช้รหัส
+   • เขียนได้เฉพาะชีท «ผู้สมัครออนไลน์» (เพิ่มแถวเท่านั้น) ไม่แตะข้อมูลหลัก · กันสแปม: ช่องล่อบอท จำกัดจำนวนต่อวัน กันเบอร์ซ้ำ
+   • ฝั่งเหรัญญิกเปิดดูในโปรแกรม แท็บ «สมัครสมาชิก» (ต้องมีรหัสเชื่อมต่อ) แล้วกด «ใช้ข้อมูลนี้» เพื่อกรอกใบสมัครต่อ */
+var SHEET_APPLY = "ผู้สมัครออนไลน์";
+var APPLY_HEAD = ["รหัส","เวลาที่ส่ง","คำนำหน้า","ชื่อ–สกุล","โทรศัพท์","LINE ID","ข้อความถึงกรรมการ","สถานะ","เวลาจัดการ"];
+var APPLY_ST = 8, APPLY_DAY_MAX = 40;
+var APPLY_PRE = ["นาย", "นาง", "นางสาว", "ว่าที่ ร.ต.", "อื่น ๆ"];
+
+function applySheet_(create){
+  var sh = ss_().getSheetByName(SHEET_APPLY);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_APPLY);
+    sh.getRange(1, 1, 1, APPLY_HEAD.length).setValues([APPLY_HEAD]).setFontWeight("bold").setBackground("#EAF1FB");
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, sh.getMaxRows(), APPLY_HEAD.length).setNumberFormat("@");     // เก็บเป็นข้อความ — เลขศูนย์นำหน้าไม่หาย และไม่ถูกตีเป็นสูตร
+  }
+  return sh;
+}
+
+function applySubmit_(o){
+  if(!o || typeof o !== "object") return {error:"ข้อมูลที่ส่งมาไม่ถูกรูปแบบ"};
+  if(fClean_(o.website, 40)) return {ok:true};                       // ช่องล่อบอท: คนจริงมองไม่เห็นจึงไม่กรอก — ตอบว่าสำเร็จแต่ไม่บันทึก
+  var pre = fClean_(o.pre, 20), name = fClean_(o.name, 100), line = fClean_(o.line, 60), note = fClean_(o.note, 300);
+  var tel = fClean_(o.tel, 30).replace(/[^0-9+\-() ]/g, ""), dg = tel.replace(/\D/g, "");
+  if(APPLY_PRE.indexOf(pre) < 0) pre = "";
+  if(name.length < 4 || name.indexOf(" ") < 0) return {error:"กรอกชื่อและนามสกุล (เว้นวรรคระหว่างชื่อกับนามสกุล)"};
+  if(dg.length < 9 || dg.length > 12) return {error:"กรอกเบอร์โทรศัพท์ให้ถูกต้อง"};
+  if(o.ok !== true) return {error:"ติ๊กยินยอมให้ติดต่อกลับก่อนส่ง"};
+  var lock = LockService.getScriptLock();
+  if(!lock.tryLock(20000)) return {error:"ระบบกำลังรับข้อมูลคนอื่นอยู่ กดส่งอีกครั้ง"};
+  try{
+    var sh = applySheet_(true), last = sh.getLastRow(), today = now_().slice(0, 10), nDay = 0, dup = false;
+    if(last > 1){
+      sh.getRange(2, 1, last - 1, APPLY_ST).getValues().forEach(function(r){
+        if(String(r[1]).slice(0, 10) === today) nDay++;
+        if(String(r[4]).replace(/\D/g, "") === dg && String(r[APPLY_ST - 1]) === "รอติดต่อ") dup = true;
+      });
+    }
+    if(dup) return {ok:true, dup:true};                              // เบอร์นี้ส่งมาแล้วและยังรอติดต่อ — ไม่เพิ่มแถวซ้ำ
+    if(nDay >= APPLY_DAY_MAX) return {error:"วันนี้มีผู้ส่งข้อมูลจำนวนมาก ลองใหม่พรุ่งนี้ หรือติดต่อกรรมการฝ่ายการเงินโดยตรง"};
+    var id = Utilities.getUuid().slice(0, 8);
+    sh.getRange(last + 1, 1, 1, APPLY_HEAD.length).setValues([[id, now_(), pre, name, tel, line, note, "รอติดต่อ", ""]]);
+    SpreadsheetApp.flush();
+    return {ok:true, id:id};
+  } finally { lock.releaseLock(); }
+}
+
+/* ฝั่งเหรัญญิก (ต้องมีรหัสเชื่อมต่อ) — แสดงที่ยังไม่นำเข้า/ไม่ข้าม */
+function applyInbox_(){
+  var sh = applySheet_(false); if(!sh || sh.getLastRow() < 2) return {list:[]};
+  var list = [];
+  sh.getRange(2, 1, sh.getLastRow() - 1, APPLY_HEAD.length).getValues().forEach(function(r){
+    var st = String(r[APPLY_ST - 1]); if(st !== "รอติดต่อ" && st !== "ติดต่อแล้ว") return;
+    list.push({id:String(r[0]), ts:String(r[1]), pre:String(r[2]), name:String(r[3]), tel:String(r[4]), line:String(r[5]), note:String(r[6]), st:st});
+  });
+  return {list:list};
+}
+function applyMark_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload, ids = (o && o.ids) || [];
+  var st = (o && (o.status === "ติดต่อแล้ว" || o.status === "ข้าม")) ? o.status : "นำเข้าแล้ว";
+  var sh = applySheet_(false); if(!sh || sh.getLastRow() < 2) return {ok:true, n:0};
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) throw new Error("ระบบกำลังรับข้อมูลอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var vals = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues(), n = 0;
+    vals.forEach(function(r, i){ if(ids.indexOf(String(r[0])) >= 0){ sh.getRange(i + 2, APPLY_ST, 1, 2).setValues([[st, now_()]]); n++; } });
     return {ok:true, n:n};
   } finally { lock.releaseLock(); }
 }
