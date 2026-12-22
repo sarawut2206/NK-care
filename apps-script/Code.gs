@@ -697,18 +697,33 @@ function portalSurvey(no, pin, payload){
   try{
     var map = ptlRows_(psh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก ลองเข้าสู่ระบบใหม่"});
     var bad = ptlCheck_(psh, r, psh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
-    var me = formMembers_().filter(function(m){ return m.no === no; })[0];
-    var safe = function(v){ return /^[=+\-@]/.test(v) ? " " + v : v; };
-    var ans = SURVEY_Q.map(function(q){ return q[2].indexOf(o[q[0]]) >= 0 ? o[q[0]] : ""; });
-    if(!ans[0] || !ans[1]) return JSON.stringify({error:"กรุณาตอบคำถามให้ครบ"});
-    var add = String(o.add || "").replace(/\D/g, "").slice(0, 7);
-    var rec = [now_(), no, me ? me.name : ""].concat(ans).concat([add, safe(fClean_(o.note, 500))]);
-    var sh = surveySheet_(), last = sh.getLastRow(), at = last + 1;
-    if(last > 1){ sh.getRange(2, 2, last - 1, 1).getValues().forEach(function(v, i){ if(String(v[0]) === no) at = i + 2; }); }
-    sh.getRange(at, 1, 1, rec.length).setValues([rec]);
-    SpreadsheetApp.flush();
-    return JSON.stringify({ok:true});
+    return JSON.stringify(surveySave_(no, o));
   } finally { lock.releaseLock(); }
+}
+
+/* เขียนคำตอบลงชีต — ผู้เรียกต้องถือ lock แล้ว · ส่งซ้ำ = แก้คำตอบเดิมของสมาชิกคนนั้น */
+function surveySave_(no, o){
+  var me = formMembers_().filter(function(m){ return m.no === no; })[0];
+  var safe = function(v){ return /^[=+\-@]/.test(v) ? " " + v : v; };
+  var ans = SURVEY_Q.map(function(q){ return q[2].indexOf(o[q[0]]) >= 0 ? o[q[0]] : ""; });
+  if(!ans[0] || !ans[1]) return {error:"กรุณาตอบคำถามให้ครบ"};
+  var add = String(o.add || "").replace(/\D/g, "").slice(0, 7);
+  var rec = [now_(), no, me ? me.name : ""].concat(ans).concat([add, safe(fClean_(o.note, 500))]);
+  var sh = surveySheet_(), last = sh.getLastRow(), at = last + 1;
+  if(last > 1){ sh.getRange(2, 2, last - 1, 1).getValues().forEach(function(v, i){ if(String(v[0]) === no) at = i + 2; }); }
+  sh.getRange(at, 1, 1, rec.length).setValues([rec]);
+  SpreadsheetApp.flush();
+  return {ok:true};
+}
+
+/* ทางเข้าสาธารณะแบบไม่ใช้รหัสเข้า — เลือกชื่อสมาชิกจากรายชื่อแล้วตอบได้เลย (ใช้กับป๊อปอัปแบบสำรวจก่อนเข้าสู่ระบบ) */
+function portalSurveyOpen(no, payload){
+  no = fClean_(no, 20);
+  var o; try{ o = (typeof payload === "string") ? JSON.parse(payload) : payload; }catch(err){ o = null; }
+  var me = formMembers_().filter(function(m){ return m.no === no; })[0];
+  if(!o || !me || no === "_group") return JSON.stringify({error:"ไม่พบสมาชิก เลือกชื่อใหม่อีกครั้ง"});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) return JSON.stringify({error:"ระบบกำลังรับคำตอบคนอื่นอยู่ กดส่งอีกครั้ง"});
+  try{ return JSON.stringify(surveySave_(no, o)); } finally { lock.releaseLock(); }
 }
 
 /* ฝั่งเหรัญญิก: อ่านคำตอบแบบสำรวจไปแสดงในโปรแกรม */

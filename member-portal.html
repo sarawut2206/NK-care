@@ -115,6 +115,13 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .agc{overflow:auto;text-align:center}.agc h2{text-align:left}.agft{margin-top:10px}
 .nwimg{display:block;width:100%;height:auto;border:1px solid var(--c-line);border-radius:8px;cursor:zoom-in}.nwimg.z{width:260%;max-width:none;cursor:zoom-out}
 .nwsave{display:inline-block;margin-top:9px;font-weight:600;color:var(--c-navy)}
+#svpop{position:fixed;inset:0;z-index:45;background:rgba(10,20,50,.82);display:flex;align-items:center;justify-content:center;padding:10px}
+#svpop .box{background:#fff;border-radius:18px;width:min(100%,620px);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+#svpop .hh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--c-line)}#svpop .hh b{flex:1;color:var(--c-navy);line-height:1.35}
+#svpop .hh button{width:auto;flex:none;padding:8px 13px}
+#svpop .bd{flex:1;min-height:0;overflow:auto;padding:8px;text-align:center}
+#svpop .ft{padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--c-line);text-align:center}
+#svpop .bd{text-align:left;padding:12px 14px}#svpop .q:first-of-type{margin-top:12px}#svpop select{margin-bottom:2px}
 #nwpop .done,.agft .done{font-weight:600;color:#0F6B4A;font-size:18px}
 @media (max-width:520px){.tabs{gap:1px;padding-left:4px;padding-right:4px}.tabs button{font-size:12px;padding-left:0;padding-right:0;min-width:0}.tabs button i{font-size:21px}}
 .ov{position:fixed;inset:0;background:rgba(10,20,50,.88);z-index:50;overflow:auto;padding:14px;text-align:center}
@@ -358,6 +365,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
   <div id="fatal" class="msg e hide"></div>
 
   <div id="login">
+    <button type="button" class="go hide" id="svlink" style="margin-bottom:10px">📋 ทำแบบสำรวจสมาชิก (เลือกชื่อ ไม่ต้องใช้รหัส)</button>
     <button type="button" class="gh hide" id="nwlink">📰 อ่านสรุปผลการประชุม</button>
     <div class="card">
       <h2><span class="ico">🔐</span>เข้าสู่ระบบสมาชิก</h2>
@@ -489,15 +497,14 @@ document.addEventListener("click", function(){ if(D) touch(); }); document.addEv
 
 /* ---------- สรุปผลการประชุม (รูปภาพ) + กดรับทราบ ----------
    ก่อนเข้าสู่ระบบ: ขึ้นให้อ่านหลังกดปุ่มหน้าต้อนรับ · กดรับทราบแล้วจดชื่อให้เมื่อเข้าสู่ระบบสำเร็จ */
-var PRE = null, SPD = false, GATED = "", ACKW = "", CUR = "st";
-function newsGate(){ SPD = true; setTimeout(gateShow, 520); }
-function gateShow(){ if(!SPD || !PRE || D || $("no").value || GATED === PRE.id) return; GATED = PRE.id; newsPop(PRE, true); }
+var PRE = null, SPD = false, ACKW = "", CUR = "st";
+function newsGate(){ SPD = true; setTimeout(svpAuto, 520); }
 function newsPre(){
   if(typeof google === "undefined" || !google.script || !google.script.run || !google.script.run.portalNewsOpen) return;
   google.script.run.withSuccessHandler(function(r){
     var j; try{ j = JSON.parse(r); }catch(x){ return; }
     if(!j || !j.news) return;
-    PRE = j.news; show("nwlink", true); gateShow();
+    PRE = j.news; show("nwlink", true);
   }).withFailureHandler(function(){}).portalNewsOpen();
 }
 function newsClose(){ var o = $("nwpop"); if(o) o.remove(); }
@@ -567,7 +574,7 @@ function newsAck(){
 function newsStart(){
   var w = ACKW; ACKW = ""; newsClose(); newsBar(); drawAg();
   if(!D.news || D.news.ack) return;
-  if(w === D.news.id) newsAck(); else newsOpen();
+  if(w === D.news.id) newsAck();
 }
 $("nwlink").onclick = function(){ if(PRE) newsPop(PRE, true); };
 newsPre();
@@ -630,7 +637,7 @@ function nkShow(m){
 }
 function start(){
   var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("wn").textContent = m.name || ""; $("wa").textContent = "🆔 สมาชิกเลขที่ " + (m.no || "") + (m.at ? " · 🕒 อัปเดต " + m.at : "");
-  show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
+  svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("st"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
   newsStart();
 }
 function lnTab(){ var on = !!(D && D.loan && D.loan.on); document.querySelector('.tabs [data-t="ln"]').classList[on ? "remove" : "add"]("hide"); drawLn(); }
@@ -753,14 +760,21 @@ var SV = [
   ["wait", "ระหว่างรอถอนทุนคืน ท่านประสงค์สะสมหุ้นเพิ่มหรือไม่", ["สะสมต่อจนถึงวันถอนทุน", "ไม่สะสมเพิ่ม"]],
   ["full", "หุ้นสะสมของท่านครบ 60,000 บาทแล้วหรือไม่", ["ครบ 60,000 บาทแล้ว", "ยังไม่ครบ", "ไม่แน่ใจ"]],
   ["more", "ท่านประสงค์ฝากสะสมหุ้นเพิ่มหรือไม่ (สะสมได้สูงสุด 80,000 บาท)", ["ต้องการฝากเพิ่ม", "ฝากเท่าเดิม", "ยังไม่ตัดสินใจ"]]];
-function svVal(k){ var x = document.querySelector('input[name="sv_' + k + '"]:checked'); return x ? x.value : ""; }
-function svNeed(){
-  var wd = svVal("wd") === SV[1][2][1], stay = svVal("wd") === SV[1][2][0] || svVal("keep") === SV[2][2][1];
-  return {st:1, wd:1, keep:wd ? 1 : 0, wait:wd && svVal("keep") !== SV[2][2][1] ? 1 : 0, full:1, more:stay ? 1 : 0};
+function svVal(k, p){ var x = document.querySelector('input[name="sv' + (p || "") + '_' + k + '"]:checked'); return x ? x.value : ""; }
+function svNeed(p){
+  var wd = svVal("wd", p) === SV[1][2][1], stay = svVal("wd", p) === SV[1][2][0] || svVal("keep", p) === SV[2][2][1];
+  return {st:1, wd:1, keep:wd ? 1 : 0, wait:wd && svVal("keep", p) !== SV[2][2][1] ? 1 : 0, full:1, more:stay ? 1 : 0};
 }
-function svSync(){
-  var n = svNeed(); SV.forEach(function(q){ show("svq_" + q[0], !!n[q[0]]); });
-  show("svq_add", !!(n.more && svVal("more") === SV[5][2][0]));
+function svSync(p){
+  p = p || ""; var n = svNeed(p); SV.forEach(function(q){ show("svq" + p + "_" + q[0], !!n[q[0]]); });
+  show("svq" + p + "_add", !!(n.more && svVal("more", p) === SV[5][2][0]));
+}
+function svQ(p){
+  return SV.map(function(q){
+    return '<div class="q" id="svq' + p + '_' + q[0] + '"><b>' + esc(q[1]) + '</b>' + q[2].map(function(o){ return '<label class="opt"><input type="radio" name="sv' + p + '_' + q[0] + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>'; }).join("") + '</div>';
+  }).join("")
+    + '<div class="q hide" id="svq' + p + '_add"><label for="sv' + p + '_add">ต้องการเพิ่มเดือนละกี่บาท (ไม่บังคับ)</label><input id="sv' + p + '_add" type="number" inputmode="numeric" min="0"></div>'
+    + '<label for="sv' + p + '_note">ข้อเสนอแนะ (ไม่บังคับ)</label><textarea id="sv' + p + '_note" rows="3" maxlength="500"></textarea>';
 }
 function svTab(){
   var b = document.querySelector('.tabs [data-t="sv"]'); b.classList[SURVEY_ON ? "remove" : "add"]("hide");
@@ -772,13 +786,9 @@ function drawSv(sent){
   var box = $("v_sv");
   if(sent){ box.innerHTML = '<div class="card"><h2><span class="ico">✅</span>ได้รับคำตอบแล้ว ขอบคุณครับ</h2><p>ต้องการแก้คำตอบ กดปุ่มด้านล่างแล้วส่งใหม่ได้</p><button class="go" id="sv_again">แก้คำตอบ</button></div>'; $("sv_again").onclick = function(){ drawSv(); }; return; }
   var h = '<form class="card" id="svm" novalidate autocomplete="off"><h2><span class="ico">📋</span>แบบสำรวจสมาชิก ประชุมสามัญ 2569</h2><p class="hint">ใช้เวลาประมาณ 1 นาที · คณะกรรมการเท่านั้นที่เห็นคำตอบ · เป็นการสำรวจ ยังไม่ใช่การยื่นหรือยกเลิกคำขออย่างเป็นทางการ</p>';
-  SV.forEach(function(q){
-    h += '<div class="q" id="svq_' + q[0] + '"><b>' + esc(q[1]) + '</b>' + q[2].map(function(o){ return '<label class="opt"><input type="radio" name="sv_' + q[0] + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>'; }).join("") + '</div>';
-  });
-  h += '<div class="q hide" id="svq_add"><label for="sv_add">ต้องการเพิ่มเดือนละกี่บาท (ไม่บังคับ)</label><input id="sv_add" type="number" inputmode="numeric" min="0"></div>'
-    + '<label for="sv_note">ข้อเสนอแนะ (ไม่บังคับ)</label><textarea id="sv_note" rows="3" maxlength="500"></textarea>'
+  h += svQ("")
     + '<div id="sv_err" class="msg e hide"></div><button type="submit" class="go" id="sv_send" style="margin-top:12px">ส่งคำตอบ</button></form><div id="sv_alt"></div>';
-  box.innerHTML = h; $("svm").onchange = function(){ show("sv_err", false); svSync(); }; svSync();
+  box.innerHTML = h; $("svm").onchange = function(){ show("sv_err", false); svSync(""); }; svSync("");
   $("svm").onsubmit = function(ev){ ev.preventDefault(); svSend(); };
 }
 function svProblem(t){ var e = $("sv_err"); e.textContent = t; show("sv_err", true); e.scrollIntoView({behavior:"smooth", block:"center"}); }
@@ -812,6 +822,83 @@ function svSend(){
     svDone();
   }).withFailureHandler(function(x){ if(D !== who) return; fail("ส่งไม่สำเร็จ: " + ((x && x.message) || x)); }).portalSurvey(who.me.no, KEY, JSON.stringify(o));
 }
+
+/* ---------- แบบสำรวจแบบป๊อปอัป ก่อนเข้าสู่ระบบ — เลือกชื่อแล้วตอบได้เลย ไม่ต้องใช้รหัสเข้า ---------- */
+var SVP_DEV = "nkSurvey2569_dev", SVM = null, SVP_AUTO = false;
+function svpOn(){ return SURVEY_ON && typeof google !== "undefined" && !!google.script && !!google.script.run && !!google.script.run.memberFormInfo; }
+function svpClose(){ var o = $("svpop"); if(o) o.remove(); }
+function svpAuto(){
+  if(SVP_AUTO || !svpOn() || D || $("no").value) return;
+  var seen = false; try{ seen = !!localStorage.getItem(SVP_DEV); }catch(e){}
+  if(seen) return; SVP_AUTO = true; svpOpen();
+}
+function svpName(no){ var r = (SVM || []).filter(function(m){ return m.no === no; })[0]; return r ? r.name : ""; }
+function svpOpen(){
+  svpClose(); newsClose();
+  var o = document.createElement("div"); o.id = "svpop";
+  o.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="แบบสำรวจสมาชิก"><div class="hh"><b>📋 แบบสำรวจสมาชิก ประชุมสามัญ 2569</b><button class="gh" id="svpx" aria-label="ปิด">✕</button></div><div class="bd" id="svpbd"><p class="hint">กำลังโหลดรายชื่อ…</p></div></div>';
+  document.body.appendChild(o); $("svpx").onclick = svpClose;
+  if(SVM) return svpDraw();
+  google.script.run.withSuccessHandler(function(r){
+    var j; try{ j = JSON.parse(r); }catch(x){ j = null; }
+    SVM = j && j.members && j.members.length ? j.members : null; svpDraw();
+  }).withFailureHandler(function(){ svpDraw(); }).memberFormInfo();
+}
+function svpDraw(no0){
+  var bd = $("svpbd"); if(!bd) return;
+  if(!SVM){
+    bd.innerHTML = '<div class="msg e">โหลดรายชื่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง</div><button class="go" id="svpre" style="margin-top:10px">ลองอีกครั้ง</button><button class="gh" id="svps" style="margin-top:8px">ข้ามไปเข้าสู่ระบบ ›</button>';
+    $("svpre").onclick = svpOpen; $("svps").onclick = svpClose; return;
+  }
+  bd.innerHTML = '<form id="svpf" novalidate autocomplete="off"><p class="hint" style="margin:0">ใช้เวลาประมาณ 1 นาที · ไม่ต้องใช้รหัสเข้า · คณะกรรมการเท่านั้นที่เห็นคำตอบ · เป็นการสำรวจ ยังไม่ใช่การยื่นหรือยกเลิกคำขออย่างเป็นทางการ</p>'
+    + '<label for="svp_no">ชื่อสมาชิก</label><select id="svp_no"><option value="">— เลือกชื่อของท่าน —</option>' + SVM.map(function(m){ return '<option value="' + esc(m.no) + '"' + (m.no === no0 ? " selected" : "") + '>' + esc(m.name) + '</option>'; }).join("") + '</select>'
+    + '<p class="hint" id="svp_who"></p>' + svQ("p")
+    + '<div id="svp_err" class="msg e hide"></div><button type="submit" class="go" id="svp_send" style="margin-top:12px">ส่งคำตอบ</button>'
+    + '<button type="button" class="gh" id="svps" style="margin-top:8px">ข้ามไปเข้าสู่ระบบ ›</button><div id="svp_alt"></div></form>';
+  var who = function(){ var n = svpName($("svp_no").value); $("svp_who").innerHTML = n ? 'ท่านกำลังตอบในนามของ <b>' + esc(n) + '</b>' : ""; };
+  $("svpf").onchange = function(){ show("svp_err", false); svSync("p"); who(); }; svSync("p"); who();
+  $("svpf").onsubmit = function(ev){ ev.preventDefault(); svpSend(); };
+  $("svps").onclick = svpClose;
+}
+function svpSend(){
+  function bad(t){ var e = $("svp_err"); e.textContent = t; show("svp_err", true); e.scrollIntoView({behavior:"smooth", block:"center"}); }
+  show("svp_err", false);
+  var no = $("svp_no").value; if(!no) return bad("กรุณาเลือกชื่อของท่านก่อน");
+  var n = svNeed("p"), o = {}, miss = null;
+  SV.forEach(function(q){ if(!n[q[0]]) return; o[q[0]] = svVal(q[0], "p"); if(!o[q[0]] && !miss) miss = q[1]; });
+  if(miss) return bad("กรุณาตอบข้อ «" + miss + "»");
+  if(o.more === SV[5][2][0]) o.add = $("svp_add").value.trim();
+  o.note = $("svp_note").value.trim();
+  var name = svpName(no), b = $("svp_send");
+  if(!google.script.run.portalSurveyOpen) return svpManual(no, name, o);
+  b.disabled = true; b.textContent = "⏳ กำลังส่ง…";
+  function fail(t){ b.disabled = false; b.textContent = "ส่งคำตอบ"; bad(t); }
+  google.script.run.withSuccessHandler(function(r){
+    var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
+    if(j.error) return fail(j.error);
+    svpDone(no, name);
+  }).withFailureHandler(function(x){ fail("ส่งไม่สำเร็จ: " + ((x && x.message) || x)); }).portalSurveyOpen(no, JSON.stringify(o));
+}
+function svpMark(no){ try{ localStorage.setItem(SVP_DEV, "1"); localStorage.setItem(SV_KEY + no, "1"); }catch(e){} }
+function svpDone(no, name){
+  svpMark(no);
+  $("svpbd").innerHTML = '<div class="card" style="box-shadow:none;border:0;padding:6px 2px;text-align:center"><h2 style="justify-content:center"><span class="ico">✅</span>ได้รับคำตอบแล้ว ขอบคุณครับ</h2><p>บันทึกในนามของ <b>' + esc(name) + '</b> แล้ว</p>'
+    + '<button class="go" id="svpin">เข้าสู่ระบบ ›</button><button class="gh" id="svpagain" style="margin-top:8px">แก้คำตอบ</button></div>';
+  $("svpin").onclick = function(){ svpClose(); $("no").value = no; $("pin").focus(); };
+  $("svpagain").onclick = function(){ svpDraw(no); };
+}
+/* ระบบรับคำตอบยังไม่เปิด: ให้คัดลอกส่งใน LINE แทน คำตอบจะไม่หาย */
+function svpManual(no, name, o){
+  var t = "แบบสำรวจ กบข.นข. 2569\nสมาชิกเลขที่ " + no + " " + name + "\n"
+    + SV.filter(function(q){ return o[q[0]]; }).map(function(q){ return "• " + q[1] + " : " + o[q[0]]; }).join("\n")
+    + (o.add ? "\n• เพิ่มเดือนละ " + o.add + " บาท" : "") + (o.note ? "\n• ข้อเสนอแนะ : " + o.note : "");
+  $("svp_alt").innerHTML = '<div class="card" style="box-shadow:none;margin-top:12px"><h2><span class="ico">📤</span>ส่งคำตอบทาง LINE</h2><p>ระบบรับคำตอบยังไม่เปิด กดคัดลอกแล้ววางส่งให้ฝ่ายการเงิน</p><textarea id="svp_txt" rows="9" readonly></textarea><button type="button" class="go" id="svp_copy" style="margin-top:10px">คัดลอกคำตอบ</button></div>';
+  $("svp_txt").value = t;
+  $("svp_copy").onclick = function(){ var a = $("svp_txt"), bt = this, ok = function(){ bt.textContent = "คัดลอกแล้ว ✓"; svpMark(no); };
+    a.select(); if(navigator.clipboard) navigator.clipboard.writeText(a.value).then(ok, function(){ document.execCommand("copy"); ok(); }); else { document.execCommand("copy"); ok(); } };
+  $("svp_alt").scrollIntoView({behavior:"smooth"});
+}
+if(svpOn()){ show("svlink", true); $("svlink").onclick = svpOpen; }
 
 var LOGO = "";
 function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO); }
