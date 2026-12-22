@@ -8841,10 +8841,13 @@ function drawNWJoin(){
    หนังสือสละสิทธิ์และยินยอมโอนทุนเรือนหุ้นของผู้ขอถอนทุน ให้สมาชิกใหม่รับโอน โดยผู้รับโอนชำระเงินเข้าบัญชีกลุ่มเท่ากับทุนส่วนที่ถอน
    เมนูนี้ไม่แก้ทะเบียนเอง: ตรวจเงื่อนไขตามข้อตกลง + พิมพ์หนังสือ 3 ฝ่าย · ข้อมูลที่กรอกเก็บในข้อมูลโปรแกรม (S.shtf) */
 const NW_SH_SAY = "ชี้แจงสมาชิก เรื่อง การหาสมาชิกใหม่มารับโอนทุนของผู้ขอถอนทุน\n\nคณะกรรมการและ กบข.นข. อาจหาสมาชิกใหม่มารับโอนทุนเรือนหุ้นแทนผู้ขอถอนทุนเป็นรายกรณี เพื่อบริหารจัดการสภาพคล่องของกลุ่ม โดยสมาชิกใหม่โอนเงินเข้าบัญชีกลุ่มเท่ากับยอดที่ผู้ขอถอนทุนจะได้รับคืน\n\n1) ไม่กระทบคิวถอนทุน ผู้ขอถอนทุนทุกคนยังได้รับเงินคืนตามคำร้อง ลำดับคิว และรอบถอนทุนตามข้อตกลงตามปกติ (รอบละ 6 เดือน) ไม่เร็วขึ้นและไม่ช้าลง\n2) คิวของสมาชิกรายอื่นไม่เลื่อนขึ้นเพราะมีการรับโอนนี้\n3) เป็นการบริหารจัดการของคณะกรรมการและกลุ่ม ไม่ใช่สิทธิ์ที่สมาชิกคนใดเรียกร้องได้\n4) ถ้าหาสมาชิกใหม่มารับโอนไม่ได้ ก็ไม่ทำวิธีนี้ กลุ่มยังกันเงินคืนให้ตามคิวเดิม";
-const nwShDef = () => ({fr:"", mode:"all", amt:"", pick:"", pre:"นาย", name:"", cid:"", pos:"", tel:"", addr:"", d:nwToday(), due:"", round:""});
+const nwShDef = () => ({fr:"", mode:"all", amt:"", pick:"", pre:"", name:"", cid:"", pos:"", tel:"", addr:"", d:nwToday(), due:"", round:""});
 function nwShData(f){
   const x = f.fr ? NW.person(f.fr) : null, p = x ? prof(x.no) : {}, bu = x ? nwBurden(x.no) : null, bal = bu ? bu.shares : 0;
-  const amt = f.mode === "all" ? bal : Math.max(0, +f.amt || 0), full = ((f.pre && f.pre !== "อื่น ๆ" ? f.pre : "") + (f.name || "")).trim(), is = [];
+  const amt = f.mode === "all" ? bal : Math.max(0, +f.amt || 0), is = [];
+  const nj = S.njoin && String(S.njoin.name || "").trim() ? S.njoin : null, own = String(f.name || "").trim(), g = k => String(f[k] || "").trim() ? f[k] : (nj ? nj[k] || "" : "");
+  const to = {fromJoin:!!(nj && !own), name:own || (nj ? String(nj.name).trim() : ""), cid:g("cid"), pos:g("pos"), tel:g("tel"), addr:g("addr"), no:f.pick || (nj && !own ? nj.no : ""), pre:own ? f.pre : (nj ? nj.pre : "")};
+  const full = to.name ? ((to.pre && to.pre !== "อื่น ๆ" ? to.pre : "") + to.name).trim() : "";
   if(!x) is.push(["bad", "ยังไม่ได้เลือกผู้ขอถอนทุน"]);
   else {
     if(bu.debt > 0.005) is.push(["bad", `ผู้ขอถอนทุนยังมีหนี้ ${B(bu.debt)} บาท — ตามข้อตกลงต้องปิดหนี้ด้วยเงินสดหรือแหล่งอื่นก่อน`]);
@@ -8853,11 +8856,11 @@ function nwShData(f){
     else if(amt > bal + 0.005) is.push(["bad", `จำนวนที่ถอน ${B(amt)} เกินทุนสะสมที่มีอยู่ ${B(bal)} บาท`]);
   }
   if(!full) is.push(["amb", "ยังไม่ได้กรอกชื่อผู้รับโอน (สมาชิกใหม่)"]);
-  if(f.cid && !nwCidOk(f.cid)) is.push(["amb", "เลขบัตรประชาชนผู้รับโอนไม่ผ่านการตรวจ"]);
+  if(to.cid && !nwCidOk(to.cid)) is.push(["amb", "เลขบัตรประชาชนผู้รับโอนไม่ผ่านการตรวจ"]);
   if(f.pick && f.pick === f.fr) is.push(["bad", "ผู้รับโอนเป็นคนเดียวกับผู้ขอถอนทุน"]);
   if(amt > SHARE_CAP + 0.005) is.push(["amb", `จำนวนเงินเกินเพดานหุ้นของกลุ่ม ${B0(SHARE_CAP)} บาท`]);
   if(!nwGrpAcct().no) is.push(["amb", "ยังไม่ได้ตั้งเลขที่บัญชีกลุ่ม — ตั้งที่เมนู «สมัครสมาชิก» ช่อง «บัญชีรับโอนของกลุ่ม» (ถ้าไม่ตั้ง หนังสือจะเว้นเป็นจุดให้เขียนเอง)"]);
-  return {x, p, bu, bal, amt, full, issues:is, all:f.mode === "all", rest:r2(Math.max(0, bal - amt)), ok:!is.some(q => q[0] === "bad")};
+  return {x, p, bu, bal, amt, full, to, issues:is, all:f.mode === "all", rest:r2(Math.max(0, bal - amt)), ok:!is.some(q => q[0] === "bad")};
 }
 function nwShDoc(f, D){
   const e = esc, ga = nwGrpAcct(), p = D.p || {}, all = D.all;
@@ -8868,7 +8871,7 @@ function nwShDoc(f, D){
     <div class="rt">ทำที่ โรงเรียนมัธยมวัดหนองแขม &nbsp; วันที่ ${thDate(f.d)}</div>
     <p>หนังสือฉบับนี้ทำขึ้นระหว่าง</p>
     ${party("<b>1.</b> ผู้ขอถอนทุน", D.x ? D.x.name : "", D.x ? D.x.no : "", {cid:p.cid, pos:p.pos, tel:p.tel, addr:p.addr})}
-    ${party("<b>2.</b> ผู้รับโอน (สมาชิกใหม่หรือผู้สมัครเป็นสมาชิก)", D.full, f.pick || "", {cid:f.cid, pos:f.pos, tel:f.tel, addr:f.addr})}
+    ${party("<b>2.</b> ผู้รับโอน (สมาชิกใหม่หรือผู้สมัครเป็นสมาชิก)", D.full, D.to.no, {cid:D.to.cid, pos:D.to.pos, tel:D.to.tel, addr:D.to.addr})}
     <p><b>3.</b> ${ORGF} (ต่อไปนี้เรียกว่า "กลุ่มบุคคล") โดยคณะกรรมการ ซึ่งให้ความยินยอมท้ายหนังสือนี้</p>
     <p>ผู้ขอถอนทุนประสงค์จะถอนทุนคืน ผู้รับโอนยินดีรับโอนทุนส่วนนั้นและชำระเงินเข้ากลุ่มบุคคลเท่ากับที่ผู้ขอถอนทุนจะได้รับคืน ทั้งสามฝ่ายจึงตกลงกันดังนี้</p>
     <div class="h">ข้อ 1. ทุนเรือนหุ้นที่ถอนและโอน</div>
@@ -8905,7 +8908,7 @@ function drawNWSh(){
   if(!NW.on()){ el.innerHTML = nwStartHTML("โอนหุ้นให้สมาชิกใหม่"); bindNwImport(); return; }
   const f = S.shtf || (S.shtf = nwShDef()), D = nwShData(f), ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no)));
   const opt = (sel, skip) => `<option value="">— เลือก —</option>` + ppl.filter(x => x.no !== skip).map(x => `<option value="${esc(x.no)}"${x.no === sel ? " selected" : ""}>${esc(x.no)} ${esc(x.name)}</option>`).join("");
-  const inp = (k, lbl, o) => { o = o || {}; return `<div${o.span ? ` style="grid-column:span ${o.span}"` : ""}><label>${lbl}</label>${o.area ? `<textarea data-sf="${k}" rows="2" placeholder="${o.ph || ""}">${esc(f[k])}</textarea>` : `<input type="${o.t || "text"}" ${o.t === "number" ? 'step="' + (o.st || 1) + '" min="0"' : ""} data-sf="${k}" value="${esc(f[k])}" placeholder="${o.ph || ""}">`}</div>`; };
+  const inp = (k, lbl, o) => { o = o || {}; return `<div${o.span ? ` style="grid-column:span ${o.span}"` : ""}><label>${lbl}</label>${o.area ? `<textarea data-sf="${k}" rows="2" placeholder="${esc(o.ph || "")}">${esc(f[k])}</textarea>` : `<input type="${o.t || "text"}" ${o.t === "number" ? 'step="' + (o.st || 1) + '" min="0"' : ""} data-sf="${k}" value="${esc(f[k])}" placeholder="${esc(o.ph || "")}">`}</div>`; };
   const col = {bad:"#C0202E", amb:"#8A5A00", ok:"#0F6B4A"}, bu = D.bu;
   const chips = D.issues.map(q => `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${col[q[0]]}">${esc(q[1])}</div>`).join("") + (D.ok ? `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${col.ok}">✅ ผู้ขอถอนทุนผ่านเงื่อนไขตามข้อตกลง (ไม่มีหนี้ ไม่มีภาระค้ำ)</div>` : "");
   const tile = (k, v, c) => `<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:19px;color:${c || "inherit"}">${v}</div></div>`;
@@ -8916,9 +8919,10 @@ function drawNWSh(){
         ${f.mode === "part" ? inp("amt", "จำนวนที่ถอน (บาท)", {t:"number", st:100}) : ""}</div>
       ${bu ? `<div class="stats" style="margin-top:8px">${tile("ทุนเรือนหุ้นสะสม", B(D.bal))}${tile("ถอนครั้งนี้", B(D.amt), D.ok ? "#0F6B4A" : "")}${tile("ทุนคงเหลือ", B(D.rest))}${tile("หนี้ของผู้ขอถอน", B(bu.debt), bu.debt > 0.005 ? "#C0202E" : "#0F6B4A")}</div>` : ""}</div>
     <div class="card"><div class="ds-ttl">2) ผู้รับโอน (สมาชิกใหม่)</div>
+      <div class="hint" style="margin:0 0 6px">${D.to.fromJoin ? `✅ ดึงจากฟอร์ม «สมัครสมาชิก» ที่กรอกค้างไว้: <b>${esc(D.full)}</b> — แก้ข้อมูลที่เมนูนั้น หรือพิมพ์ทับในช่องด้านล่างได้` : "ยังไม่ได้กรอก — กรอกที่เมนู «สมัครสมาชิก» ไว้ก่อน ระบบจะดึงมาใส่ให้เอง หรือเว้นว่างไว้ให้เขียนมือในหนังสือ"}</div>
       <div class="pf"><div style="grid-column:span 2"><label>สมัครและบันทึกในทะเบียนแล้ว? เลือกเพื่อดึงข้อมูลมาใส่</label><select data-sf="pick">${opt(f.pick, f.fr)}</select></div>
-        <div><label>คำนำหน้า</label><select data-sf="pre">${NW_PRE.map(q => `<option${f.pre === q ? " selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2})}
-        ${inp("cid", "เลขบัตรประชาชน")}${inp("pos", "ตำแหน่ง", {span:2})}${inp("tel", "โทรศัพท์")}${inp("addr", "ที่อยู่", {span:4, area:1})}</div></div>
+        <div><label>คำนำหน้า</label><select data-sf="pre"><option value="">(ตามที่สมัคร / เว้นว่าง)</option>${NW_PRE.map(q => `<option${f.pre === q ? " selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2, ph:(S.njoin && S.njoin.name) || ""})}
+        ${inp("cid", "เลขบัตรประชาชน", {ph:(S.njoin && S.njoin.name && S.njoin.cid) || ""})}${inp("pos", "ตำแหน่ง", {span:2, ph:(S.njoin && S.njoin.name && S.njoin.pos) || ""})}${inp("tel", "โทรศัพท์", {ph:(S.njoin && S.njoin.name && S.njoin.tel) || ""})}${inp("addr", "ที่อยู่", {span:4, area:1, ph:(S.njoin && S.njoin.name && S.njoin.addr) || ""})}</div></div>
     <div class="card"><div class="ds-ttl">3) วันที่และกำหนดการ</div>
       <div class="pf">${inp("d", "วันที่ทำหนังสือ", {t:"date"})}${inp("due", "ผู้รับโอนต้องโอนเงินภายในวันที่", {t:"date"})}${inp("round", "รอบถอนทุนที่คาดว่าจะได้รับเงิน (เช่น รอบ มิ.ย. 2570)")}</div>
       <div class="hint" style="margin-top:6px">บัญชีรับโอนของกลุ่ม: ${esc(nwGrpAcct().bank)} ${nwGrpAcct().no ? esc(nwGrpAcct().no) : "(ยังไม่ได้ตั้ง)"} · บัญชีรับเงินของผู้ขอถอนทุน ดึงจากฐานข้อมูลสมาชิก (ถ้ามี)</div></div>
@@ -8937,7 +8941,7 @@ function drawNWSh(){
   el.querySelectorAll("[data-sf]").forEach(i => i.addEventListener("change", () => {
     const k = i.dataset.sf; f[k] = i.value;
     if(k === "pick" && f.pick){ const q = NW.person(f.pick), pr = q ? prof(q.no) : {}; if(q){ const pn = String(pr.name || "").trim(), pre = NW_PRE.find(z => z !== "อื่น ๆ" && pn.indexOf(z) === 0);
-      f.pre = pre || "อื่น ๆ"; f.name = pre ? pn.slice(pre.length).trim() : (q.name || ""); f.cid = pr.cid || ""; f.pos = pr.pos || ""; f.tel = pr.tel || ""; f.addr = pr.addr || ""; } }
+      f.pre = pre || ""; f.name = pre ? pn.slice(pre.length).trim() : (q.name || ""); f.cid = pr.cid || ""; f.pos = pr.pos || ""; f.tel = pr.tel || ""; f.addr = pr.addr || ""; } }
     save(); if(["fr", "mode", "pick", "cid", "amt", "name"].includes(k)) redo(); }));
   $("sh_print").onclick = () => nwPrint(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่");
   $("sh_word").onclick = () => nwxRun("หนังสือโอนหุ้น → Word", () => nwxDocx(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่" + (D.x ? "-" + D.x.no : ""), {Zk:NWX_SH}));
