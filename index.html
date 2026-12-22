@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-318</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-319</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8710,6 +8710,17 @@ function nwGrpAcct(){
   const fin = BOARD.list.filter(z => z.r.indexOf("กรรมการฝ่ายการเงิน") >= 0).map(z => z.n);
   return {bank: a.bank || "ธนาคารกสิกรไทย", no: a.no || "", name: a.name || [CHAIR()].concat(fin).filter(Boolean).join(" และ ")};
 }
+/* ใบสมัครสำเร็จรูป (PDF ของกลุ่ม) เก็บในเบราว์เซอร์เครื่องนี้ ไม่อยู่ในโค้ดบน GitHub และไม่ซิงก์ขึ้นชีต */
+const JP_KEY = "kbk_join_pdf";
+function nwJoinPdfGet(){ try{ return JSON.parse(localStorage.getItem(JP_KEY) || "null"); }catch(e){ return null; } }
+function nwJoinPdfOpen(){
+  const jp = nwJoinPdfGet(); if(!jp) return false;
+  const bin = atob(String(jp.data).split(",")[1] || ""), u = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([u], {type:"application/pdf"})), w = window.open(url, "_blank");
+  if(!w){ const a = document.createElement("a"); a.href = url; a.download = jp.name || "ใบสมัครสมาชิก.pdf"; document.body.appendChild(a); a.click(); a.remove(); toast("ดาวน์โหลดไฟล์ใบสมัครแล้ว — เปิดแล้วสั่งพิมพ์ได้เลย"); }
+  return true;
+}
 function nwJoinDoc(f0, wd){
   /* f0 = null → ใบสมัครเปล่า (ให้ผู้สมัครกรอกด้วยมือ) · มีค่า → เติมข้อมูลที่กรอกในหน้าจอลงช่อง */
   const f = f0 || {}, blank = !f0, e = esc, ga = nwGrpAcct();
@@ -8772,7 +8783,7 @@ function drawNWJoin(){
   const recent = NW.everyone().filter(q => q.join).sort((a, b) => String(b.join).localeCompare(String(a.join))).slice(0, 8);
   el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">📝 สมัครสมาชิก — เพิ่มสมาชิกใหม่</div>
       <div class="hint">กรอกข้อมูลผู้สมัครครั้งเดียว → ระบบเพิ่มเข้าทะเบียนสมาชิก/ฐานข้อมูลสมาชิก ลงหุ้นแรกเข้า และตั้งหุ้นประจำรายเดือนให้ · พิมพ์ใบสมัครให้ผู้สมัครลงนามได้ (กดพิมพ์ก่อนบันทึกก็ได้)</div></div>
-      <div class="bar" style="margin:0;flex-wrap:wrap"><button id="jn_blank">🖨 พิมพ์ใบสมัครเปล่า (ให้สมาชิกใหม่กรอกเอง)</button><button class="ghost" id="jn_blankw">Word</button></div></div>
+      <div class="bar" style="margin:0;flex-wrap:wrap"><button id="jn_blank">🖨 ${nwJoinPdfGet() ? "พิมพ์ใบสมัครสำเร็จรูปของกลุ่ม (PDF)" : "พิมพ์ใบสมัครเปล่า (ให้สมาชิกใหม่กรอกเอง)"}</button><button class="ghost" id="jn_blankw">Word</button></div></div>
     <div class="card"><div class="ds-ttl">👤 ข้อมูลผู้สมัคร</div>
       <div class="pf">${inp("no", "เลขที่สมาชิก (ถัดไปให้อัตโนมัติ)", {hint:dup ? `⚠ เลขที่นี้ใช้แล้ว (${esc(dup.name)})` : "", bad:true})}
         <div><label>คำนำหน้า</label><select data-jf="pre">${NW_PRE.map(q => `<option ${f.pre === q ? "selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2})}
@@ -8784,14 +8795,23 @@ function drawNWJoin(){
       <div class="pf">${inp("d", "วันที่สมัคร", {t:"date"})}${inp("d0", "หุ้นแรกเข้า (บาท) — ลงเป็นการฝากหุ้นเดือนที่สมัคร", {t:"number", st:100, span:2})}${inp("shM", "หุ้นประจำรายเดือน (บาท)", {t:"number", st:50})}</div>
       <div class="bar" style="margin-top:12px;flex-wrap:wrap"><button id="jn_save" ${dup || !(f.name || "").trim() ? "disabled" : ""}>✅ บันทึกสมาชิกใหม่</button><button class="ghost" id="jn_print">🖨 พิมพ์ใบสมัคร (กรอกแล้ว) / PDF</button><button class="ghost" id="jn_word">Word</button><button class="ghost" id="jn_clear">ล้างฟอร์ม</button>
         <span class="hint">${f.no ? `เลขที่ ${esc(f.no)}` : ""}${(f.name || "").trim() ? ` · ${esc(((f.pre !== "อื่น ๆ" ? f.pre : "") + f.name).trim())}` : " · ยังไม่ได้กรอกชื่อ"}</span></div></div>
-    <div class="card"><div class="ds-ttl">🏦 บัญชีรับโอนของกลุ่ม (พิมพ์ลงใบสมัคร)</div>
+    <div class="card"><div class="ds-ttl">📄 ใบสมัครสำเร็จรูปของกลุ่ม (PDF ที่มีป้ายบัญชีรับเงิน)</div>
+      <div class="hint">อัปโหลดไฟล์ PDF ใบสมัครครั้งเดียว แล้วปุ่ม «พิมพ์ใบสมัคร» ด้านบนจะเปิดไฟล์นี้ให้สั่งพิมพ์ · ไฟล์เก็บในเบราว์เซอร์เครื่องนี้ (ไม่ขึ้น GitHub) ถ้าใช้เครื่องอื่นให้อัปโหลดอีกครั้ง</div>
+      <div class="bar" style="margin:6px 0 0;flex-wrap:wrap"><input type="file" id="jn_pdf" accept=".pdf" hidden><button class="ghost" id="jn_pdfup">${nwJoinPdfGet() ? "⬆ เปลี่ยนไฟล์ PDF" : "⬆ อัปโหลดไฟล์ PDF"}</button>${nwJoinPdfGet() ? `<button class="ghost" id="jn_pdfdel">ลบไฟล์</button><span class="hint">✓ ${esc(nwJoinPdfGet().name)} · ${Math.round((nwJoinPdfGet().size || 0) / 1024)} KB</span>` : `<span class="hint">ยังไม่ได้อัปโหลด — ตอนนี้ปุ่มพิมพ์จะสร้างใบสมัครเปล่าจากโปรแกรมแทน</span>`}</div></div>
+    <div class="card"><div class="ds-ttl">🏦 บัญชีรับโอนของกลุ่ม (พิมพ์ลงใบสมัครที่โปรแกรมสร้างเอง)</div>
       <div class="pf"><div><label>ธนาคาร</label><input data-ga="bank" value="${esc(nwGrpAcct().bank)}"></div><div><label>เลขที่บัญชี</label><input data-ga="no" value="${esc(nwGrpAcct().no)}"></div><div style="grid-column:span 2"><label>ชื่อบัญชี</label><input data-ga="name" value="${esc(nwGrpAcct().name)}"></div></div>
       <div class="hint">กรอกครั้งเดียว ระบบจำไว้ในข้อมูลของโปรแกรม (ไม่อยู่ในโค้ดบน GitHub)</div></div>
     ${recent.length ? `<div class="card"><div class="ds-ttl">🆕 สมัครล่าสุด</div><div class="tbl"><table><thead><tr><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">วันที่สมัคร</th><th>หุ้นประจำ/เดือน</th><th></th></tr></thead><tbody>
       ${recent.map(q => `<tr><td class="l">${esc(q.no)}</td><td class="l"><b>${esc(q.name)}</b></td><td class="l">${thDay(q.join)}</td><td class="amt">${B(+((q.acc && q.acc.free && q.acc.free.shM) || 0))}</td><td><button class="ghost sm" data-jedit="${esc(q.no)}">แก้ข้อมูล</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div><div class="nwdoc" id="nwdoc"></div>`;
   el.querySelectorAll("[data-jf]").forEach(i => i.addEventListener("change", () => { f[i.dataset.jf] = i.value; if(["no", "name", "cid"].includes(i.dataset.jf)){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); } }));
   el.querySelectorAll("[data-ga]").forEach(i => i.addEventListener("change", () => { S.nw.grpAcct = Object.assign({}, S.nw.grpAcct || {}, {[i.dataset.ga]: i.value.trim()}); save(); toast("บันทึกบัญชีรับโอนแล้ว"); }));
-  $("jn_blank").onclick = () => nwPrint(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า");
+  $("jn_pdfup").onclick = () => $("jn_pdf").click();
+  $("jn_pdf").onchange = e => { const fl = e.target.files[0]; if(!fl) return;
+    if(!/\.pdf$/i.test(fl.name)){ alert("กรุณาเลือกไฟล์ PDF"); return; }
+    if(fl.size > 3000000){ alert("ไฟล์ใหญ่เกิน 3 MB"); return; }
+    const r = new FileReader(); r.onload = () => { try{ localStorage.setItem(JP_KEY, JSON.stringify({name:fl.name, size:fl.size, data:r.result})); toast("อัปโหลดใบสมัครแล้ว"); drawNWJoin(); }catch(x){ alert("บันทึกไม่สำเร็จ (พื้นที่เบราว์เซอร์เต็ม)"); } }; r.readAsDataURL(fl); };
+  if($("jn_pdfdel")) $("jn_pdfdel").onclick = () => { if(confirm("ลบไฟล์ใบสมัครสำเร็จรูปออกจากเครื่องนี้?")){ localStorage.removeItem(JP_KEY); drawNWJoin(); } };
+  $("jn_blank").onclick = () => { if(!nwJoinPdfOpen()) nwPrint(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า"); };
   $("jn_blankw").onclick = () => nwxRun("ใบสมัคร (เปล่า) → Word", () => nwxDocx(nwJoinDoc(null, true), "ใบสมัครสมาชิก-ฟอร์มเปล่า", {Zk:NWX_JOIN}));
   $("jn_clear").onclick = () => { S.njoin = nwJoinDef(); drawNWJoin(); };
   $("jn_print").onclick = () => nwPrint(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no));
