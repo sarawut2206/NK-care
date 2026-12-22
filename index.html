@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-306</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-307</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14295,7 +14295,11 @@ function nwPairInfo(no){
   const lr = st.rows.filter(w => w.p === st.last && !w.exp);
   const guar = all.filter(r => r.x.no !== no && nwGuarRaw(r.x.no, NLP[r.k]).includes(no)).map(r => ({no:r.x.no, name:r.x.name, debt:r.st.debt}));
   const D = nwSum(x, nwDivCfg());
-  const me = {x, st, cons, guar, pay:r2(lr.reduce((u, w) => u + num(w.m), 0)), pi:0,
+  const hist = x.hist || [], hv = h => num(h.sh), hs = r2(hist.reduce((u, h) => u + hv(h), 0)), hp = r2(hist.filter(h => !(num(h.debt) > 0)).reduce((u, h) => u + hv(h), 0)), hc = r2(hs - hp);
+  const rs = st.rows.filter(w => !w.exp), sm = (f, g) => r2(rs.filter(f).reduce((u, w) => u + g(w), 0)), isC = w => w.prod !== "free";
+  const src = {prior:r2(num(x.share0) - hs), inCon:r2(hc + sm(isC, w => num(w.sh)) + sm(isC, w => num(w.shx))), vol:sm(() => true, w => num(w.sv)), free:sm(w => !isC(w), w => num(w.sh) + num(w.shx))};
+  src.prior = r2(src.prior + hp); src.oth = r2(st.shares - src.prior - src.inCon - src.vol - src.free);
+  const me = {x, st, src, cons, guar, pay:r2(lr.reduce((u, w) => u + num(w.m), 0)), pi:0,
     n:Math.max(0, ...cons.map(q => q.E ? q.E.n + (q.E.paidP ? 0 : 1) : 0)), close:r2(cons.reduce((u, q) => u + (q.E ? q.E.base + q.E.fee : 0), 0)), ri:r2(cons.reduce((u, q) => u + (q.E ? q.E.R : 0), 0)), div:D.tot, short:x.name.split(" ")[0]};
   me.pi = me.n > 0 ? r2((st.debt + me.ri) / me.n) : 0;
   return me;
@@ -14327,7 +14331,10 @@ function drawNWPair(){
   const row = (t, f, sum) => `<tr><td>${t}</td><td>${f(A)}</td><td>${f(C)}</td><td>${sum ? sum : ""}</td></tr>`;
   const num2 = (v, c) => `<b style="color:${c || "inherit"}">${B(v)}</b>`, S2 = f => B(r2(f(A) + f(C)));
   const cmp = `<div class="card"><div class="eyebrow">📋 เทียบกัน</div><table class="pairt"><thead><tr><th>รายการ</th><th>${esc(A.short)}</th><th>${esc(C.short)}</th><th>รวม 2 คน</th></tr></thead><tbody>
-    ${row("หุ้นสะสม", p => B(p.st.shares), S2(p => p.st.shares))}${row("หนี้คงเหลือ", p => B(p.st.debt), S2(p => p.st.debt))}
+    ${row("หุ้นสะสม", p => B(p.st.shares), S2(p => p.st.shares))}
+    ${row("&nbsp;&nbsp;↳ ก่อนทำสัญญา / ยกมา", p => B(p.src.prior), S2(p => p.src.prior))}${row("&nbsp;&nbsp;↳ สะสมเพิ่มในสัญญากู้", p => B(p.src.inCon), S2(p => p.src.inCon))}
+    ${row("&nbsp;&nbsp;↳ ฝากเพิ่มโดยสมัครใจ", p => B(p.src.vol), S2(p => p.src.vol))}${row("&nbsp;&nbsp;↳ ฝากหุ้นอื่น (ไม่ผูกสัญญา)", p => B(p.src.free), S2(p => p.src.free))}
+    ${Math.abs(A.src.oth) + Math.abs(C.src.oth) > 0.5 ? row("&nbsp;&nbsp;↳ ปรับปรุงอื่น ๆ", p => B(p.src.oth), S2(p => p.src.oth)) : ""}${row("หนี้คงเหลือ", p => B(p.st.debt), S2(p => p.st.debt))}
     ${row("หุ้น − หนี้", p => num2(p.st.shares - p.st.debt, tone(p.st.shares - p.st.debt)), num2(A.st.shares + C.st.shares - A.st.debt - C.st.debt, tone(A.st.shares + C.st.shares - A.st.debt - C.st.debt)))}
     ${row("ผ่อนรวมหุ้น/เดือน (งวดล่าสุด)", p => B(p.pay), S2(p => p.pay))}${row("ผ่อนต้น+ดอกเฉลี่ย/เดือน (ตามตารางเดิม)", p => B(p.pi), S2(p => p.pi))}
     ${row("งวดที่เหลือ", p => p.n + " งวด", "")}${row("ดอกเบี้ยที่เหลือตามสัญญา", p => B(p.ri), S2(p => p.ri))}
