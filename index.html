@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-315</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-316</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8703,9 +8703,15 @@ function drawNWChk(){
 const NW_PRE = ["นาย", "นาง", "นางสาว", "ว่าที่ ร.ต.", "อื่น ๆ"];
 const nwCidOk = v => { const d = String(v || "").replace(/\D/g, ""); if(d.length !== 13) return false; let t = 0; for(let i = 0; i < 12; i++) t += +d[i] * (13 - i); return (11 - t % 11) % 10 === +d[12]; };
 const nwJoinDef = () => { const mx = NW.everyone().reduce((m, q) => { const n = parseInt(q.no, 10); return isNaN(n) ? m : Math.max(m, n); }, 0); return {no:String(mx + 1).padStart(3, "0"), pre:"นาย", name:"", cid:"", dob:"", pos:"", svc:"", sal:"", tel:"", line:"", email:"", addr:"", bank:"", bno:"", bname:"", d:nwToday(), d0:"", shM:500, benName:"", benRel:"", benTel:"", ecName:"", ecTel:"", note:""}; };
+/* บัญชีรับโอนของกลุ่ม: เก็บในข้อมูลโปรแกรม (ไม่ฝังในโค้ด) · ชื่อบัญชีเว้นว่าง = ประธาน + กรรมการฝ่ายการเงินจากรายชื่อคณะกรรมการ */
+function nwGrpAcct(){
+  const a = (S.nw && S.nw.grpAcct) || {};
+  const fin = BOARD.list.filter(z => z.r.indexOf("กรรมการฝ่ายการเงิน") >= 0).map(z => z.n);
+  return {bank: a.bank || "ธนาคารกสิกรไทย", no: a.no || "", name: a.name || [CHAIR()].concat(fin).filter(Boolean).join(" และ ")};
+}
 function nwJoinDoc(f0){
   /* f0 = null → ใบสมัครเปล่า (ให้ผู้สมัครกรอกด้วยมือ) · มีค่า → เติมข้อมูลที่กรอกในหน้าจอลงช่อง */
-  const f = f0 || {}, blank = !f0, e = esc;
+  const f = f0 || {}, blank = !f0, e = esc, ga = nwGrpAcct();
   const dt = (v, w) => v ? `<b class="fill" style="flex:1">${e(v)}</b>` : `<span class="dot" style="flex:1;min-width:${Math.round(w / 5)}px"></span>`;
   const ck = (on, t) => `<span style="white-space:nowrap">${on ? "☑" : "☐"} ${t}</span>`;
   const full = ((f.pre && f.pre !== "อื่น ๆ" ? f.pre : "") + (f.name || "")).trim();
@@ -8727,29 +8733,26 @@ function nwJoinDoc(f0){
     <div class="ksec">ส่วนที่ 2 · การสมัครและเงินหุ้น</div>
     ${kf(["หุ้นแรกเข้า (บาท)", dt(money(f.d0), 90)], ["หุ้นประจำรายเดือน (บาท)", dt(money(f.shM), 90)])}
     ${kf(["วิธีชำระ", ck(false, "โอนเข้าบัญชีกลุ่ม") + " &nbsp; " + ck(false, "เงินสด") + " &nbsp; " + ck(false, "อื่น ๆ") + " " + dt("", 120)])}
+    <div class="kh" style="margin:1px 0 0">บัญชีรับโอนของกลุ่ม: ${e(ga.bank)} · เลขที่บัญชี <b>${ga.no ? e(ga.no) : "........................"}</b><br>ชื่อบัญชี ${e(ga.name)}</div>
     <div class="ksec">ส่วนที่ 3 · บัญชีธนาคาร และบุคคลที่ติดต่อได้</div>
     ${kf(["ธนาคาร", dt(f.bank, 90), 1], ["เลขที่บัญชี", dt(f.bno, 110), 1.2], ["ชื่อบัญชี", dt(f.bname, 120), 1.4])}
     ${kf(["ผู้รับผลประโยชน์ (ชื่อ–สกุล)", dt(f.benName, 200), 3], ["ความสัมพันธ์", dt(f.benRel, 70), 1.6], ["โทร", dt(f.benTel, 90), 1.4])}
     ${kf(["ผู้ติดต่อฉุกเฉิน (ชื่อ–สกุล)", dt(f.ecName, 200), 3], ["โทร", dt(f.ecTel, 100), 1.5])}
-    <div class="kh">การระบุชื่อผู้รับผลประโยชน์ไม่ใช่พินัยกรรม เงินสะสมของสมาชิกที่เสียชีวิตจ่ายแก่ผู้จัดการมรดกหรือทายาทตามกฎหมาย</div>
-    <div class="ksec">ส่วนที่ 4 · คุณสมบัติ (ผู้สมัครรับรองตามข้อตกลง)</div>
-    <div class="ack" style="margin:4px 0">
-      <div>☐ เป็นข้าราชการครูหรือบุคลากรทางการศึกษา โรงเรียนมัธยมวัดหนองแขม</div>
-      <div>☐ สมัครใจเข้าร่วมกลุ่มและจะปฏิบัติตามข้อตกลงกลุ่มบุคคลฯ</div>
-      <div>☐ ยินยอมชำระเงินเข้ากลุ่มตามที่ตกลง (หุ้นประจำรายเดือน และยอดผ่อนเมื่อมีการกู้)</div></div>`;;
-  const p2 = `    <div class="ksec" style="margin-top:0">ส่วนที่ 5 · เอกสารประกอบการสมัคร (แนบมาพร้อมใบสมัคร)</div>
+    <div class="kh">การระบุชื่อผู้รับผลประโยชน์ไม่ใช่พินัยกรรม เงินสะสมของสมาชิกที่เสียชีวิตจ่ายแก่ผู้จัดการมรดกหรือทายาทตามกฎหมาย</div>`;
+  const p2 = `<div class="ksec" style="margin-top:0">ส่วนที่ 4 · เอกสารประกอบการสมัคร (แนบมาพร้อมใบสมัคร)</div>
     <div class="ack" style="margin:4px 0;display:grid;grid-template-columns:1fr 1fr;gap:0 10px">
       <div>☐ สำเนาบัตรประชาชน</div><div>☐ สำเนาทะเบียนบ้าน</div>
       <div>☐ สำเนาสมุดบัญชีธนาคาร (หน้าแรก)</div></div>
-    <div class="ksec">ส่วนที่ 6 · ข้อควรทราบก่อนสมัคร (สรุปจากข้อตกลง ฉบับประกาศใช้ 26 มีนาคม 2569)</div>
+    <div class="ksec">ส่วนที่ 5 · ข้อควรทราบก่อนสมัคร (สรุปจากข้อตกลง ฉบับประกาศใช้ 26 มีนาคม 2569)</div>
     <ul class="ul">
       <li>กลุ่มไม่เป็นนิติบุคคลและไม่ใช่สถาบันการเงิน เงินสะสมไม่ได้รับการคุ้มครองเงินฝาก ไม่รับประกันผลตอบแทน ปันผลและเฉลี่ยคืนเป็นไปตามมติที่ประชุมใหญ่</li>
       <li>ส่งหุ้นประจำรายเดือนทุกงวด ชำระภายในวันที่ 5 ของทุกเดือน (โอนได้ตั้งแต่วันที่ 25 ของเดือนก่อนหน้า)</li>
       <li>กู้ได้ 2 ประเภท: <b>สามัญ</b> ดอกเบี้ย 1% ต่อเดือน (ลดต้นลดดอก) ไม่เกิน 72 งวด ผู้ค้ำ 2 คน · <b>ดูแลกัน</b> ไม่เกิน 35,000 บาท ไม่เกิน 36 งวด ผู้ค้ำ 1 คน · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</li>
       <li>ผู้กู้ต้องฝากหุ้นประจำทุกงวดและฝากหุ้นเพิ่มตามระเบียบ · ผู้ค้ำต้องเป็นสมาชิกที่ไม่ค้างชำระ ค้ำได้ไม่เกิน ${nwGMax()} สัญญา</li>
       <li>ถอนทุนคืน: ยื่นคำร้องเป็นหนังสือ คืนเป็นรอบทุก 6 เดือน (2 คนต่อรอบ) ตามสภาพคล่อง · ต้องปิดหนี้และไม่มีภาระค้ำประกัน</li></ul>
-    <div class="ksec">ส่วนที่ 7 · คำรับรองและความยินยอม</div>
-    <div class="ack" style="margin:4px 0"><div>☐ ข้าพเจ้าได้รับสำเนาและได้อ่านข้อตกลงกลุ่มบุคคลฯ ฉบับประกาศใช้ 26 มีนาคม 2569 แล้ว และตกลงปฏิบัติตามทุกประการ รวมถึงการส่งหุ้นรายเดือนและการชำระเงินตามกำหนด</div>
+    <div class="ksec">ส่วนที่ 6 · คำรับรองและความยินยอม (รวมคุณสมบัติผู้สมัคร)</div>
+    <div class="ack" style="margin:4px 0"><div>☐ ข้าพเจ้าเป็นข้าราชการครูหรือบุคลากรทางการศึกษา โรงเรียนมัธยมวัดหนองแขม และสมัครใจเข้าร่วมกลุ่ม</div>
+      <div>☐ ข้าพเจ้าได้รับสำเนาและได้อ่านข้อตกลงกลุ่มบุคคลฯ ฉบับประกาศใช้ 26 มีนาคม 2569 แล้ว และตกลงปฏิบัติตามทุกประการ รวมถึงการส่งหุ้นรายเดือนและการชำระเงินตามกำหนด</div>
       <div>☐ ข้าพเจ้ารับรองว่าข้อมูลและเอกสารที่ยื่นเป็นความจริงทุกประการ</div>
       <div>☐ ข้าพเจ้าทราบว่าการแก้ไขข้อตกลงภายหลังไม่เพิ่มภาระตามสัญญาที่ลงนามแล้ว เว้นแต่ข้าพเจ้ายินยอมเป็นหนังสือ</div></div>
     <p class="i2" style="margin:6px 0 2px"><b>ข้อมูลส่วนบุคคล</b> กลุ่มเก็บและใช้ข้อมูลข้างต้นเพื่อบริหารสมาชิกภาพ เงินกู้ การค้ำประกัน การติดตามหนี้ และการตรวจสอบบัญชี เก็บตลอดสมาชิกภาพและต่อไปตามอายุความ สมาชิกขอดู แก้ไข หรือคัดค้านได้ที่คณะกรรมการ</p>
@@ -8780,9 +8783,13 @@ function drawNWJoin(){
       <div class="pf">${inp("d", "วันที่สมัคร", {t:"date"})}${inp("d0", "หุ้นแรกเข้า (บาท) — ลงเป็นการฝากหุ้นเดือนที่สมัคร", {t:"number", st:100, span:2})}${inp("shM", "หุ้นประจำรายเดือน (บาท)", {t:"number", st:50})}</div>
       <div class="bar" style="margin-top:12px;flex-wrap:wrap"><button id="jn_save" ${dup || !(f.name || "").trim() ? "disabled" : ""}>✅ บันทึกสมาชิกใหม่</button><button class="ghost" id="jn_print">🖨 พิมพ์ใบสมัคร (กรอกแล้ว) / PDF</button><button class="ghost" id="jn_word">Word</button><button class="ghost" id="jn_clear">ล้างฟอร์ม</button>
         <span class="hint">${f.no ? `เลขที่ ${esc(f.no)}` : ""}${(f.name || "").trim() ? ` · ${esc(((f.pre !== "อื่น ๆ" ? f.pre : "") + f.name).trim())}` : " · ยังไม่ได้กรอกชื่อ"}</span></div></div>
+    <div class="card"><div class="ds-ttl">🏦 บัญชีรับโอนของกลุ่ม (พิมพ์ลงใบสมัคร)</div>
+      <div class="pf"><div><label>ธนาคาร</label><input data-ga="bank" value="${esc(nwGrpAcct().bank)}"></div><div><label>เลขที่บัญชี</label><input data-ga="no" value="${esc(nwGrpAcct().no)}"></div><div style="grid-column:span 2"><label>ชื่อบัญชี</label><input data-ga="name" value="${esc(nwGrpAcct().name)}"></div></div>
+      <div class="hint">กรอกครั้งเดียว ระบบจำไว้ในข้อมูลของโปรแกรม (ไม่อยู่ในโค้ดบน GitHub)</div></div>
     ${recent.length ? `<div class="card"><div class="ds-ttl">🆕 สมัครล่าสุด</div><div class="tbl"><table><thead><tr><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">วันที่สมัคร</th><th>หุ้นประจำ/เดือน</th><th></th></tr></thead><tbody>
       ${recent.map(q => `<tr><td class="l">${esc(q.no)}</td><td class="l"><b>${esc(q.name)}</b></td><td class="l">${thDay(q.join)}</td><td class="amt">${B(+((q.acc && q.acc.free && q.acc.free.shM) || 0))}</td><td><button class="ghost sm" data-jedit="${esc(q.no)}">แก้ข้อมูล</button></td></tr>`).join("")}</tbody></table></div></div>` : ""}</div><div class="nwdoc" id="nwdoc"></div>`;
   el.querySelectorAll("[data-jf]").forEach(i => i.addEventListener("change", () => { f[i.dataset.jf] = i.value; if(["no", "name", "cid"].includes(i.dataset.jf)){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); } }));
+  el.querySelectorAll("[data-ga]").forEach(i => i.addEventListener("change", () => { S.nw.grpAcct = Object.assign({}, S.nw.grpAcct || {}, {[i.dataset.ga]: i.value.trim()}); save(); toast("บันทึกบัญชีรับโอนแล้ว"); }));
   $("jn_blank").onclick = () => nwPrint(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า");
   $("jn_blankw").onclick = () => nwxRun("ใบสมัคร (เปล่า) → Word", () => nwxDocx(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า"));
   $("jn_clear").onclick = () => { S.njoin = nwJoinDef(); drawNWJoin(); };
