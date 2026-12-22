@@ -784,7 +784,10 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   .kpage p,.kpage li{text-align:left}                      /* จัดชิดซ้าย (ไม่ยืดช่องไฟ) ตามสกิล — ทับ justify ของ .kpage p */
   .kpage.kc.ka1{line-height:1.2} :not(.nwstage)>.kpage.ka1 p,:not(.nwstage)>.kpage.ka1 li{margin-top:2px;margin-bottom:2px}   /* ข้อความตามประกาศยาวขึ้น — บีบระยะให้อยู่ในจำนวนหน้าเดิม */
   .kpage.kl{page:wide;zoom:1.58}                              /* ทะเบียนตารางกว้าง: A4 แนวนอน 14 pt */
-  .kpage.kd{zoom:1.58}                                       /* แฟ้ม/ใบปะหน้าที่มีตารางมาก (ชุดฟ้องร้อง) ใช้ 14 pt เหมือนสัญญา */
+  .kpage.kd{zoom:1.58}
+  .kpage.kd.ka1{line-height:1.2}
+  .kpage.kd.ksh{zoom:1.46}
+  .kpage.ksh .ksig .sp{height:16px}                                       /* แฟ้ม/ใบปะหน้าที่มีตารางมาก (ชุดฟ้องร้อง) ใช้ 14 pt เหมือนสัญญา */
   .kpage.kend,.kpage.kb{break-after:page}
   .kpage.k1{break-before:page}
   .kpage,.kpage *{font-family:"TH Sarabun New","Sarabun",sans-serif!important}
@@ -1051,7 +1054,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-319</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-320</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -1081,7 +1084,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <b class="ng" data-g="sim" title="แผนและจำลอง · เป้าหมายทุน · แผนปล่อยกู้ · หุ้นค้ำกู้ · หุ้นระยะยาว"><span class="grp-ic">🎯</span><span class="nl">แผนและจำลอง<small>เป้าหมายทุน · แผนปล่อยกู้</small></span></b>
   <div class="ngs" data-g="sim" hidden><b data-t="34"><span class="grp-ic">🎯</span>แผนและจำลองให้ถึงเป้า</b></div>
   <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · สำรอง</small></span></b>
-  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="48"><span class="grp-ic">📲</span>พอร์ทัลสมาชิก</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
+  <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="48"><span class="grp-ic">📲</span>พอร์ทัลสมาชิก</b><b data-t="57"><span class="grp-ic">🔄</span>โอนหุ้นให้สมาชิกใหม่</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
   <b class="ng" data-g="dc" title="เอกสาร · ทะเบียนประกาศ"><span class="grp-ic">📑</span><span class="nl">เอกสาร<small>ทะเบียนประกาศ</small></span></b>
   <div class="ngs" data-g="dc" hidden><b data-t="50"><span class="grp-ic">📑</span>ทะเบียนประกาศ</b></div>
 </div>
@@ -1138,6 +1141,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <section id="tab54"></section>
 <section id="tab55"></section>
 <section id="tab56"></section>
+<section id="tab57"></section>
 <section id="tab52"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
@@ -3738,6 +3742,7 @@ const NWX_FIT = {K:0.72, SC:0.76, mt:8, mb:8, ml:16, mr:8};      /* สรุป
 const NWX_FONT = "'TH Sarabun New','TH SarabunPSK',sans-serif";
 const NWX_MSO = "mso-ascii-font-family:'TH Sarabun New';mso-hansi-font-family:'TH Sarabun New';mso-bidi-font-family:'TH Sarabun New';mso-fareast-font-family:'TH Sarabun New';";
 const NWX_K16 = 1.808, NWX_K14 = 1.58;        /* zoom เดียวกับตอนพิมพ์: ตัวอักษรหลัก 11.8px → 16.0 pt (หนังสือ/แบบฟอร์ม) หรือ 14.0 pt (สัญญา/แฟ้ม) */
+const NWX_SH = 1.4;          /* หนังสือโอนหุ้นให้สมาชิกใหม่ Word: พอดี 2 หน้า */
 const NWX_JOIN = 1.4;        /* ใบสมัครสมาชิก Word: ลดขนาดอักษรลงเล็กน้อยให้พอดี 2 หน้า */
 const nwxHex = c => { const m = String(c || "").match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/); if(!m) return ""; if(m[4] !== undefined && +m[4] === 0) return "";
   return "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join(""); };
@@ -8831,6 +8836,108 @@ function drawNWJoin(){
     if(d0 > 0) NW.set(no, nwPOfDate(jd), "free", {sh:d0, m:d0, d:jd, note:"หุ้นแรกเข้า (สมัครสมาชิก)"});
     S.njoin = nwJoinDef(); save(); drawNWJoin(); toast(`เพิ่มสมาชิก ${no} ${name} แล้ว — ไปกรอกข้อมูลที่เหลือได้ที่ «ฐานข้อมูลสมาชิก»`);
   };
+}
+/* ============ โอนหุ้นให้สมาชิกใหม่ (แท็บ 57) ============
+   หนังสือสละสิทธิ์และยินยอมโอนทุนเรือนหุ้นของผู้ขอถอนทุน ให้สมาชิกใหม่รับโอน โดยผู้รับโอนชำระเงินเข้าบัญชีกลุ่มเท่ากับทุนส่วนที่ถอน
+   เมนูนี้ไม่แก้ทะเบียนเอง: ตรวจเงื่อนไขตามข้อตกลง + พิมพ์หนังสือ 3 ฝ่าย · ข้อมูลที่กรอกเก็บในข้อมูลโปรแกรม (S.shtf) */
+const nwShDef = () => ({fr:"", mode:"all", amt:"", pick:"", pre:"นาย", name:"", cid:"", pos:"", tel:"", addr:"", d:nwToday(), due:"", days:7});
+function nwShData(f){
+  const x = f.fr ? NW.person(f.fr) : null, p = x ? prof(x.no) : {}, bu = x ? nwBurden(x.no) : null, bal = bu ? bu.shares : 0;
+  const amt = f.mode === "all" ? bal : Math.max(0, +f.amt || 0), full = ((f.pre && f.pre !== "อื่น ๆ" ? f.pre : "") + (f.name || "")).trim(), is = [];
+  if(!x) is.push(["bad", "ยังไม่ได้เลือกผู้ขอถอนทุน"]);
+  else {
+    if(bu.debt > 0.005) is.push(["bad", `ผู้ขอถอนทุนยังมีหนี้ ${B(bu.debt)} บาท — ตามข้อตกลงต้องปิดหนี้ด้วยเงินสดหรือแหล่งอื่นก่อน`]);
+    if(bu.gDebt > 0.005) is.push(["bad", `ผู้ขอถอนทุนยังค้ำประกันผู้อื่น ${bu.gN} ราย (หนี้คงเหลือ ${B(bu.gDebt)} บาท) — ต้องรอภาระค้ำสิ้นสุดก่อน`]);
+    if(!(amt > 0.005)) is.push(["bad", "ยังไม่ได้ระบุจำนวนทุนที่ถอน"]);
+    else if(amt > bal + 0.005) is.push(["bad", `จำนวนที่ถอน ${B(amt)} เกินทุนสะสมที่มีอยู่ ${B(bal)} บาท`]);
+  }
+  if(!full) is.push(["amb", "ยังไม่ได้กรอกชื่อผู้รับโอน (สมาชิกใหม่)"]);
+  if(f.cid && !nwCidOk(f.cid)) is.push(["amb", "เลขบัตรประชาชนผู้รับโอนไม่ผ่านการตรวจ"]);
+  if(f.pick && f.pick === f.fr) is.push(["bad", "ผู้รับโอนเป็นคนเดียวกับผู้ขอถอนทุน"]);
+  if(amt > SHARE_CAP + 0.005) is.push(["amb", `จำนวนเงินเกินเพดานหุ้นของกลุ่ม ${B0(SHARE_CAP)} บาท`]);
+  if(!nwGrpAcct().no) is.push(["amb", "ยังไม่ได้ตั้งเลขที่บัญชีกลุ่ม — ตั้งที่เมนู «สมัครสมาชิก» ช่อง «บัญชีรับโอนของกลุ่ม» (ถ้าไม่ตั้ง หนังสือจะเว้นเป็นจุดให้เขียนเอง)"]);
+  return {x, p, bu, bal, amt, full, issues:is, all:f.mode === "all", rest:r2(Math.max(0, bal - amt)), ok:!is.some(q => q[0] === "bad")};
+}
+function nwShDoc(f, D){
+  const e = esc, ga = nwGrpAcct(), p = D.p || {}, all = D.all;
+  const money = v => v > 0.005 ? `<b class="f big">${B(v)}</b> บาท (<b class="f">${bahtText(v)}</b>)` : `<span class="dt" style="min-width:150px"></span> บาท`;
+  const ck = (on, t) => `${on ? "☑" : "☐"} ${t}`, dd = +f.days > 0 ? +f.days : 7;
+  const p1 = `${logo()}<div class="kt1">หนังสือสละสิทธิ์และยินยอมโอนทุนเรือนหุ้นให้สมาชิกใหม่</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
+    <div class="kh" style="text-align:center;margin:2px 0 4px"><b>สิ่งที่เรายึดมั่น</b> · ช่วยเหลือ · ดูแล · มั่นคง</div>
+    <div class="rt">ทำที่ โรงเรียนมัธยมวัดหนองแขม &nbsp; วันที่ ${thDate(f.d)}</div>
+    <p>หนังสือฉบับนี้ทำขึ้นระหว่าง</p>
+    ${party("<b>1.</b> ผู้ขอถอนทุน", D.x ? D.x.name : "", D.x ? D.x.no : "", {cid:p.cid, pos:p.pos, tel:p.tel, addr:p.addr})}
+    ${party("<b>2.</b> ผู้รับโอน (สมาชิกใหม่หรือผู้สมัครเป็นสมาชิก)", D.full, f.pick || "", {cid:f.cid, pos:f.pos, tel:f.tel, addr:f.addr})}
+    <p><b>3.</b> ${ORGF} (ต่อไปนี้เรียกว่า "กลุ่มบุคคล") โดยคณะกรรมการ ซึ่งให้ความยินยอมท้ายหนังสือนี้</p>
+    <p>ผู้ขอถอนทุนประสงค์จะถอนทุนคืน ผู้รับโอนยินดีรับโอนทุนส่วนนั้นและชำระเงินเข้ากลุ่มบุคคลเท่ากับที่ผู้ขอถอนทุนจะได้รับคืน ทั้งสามฝ่ายจึงตกลงกันดังนี้</p>
+    <div class="h">ข้อ 1. ทุนเรือนหุ้นที่ถอนและโอน</div>
+    <p class="i">1.1 ผู้ขอถอนทุนมีทุนเรือนหุ้นสะสม ${money(D.bal)} และขอถอนคืน ${ck(all, "ทั้งหมด")} &nbsp;${ck(!all && D.amt > 0, "บางส่วน")} เป็นเงิน ${money(D.amt)} (เรียกว่า "ทุนส่วนที่ถอน")${!all && D.amt > 0 ? ` ทุนที่เหลือ <b class="f">${B(D.rest)}</b> บาท` : ""}</p>
+    <p class="i">1.2 ผู้ขอถอนทุนสละสิทธิ์ในทุนส่วนที่ถอน และยินยอมให้โอนเป็นทุนเรือนหุ้นของผู้รับโอน นับแต่วันที่การโอนมีผลตามข้อ 4 โดยสมัครใจ ไม่มีผู้ใดบังคับหรือหลอกลวง</p>
+    <p class="i">1.3 เงินที่จ่ายคืนมาจากผู้รับโอนโดยตรง ไม่ใช้สภาพคล่องของกลุ่มบุคคล ให้ถือหนังสือนี้เป็นคำร้องขอถอนทุนเป็นหนังสือตามข้อตกลง ให้คณะกรรมการพิจารณาอนุมัติเป็นรายกรณี และไม่กระทบลำดับคิวถอนทุนของสมาชิกรายอื่น</p>
+    <div class="h">ข้อ 2. การชำระเงินของผู้รับโอน</div>
+    <p class="i">2.1 ผู้รับโอนชำระเงินเท่ากับทุนส่วนที่ถอน ${money(D.amt)} เข้าบัญชีของกลุ่มบุคคลเท่านั้น ครั้งเดียวเต็มจำนวน ภายในวันที่ ${thDate(f.due)}<br>
+      ธนาคาร <b class="f">${e(ga.bank)}</b> เลขที่บัญชี ${ga.no ? `<b class="f">${e(ga.no)}</b>` : `<span class="dt" style="min-width:150px"></span>`} ชื่อบัญชี <b class="f">${e(ga.name)}</b></p>
+    <p class="i">2.2 เงินนี้เป็นทุนเรือนหุ้นของผู้รับโอน (นับเป็นหุ้นแรกเข้าในกรณีเป็นสมาชิกใหม่) ไม่ใช่เงินกู้หรือเงินให้ยืม ไม่มีดอกเบี้ย ค่าตอบแทนอื่นระหว่างผู้ขอถอนทุนกับผู้รับโอน (ถ้ามี) เป็นเรื่องของสองฝ่าย กลุ่มบุคคลไม่เกี่ยวข้อง</p>
+    <div class="h">ข้อ 3. การจ่ายคืนให้ผู้ขอถอนทุน</div>
+    <p class="i">3.1 เมื่อกลุ่มบุคคลรับเงินครบและคณะกรรมการอนุมัติ กลุ่มบุคคลจ่ายคืนผู้ขอถอนทุนเท่ากับทุนส่วนที่ถอน โอนเข้าบัญชี ธนาคาร ${V(p.bank, 80)} เลขที่ ${V(p.bno, 100)} ชื่อบัญชี ${V(p.bname, 120)} ภายใน <b class="f">${dd}</b> วันทำการ</p>
+    <p class="i">3.2 ดอกเบี้ยรอถอนทุน (ถ้ามี) และสิทธิรับเงินปันผลของผู้ขอถอนทุน เป็นไปตามข้อตกลงหมวดการถอนทุนคืน โดยคำนวณดอกเบี้ยถึงวันที่กลุ่มบุคคลรับเงินครบ</p>`;
+  const p2 = `<div class="h" style="margin-top:0">ข้อ 4. เงื่อนไขและวันที่การโอนมีผล</div>
+    <p class="i">4.1 การโอนมีผลเมื่อครบทุกข้อ (ก) ผู้ขอถอนทุนไม่มีหนี้ค้างและไม่มีภาระค้ำประกันตามข้อตกลง (ข) ผู้รับโอนได้รับอนุมัติเป็นสมาชิก (กรณีเป็นสมาชิกใหม่) (ค) กลุ่มบุคคลรับเงินตามข้อ 2 ครบ (ง) คณะกรรมการอนุมัติ ลงนามให้ความยินยอมท้ายหนังสือนี้ และบันทึกลงทะเบียนสมาชิกแล้ว โดยถือวันที่บันทึกลงทะเบียนเป็นวันที่การโอนมีผล</p>
+    <p class="i">4.2 ก่อนการโอนมีผล ทุนส่วนที่ถอนยังเป็นของผู้ขอถอนทุน หากเงื่อนไขไม่ครบใน 30 วันนับแต่วันลงนาม หรือคณะกรรมการไม่อนุมัติ หนังสือนี้สิ้นผล กลุ่มบุคคลคืนเงินที่รับจากผู้รับโอนเต็มจำนวนไม่มีดอกเบี้ยภายใน 7 วันทำการ และผู้ขอถอนทุนเป็นสมาชิกตามเดิม</p>
+    <p class="i">4.3 เมื่อการโอนมีผลและจ่ายคืนครบ ผู้ขอถอนทุนหมดสิทธิ์ในทุนส่วนที่ถอน ถ้าถอนทั้งหมดความเป็นสมาชิกสิ้นสุด ถ้าถอนบางส่วนเป็นสมาชิกต่อตามทุนที่เหลือ</p>
+    <div class="h">ข้อ 5. คำรับรองของผู้ขอถอนทุน</div>
+    <p class="i">ทุนส่วนที่ถอนเป็นของตนโดยชอบ ไม่ถูกอายัด ไม่ติดภาระผูกพัน ไม่เคยโอนหรือสัญญาว่าจะโอนให้ผู้อื่น ตนไม่มีหนี้ค้างและไม่ได้ค้ำประกันหนี้ของผู้ใดที่ยังไม่สิ้นสุด</p>
+    <div class="h">ข้อ 6. คำรับรองของผู้รับโอน</div>
+    <p class="i">ผู้รับโอนสมัครใจรับโอน ได้อ่านและยอมรับ ${DOC_AGREEREF} ทราบว่ากลุ่มบุคคลไม่เป็นนิติบุคคลและไม่ใช่สถาบันการเงิน เงินสะสมไม่ได้รับความคุ้มครองเงินฝากและไม่รับประกันผลตอบแทน ทุนที่รับโอนอยู่ภายใต้เงื่อนไขการถอนทุนตามข้อตกลง (ยื่นคำร้องเป็นหนังสือและรอตามรอบ) ไม่ได้สิทธิ์พิเศษเพิ่มจากการรับโอนนี้ สิทธิการกู้และเงื่อนไขอื่นเป็นไปตามข้อตกลงสำหรับสมาชิกทั่วไป โดยนับจากวันที่ได้รับอนุมัติเป็นสมาชิก</p>
+    <div class="h">ข้อ 7. ความยินยอมของกลุ่มบุคคลและข้อกำหนดทั่วไป</div>
+    <p class="i">7.1 การโอนนี้เป็นการโอนสิทธิเรียกร้องในทุนเรือนหุ้นสะสมที่มีต่อกลุ่มบุคคล ทำเป็นหนังสือ มีลายมือชื่อผู้โอนและพยานตามประมวลกฎหมายแพ่งและพาณิชย์ มาตรา 306 และกลุ่มบุคคลซึ่งเป็นผู้ต้องชำระเงินให้ความยินยอมเป็นหนังสือท้ายหนังสือนี้</p>
+    <p class="i">7.2 ทั้งสามฝ่ายยินยอมให้เปิดเผยชื่อและจำนวนเงินระหว่างกันเท่าที่จำเป็นต่อหนังสือนี้ หากข้อใดขัดกับกฎหมายให้บังคับตามกฎหมาย ข้อที่เหลือยังใช้บังคับ</p>
+    <p>หนังสือนี้ทำเป็นสามฉบับ ข้อความตรงกัน เก็บไว้ฝ่ายละหนึ่งฉบับ ทุกฝ่ายอ่านและเข้าใจแล้ว จึงลงลายมือชื่อไว้เป็นหลักฐาน</p>
+    <div class="ksigs" style="margin-top:6px">${sigOf("ผู้ขอถอนทุน (ผู้โอน)", D.x ? D.x.name : "")}${sigOf("ผู้รับโอน", D.full)}${sigOf("พยาน", "")}${sigOf("พยาน", "")}${sigOf("กรรมการฝ่ายการเงิน (รับเงิน · บันทึกทะเบียน)", FIN())}${sigOf("ประธานคณะกรรมการ (ให้ความยินยอม)", CHAIR())}</div>
+    <div class="ack" style="margin:4px 0 0;padding:4px 8px"><div><b>สำหรับคณะกรรมการ</b> &nbsp; ตรวจแล้ว ☐ ไม่มีหนี้ ☐ ไม่มีภาระค้ำประกัน ☐ ผู้รับโอนได้รับอนุมัติเป็นสมาชิก</div>
+      <div>รับเงินครบเมื่อ ${V("", 60)} จำนวน ${V("", 50)} บาท · บันทึกทะเบียนเมื่อ ${V("", 60)} · จ่ายคืนเมื่อ ${V("", 60)}</div></div>`;
+  return nwKd(pg(1, 2, p1, "") + pg(2, 2, p2, "")).split('class="kpage').join('class="kpage ka1 ksh');
+}
+function drawNWSh(){
+  const el = $("tab57"); if(!el) return;
+  if(tab !== 57){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("โอนหุ้นให้สมาชิกใหม่"); bindNwImport(); return; }
+  const f = S.shtf || (S.shtf = nwShDef()), D = nwShData(f), ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no)));
+  const opt = (sel, skip) => `<option value="">— เลือก —</option>` + ppl.filter(x => x.no !== skip).map(x => `<option value="${esc(x.no)}"${x.no === sel ? " selected" : ""}>${esc(x.no)} ${esc(x.name)}</option>`).join("");
+  const inp = (k, lbl, o) => { o = o || {}; return `<div${o.span ? ` style="grid-column:span ${o.span}"` : ""}><label>${lbl}</label>${o.area ? `<textarea data-sf="${k}" rows="2" placeholder="${o.ph || ""}">${esc(f[k])}</textarea>` : `<input type="${o.t || "text"}" ${o.t === "number" ? 'step="' + (o.st || 1) + '" min="0"' : ""} data-sf="${k}" value="${esc(f[k])}" placeholder="${o.ph || ""}">`}</div>`; };
+  const col = {bad:"#C0202E", amb:"#8A5A00", ok:"#0F6B4A"}, bu = D.bu;
+  const chips = D.issues.map(q => `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${col[q[0]]}">${esc(q[1])}</div>`).join("") + (D.ok ? `<div style="margin:4px 0;padding-left:10px;border-left:3px solid ${col.ok}">✅ ผู้ขอถอนทุนผ่านเงื่อนไขตามข้อตกลง (ไม่มีหนี้ ไม่มีภาระค้ำ)</div>` : "");
+  const tile = (k, v, c) => `<div class="stat"><div class="k">${k}</div><div class="v" style="font-size:19px;color:${c || "inherit"}">${v}</div></div>`;
+  el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🔄 โอนหุ้นให้สมาชิกใหม่ (ผู้ถอนทุน)</span><span class="pg-n">สมาชิกที่จะถอนทุนสละสิทธิ์ให้สมาชิกใหม่ → ผู้รับโอนโอนเงินเข้าบัญชีกลุ่มเท่ากับยอดที่ถอน → พิมพ์หนังสือ 3 ฝ่ายลงนาม</span></div>
+    <div class="card"><div class="ds-ttl">1) ผู้ขอถอนทุน</div>
+      <div class="pf"><div style="grid-column:span 2"><label>เลือกสมาชิกที่จะถอนทุน</label><select data-sf="fr">${opt(f.fr)}</select></div>
+        <div><label>ถอน</label><select data-sf="mode"><option value="all"${f.mode === "all" ? " selected" : ""}>ทั้งหมด (ลาออก)</option><option value="part"${f.mode === "part" ? " selected" : ""}>บางส่วน</option></select></div>
+        ${f.mode === "part" ? inp("amt", "จำนวนที่ถอน (บาท)", {t:"number", st:100}) : ""}</div>
+      ${bu ? `<div class="stats" style="margin-top:8px">${tile("ทุนเรือนหุ้นสะสม", B(D.bal))}${tile("ถอนครั้งนี้", B(D.amt), D.ok ? "#0F6B4A" : "")}${tile("ทุนคงเหลือ", B(D.rest))}${tile("หนี้ของผู้ขอถอน", B(bu.debt), bu.debt > 0.005 ? "#C0202E" : "#0F6B4A")}</div>` : ""}</div>
+    <div class="card"><div class="ds-ttl">2) ผู้รับโอน (สมาชิกใหม่)</div>
+      <div class="pf"><div style="grid-column:span 2"><label>สมัครและบันทึกในทะเบียนแล้ว? เลือกเพื่อดึงข้อมูลมาใส่</label><select data-sf="pick">${opt(f.pick, f.fr)}</select></div>
+        <div><label>คำนำหน้า</label><select data-sf="pre">${NW_PRE.map(q => `<option${f.pre === q ? " selected" : ""}>${q}</option>`).join("")}</select></div>${inp("name", "ชื่อ–สกุล (ไม่ต้องใส่คำนำหน้า)", {span:2})}
+        ${inp("cid", "เลขบัตรประชาชน")}${inp("pos", "ตำแหน่ง", {span:2})}${inp("tel", "โทรศัพท์")}${inp("addr", "ที่อยู่", {span:4, area:1})}</div></div>
+    <div class="card"><div class="ds-ttl">3) วันที่และกำหนดการ</div>
+      <div class="pf">${inp("d", "วันที่ทำหนังสือ", {t:"date"})}${inp("due", "ผู้รับโอนต้องโอนเงินภายในวันที่", {t:"date"})}${inp("days", "กลุ่มจ่ายคืนผู้ถอนภายใน (วันทำการ)", {t:"number"})}</div>
+      <div class="hint" style="margin-top:6px">บัญชีรับโอนของกลุ่ม: ${esc(nwGrpAcct().bank)} ${nwGrpAcct().no ? esc(nwGrpAcct().no) : "(ยังไม่ได้ตั้ง)"} · บัญชีรับเงินของผู้ขอถอนทุน ดึงจากฐานข้อมูลสมาชิก (ถ้ามี)</div></div>
+    <div class="card"><div class="ds-ttl">ตรวจเงื่อนไข</div>${chips}
+      <div class="bar" style="margin:10px 0 0;flex-wrap:wrap"><button class="cta" id="sh_print">🖨 พิมพ์หนังสือ (2 หน้า) / PDF</button><button class="ghost" id="sh_word">Word</button><button class="ghost" id="sh_clear">ล้างฟอร์ม</button></div></div>
+    <div class="card"><div class="ds-ttl">ขั้นตอนหลังพิมพ์</div>
+      <ol style="margin:0;padding-left:20px;line-height:1.9">
+        <li>ให้ผู้ขอถอนทุน ผู้รับโอน และพยานอีก 2 คนลงนาม ประธานลงนามให้ความยินยอม</li>
+        <li>ผู้รับโอนกรอกใบสมัครที่เมนู «สมัครสมาชิก» (ถ้ายังไม่เป็นสมาชิก) โดยให้ <b>หุ้นแรกเข้า = จำนวนเงินที่รับโอน</b> แล้วกดบันทึกหลังกลุ่มได้รับเงินครบ</li>
+        <li>ตรวจสลิปเงินเข้าบัญชีกลุ่มตรงยอด แล้วลงวันที่รับเงินในกล่อง «สำหรับคณะกรรมการ»</li>
+        <li>จ่ายคืนผู้ขอถอนทุนเมนู «สรุปยอดเบิก» รายการ «คืนทุนเรือนหุ้นสมาชิกที่ลาออก» · ถ้าถอนทั้งหมดกด «ลาออก / ลบสมาชิก» ในฐานข้อมูลสมาชิก</li></ol></div></div><div class="nwdoc" id="nwdoc"></div>`;
+  const redo = () => { const y = window.scrollY; drawNWSh(); window.scrollTo(0, y); };
+  el.querySelectorAll("[data-sf]").forEach(i => i.addEventListener("change", () => {
+    const k = i.dataset.sf; f[k] = i.value;
+    if(k === "pick" && f.pick){ const q = NW.person(f.pick), pr = q ? prof(q.no) : {}; if(q){ const pn = String(pr.name || "").trim(), pre = NW_PRE.find(z => z !== "อื่น ๆ" && pn.indexOf(z) === 0);
+      f.pre = pre || "อื่น ๆ"; f.name = pre ? pn.slice(pre.length).trim() : (q.name || ""); f.cid = pr.cid || ""; f.pos = pr.pos || ""; f.tel = pr.tel || ""; f.addr = pr.addr || ""; } }
+    save(); if(["fr", "mode", "pick", "cid", "amt", "name"].includes(k)) redo(); }));
+  $("sh_print").onclick = () => nwPrint(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่");
+  $("sh_word").onclick = () => nwxRun("หนังสือโอนหุ้น → Word", () => nwxDocx(nwShDoc(f, D), "หนังสือโอนหุ้นให้สมาชิกใหม่" + (D.x ? "-" + D.x.no : ""), {Zk:NWX_SH}));
+  $("sh_clear").onclick = () => { S.shtf = nwShDef(); save(); drawNWSh(); };
 }
 function nwExpDoc(p){
   const L = nwExps().filter(e => e.p === p).sort((a, b) => String(a.d || "").localeCompare(String(b.d || ""))), tot = r2(L.reduce((u, e) => u + num(e.amt), 0)), today = nwToday();
@@ -15980,7 +16087,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab55",drawNWPair],["tab56",drawNWPairTf],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab55",drawNWPair],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -16135,7 +16242,7 @@ function drawNWDoc(){
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {52:"drawNWSvd",56:"drawNWPairTf",55:"drawNWPair",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",55:"drawNWPair",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
