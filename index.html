@@ -1051,7 +1051,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-317</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.22-318</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -3738,6 +3738,7 @@ const NWX_FIT = {K:0.72, SC:0.76, mt:8, mb:8, ml:16, mr:8};      /* สรุป
 const NWX_FONT = "'TH Sarabun New','TH SarabunPSK',sans-serif";
 const NWX_MSO = "mso-ascii-font-family:'TH Sarabun New';mso-hansi-font-family:'TH Sarabun New';mso-bidi-font-family:'TH Sarabun New';mso-fareast-font-family:'TH Sarabun New';";
 const NWX_K16 = 1.808, NWX_K14 = 1.58;        /* zoom เดียวกับตอนพิมพ์: ตัวอักษรหลัก 11.8px → 16.0 pt (หนังสือ/แบบฟอร์ม) หรือ 14.0 pt (สัญญา/แฟ้ม) */
+const NWX_JOIN = 1.4;        /* ใบสมัครสมาชิก Word: ลดขนาดอักษรลงเล็กน้อยให้พอดี 2 หน้า */
 const nwxHex = c => { const m = String(c || "").match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)(?:[ ,/]+([\d.]+))?/); if(!m) return ""; if(m[4] !== undefined && +m[4] === 0) return "";
   return "#" + [m[1], m[2], m[3]].map(v => (+v).toString(16).padStart(2, "0")).join(""); };
 const nwxEsc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/ /g, "&nbsp;");
@@ -3935,7 +3936,7 @@ async function nwxDocx(html, base, o){
     for(const el of [...st.children]){ const k = kind(el);
       if(!cur || cur.k !== k || (k !== "plain" && el.classList.contains("k1"))){ cur = {k, els:[]}; segs.push(cur); }          /* เอกสารใหม่ = section ใหม่ (เลขหน้าเริ่ม 1 ใหม่) */
       cur.els.push(el); }
-    for(const g of segs){ const kp = g.k !== "plain", Zk = g.k === "let" ? NWX_K16 : NWX_K14, wide = g.k === "wide";
+    for(const g of segs){ const kp = g.k !== "plain", Zk = o.Zk || (g.k === "let" ? NWX_K16 : NWX_K14), wide = g.k === "wide";
       g.m = kp ? {top:15, right:20, bottom:20, left:20} : {top:o.mt || 15, right:o.mr || 15, bottom:o.mb || 15, left:o.ml || 20};
       g.wTw = Math.round(((wide ? 297 : 210) - g.m.left - g.m.right) * 56.7);
       g.xml = await nwxOoxmlBody(g.els, {K:kp ? Zk : (o.K || 1), Z:kp ? Zk : 1, SC:o.SC || 0.85, let:g.k === "let", wTw:g.wTw, pageMode:kp ? () => ({K:Zk, let:g.k === "let"}) : null}, media); }
@@ -8709,13 +8710,13 @@ function nwGrpAcct(){
   const fin = BOARD.list.filter(z => z.r.indexOf("กรรมการฝ่ายการเงิน") >= 0).map(z => z.n);
   return {bank: a.bank || "ธนาคารกสิกรไทย", no: a.no || "", name: a.name || [CHAIR()].concat(fin).filter(Boolean).join(" และ ")};
 }
-function nwJoinDoc(f0){
+function nwJoinDoc(f0, wd){
   /* f0 = null → ใบสมัครเปล่า (ให้ผู้สมัครกรอกด้วยมือ) · มีค่า → เติมข้อมูลที่กรอกในหน้าจอลงช่อง */
   const f = f0 || {}, blank = !f0, e = esc, ga = nwGrpAcct();
-  const dt = (v, w) => v ? `<b class="fill" style="flex:1">${e(v)}</b>` : `<span class="dot" style="flex:1;min-width:${Math.round(w / 5)}px"></span>`;
+  const fx = wd ? "" : "flex:1;", dt = (v, w) => v ? `<b class="fill"${wd ? "" : ' style="flex:1"'}>${e(v)}</b>` : `<span class="dot" style="${fx}min-width:${wd ? w : Math.round(w / 5)}px"></span>`;
   const ck = (on, t) => `<span style="white-space:nowrap">${on ? "☑" : "☐"} ${t}</span>`;
   const full = ((f.pre && f.pre !== "อื่น ๆ" ? f.pre : "") + (f.name || "")).trim();
-  const kf = (...a) => `<div class="kf" style="gap:6px 14px">${a.map(x => `<span style="display:flex;gap:5px;align-items:flex-end;flex:${x[2] || 1} 1 0;white-space:nowrap">${x[0]} ${x[1]}</span>`).join("")}</div>`;
+  const kf = (...a) => wd ? `<div class="kf">${a.map(x => `<span>${x[0]} ${x[1]}</span>`).join("")}</div>` : `<div class="kf" style="gap:6px 14px">${a.map(x => `<span style="display:flex;gap:5px;align-items:flex-end;flex:${x[2] || 1} 1 0;white-space:nowrap">${x[0]} ${x[1]}</span>`).join("")}</div>`;
   const money = v => +v > 0 ? B(+v) : "";
   const head = `${logo()}<div class="kt1">ใบสมัครสมาชิก</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
     <div class="kh" style="text-align:center;margin:2px 0 4px"><b>สิ่งที่เรายึดมั่น</b> · ช่วยเหลือ (ยามเดือดร้อน) · ดูแล (เงินของทุกคน) · มั่นคง (จากรุ่นสู่รุ่น)</div>`;
@@ -8724,7 +8725,7 @@ function nwJoinDoc(f0){
     <div class="ksec">ส่วนที่ 1 · ข้อมูลผู้สมัคร</div>
     ${kf(["คำนำหน้า", NW_PRE.map(q => ck(f.pre === q && !blank, q === "อื่น ๆ" ? "อื่น ๆ ........" : q)).join(" &nbsp; ")])}
     ${kf(["ชื่อ–สกุล", dt(f.name, 300), 3], ["เลขบัตรประชาชน", dt(mfCid(f.cid), 135), 2])}
-    ${kf(["วัน/เดือน/ปีเกิด", f.dob ? `<b class="fill" style="flex:1">${e(nwThL(f.dob))}</b>` : dt("", 100), 2], ["ตำแหน่ง/วิทยฐานะ", dt(f.pos, 150), 2])}
+    ${kf(["วัน/เดือน/ปีเกิด", f.dob ? `<b class="fill"${wd ? "" : ' style="flex:1"'}>${e(nwThL(f.dob))}</b>` : dt("", 100), 2], ["ตำแหน่ง/วิทยฐานะ", dt(f.pos, 150), 2])}
     ${kf(["อายุราชการ", dt(f.svc, 30) + " ปี", 1], ["เงินเดือน (บาท)", dt(f.sal ? B(+f.sal) : "", 80), 1.3], ["โทรศัพท์", dt(f.tel, 105), 1.4])}
     ${kf(["LINE ID", dt(f.line, 110), 1], ["อีเมล", dt(f.email, 230), 2])}
     ${kf(["ที่อยู่ตามทะเบียนบ้าน", dt(f.addr, 400)])}
@@ -8791,10 +8792,10 @@ function drawNWJoin(){
   el.querySelectorAll("[data-jf]").forEach(i => i.addEventListener("change", () => { f[i.dataset.jf] = i.value; if(["no", "name", "cid"].includes(i.dataset.jf)){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); } }));
   el.querySelectorAll("[data-ga]").forEach(i => i.addEventListener("change", () => { S.nw.grpAcct = Object.assign({}, S.nw.grpAcct || {}, {[i.dataset.ga]: i.value.trim()}); save(); toast("บันทึกบัญชีรับโอนแล้ว"); }));
   $("jn_blank").onclick = () => nwPrint(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า");
-  $("jn_blankw").onclick = () => nwxRun("ใบสมัคร (เปล่า) → Word", () => nwxDocx(nwJoinDoc(null), "ใบสมัครสมาชิก-ฟอร์มเปล่า"));
+  $("jn_blankw").onclick = () => nwxRun("ใบสมัคร (เปล่า) → Word", () => nwxDocx(nwJoinDoc(null, true), "ใบสมัครสมาชิก-ฟอร์มเปล่า", {Zk:NWX_JOIN}));
   $("jn_clear").onclick = () => { S.njoin = nwJoinDef(); drawNWJoin(); };
   $("jn_print").onclick = () => nwPrint(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no));
-  $("jn_word").onclick = () => nwxRun("ใบสมัคร → Word", () => nwxDocx(nwJoinDoc(f), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no)));
+  $("jn_word").onclick = () => nwxRun("ใบสมัคร → Word", () => nwxDocx(nwJoinDoc(f, true), "ใบสมัครสมาชิก-" + ((f.name || "").trim() || f.no), {Zk:NWX_JOIN}));
   el.querySelectorAll("[data-jedit]").forEach(b => b.onclick = () => { S.mdbSel = b.dataset.jedit; goTab(27); });
   $("jn_save").onclick = () => {
     const no = String(f.no || "").trim(), name = (f.name || "").trim();
