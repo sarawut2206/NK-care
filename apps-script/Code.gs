@@ -610,11 +610,13 @@ function ackSheet_(create){
 function ackList_(id){
   var sh = ackSheet_(false); if(!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues()
-    .filter(function(r){ return String(r[3]) === id; })
+    .filter(function(r){ return String(r[3]) === String(id); })
     .map(function(r){ return {ts:String(r[0]), no:String(r[1]), name:String(r[2])}; });
 }
+/* เลขสมาชิกเทียบแบบตัวเลขด้วย กันกรณีชีทแปลง 001 เป็น 1 */
+function ackNoEq_(a, b){ a = String(a); b = String(b); return a === b || (/^\d+$/.test(a) && /^\d+$/.test(b) && Number(a) === Number(b)); }
 function ackOf_(id, no){
-  var hit = ackList_(id).filter(function(a){ return a.no === no; })[0];
+  var hit = ackList_(id).filter(function(a){ return ackNoEq_(a.no, no); })[0];
   return hit ? hit.ts : "";
 }
 
@@ -675,7 +677,7 @@ function portalAck(no, pin, id){
     var ts = ackOf_(m.id, no); if(ts) return {ok:true, at:ts};
     var me = formMembers_().filter(function(x){ return x.no === no; })[0];
     var sh = ackSheet_(true); ts = now_();
-    sh.getRange(sh.getLastRow() + 1, 1, 1, 5).setValues([[ts, no, me ? me.name : "", m.id, m.title]]);
+    var rg = sh.getRange(sh.getLastRow() + 1, 1, 1, 5); rg.setNumberFormat("@"); rg.setValues([[ts, no, me ? me.name : "", m.id, m.title]]);
     SpreadsheetApp.flush();
     return {ok:true, at:ts};
   });

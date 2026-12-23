@@ -660,6 +660,9 @@ document.addEventListener("click", function(){ if(D) touch(); }); document.addEv
 /* ---------- สรุปผลการประชุม (รูปภาพ) + กดรับทราบ ----------
    ก่อนเข้าสู่ระบบ: ขึ้นให้อ่านหลังกดปุ่มหน้าต้อนรับ · กดรับทราบแล้วจดชื่อให้เมื่อเข้าสู่ระบบสำเร็จ */
 var PRE = null, SPD = false, ACKW = "", CUR = "st";
+function ackKey(no, id){ return "nkAck1_" + no + "_" + id; }
+function ackLocalGet(no, id){ try{ return localStorage.getItem(ackKey(no, id)) || ""; }catch(e){ return ""; } }
+function ackLocalSet(no, id, at){ try{ localStorage.setItem(ackKey(no, id), String(at || "1")); }catch(e){} }
 function newsGate(){ SPD = true; setTimeout(svpAuto, 520); }
 function newsPre(){
   if(typeof google === "undefined" || !google.script || !google.script.run || !google.script.run.portalNewsOpen) return;
@@ -729,12 +732,17 @@ function newsAck(){
     if(!D || D.me.no !== me) return;
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ"}; }
     if(j.error) return fail(j.error);
-    D.news.ack = j.at; newsDraw();
+    D.news.ack = j.at; ackLocalSet(me, id, j.at); newsDraw();
   }).withFailureHandler(function(){ fail("บันทึกไม่สำเร็จ ลองกดอีกครั้ง"); }).portalAck(me, KEY, id);
 }
 /* หลังเข้าสู่ระบบ */
 function newsStart(){
-  var w = ACKW; ACKW = ""; newsClose(); newsBar(); drawAg();
+  var w = ACKW; ACKW = ""; newsClose();
+  if(D.news && !D.news.ack){
+    var lc = ackLocalGet(D.me.no, D.news.id);
+    if(lc){ D.news.ack = lc; google.script.run.withSuccessHandler(function(){}).withFailureHandler(function(){}).portalAck(D.me.no, KEY, D.news.id); }
+  } else if(D.news && D.news.ack) ackLocalSet(D.me.no, D.news.id, D.news.ack);
+  newsBar(); drawAg();
   if(!D.news || D.news.ack) return;
   if(w === D.news.id) newsAck();
 }
