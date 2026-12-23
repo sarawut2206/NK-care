@@ -1061,7 +1061,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-332</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-333</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -13957,6 +13957,9 @@ function nwGoMem(no){
   const x = NW.person(no); if(!x) return; const kind = nwState(x).kind, T = kind === "loan" ? 20 : 21;
   if(!S.nsel) S.nsel = {}; S.nsel[kind] = no; S.nf = null; goTab(T);
 }
+/* ยอดรวมต่ำกว่าผลบวกเท่ากับหุ้นสมัครใจ (สะสมเพิ่ม) พอดี = ยอดรวมในทะเบียนมาจากตารางผ่อน ไม่ได้รวมหุ้นที่ฝากเพิ่มเอง */
+const nwSvGap = r => num(r.sv) > 0.004 && Math.abs(num(r.m) + num(r.sv) - num(r.int) - num(r.pri) - nwSh(r)) < NW_TOL * 2 && Math.abs(num(r.m) + num(r.sv) - num(r.int) - num(r.pri) - nwSh(r)) < Math.abs(num(r.m) - num(r.int) - num(r.pri) - nwSh(r));
+function nwSvFix(no, p, prod){ const r = NW.row(no, p, prod); if(!r || nwLockedP(p) || !nwSvGap(r)) return false; NW.set(no, p, prod, {m:r2(num(r.int) + num(r.pri) + nwSh(r))}); return true; }
 /* ตรวจก่อนปิดงวด — แต่ละข้อมีรายการย่อย (items) บอกว่าอะไรผิด + ปุ่มพาไปแก้ตรงรายการนั้น */
 function nwLockCheck(P, Ln){
   const Pn = pNum(P), out = [], from = Ln + 1, MAXI = 200;
@@ -13964,7 +13967,7 @@ function nwLockCheck(P, Ln){
   out.push({ok:!bad.length, t:bad.length ? `มีรายการที่ยอดรวมไม่เท่ากับดอกเบี้ย+ต้น+หุ้น ${bad.length} รายการ` : "ยอดรวมของทุกรายการตรงกับดอกเบี้ย + เงินต้น + หุ้น", go:bad.length ? 39 : 0,
     how:"เปิดรายการ ตรวจกับใบเสร็จ แล้วแก้ช่องที่ผิด (ยอดรวม / ดอกเบี้ย / เงินต้น / หุ้น) ให้บวกกันตรงกับยอดรวม",
     items:bad.slice(0, MAXI).map(r => { const sm = r2(num(r.int) + num(r.pri) + nwSh(r)); return {t:`${r.no} ${nwNmOf(r.no)} · ${thPer(r.p)} · ${NLP[r.prod] || "สามัญ"}`,
-      d:`ยอดรวมที่บันทึก ${B(num(r.m))} บาท แต่ ดอกเบี้ย ${B(num(r.int))} + ต้น ${B(num(r.pri))} + หุ้น ${B(nwSh(r))} = ${B(sm)} บาท (ต่าง ${B(r2(num(r.m) - sm))})`, fx:{k:"row", no:r.no, p:r.p, prod:r.prod}}; })});
+      d:`ยอดรวมที่บันทึก ${B(num(r.m))} บาท แต่ ดอกเบี้ย ${B(num(r.int))} + ต้น ${B(num(r.pri))} + หุ้น ${B(nwSh(r))} = ${B(sm)} บาท (ต่าง ${B(r2(num(r.m) - sm))})${nwSvGap(r) ? ` · ส่วนต่างนี้ตรงกับหุ้นสมัครใจ (สะสมเพิ่ม) ${B(num(r.sv))} บาท — ยอดรวมยังไม่ได้รวมหุ้นสมัครใจ` : ""}`, fx:{k:"row", no:r.no, p:r.p, prod:r.prod}, sv:nwSvGap(r) ? num(r.sv) : 0}; })});
   const igl = []; NW.people().forEach(x => nwIntegrity(x).forEach(w => igl.push({t:`${x.no} ${x.name}`, d:w, fx:{k:"mem", no:x.no}})));
   out.push({ok:!igl.length, t:igl.length ? `ข้อมูลยกมาของสมาชิกไม่ลงตัว ${igl.length} จุด (หนี้/หุ้นยกมา)` : "ข้อมูลยกมาของสมาชิกลงตัวทุกคน", go:igl.length ? 20 : 0,
     how:"เปิดทะเบียนของคนนั้น แล้วแก้ยอดยกมา (หนี้/หุ้น) ของสัญญาสามัญและดูแลกันให้รวมกันได้เท่ากับยอดตามใบสรุป", items:igl.slice(0, MAXI)});
@@ -14000,8 +14003,8 @@ function drawNWLock(){
         <div style="margin:0 0 10px">${chk.map((c, ci) => { const bc = c.ok ? "#BFE6D1" : "#F2D48A", bg = c.ok ? "#F1FBF6" : "#FFF8EE", fc = c.ok ? "#0F6B4A" : "#8A5A00", has_ = c.items && c.items.length && (!c.ok || c.info);
           if(!has_) return `<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid ${bc};background:${bg};border-radius:9px;margin:4px 0"><b style="color:${fc}">${c.ok ? "✓" : "⚠"}</b><span style="flex:1">${esc(c.t)}</span></div>`;
           return `<details class="lk-d" ${c.ok ? "" : "open"} style="border:1px solid ${bc};background:${bg};border-radius:9px;margin:4px 0"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 10px;list-style:none"><b style="color:${fc}">${c.ok ? "✓" : "⚠"}</b><span style="flex:1">${esc(c.t)}</span><span class="hint" style="white-space:nowrap">▾ ดูรายละเอียด</span></summary>
-            <div style="padding:2px 10px 10px">${c.how ? `<div class="hint" style="margin:0 0 6px"><b>วิธีแก้:</b> ${esc(c.how)}</div>` : ""}
-              <div style="max-height:300px;overflow:auto;background:#fff;border:1px solid #E6E9F0;border-radius:8px">${c.items.map((it, ii) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #EEF0F5"><div style="flex:1;min-width:0"><div><b>${esc(it.t)}</b></div><div class="hint" style="margin:0">${esc(it.d)}</div></div>${it.fx ? `<button class="ghost sm" data-lkfx="${ci}|${ii}" style="white-space:nowrap">${it.fx.k === "row" ? "เปิดรายการนี้ →" : it.fx.k === "mem" ? "เปิดทะเบียน →" : "ไปหน้านี้ →"}</button>` : ""}</div>`).join("")}</div></div></details>`; }).join("")}</div>
+            <div style="padding:2px 10px 10px">${c.how ? `<div class="hint" style="margin:0 0 6px"><b>วิธีแก้:</b> ${esc(c.how)}</div>` : ""}${c.items.some(it => it.sv) ? `<div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><button class="sm" data-lksvall="${ci}">💰 ส่วนต่างเป็นหุ้นสมัครใจ ${c.items.filter(it => it.sv).length} รายการ → รวมเข้ายอดรวมทั้งหมด</button><span class="hint" style="margin:0">ยอดรวมจะถูกปรับเป็น ดอกเบี้ย+ต้น+หุ้นทุกช่อง (ไม่แตะยอดหุ้นสมัครใจ)</span></div>` : ""}
+              <div style="max-height:300px;overflow:auto;background:#fff;border:1px solid #E6E9F0;border-radius:8px">${c.items.map((it, ii) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #EEF0F5"><div style="flex:1;min-width:0"><div><b>${esc(it.t)}</b></div><div class="hint" style="margin:0">${esc(it.d)}</div></div>${it.fx ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">${it.sv ? `<button class="sm" data-lksv="${ci}|${ii}" style="white-space:nowrap">💰 เป็นหุ้นสมัครใจ ${B(it.sv)} → รวมยอด</button>` : ""}<button class="ghost sm" data-lkfx="${ci}|${ii}" style="white-space:nowrap">${it.fx.k === "row" ? "เปิดรายการนี้ →" : it.fx.k === "mem" ? "เปิดทะเบียน →" : "ไปหน้านี้ →"}</button></div>` : ""}</div>`).join("")}</div></div></details>`; }).join("")}</div>
         <button id="lk_close" class="cta">🔒 ปิดงวดถึง ${nwPFull(P)}${warn ? ` (มี ${warn} ข้อที่ควรตรวจ)` : ""}</button>`
         : `<p class="hint" style="margin:0">${L ? "ปิดงวดถึงเดือนล่าสุดที่จบแล้ว ไม่มีเดือนให้ปิดเพิ่ม" : "ยังไม่มีเดือนที่จบแล้วให้ปิด"}</p>`}</div>
     ${L ? `<div class="card"><div class="eyebrow">🔓 ปลดล็อก (กรณีจำเป็นต้องแก้ย้อนหลัง)</div>
@@ -14013,6 +14016,11 @@ function drawNWLock(){
     <p class="hint">ล็อกครอบคลุม: รายการรับชำระ/หุ้น (ทะเบียนผู้กู้·ผู้ฝาก) · ค่าปรับ/ค่าธรรมเนียม · ค่าใช้จ่ายดำเนินงาน ของงวดที่ปิด · ไม่ครอบคลุมข้อมูลสมาชิก (ชื่อ ยอดยกมา งวดละ) ซึ่งยังแก้ได้ตามปกติ</p></div>`;
   const redraw = () => { const y = window.scrollY; drawNWLock(); window.scrollTo(0, y); };
   if($("lk_p")) $("lk_p").onchange = e => { W.sel = e.target.value; redraw(); };
+  el.querySelectorAll("[data-lksv]").forEach(b => b.onclick = () => { const [ci, ii] = b.dataset.lksv.split("|"), fx = chk[+ci].items[+ii].fx;
+    if(nwSvFix(fx.no, fx.p, fx.prod)){ save(); redraw(); } else alert("รายการนี้แก้ไม่ได้ (งวดถูกล็อก หรือไม่ใช่ส่วนต่างจากหุ้นสมัครใจ)"); });
+  el.querySelectorAll("[data-lksvall]").forEach(b => b.onclick = () => { const its = chk[+b.dataset.lksvall].items.filter(it => it.sv);
+    if(!confirm(`ปรับยอดรวมของ ${its.length} รายการ ให้รวมหุ้นสมัครใจ (สะสมเพิ่ม) เข้าไปด้วย\n\nยอดหุ้น ดอกเบี้ย และเงินต้นไม่เปลี่ยน ตรวจรายการใดก็ได้ภายหลังที่ทะเบียนรายคน`)) return;
+    let ok = 0; its.forEach(it => { if(nwSvFix(it.fx.no, it.fx.p, it.fx.prod)) ok++; }); save(); redraw(); toast ? toast(`ปรับแล้ว ${ok} รายการ`) : 0; });
   el.querySelectorAll("[data-lkfx]").forEach(b => b.onclick = () => { const [ci, ii] = b.dataset.lkfx.split("|"), fx = chk[+ci].items[+ii].fx;
     if(fx.k === "row") nwGoRow(fx.no, fx.p, fx.prod); else if(fx.k === "mem") nwGoMem(fx.no); else goTab(fx.n); });
   if($("lk_close")) $("lk_close").onclick = () => {
