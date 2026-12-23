@@ -15534,7 +15534,9 @@ function nwPtlPf(no){
 function nwPtlMember(x, C){
   const rc = []; [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no)};
+  const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
+  const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt)} : null;
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
