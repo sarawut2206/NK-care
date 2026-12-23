@@ -16094,7 +16094,7 @@ function nwPtlMember(x, C){
   const rc = []; [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(c.has || c.stat) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
-  const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : ""}))} : null;
+  const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : ""})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm};
 }
 function nwPtlGroup(C){

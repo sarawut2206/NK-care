@@ -264,6 +264,16 @@ body.arr .wrap{animation:sp-arr .7s cubic-bezier(.2,.8,.2,1) both}
 #sp .lcard #go{margin-top:16px;border-radius:999px}
 #sp .rem{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0 2px;color:inherit;font-weight:500}#sp .rem input{width:auto;margin:0;flex:none}#sp #ihelp{font-size:13px;line-height:1.5;margin-top:8px;text-align:left}
 #boot{position:fixed;inset:0;z-index:99999;background:#fff;display:grid;place-items:center;text-align:center;padding:24px}#boot.hide{display:none}#boot img{width:min(64vw,270px);height:auto;display:block;margin:0 auto}#boot p{margin:14px 0 0;color:#0B2C6B;font-weight:700;font-size:22px}#boot p.bs{font-size:15px;font-weight:500;color:#8a6a00}#boot i{display:block;width:28px;height:28px;margin:22px auto 0;border:3px solid #dbe4f5;border-top-color:#0B2C6B;border-radius:50%;animation:bootsp .9s linear infinite}@keyframes bootsp{to{transform:rotate(360deg)}}
+.cc-big{background:linear-gradient(180deg,#F3F8FF,#E4EEFD);border:1.5px solid #BBD0F2;border-radius:14px;padding:12px 14px;margin-top:12px;text-align:center}
+.cc-big span{display:block;font-size:14.5px;color:var(--c-soft)}.cc-big b{display:block;font-size:30px;line-height:1.25;color:var(--c-navy);font-variant-numeric:tabular-nums}.cc-big small{display:block;font-size:13.5px;color:var(--c-soft)}
+.cc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.cc-g div{background:#fff;border:1px solid var(--c-line);border-radius:12px;padding:8px 10px;min-width:0}
+.cc-g span{display:block;font-size:13px;color:var(--c-soft)}.cc-g b{display:block;font-size:17px;color:var(--c-navy);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cc-v{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;line-height:1.5}
+.cc-v.ok{background:#EAF7F1;border:1.5px solid #8FD3B6;color:#0B5A3E}.cc-v.no{background:#FDECEE;border:1.5px solid #F3B4BA;color:#8A1B24}
+.cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cc-chips button{width:auto;padding:7px 12px;font-size:15px;border-radius:999px;background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-weight:600}.cc-chips button.on{background:var(--c-navy);color:#fff;border-color:var(--c-navy)}
+.cc-auto{background:#F3F6FC;border:1.5px dashed #B9C7E2;border-radius:12px;padding:12px 14px;font-weight:600;color:var(--c-navy)}
+.cc-t{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:6px;font-size:14.5px}.cc-t th,.cc-t td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--c-line)}.cc-t th:first-child,.cc-t td:first-child{text-align:left}.cc-t th{font-size:13px;color:var(--c-soft);font-weight:600}.cc-t tr.on td{background:#FFF8E5;font-weight:700}.cc-t td.bad{color:#C0202E}
 #sp .lrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #sp .pill{display:grid;place-items:center;background:#fff;font-size:15px;font-weight:600;padding:9px 6px;border-radius:999px;text-decoration:none;border:1.5px solid var(--c-blue);color:var(--c-blue);width:auto}
 #sp .pill.r{border-color:#C0202E;color:#C0202E}
@@ -456,7 +466,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
     <div class="tags"><span>🧾 ใบเสร็จรายเดือน</span><span>🎁 ปันผลประจำปี</span><span>📊 สถานะโครงการ</span></div></div>
 
   <div id="app" class="hide">
-    <div class="tabs"><button data-t="me" class="on"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-me.webp"><span class="smm">ข้อมูลฉัน</span><span class="lgl">ข้อมูลส่วนบุคคล</span></button><button data-t="st"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-st.webp"><span class="smm">สถานะ</span><span class="lgl">สถานะ กบข.นข.</span></button><button data-t="rc"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-rc.webp"><span class="smm">ใบเสร็จ</span><span class="lgl">ใบเสร็จรายเดือน</span></button><button data-t="dv"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-dv.webp"><span class="smm">ปันผล</span><span class="lgl">ปันผลประจำปี</span></button><button data-t="ag" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ag.webp"><span class="smm">ประชุม</span><span class="lgl">สรุปการประชุม</span></button><button data-t="ln" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ln.webp"><span class="smm">ขอกู้</span><span class="lgl">ขอกู้ออนไลน์</span></button><button data-t="sv" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-sv.webp"><span class="smm">สำรวจ</span><span class="lgl">แบบสำรวจ</span></button></div>
+    <div class="tabs"><button data-t="me" class="on"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-me.webp"><span class="smm">ข้อมูลฉัน</span><span class="lgl">ข้อมูลส่วนบุคคล</span></button><button data-t="st"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-st.webp"><span class="smm">สถานะ</span><span class="lgl">สถานะ กบข.นข.</span></button><button data-t="rc"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-rc.webp"><span class="smm">ใบเสร็จ</span><span class="lgl">ใบเสร็จรายเดือน</span></button><button data-t="dv"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-dv.webp"><span class="smm">ปันผล</span><span class="lgl">ปันผลประจำปี</span></button><button data-t="ag" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ag.webp"><span class="smm">ประชุม</span><span class="lgl">สรุปการประชุม</span></button><button data-t="ln" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ln.webp"><span class="smm">ขอกู้</span><span class="lgl">คำนวณ · ขอกู้</span></button><button data-t="sv" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-sv.webp"><span class="smm">สำรวจ</span><span class="lgl">แบบสำรวจ</span></button></div>
     <div class="main">
     <div class="brand"><img id="bl2" alt="โลโก้ กบข.นข."><div><h1>กบข.นข.</h1><p class="org">กลุ่มบุคคลเพื่อบริหารจัดการการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p><p class="vals">ช่วยเหลือ · ดูแล · มั่นคง</p><p class="mem" id="bm"></p><p class="lt" id="bt"></p></div></div>
     <div id="v_news"></div>
@@ -792,7 +802,7 @@ function start(){
   svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("me"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
   newsStart();
 }
-function lnTab(){ var on = !!(D && D.loan && D.loan.on); document.querySelector('.tabs [data-t="ln"]').classList[on ? "remove" : "add"]("hide"); drawLn(); }
+function lnTab(){ document.querySelector('.tabs [data-t="ln"]').classList[D ? "remove" : "add"]("hide"); drawLn(); }
 function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
@@ -889,13 +899,104 @@ function pfSend(){
     .memberSubmit(JSON.stringify(o));
 }
 /* ---------- ขอกู้ออนไลน์ (เป็นเพียงคำขอ คณะกรรมการเป็นผู้อนุมัติ) ---------- */
+/* ---------- เครื่องคำนวณยอดผ่อนเบื้องต้น (คำนวณคร่าว ๆ ในเครื่อง ไม่ส่งข้อมูลไปไหน) ---------- */
+var CC = {t:"sam", amt:"", n:36, lim:""}, CC_RATE = 0.01;
+function r2(v){ return Math.round(v * 100) / 100; }
+function B0(v){ return B(Math.round(+v || 0)).replace(/\.00$/, ""); }
+function ccEx(t){ return t <= 12 ? 0.08 : t <= 24 ? 0.10 : t <= 36 ? 0.12 : t <= 48 ? 0.14 : t <= 60 ? 0.16 : 0.18; }
+function ccReq(P, Bm, N){ var A = 0, C = 0, t, d; for(t = 1; t <= N; t++){ d = Math.pow(1 + CC_RATE, -t); A += d; C += (1 - ccEx(t)) * d; } return C > 0 ? r2((P + Bm * A) / C) : 0; }
+function ccMax(M, Bm, N){ var P = 0, t; for(t = 1; t <= N; t++) P += (M - Bm - M * ccEx(t)) / Math.pow(1 + CC_RATE, t); return r2(P); }
+function ccSch(P, M, Bm, N){
+  var bal = P, t, sh, it, pri, o = {int:0, sh:0, pay:0, pri:0, first:null};
+  for(t = 1; t <= N; t++){
+    sh = r2(Bm + M * ccEx(t)); it = r2(bal * CC_RATE); pri = r2(M - sh - it);
+    if(t === N || pri > bal) pri = r2(bal);
+    bal = r2(bal - pri); o.int = r2(o.int + it); o.sh = r2(o.sh + sh); o.pri = r2(o.pri + pri); o.pay = r2(o.pay + pri + it + sh);
+    if(t === 1) o.first = {pri:pri, it:it, sh:sh};
+    if(bal <= 0.005) break;
+  }
+  return o;
+}
+function ccOk(M, Bm, N){ for(var t = 1; t <= N; t++) if(M - Bm - M * ccEx(t) <= 0) return false; return true; }
+function ccB(){
+  var sm = (D && D.me && D.me.sm) || null, by = (sm && sm.by) || [], v = 0;
+  ["sam", "dk"].forEach(function(k){ by.forEach(function(a){ if(!v && a.k === k && a.shM > 0) v = +a.shM; }); });
+  return {v: v > 0 ? v : 500, own: v > 0};
+}
+function ccLim(){
+  var lim = (D && D.me && D.me.sm && D.me.sm.lim) || {}, k = CC.t, x = lim[k] || {};
+  return {n: +x.n || (k === "dk" ? 36 : 72), a: +x.a || 0};
+}
+function ccHTML(canUse){
+  var b = ccB(), lm = ccLim(), chips = [12, 24, 36, 48, 60, 72].filter(function(n){ return n <= lm.n; });
+  return '<div class="card" id="ccc"><h2><span class="ico">🧮</span>คำนวณยอดผ่อนเบื้องต้น</h2>'
+    + '<p class="hint" style="margin:0">ลองคำนวณก่อนว่าจะกู้เท่าไร ผ่อนกี่งวด และผ่อนไหวหรือไม่ · เป็นการคำนวณคร่าว ๆ เท่านั้น</p>'
+    + '<label for="cc_t">ประเภทสินเชื่อ</label><select id="cc_t"><option value="sam"' + (CC.t === "sam" ? " selected" : "") + '>สินเชื่อสามัญ</option><option value="dk"' + (CC.t === "dk" ? " selected" : "") + '>สินเชื่อดูแลกัน</option></select>'
+    + '<label for="cc_a">ยอดเงินที่อยากกู้ (บาท)</label><input id="cc_a" type="number" inputmode="numeric" min="0" value="' + esc(CC.amt) + '">'
+    + '<label for="cc_n">จำนวนงวดที่อยากผ่อน (ไม่เกิน <span id="cc_mx">' + lm.n + '</span> งวด)</label><input id="cc_n" type="number" inputmode="numeric" min="1" max="' + lm.n + '" value="' + esc(CC.n) + '">'
+    + '<div class="cc-chips" id="cc_ch">' + chips.map(function(n){ return '<button type="button" data-n="' + n + '">' + n + ' งวด</button>'; }).join("") + '</div>'
+    + '<label>หุ้นประจำต่องวด (ระบบใส่ให้)</label><div class="cc-auto">' + B(b.v) + ' บาท <span class="hint" style="font-weight:400">' + (b.own ? "ตามที่ท่านสะสมอยู่" : "ค่ามาตรฐาน") + '</span></div>'
+    + '<label for="cc_l">ผ่อนไหวไม่เกินเดือนละ (บาท) <span class="hint" style="font-weight:400">ไม่บังคับ</span></label><input id="cc_l" type="number" inputmode="numeric" min="0" value="' + esc(CC.lim) + '" placeholder="เช่น เงินที่เหลือหลังหักค่าใช้จ่ายประจำ">'
+    + '<div id="cc_r"></div>'
+    + '<div class="help" style="margin-top:12px"><span>ℹ️</span><div>ตัวเลขนี้ช่วยให้ท่านตัดสินใจก่อนยื่นขอเท่านั้น <b>ไม่ใช่การอนุมัติ</b> ยอดที่ให้กู้ งวดที่ผ่อน และเงื่อนไขอื่น ขึ้นกับการพิจารณาของคณะกรรมการ ดอกเบี้ย 1% ต่อเดือนแบบลดต้นลดดอก</div></div>'
+    + (canUse ? '<button type="button" class="go" id="cc_use" style="margin-top:12px;display:none">ใช้ยอดนี้ไปยื่นคำขอกู้ ›</button>' : "") + '</div>';
+}
+function ccRes(){
+  var b = ccB().v, lm = ccLim(), amt = +CC.amt || 0, n = Math.floor(+CC.n || 0), lim = +CC.lim || 0, h = "", use = $("cc_use");
+  if(use) use.style.display = "none";
+  if(n < 1 || n > lm.n) return '<div class="cc-v no">จำนวนงวดต้องอยู่ระหว่าง 1 ถึง ' + lm.n + ' งวด</div>';
+  if(amt <= 0){
+    if(lim > 0 && ccOk(lim, b, n)){ var mx = Math.floor(ccMax(lim, b, n) / 100) * 100; if(lm.a && mx > lm.a) mx = lm.a;
+      return '<div class="cc-big"><span>ผ่อนเดือนละ ' + B0(lim) + ' บาท ' + n + ' งวด กู้ได้ประมาณ</span><b>' + (mx > 0 ? B0(mx) : "—") + '</b><small>บาท · รวมหุ้นประจำแล้ว</small></div>'; }
+    return '<p class="hint">กรอกยอดที่อยากกู้ แล้วดูยอดผ่อนตรงนี้</p>';
+  }
+  if(!ccOk(ccReq(amt, b, n), b, n)) return '<div class="cc-v no">ยอดนี้น้อยเกินไปเมื่อเทียบกับหุ้นประจำต่องวด ลองเพิ่มยอดกู้ หรือลดจำนวนงวด</div>';
+  var M = ccReq(amt, b, n), s = ccSch(amt, M, b, n);
+  h += '<div class="cc-big"><span>ผ่อนเดือนละ (รวมหุ้นประจำ)</span><b>' + B(M) + '</b><small>บาท · ' + n + ' งวด</small></div>'
+    + '<div class="cc-g"><div><span>เงินที่ขอกู้</span><b>' + B0(amt) + '</b></div><div><span>ดอกเบี้ยรวม</span><b>' + B0(s.int) + '</b></div><div><span>หุ้นสะสมรวม (เป็นของท่าน)</span><b>' + B0(s.sh) + '</b></div><div><span>รวมที่จ่ายทั้งหมด</span><b>' + B0(s.pay) + '</b></div></div>';
+  if(s.first) h += '<p class="hint">งวดแรก ยอด ' + B(M) + ' แบ่งเป็น เงินต้น ' + B(s.first.pri) + ' · ดอกเบี้ย ' + B(s.first.it) + ' · หุ้น ' + B(s.first.sh) + ' บาท</p>';
+  if(lm.a && amt > lm.a) h += '<div class="cc-v no">⚠ สินเชื่อดูแลกันมีวงเงินจำกัด ยอดที่กรอกเกินวงเงินของโครงการ</div>';
+  if(lim > 0){
+    if(M <= lim + 0.005) h += '<div class="cc-v ok"><b>✓ ผ่อนไหว</b> ยอดผ่อน ' + B(M) + ' ไม่เกิน ' + B(lim) + ' บาท/เดือน เหลืออีก ' + B(lim - M) + ' บาท</div>';
+    else {
+      var mx2 = ccOk(lim, b, n) ? Math.floor(ccMax(lim, b, n) / 100) * 100 : 0, alt = 0, k, Mk;
+      for(k = n + 1; k <= lm.n; k++){ Mk = ccReq(amt, b, k); if(ccOk(Mk, b, k) && Mk <= lim + 0.005){ alt = k; break; } }
+      h += '<div class="cc-v no"><b>⚠ เกินที่ผ่อนไหว</b> ต้องผ่อน ' + B(M) + ' แต่ท่านผ่อนไหวไม่เกิน ' + B(lim) + ' บาท/เดือน'
+        + (alt ? '<br>→ ผ่อน <b>' + alt + ' งวด</b> จะเหลือเดือนละ ' + B(ccReq(amt, b, alt)) + ' บาท' : '')
+        + (mx2 > 0 ? '<br>→ หรือลดยอดกู้เหลือประมาณ <b>' + B0(mx2) + '</b> บาท (' + n + ' งวด)' : '') + '</div>';
+    }
+  }
+  var ns = [12, 24, 36, 48, 60, 72].filter(function(x){ return x <= lm.n; }); if(ns.indexOf(n) < 0) ns.push(n); ns.sort(function(x, y){ return x - y; });
+  h += '<p class="hint" style="margin-top:12px"><b>เปรียบเทียบจำนวนงวด</b> (ยอดกู้ ' + B0(amt) + ' บาท)</p><table class="cc-t"><thead><tr><th>งวด</th><th>ผ่อน/เดือน</th><th>ดอกเบี้ยรวม</th></tr></thead><tbody>'
+    + ns.map(function(x){ var m = ccReq(amt, b, x), ok = ccOk(m, b, x), q = ok ? ccSch(amt, m, b, x) : null;
+      return '<tr' + (x === n ? ' class="on"' : '') + '><td>' + x + '</td><td' + (ok && lim > 0 && m > lim + 0.005 ? ' class="bad"' : '') + '>' + (ok ? B(m) : "—") + '</td><td>' + (q ? B0(q.int) : "—") + '</td></tr>'; }).join("") + '</tbody></table>';
+  if(use) use.style.display = "";
+  return h;
+}
+function ccUpd(){
+  var t = $("cc_t").value; if(t !== CC.t){ CC.t = t; var lm = ccLim(); $("cc_mx").textContent = lm.n; $("cc_n").max = lm.n; if(+CC.n > lm.n){ CC.n = lm.n; $("cc_n").value = lm.n; }
+    $("cc_ch").innerHTML = [12, 24, 36, 48, 60, 72].filter(function(n){ return n <= lm.n; }).map(function(n){ return '<button type="button" data-n="' + n + '">' + n + ' งวด</button>'; }).join(""); ccChips(); }
+  CC.amt = $("cc_a").value; CC.n = $("cc_n").value; CC.lim = $("cc_l").value;
+  $("cc_r").innerHTML = ccRes();
+  document.querySelectorAll("#cc_ch button").forEach(function(x){ x.classList[+x.dataset.n === Math.floor(+CC.n) ? "add" : "remove"]("on"); });
+}
+function ccChips(){ document.querySelectorAll("#cc_ch button").forEach(function(x){ x.onclick = function(){ $("cc_n").value = x.dataset.n; ccUpd(); }; }); }
+function ccBind(){
+  if(!$("cc_t")) return;
+  ["cc_t", "cc_a", "cc_n", "cc_l"].forEach(function(id){ $(id).oninput = ccUpd; $(id).onchange = ccUpd; });
+  ccChips(); ccUpd();
+  var u = $("cc_use"); if(u) u.onclick = function(){
+    var ty = $("ln_type"), am = $("ln_amt"); if(!ty || !am) return;
+    ty.value = CC.t; ty.onchange(); am.value = Math.round(+CC.amt || 0); $("lnm").scrollIntoView({behavior:"smooth", block:"start"}); };
+}
 function lnSt(st){ return st === "รอพิจารณา" ? "รอคณะกรรมการพิจารณา" : "คณะกรรมการรับเรื่องแล้ว จะแจ้งผลเป็นการส่วนตัว"; }
 function drawLn(sent){
-  var box = $("v_ln"), L = D.loan; if(!L || !L.on){ box.innerHTML = ""; return; }
+  var box = $("v_ln"), L = D.loan; if(!L || !L.on){ box.innerHTML = ccHTML(false); ccBind(); return; }
   var opts = '<option value="">— เลือกผู้ค้ำ —</option>' + L.members.map(function(m){ return '<option value="' + esc(m.no) + '">' + esc(m.name) + '</option>'; }).join("");
   var h = "";
   if(sent) h += '<div class="card"><h2><span class="ico">✅</span>ส่งคำขอเรียบร้อยแล้ว</h2><p>คณะกรรมการจะพิจารณาและแจ้งผลให้ท่านเป็นการส่วนตัว</p></div>';
   if(L.last) h += '<div class="card"><h2><span class="ico">📨</span>คำขอล่าสุดของท่าน</h2><p><b>' + esc(L.last.type) + ' ' + B(L.last.amt) + ' บาท</b><br><span class="hint">ส่งเมื่อ ' + esc(String(L.last.ts).slice(0, 16)) + ' · ' + lnSt(L.last.st) + '</span></p></div>';
+  h += ccHTML(true);
   h += '<form class="card" id="lnm" novalidate autocomplete="off"><h2><span class="ico">📝</span>ยื่นคำขอกู้</h2>'
     + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ 2 คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ 1 คน)</option></select>'
     + '<label for="ln_amt">ยอดเงินที่ต้องการกู้ (บาท)</label><input id="ln_amt" type="number" inputmode="numeric" min="1">'
@@ -906,6 +1007,7 @@ function drawLn(sent){
     + '<div id="ln_err" class="msg e hide"></div><button type="submit" class="go" id="ln_send" style="margin-top:12px">ส่งคำขอกู้</button></form>';
   box.innerHTML = h;
   $("ln_type").onchange = function(){ show("ln_b2", this.value !== "dk"); };
+  ccBind();
   $("lnm").onsubmit = function(ev){ ev.preventDefault(); lnSend(); };
 }
 function lnProblem(t){ var e = $("ln_err"); e.textContent = t; show("ln_err", true); e.scrollIntoView({behavior:"smooth", block:"center"}); }
