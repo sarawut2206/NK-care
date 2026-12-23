@@ -122,6 +122,8 @@ function doPost(e){
     var req = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if(req && req.action === "apply")  // ผู้สนใจสมัครจากเว็บไซต์ — ไม่ต้องใช้รหัส เขียนได้แค่ชีท «ผู้สมัครออนไลน์» ชีตเดียว
       return ContentService.createTextOutput(JSON.stringify(applySubmit_(req.payload))).setMimeType(ContentService.MimeType.JSON);
+    if(req && req.action === "rpc")   // หน้าสมาชิกบน nk-care.online เรียกฟังก์ชันของพอร์ทัล — ไม่ใช้รหัสเชื่อมต่อ แต่ทุกฟังก์ชันตรวจรหัสสมาชิก+รหัสเข้าเองอยู่แล้ว
+      return ContentService.createTextOutput(JSON.stringify(rpc_(req.fn, req.args))).setMimeType(ContentService.MimeType.JSON);
     var want = token_();
     if(!want)                       throw new Error("ยังไม่ได้ตั้ง REMOTE_TOKEN ใน Apps Script — เมนู กบข.นข. → ตั้งค่ารหัสเชื่อมต่อ");
     if(String(req.token) !== want)  throw new Error("รหัสเชื่อมต่อไม่ถูกต้อง");
@@ -157,6 +159,26 @@ function doPost(e){
   }
   return ContentService.createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+/* เรียกฟังก์ชันพอร์ทัลของสมาชิกผ่าน POST (ใช้เมื่อหน้าสมาชิกเปิดจาก nk-care.online ไม่ได้อยู่ในหน้า /exec) — เฉพาะรายการที่ระบุไว้ด้านล่างเท่านั้น */
+function rpc_(fn, args){
+  try{
+    var a = (args && args.length) ? args : [], r;
+    switch(String(fn)){
+      case "portalLogin":      r = portalLogin(a[0], a[1]);          break;
+      case "portalNewsOpen":   r = portalNewsOpen();                 break;
+      case "portalNews":       r = portalNews(a[0], a[1]);           break;
+      case "portalAck":        r = portalAck(a[0], a[1], a[2]);      break;
+      case "portalLoan":       r = portalLoan(a[0], a[1], a[2]);     break;
+      case "portalSurvey":     r = portalSurvey(a[0], a[1], a[2]);   break;
+      case "portalSurveyOpen": r = portalSurveyOpen(a[0], a[1]);     break;
+      case "memberFormInfo":   r = memberFormInfo();                 break;
+      case "memberSubmit":     r = memberSubmit(a[0]);               break;
+      default: throw new Error("ไม่รู้จักคำสั่ง");
+    }
+    return {r: (r === undefined || r === null) ? "" : r};
+  }catch(err){ return {error: String((err && err.message) || err)}; }
 }
 
 /* ============ 3) ฟังก์ชันที่หน้าเว็บเรียกตรง (ตอนเปิดจากลิงก์ /exec) ============ */

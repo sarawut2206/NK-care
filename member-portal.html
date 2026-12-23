@@ -524,6 +524,26 @@ function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(
 function B(v){ v = Math.round((+v || 0) * 100) / 100; var s = Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 ? "−" : "") + s; }
 function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
 function fatal(t){ $("fatal").textContent = t; show("fatal", true); show("login", false); }
+/* เปิดจาก nk-care.online (ไม่ใช่หน้า /exec): ทำให้ google.script.run ใช้งานได้ โดยส่งคำสั่งไปที่เซิร์ฟเวอร์ Apps Script ด้วย POST — ถ้าเซิร์ฟเวอร์ยังไม่ได้อัปเดตหรือเชื่อมไม่ได้ พาไปหน้าเดิมให้เอง */
+var GAS_EXEC = "https:\/\/script.google.com\/a\/macros\/nk.ac.th\/s\/AKfycbznwpyTNOCbL1srUObf_8_HMHNYxSpKpF0ZvUQ6ShmhvGda-GeD-ithjJHFshcdX9hB2A\/exec";
+if(typeof google === "undefined" || !google.script || !google.script.run){
+  var RPC_OK = {portalLogin:1, portalNewsOpen:1, portalNews:1, portalAck:1, portalLoan:1, portalSurvey:1, portalSurveyOpen:1, memberFormInfo:1, memberSubmit:1};
+  var rpcCall = function(fn, args){
+    return fetch(GAS_EXEC, {method:"POST", body:JSON.stringify({action:"rpc", fn:fn, args:args}), credentials:"omit", referrerPolicy:"no-referrer"})
+      .then(function(r){ return r.json(); })
+      .then(function(j){ if(!j || j.error || typeof j.r !== "string") throw new Error((j && j.error) || "ระบบตอบกลับผิดรูปแบบ"); return j.r; });
+  };
+  var rpcRun = function(ok, bad){
+    return new Proxy({}, {get:function(t, k){
+      if(k === "withSuccessHandler") return function(f){ return rpcRun(f, bad); };
+      if(k === "withFailureHandler") return function(f){ return rpcRun(ok, f); };
+      if(!RPC_OK[k]) return undefined;
+      return function(){ rpcCall(k, [].slice.call(arguments)).then(function(r){ if(ok) ok(r); }, function(e){ if(bad) bad(e); }); };
+    }});
+  };
+  window.google = {script:{run:rpcRun(null, null)}};
+  rpcCall("portalNewsOpen", []).then(null, function(){ location.replace(GAS_EXEC + "?portal=1"); });
+}
 if(typeof google === "undefined" || !google.script || !google.script.run) fatal("หน้านี้ต้องเปิดจากลิงก์ที่เหรัญญิกส่งให้เท่านั้น");
 
 function login(){
