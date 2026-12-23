@@ -470,7 +470,6 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
     <div id="fatal" class="msg e hide"></div>
     <div id="login">
       <button type="button" class="go hide" id="svlink">📋 ทำแบบสำรวจสมาชิก (เลือกชื่อ ไม่ต้องใช้รหัส)</button>
-      <button type="button" class="gh hide" id="nwlink">📰 อ่านสรุปผลการประชุม</button>
       <div class="card lcard">
         <h2 class="lt">ระบบตรวจสอบข้อมูลสมาชิก Online</h2>
         <label for="no">ทะเบียนสมาชิก</label>
@@ -601,7 +600,7 @@ function newsPre(){
   google.script.run.withSuccessHandler(function(r){
     var j; try{ j = JSON.parse(r); }catch(x){ return; }
     if(!j || !j.news) return;
-    PRE = j.news; show("nwlink", true);
+    PRE = j.news;
   }).withFailureHandler(function(){}).portalNewsOpen();
 }
 function newsClose(){ var o = $("nwpop"); if(o) o.remove(); }
@@ -673,7 +672,6 @@ function newsStart(){
   if(!D.news || D.news.ack) return;
   if(w === D.news.id) newsAck();
 }
-$("nwlink").onclick = function(){ if(PRE) newsPop(PRE, true); };
 newsPre();
 
 /* รูปโปรไฟล์: อ่านจากหน้าบุคลากรของเว็บโรงเรียนแล้วจับคู่ด้วยชื่อ — ไม่เก็บรายชื่อไว้ในโค้ด ไม่ส่งข้อมูลสมาชิกออกไป */
