@@ -698,6 +698,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .pl-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}@media(max-width:820px){.pl-g{grid-template-columns:minmax(0,1fr)}}
 .pl-c{min-width:0}.pl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}
 .pl-i{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:6px 0;border-top:1px dashed #E4EAF4;font-size:14px;overflow-wrap:anywhere}.pl-i>span:first-child{min-width:0;flex:1 1 55%}.pl-v{display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;text-align:right;flex:1 1 40%}
+#rs_box table{width:100%;table-layout:fixed}#rs_box td.l{white-space:normal;width:60%}#rs_box td.amt{white-space:normal;text-align:right;overflow-wrap:anywhere}#rs_box select{max-width:100%}
 @media(max-width:640px){#tab59 .stp-bar{flex-wrap:wrap;position:static}#tab59 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}#tab59 .rc-cta label{flex-wrap:wrap;width:100%}#tab59 .rc-cta select{width:100%!important;min-width:0}}
 .pl-t{width:100%;table-layout:fixed;border-collapse:collapse}.pl-t th,.pl-t td{padding:5px 4px;font-size:14px}.pl-t th:first-child{width:38%}.pl-t td.l{text-align:left;overflow-wrap:anywhere}.pl-t td.n{text-align:right}.pl-t input{width:100%;min-width:0;padding:5px 6px;text-align:right}
 .nwrc .rc-none{margin:10px 0;padding:14px;border:1px dashed #000;text-align:center}
@@ -3358,6 +3359,84 @@ function nwCvInfo(a, g){
   return `ยอดตามงวด <b>${B(P.m)}</b> = เงินสดรับจริง <b>${B(P.cash)}</b> + หักจากทุนเรือนหุ้น <b style="color:#B4452B">${B(P.cv)}</b>
     · ทุนเรือนหุ้นสะสมรวมของสมาชิก (ทุกสัญญารวมกัน) ตอนนี้ ${B(st.shares)} → หลังบันทึก <b>${B(after)}</b>${P.list.some(o => o.over) ? ' <span class="pill red">มีเดือนที่ใส่เงินสดเกินยอดตามงวด (ถือว่าไม่มีส่วนหัก)</span>' : ""}`;
 }
+/* ปรับโครงสร้างหนี้ + ทำสัญญาใหม่ (กรณีพิเศษ) — แผงคำนวณในหน้าทะเบียนผู้กู้: ค่าสูญเสียรายได้หักจากทุนเรือนหุ้น · ตั้งต้นจากเงินต้นที่ชำระจริง · พิมพ์หนังสือรับสภาพหนี้ + ข้อตกลง
+   แผงนี้คำนวณและพิมพ์เอกสารเท่านั้น ไม่แก้ทะเบียน (ทะเบียนแก้หลังลงนามจริง) */
+function nwRsPrincipal(x, a){
+  const rs = NW.rowsA(a).filter(r => !r.exp);
+  if(rs.some(r => num(r.loan) > 0.005 || r.refi)) return null;
+  return r2(a.debt0 - rs.reduce((u, r) => u + num(r.pri), 0));
+}
+function nwRsPlan(x, prod){
+  if(!S.rs || S.rs.mem !== x.no + prod) S.rs = {mem:x.no + prod, d:nwToday(), N:36, mode:"cash", backSh:false, ref:"", doc:"", open:!!(S.rs && S.rs.open)};
+  const G = S.rs, a = nwAcct(x, prod), st = nwStateA(a), o = nwArrears().find(q => q.x.no === x.no && q.a.prod === prod) || null;
+  const ss = nwStarts(a), first = ss[ss.length - 1], hist = x.hist || [], paidRows = NW.rowsA(a).filter(r => !r.exp && num(r.m) > 0.005 && pNum(r.p) >= pNum(first));
+  const histIn = hist.filter(h => pNum(ymToP(h.ym)) >= pNum(first)), total = Math.max(0, +nwLastDue() - pNum(first) + 1), paidN = paidRows.length + histIn.length;
+  const hl = hist.length ? pNum(ymToP(hist[hist.length - 1].ym)) : 0, preAuto = hist.length ? Math.max(0, pNum(P_ANCHOR) - 1 - hl) : 0, pre = G.preUser ? G.pre : preAuto;
+  const shPer = r2((+a.shM || 0) + (+a.shxM || 0)), O = nwOwe(x), waitN = (O.wait || []).length;
+  const rows = o ? o.rows : [], intRec = r2(rows.reduce((u, w) => u + Math.max(0, w.short - num(w.pri) - shPer), 0)), shRec = r2(rows.length * shPer);
+  const intPre = r2(r2(a.debt0 * RATE) * pre), shPre = r2(shPer * pre), D = o ? nwDunCalc(o, G.d || nwToday(), 0) : null, pen = D ? D.pen : 0;
+  const L = r2(intRec + intPre + pen), shares = nwState(x).shares, ded = r2(Math.max(0, Math.min(shares, L))), rem = r2(shares - ded), S2 = r2(L - ded);
+  const pc = nwRsPrincipal(x, a), principal = pc === null ? (o ? o.debt : st.debt) : pc, startDebt = r2(principal + (G.mode === "merge" ? S2 : 0));
+  const N = Math.max(1, Math.min(72, Math.round(+G.N || 36))), pmt = r2(startDebt * RATE / (1 - Math.pow(1 + RATE, -N))), shM = has(G.shM) && G.shM !== "" ? +G.shM : (+a.shM || 0);
+  const shArr = r2(shRec + shPre), cashDue = r2((G.mode === "cash" ? S2 : 0) + (G.backSh ? shArr : 0));
+  const RS = {panel:true, N, debt:startDebt, principal, shM, L, ded, rem, S:S2, mode:G.mode, ref:G.ref, backSh:!!G.backSh, shArr, cashDue, pre:{n:pre, int:intPre, sh:shPre}, intRec, pen};
+  return {G, a, st, o, total, paidN, pre, preAuto, waitN, missRec:rows.length, intRec, intPre, pen, L, shares, ded, rem, S:S2, principal, pcNull:pc === null, startDebt, N, pmt, shM, shArr, cashDue, RS, sched:st.debt};
+}
+function nwRsHTML(x, prod){
+  const P = nwRsPlan(x, prod), G = P.G, T = (l, v, hl, sub) => `<tr${hl ? ' class="orow"' : ""}><td class="l">${l}${sub ? `<div class="hint" style="margin:0">${sub}</div>` : ""}</td><td class="amt">${v}</td></tr>`;
+  const head = `<summary>🔄 ปรับโครงสร้างหนี้ + ทำสัญญาใหม่ — กรณีพิเศษ (ผู้กู้ค้างหลายงวด เรียกมาทำหนังสือรับสภาพหนี้)</summary>`;
+  if(!P.o) return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0">${head}<p class="hint" style="margin:6px 0">สมาชิกคนนี้ยังไม่มีงวดค้างชำระในประเภทนี้ — ใช้เมื่อมีงวดค้างและเกินกำหนดแล้ว</p></details>`;
+  const mo = (k, v, l) => `<option value="${v}" ${String(G[k]) === String(v) ? "selected" : ""}>${l}</option>`;
+  return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0;border-left:4px solid var(--red)">${head}
+    <p class="hint" style="margin:6px 0">ใช้กับกรณีผู้กู้ค้างหลายงวด: <b>ตั้งยอดหนี้ใหม่จากเงินต้นที่ยังค้างจริง</b> → ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ) หักจากทุนเรือนหุ้น → ผ่อนใหม่ · หน้านี้ <b>คำนวณและพิมพ์เอกสารเท่านั้น ยังไม่แก้ทะเบียน</b> (แก้ทะเบียนหลังลงนามจริง) · ตัวเลขเป็นตัวช่วยวางแผน ให้คณะกรรมการตรวจก่อนใช้</p>
+    <div class="tbl"><table><tbody>
+      ${T("สัญญานี้ตั้งแต่ " + thPer(nwStarts(P.a).slice(-1)[0]) + " ถึงงวดล่าสุดที่ถึงกำหนด", P.total + " งวด")}
+      ${T("ชำระแล้ว", P.paidN + " งวด")}
+      ${T("ค้างตามทะเบียน (นับตั้งแต่ ม.ค.69)", `<b style="color:var(--danger)">${P.missRec} งวด</b>`)}
+      ${T("ค้างช่วงก่อนทะเบียน (เดือนที่ไม่มีในใบสรุป)", `<input class="ce" type="number" min="0" step="1" data-rs="pre" value="${P.pre}" style="width:70px"> งวด`, 0, P.preAuto ? `ระบบนับให้ ${P.preAuto} งวด (หลังใบสรุปงวดสุดท้ายถึง ธ.ค.68) — ตรวจกับสเตทเมนท์` : "ถ้าก่อน ม.ค.69 มีงวดที่ไม่ได้จ่าย ใส่จำนวนงวดได้")}
+      ${P.waitN ? T("เงินโอนรอลงรายการ", `<span class="pill amb">${P.waitN} งวด</span>`, 0, "ลงรายการก่อน แล้วตัวเลขจะตรง") : ""}
+    </tbody></table></div>
+    <h4 style="margin:10px 0 4px">ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ)</h4>
+    <div class="tbl"><table><tbody>
+      ${T("ดอกเบี้ยค้าง " + P.missRec + " งวดตามทะเบียน", B(P.intRec))}
+      ${P.pre ? T("ดอกเบี้ยช่วงก่อนทะเบียน " + P.pre + " งวด (ประมาณ 1% ของหนี้ยกมา)", B(P.intPre)) : ""}
+      ${P.pen ? T("ดอกเบี้ยผิดนัดตามประกาศ", B(P.pen)) : ""}
+      ${T("รวมค่าสูญเสียรายได้", `<b>${B(P.L)}</b>`, 1)}
+      ${T("ทุนเรือนหุ้นของสมาชิก (ทุกสัญญารวม)", B(P.shares))}
+      ${T("หักค่าสูญเสียรายได้จากทุนเรือนหุ้น", `<b style="color:#B4452B">${B(P.ded)}</b>`)}
+      ${T("ทุนเรือนหุ้นคงเหลือหลังหัก", `<b>${B(P.rem)}</b>`, 1)}
+      ${P.S > 0.005 ? T("ส่วนที่หักหุ้นแล้วยังไม่พอ", `<b style="color:var(--danger)">${B(P.S)}</b>`, 0, `จัดการโดย: <select data-rs="mode" style="width:auto">${mo("mode", "cash", "ชำระเป็นเงินสดก่อนทำสัญญา")}${mo("mode", "merge", "รวมเข้ายอดหนี้ตั้งต้น")}${mo("mode", "waive", "ยกให้ตามมติคณะกรรมการ")}</select>`) : ""}
+      ${T("เงินสะสมหุ้นที่ขาดย้อนหลัง", B(P.shArr), 0, `<select data-rs="backSh" style="width:auto">${`<option value="0" ${G.backSh ? "" : "selected"}>ไม่เรียกเก็บย้อนหลัง (สะสมต่อตามงวดใหม่)</option><option value="1" ${G.backSh ? "selected" : ""}>เรียกเก็บย้อนหลัง</option>`}</select>`)}
+    </tbody></table></div>
+    <h4 style="margin:10px 0 4px">สัญญาใหม่</h4>
+    <div class="tbl"><table><tbody>
+      ${T("เงินต้นที่ยังค้างจริง", B(P.principal), 0, P.pcNull ? "มีการกู้ทับ ใช้ยอดคงเหลือตามทะเบียน" : `ยกมา ${B(P.a.debt0)} − เงินต้นที่ชำระจริง · ยอดตามตารางผ่อนในทะเบียน ${B(P.sched)} (นับงวดที่ค้างว่าจ่ายแล้ว)`)}
+      ${P.RS.mode === "merge" && P.S > 0.005 ? T("รวมส่วนที่ขาดเข้ายอดตั้งต้น", B(P.S)) : ""}
+      ${T("ยอดหนี้ตั้งต้นของสัญญาใหม่", `<b>${B(P.startDebt)}</b>`, 1)}
+    </tbody></table></div>
+    <div class="pf">
+      <div><label>จำนวนงวดใหม่ (1–72)</label><input type="number" min="1" max="72" step="1" data-rs="N" value="${P.N}"></div>
+      <div><label>หุ้นประจำ / เดือน</label><input type="number" min="0" step="0.01" data-rs="shM" value="${P.shM}"></div>
+      <div><label>วันที่ทำหนังสือ</label><input type="date" data-rs="d" value="${esc(G.d || "")}"></div>
+      <div><label>เลขที่หนังสือ</label><input data-rs="doc" value="${esc(G.doc || "")}"></div>
+      <div style="grid-column:span 2"><label>อ้างอิงมติคณะกรรมการ</label><input data-rs="ref" value="${esc(G.ref || "")}" placeholder="เช่น มติครั้งที่ …/2569 วันที่ …"></div>
+    </div>
+    <div class="pfchk" style="margin-top:6px">งวดละใหม่ <b>${B(P.pmt)}</b>${P.shM ? ` + หุ้น ${B(P.shM)} = <b>${B(r2(P.pmt + P.shM))}</b>` : ""} บาท · ${P.N} งวด${P.cashDue > 0.005 ? ` · เงินสดที่ต้องชำระก่อนทำสัญญา <b>${B(P.cashDue)}</b>` : ""}</div>
+    <div class="bar" style="margin-top:8px;flex-wrap:wrap"><button id="rs_prn">🖨 พิมพ์หนังสือรับสภาพหนี้ + ข้อตกลงปรับโครงสร้างหนี้</button>
+      <span class="hint">ผู้กู้เป็นสมาชิกต้องลงนามพร้อมผู้ค้ำประกัน · ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้</span></div></details>`;
+}
+function nwRsBind(x, kind, prod){
+  const G = S.rs, box = $("rs_box"); if(!G || !box) return;
+  box.ontoggle = e => { G.open = e.target.open; };
+  box.querySelectorAll("[data-rs]").forEach(i => i.onchange = () => { const k = i.dataset.rs;
+    if(k === "N") G.N = Math.max(1, Math.min(72, Math.round(+i.value || 36)));
+    else if(k === "pre"){ G.pre = Math.max(0, Math.round(+i.value || 0)); G.preUser = true; }
+    else if(k === "shM") G.shM = i.value === "" ? "" : Math.max(0, +i.value);
+    else if(k === "backSh") G.backSh = i.value === "1";
+    else G[k] = i.value;
+    G.open = true; drawNW(kind); });
+  if($("rs_prn")) $("rs_prn").onclick = () => { const P = nwRsPlan(x, prod); if(!P.o) return; nwPrint(nwAckDoc(P.o, G.doc, G.d, 15, 0, 0, P.RS)); };
+}
 function nwAcctView(x, kind, prod){
   const a = nwAcct(x, prod), stA = nwStateA(a), nf = nfFor(a), v = nf.vals, loanF = prod !== "free";
   if(!S.rcv) S.rcv = {cvk:""};
@@ -3463,6 +3542,7 @@ function nwAcctView(x, kind, prod){
       ${loanF ? `<div><label>&nbsp;</label><label class="rlf"><input type="checkbox" data-nf="relief" ${v.relief?"checked":""}> ผ่อนผัน</label></div>` : ""}
     </div>
     ${rfHTML}
+    ${loanF ? nwRsHTML(x, prod) : ""}
     <div class="pfchk" id="nf_chk">${nfCheck(a, loanF ? "loan" : "save")}</div>
     <div class="bar" style="margin-top:12px">
       ${!nf.edit && T0.rows.some(o => o.p === nf.p && o.proj) ? `<button class="ghost" id="nf_proj" title="ใส่ยอดตามตารางคาดการณ์ของงวดนี้ แก้ได้ก่อนบันทึก">ใส่ตามคาดการณ์</button>` : ""}
@@ -4157,7 +4237,7 @@ function drawNW(kind){
   if(!cur) return;
   const x = cur.x, view = (S.npv && S.npv[x.no]) || "all", a = view === "all" ? null : nwAcct(x, view);
   const pj = $("pe_jump");
-  if(pj && a){ const defs = [["reg_tbl", "📋 ตาราง"], ["ni_box", "📷 นำเข้า"], ["cv_box", "🧮 หักหุ้น"], ["pn_box", "➕ ค่าปรับ"], ["rf_box", "🔁 กู้ทับ"]].filter(d => $(d[0]));
+  if(pj && a){ const defs = [["reg_tbl", "📋 ตาราง"], ["ni_box", "📷 นำเข้า"], ["cv_box", "🧮 หักหุ้น"], ["pn_box", "➕ ค่าปรับ"], ["rf_box", "🔁 กู้ทับ"], ["rs_box", "🔄 ปรับโครงสร้างหนี้"]].filter(d => $(d[0]));
     pj.innerHTML = defs.length ? '<span class="hint">ไปที่</span>' + defs.map(d => `<button class="ghost sm" data-pj="${d[0]}">${d[1]}</button>`).join("") : "";
     if(pj.querySelectorAll) pj.querySelectorAll("[data-pj]").forEach(b => b.onclick = () => { const t = $(b.dataset.pj); if(!t) return; if(t.tagName === "DETAILS") t.open = true; t.scrollIntoView({behavior:"smooth", block:"start"}); }); }
   $("nw_out").onclick = () => nwResign(x, kind);
@@ -4248,6 +4328,7 @@ function drawNW(kind){
     if(k === "start") S.nf.refi.start = i.value;
     else { const val = i.value === "" ? "" : +(+i.value).toFixed(2); if(val === "" || val < 0) delete S.nf.refi[k]; else S.nf.refi[k] = val; }
     refresh(); }));
+  if(a && a.prod !== "free") nwRsBind(x, kind, a.prod);
   if($("rf_calc")) $("rf_calc").onclick = () => { const rf = S.nf.refi || (S.nf.refi = {}), N = rf.N, k = rf.k;
     if(!(N > 0 && k >= 1 && k <= 72)){ alert("ใส่ยอดกู้ใหม่ และจำนวนงวด (1–72) ก่อน"); return; }
     const pmt = r2(N * RATE / (1 - Math.pow(1 + RATE, -k))), base = has(rf.base) ? rf.base : (+a.shM || 0), extra = r2(extraRate(k) * N / k);
@@ -5737,8 +5818,9 @@ function nwAckDoc(o, no, d, days, feeIn, inst, RS){
   const m = o.x, c0 = nwCon(m.no, o.pk), n = o.rows.length, p = prof(m.no), P = PROD[o.pk];
   const gs = nwGuarOf(m.no, o.pk).map(g => ({no:g, name:nwNmOf(g)})), {rx, fee, pen, total} = nwDunCalc(o, d, feeIn);
   const dl = d ? (() => { const t = new Date(d); t.setDate(t.getDate() + days); return thDate(t.toISOString().slice(0, 10)); })() : "…………";
+  const rPrinc = RS ? (RS.panel ? RS.principal : (nwRsPrincipal(m, o.a) === null ? o.debt : nwRsPrincipal(m, o.a))) : o.debt, rD = RS ? (RS.panel ? RS.debt : rPrinc) : o.debt;
   const per = RS ? 0 : +inst > 0 ? +inst : 0, months = per ? Math.ceil(total / per) : 0, p0 = d ? nwIsoPer(d) : "", pStart = p0 ? pFrom(pNum(p0) + 1) : "", pEnd = pStart ? pFrom(pNum(pStart) + months - 1) : "";
-  const rN = RS ? Math.max(1, Math.min(72, +RS.N || 36)) : 0, rPmt = RS ? r2(o.debt * RATE / (1 - Math.pow(1 + RATE, -rN))) : 0, rSh = RS ? r2(+(c0 && c0.shareM) || +nwAcct(m, o.a.prod).shM || 0) : 0, rPri = RS ? r2(rx.reduce((u, w) => u + num(w.pri), 0)) : 0,
+  const rN = RS ? Math.max(1, Math.min(72, +RS.N || 36)) : 0, rPmt = RS ? r2(rD * RATE / (1 - Math.pow(1 + RATE, -rN))) : 0, rSh = RS ? r2(+(c0 && c0.shareM) || +nwAcct(m, o.a.prod).shM || 0) : 0, rPri = RS ? r2(rx.reduce((u, w) => u + num(w.pri), 0)) : 0,
     rEnd = RS && pStart ? pFrom(pNum(pStart) + rN - 1) : "";
   const who = `${esc(m.name)} (สมาชิกเลขที่ ${m.no})`;
   const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าทวงถาม</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
@@ -5749,7 +5831,8 @@ function nwAckDoc(o, no, d, days, feeIn, inst, RS){
     ${fee > 0 ? `<tr><td>ค่าทวงถามหนี้รอบนี้ (ไม่เกินอัตราตามประกาศ)</td><td class="n">${B(fee)}</td></tr>` : ""}
     <tr><td>ดอกเบี้ยผิดนัดเพิ่ม ${nwDunCfg().extra}%/เดือน คิดจากเงินต้นที่ค้างเท่านั้น เฉพาะงวดที่ค้างเกิน 90 วัน (รวมดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี)</td><td class="n">${B(pen)}</td></tr>
     <tr class="hl"><td><b>รวมยอดหนี้ค้างชำระที่ผู้กู้รับสภาพ ณ วันที่ทำหนังสือ</b></td><td class="n"><b>${B(total)}</b></td></tr>
-    <tr><td>เงินต้นคงเหลือตามสัญญา (ยังไม่ถึงกำหนดชำระ ผู้กู้ยังคงต้องผ่อนชำระตามสัญญาเดิม)</td><td class="n">${B(o.debt)}</td></tr></tbody></table>`;
+    ${RS && RS.panel && RS.pre.n ? `<tr><td>ดอกเบี้ยค้างช่วงก่อนเริ่มทะเบียนรายงวด ${RS.pre.n} งวด (ประมาณการ)</td><td class="n">${B(RS.pre.int)}</td></tr>` : ""}
+    <tr><td>${RS ? "เงินต้นคงเหลือตามที่ผู้กู้ชำระจริง (รวมเงินต้นของงวดที่ค้าง)" : "เงินต้นคงเหลือตามสัญญา (ยังไม่ถึงกำหนดชำระ ผู้กู้ยังคงต้องผ่อนชำระตามสัญญาเดิม)"}</td><td class="n">${B(rPrinc)}</td></tr></tbody></table>`;
   const sigG = gs.length ? gs.map((g, i) => sigOf(`ผู้ค้ำประกัน${gs.length > 1 ? "คนที่ " + (i + 1) : ""}`, g.name)).join("") : sigOf("ผู้ค้ำประกัน", "");
   const page1 = pg(1, 2, `${logo()}<div class="kt1">${RS ? "หนังสือรับสภาพหนี้และข้อตกลงปรับโครงสร้างหนี้" : "หนังสือรับสภาพหนี้"}</div>
     <div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
@@ -5765,8 +5848,8 @@ function nwAckDoc(o, no, d, days, feeIn, inst, RS){
   const page2 = pg(2, 2, `<p class="i2" style="margin-top:6px"><b>ข้อ 3 การรับสภาพหนี้</b> — ผู้กู้ขอรับรองและยืนยันว่า ผู้กู้เป็นหนี้ผู้ให้กู้ตามสัญญาเงินกู้ที่ระบุไว้จริง และยอมรับว่ายอดหนี้ค้างชำระตามข้อ 2 จำนวน <b>${B(total)} บาท</b> ถูกต้องและยังมิได้ชำระ
       และยอมรับสภาพหนี้ตามมาตรา 193/14 แห่งประมวลกฎหมายแพ่งและพาณิชย์ ซึ่งมีผลให้อายุความสะดุดหยุดลงและเริ่มนับใหม่ นับแต่วันที่ลงนามในหนังสือนี้</p>
     <p class="i2"><b>ข้อ 4 การชำระหนี้</b> — ${RS
-      ? `ผู้กู้และผู้ให้กู้ตกลงปรับโครงสร้างหนี้ โดยกำหนดให้เงินต้นคงเหลือ ณ วันที่ทำหนังสือนี้ จำนวน <b>${B(o.debt)} บาท</b> เป็นยอดหนี้ตั้งต้นของการผ่อนชำระใหม่ ผ่อนชำระ <b>${rN}</b> งวด งวดละ <b>${B(rPmt)} บาท</b> (เงินต้นและดอกเบี้ยอัตราร้อยละ 1 ต่อเดือนของเงินต้นคงเหลือ แบบลดต้นลดดอก)${rSh ? ` พร้อมเงินสะสมหุ้นประจำงวดละ <b>${B(rSh)} บาท</b> รวมงวดละ <b>${B(r2(rPmt + rSh))} บาท</b>` : ""} ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(rEnd)}</b> ชำระภายในวันที่ 5 ของทุกเดือน
-         ส่วนยอดค้างตามข้อ 3 เฉพาะที่ไม่ใช่เงินต้น (ดอกเบี้ย เงินสะสมหุ้นที่ขาด ค่าทวงถาม และดอกเบี้ยผิดนัด รวม <b>${B(r2(Math.max(0, total - rPri)))} บาท</b>; ส่วนที่เป็นเงินต้นค้าง ${B(rPri)} บาท รวมอยู่ในเงินต้นคงเหลือข้างต้นแล้ว) ให้ผู้กู้ชำระภายในวันที่ <b>${dl}</b> หรือตามที่คณะกรรมการมีมติเป็นลายลักษณ์อักษร`
+      ? `ผู้กู้และผู้ให้กู้ตกลงปรับโครงสร้างหนี้ โดยกำหนดให้เงินต้นคงเหลือตามที่ผู้กู้ชำระจริง ณ วันที่ทำหนังสือนี้ จำนวน <b>${B(rD)} บาท</b> เป็นยอดหนี้ตั้งต้นของการผ่อนชำระใหม่ ผ่อนชำระ <b>${rN}</b> งวด งวดละ <b>${B(rPmt)} บาท</b> (เงินต้นและดอกเบี้ยอัตราร้อยละ 1 ต่อเดือนของเงินต้นคงเหลือ แบบลดต้นลดดอก)${rSh ? ` พร้อมเงินสะสมหุ้นประจำงวดละ <b>${B(rSh)} บาท</b> รวมงวดละ <b>${B(r2(rPmt + rSh))} บาท</b>` : ""} ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(rEnd)}</b> ชำระภายในวันที่ 5 ของทุกเดือน
+         ${RS && RS.panel ? `ค่าสูญเสียรายได้จากการผิดนัดชำระ (ดอกเบี้ยและดอกเบี้ยผิดนัดที่ยังมิได้รับ) รวม <b>${B(RS.L)} บาท</b> ผู้กู้ยินยอมให้หักจากทุนเรือนหุ้นของผู้กู้ จำนวน <b>${B(RS.ded)} บาท</b>${RS.ref ? ` ตามมติคณะกรรมการ ${esc(RS.ref)}` : ""} คงเหลือทุนเรือนหุ้น <b>${B(RS.rem)} บาท</b>${RS.S > 0.005 ? (RS.mode === "merge" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ให้รวมเข้ายอดหนี้ตั้งต้นข้างต้น` : RS.mode === "waive" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้ให้กู้ยกให้ตามมติคณะกรรมการ` : ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>`) : ""} ${RS.backSh ? `ส่วนเงินสะสมหุ้นที่ขาดย้อนหลัง <b>${B(RS.shArr)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>` : "เงินสะสมหุ้นที่ขาดย้อนหลังไม่เรียกเก็บ ให้สะสมต่อไปตามงวดใหม่"}` : `ส่วนยอดค้างตามข้อ 3 เฉพาะที่ไม่ใช่เงินต้น (ดอกเบี้ย เงินสะสมหุ้นที่ขาด ค่าทวงถาม และดอกเบี้ยผิดนัด รวม <b>${B(r2(Math.max(0, total - rPri)))} บาท</b>; ส่วนที่เป็นเงินต้นค้าง ${B(rPri)} บาท รวมอยู่ในเงินต้นข้างต้นแล้ว) ให้ผู้กู้ชำระภายในวันที่ <b>${dl}</b> หรือตามที่คณะกรรมการมีมติเป็นลายลักษณ์อักษร`}`
       : per
       ? `ผู้กู้ตกลงผ่อนชำระยอดหนี้ค้างตามข้อ 3 เพิ่มเติมเดือนละ <b>${B(per)} บาท</b> (ประมาณ <b>${months}</b> เดือน ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(pEnd)}</b> หรือจนกว่าจะครบถ้วน) พร้อมกับการชำระงวดปกติตามสัญญาเดิมภายในวันที่ 5 ของทุกเดือน
          โดยดอกเบี้ยผิดนัด (คิดจากเงินต้นที่ค้างเท่านั้น และรวมดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี) ยังคงคิดต่อไปจนกว่าจะชำระครบ`
