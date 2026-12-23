@@ -9671,7 +9671,7 @@ function drawNWRc(){
   if(tab !== 24){ el.innerHTML = ""; return; }
   ["tab20", "tab21", "tab22", "tab23", "tab25", "tab26"].forEach(id => { const e = $(id); if(e) e.innerHTML = ""; });
   if(!NW.on()){ el.innerHTML = nwStartHTML("ใบเสร็จรายเดือน"); bindNwImport(); return; }
-  const rowsP = NW.all().map(r => r.p).sort(), lastP = rowsP.length ? rowsP[rowsP.length - 1] : nwCurP(), hiN = Math.max(pNum(nwCurP()), pNum(lastP));
+  const rowsP = NW.all().map(r => r.p).sort(), lastP = rowsP.length ? rowsP[rowsP.length - 1] : nwCurP(), hiN = Math.max(pNum(nwCurP()) + 1, pNum(lastP));
   const p = (S.rcm && pNum(S.rcm) >= pNum(P_ANCHOR) && pNum(S.rcm) <= hiN) ? S.rcm : lastP;
   const f = S.rcf || "all", q = (S.rcq || "").trim().toLowerCase();
   if(!S.rcun) S.rcun = {};
