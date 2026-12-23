@@ -262,6 +262,7 @@ body.arr .wrap{animation:sp-arr .7s cubic-bezier(.2,.8,.2,1) both}
 #sp .lcard>label{font-size:14.5px;margin:12px 0 4px}
 #sp .fld input{background:#EAF1FD;border-color:#F0C45A;border-radius:999px;padding-top:12px;padding-bottom:12px}
 #sp .lcard #go{margin-top:16px;border-radius:999px}
+#sp .rem{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0 2px;color:inherit;font-weight:500}#sp .rem input{width:auto;margin:0;flex:none}#sp #ihelp{font-size:13px;line-height:1.5;margin-top:8px;text-align:left}
 #sp .lrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #sp .pill{display:grid;place-items:center;background:#fff;font-size:15px;font-weight:600;padding:9px 6px;border-radius:999px;text-decoration:none;border:1.5px solid var(--c-blue);color:var(--c-blue);width:auto}
 #sp .pill.r{border-color:#C0202E;color:#C0202E}
@@ -494,8 +495,11 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
         <div class="fld"><span>🆔</span><input id="no" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="เช่น 011"></div>
         <label for="pin">รหัสเข้า (ตัวเลข 6 หลัก)</label>
         <div class="fld pw"><span>🔑</span><input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••••"><button type="button" class="eye" id="eye" aria-label="แสดง/ซ่อนรหัส">👁️</button></div>
+        <label class="rem" for="rem"><input type="checkbox" id="rem"> จำฉันไว้ในเครื่องนี้ (ใช้เฉพาะมือถือส่วนตัว)</label>
         <div id="err" class="msg e hide"></div>
         <button class="go" id="go">เข้าสู่ระบบ ›</button>
+        <button type="button" class="pill b hide" id="inst" style="margin-top:10px;width:100%">📲 ติดตั้งเป็นแอปบนมือถือ</button>
+        <div class="help hide" id="ihelp"><span>📲</span><div><b>iPhone (Safari):</b> แตะปุ่มแชร์ แล้วเลือก «เพิ่มลงในหน้าจอโฮม»<br><b>Android (Chrome):</b> แตะเมนู ⋮ แล้วเลือก «ติดตั้งแอป» หรือ «เพิ่มลงในหน้าจอหลัก»<br>จากนั้นเปิดจากไอคอน กบข.นข. ติ๊ก «จำฉันไว้» ตอนเข้าครั้งแรก ครั้งต่อไปเปิดแล้วดูได้เลย</div></div>
         <div class="lrow"><a class="pill b" href="https://nk-care.online/#join">สมัครสมาชิก</a><button type="button" class="pill r" id="forgot">ลืมรหัส ?</button></div>
         <div class="help hide" id="fhelp"><span>💡</span><div>รหัสสมาชิกและรหัสเข้า กรรมการฝ่ายการเงินส่งให้เป็นการส่วนตัว อย่าบอกผู้อื่น · ลืมรหัสให้ติดต่อกรรมการฝ่ายการเงินเพื่อขอใหม่ · ใส่ผิด 5 ครั้งระบบจะล็อกชั่วคราว 15 นาที</div></div>
         <a class="back" href="https://nk-care.online/">‹ กลับหน้าหลัก</a>
@@ -587,6 +591,9 @@ if(typeof google === "undefined" || !google.script || !google.script.run){
 }
 if(typeof google === "undefined" || !google.script || !google.script.run) fatal("หน้านี้ต้องเปิดจากลิงก์ที่เหรัญญิกส่งให้เท่านั้น");
 
+var REM_KEY = "nkRem1", AUTO = false;
+function remGet(){ try{ var c = JSON.parse(localStorage.getItem(REM_KEY) || "null"); if(c && c.no && c.pin && Date.now() - c.at < 60 * 864e5) return c; }catch(x){} return null; }
+function remClear(){ try{ localStorage.removeItem(REM_KEY); }catch(x){} }
 function login(){
   var no = $("no").value.trim(), pin = $("pin").value.trim(), e = $("err"), b = $("go");
   show("err", false);
@@ -595,11 +602,18 @@ function login(){
   google.script.run.withSuccessHandler(function(r){
     b.disabled = false; b.textContent = "เข้าสู่ระบบ ›";
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
-    if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; return; }
+    if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; if(AUTO) remClear(); AUTO = false; return; }
+    AUTO = false; try{ if($("rem").checked) localStorage.setItem(REM_KEY, JSON.stringify({no:no, pin:pin, at:Date.now()})); else localStorage.removeItem(REM_KEY); }catch(x){}
     $("pin").value = ""; D = j; KEY = pin; start(); if(window.spOpen) spOpen();
   }).withFailureHandler(function(x){ b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
 }
 $("go").onclick = login;
+(function(){ var c = remGet(); if(!c) return; $("no").value = c.no; $("rem").checked = true;
+  setTimeout(function(){ if(typeof google === "undefined" || !google.script || !google.script.run) return; AUTO = true; $("pin").value = c.pin; login(); }, 0); })();
+var DEF = null, STAND = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+window.addEventListener("beforeinstallprompt", function(ev){ ev.preventDefault(); DEF = ev; });
+if(!STAND) show("inst", true);
+$("inst").onclick = function(){ if(DEF){ DEF.prompt(); DEF = null; } else show("ihelp", true); };
 $("forgot").onclick = function(){ $("fhelp").classList.toggle("hide"); };
 $("eye").onclick = function(){ var p = $("pin"), on = p.type === "password"; p.type = on ? "text" : "password"; $("eye").textContent = on ? "🙈" : "👁️"; p.focus(); };
 $("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
@@ -624,8 +638,8 @@ function nkTone(src, dark, done){
   }catch(e){}
 }
 function logout(){ D = null; KEY = ""; newsClose(); ACKW = ""; $("v_news").innerHTML = ""; $("v_ag").innerHTML = ""; $("v_me").innerHTML = ""; $("v_ln").innerHTML = ""; $("v_sv").innerHTML = ""; document.body.classList.remove("in"); $("no").value = ""; $("pin").value = ""; show("app", false); show("login", true); if(window.spBack) spBack(); clearTimeout(idle); window.scrollTo(0, 0); }
-$("out").onclick = logout;
-function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
+$("out").onclick = function(){ remClear(); $("rem").checked = false; logout(); };
+function touch(){ clearTimeout(idle); idle = setTimeout(function(){ if(D && !remGet()){ logout(); $("err").textContent = "ออกจากระบบอัตโนมัติ เพราะไม่ได้ใช้งานนาน"; show("err", true); } }, 10 * 60000); }
 document.addEventListener("click", function(){ if(D) touch(); }); document.addEventListener("touchstart", function(){ if(D) touch(); });
 
 /* ---------- สรุปผลการประชุม (รูปภาพ) + กดรับทราบ ----------
