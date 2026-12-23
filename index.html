@@ -3115,6 +3115,8 @@ function nfCheck(a, kind){
   const parts = +(num(v.int) + num(v.pri) + nwSh(v)).toFixed(2), d = +(num(v.m) - parts).toFixed(2);
   if(has(v.m)) out.push(Math.abs(d) < NW_TOL ? `<span class="pill grn">✓ ดอกเบี้ย + เงินต้น + หุ้นประจำ${num(v.shx)?" + หุ้นเพิ่ม":""}${num(v.sv)?" + สะสมเพิ่ม":""} = ${B(parts)} ${Math.abs(d) < 0.005 ? "ตรงกับยอดชำระ" : "ต่างจากยอดชำระ 1 สตางค์ (ปัดเศษ)"}</span>`
     : `<span class="pill red">${d>0?"แยกยังขาด":"แยกเกินมา"} ${B(Math.abs(d))}</span>`);
+  if(has(v.m) && d > NW_TOL) out.push(`<button type="button" class="sm" id="nf_pen" title="ผู้กู้โอนเกินยอดงวด (เช่น ชำระล่าช้า) — ส่วนเกินเป็นรายได้ของกลุ่มทันที ไม่เข้าหุ้นหรือเงินต้น">💸 ส่วนเกิน ${B(d)} → ค่าปรับ (รายได้กลุ่ม)</button>`);
+  if(S.nf.pfine > 0 && Math.abs(d) < NW_TOL) out.push(`<span class="pill amb">💸 ค่าปรับ ${B(S.nf.pfine)} (รายได้กลุ่ม) จะบันทึกพร้อมรายการนี้</span> <button type="button" class="ghost sm" id="nf_penx">ยกเลิกค่าปรับ</button>`);
   if(num(v.cv) > 0){ const cash = +(num(v.m) - num(v.cv)).toFixed(2);
     out.push(num(v.cv) > num(v.m) + 0.005 ? `<span class="pill red">หักหุ้น ${B(num(v.cv))} มากกว่ายอดชำระ ${B(num(v.m))}</span>`
       : `<span class="pill amb">หักจากทุนเรือนหุ้น ${B(num(v.cv))} → รับเงินสดจริง ${B(cash)} · หุ้นสะสมหลังงวดนี้ ${B(+(b.shares + nwSh(v) - num(v.cv)).toFixed(2))}</span>`); }
@@ -4165,7 +4167,10 @@ function drawNW(kind){
     bindNi(x, kind);
     $("ni_box").ontoggle = e => { S.nimpOpen = e.target.open; };
   }
-  const bindMv = () => { const b = $("nf_mv"); if(b) b.onclick = () => { S.nf.p = b.dataset.p; S.nf.edit = false; drawNW(kind); }; };
+  const bindMv = () => { const b = $("nf_mv"); if(b) b.onclick = () => { S.nf.p = b.dataset.p; S.nf.edit = false; drawNW(kind); };
+    const pn = $("nf_pen"); if(pn) pn.onclick = () => { const v = S.nf.vals, parts = r2(num(v.int) + num(v.pri) + nwSh(v)), d = r2(num(v.m) - parts); if(!(d > NW_TOL)) return;
+      S.nf.pfine = d; v.m = parts; drawNW(kind); };
+    const px = $("nf_penx"); if(px) px.onclick = () => { const v = S.nf.vals; v.m = r2(num(v.m) + num(S.nf.pfine)); S.nf.pfine = 0; drawNW(kind); }; };
   const refresh = () => { $("nf_chk").innerHTML = nfCheck(a, loanForm() ? "loan" : "save"); bindMv(); };
   bindMv();
   el.querySelectorAll("[data-nf]").forEach(i=>{
@@ -4232,7 +4237,7 @@ function drawNW(kind){
   if($("nf_split")) $("nf_split").onclick = () => { const w = nfSplit(a); if(w && !/^จ่ายเกิน/.test(w)){ alert(w); return; }
     drawNW(kind); if(w) $("nf_msg").textContent = w; };
   if($("nf_norm")) $("nf_norm").onclick = () => { S.nf.vals.sh = +a.shM; if(+a.shxM) S.nf.vals.shx = +a.shxM; if(+a.svM) S.nf.vals.sv = +a.svM; drawNW(kind); };
-  $("nf_clear").onclick = () => { S.nf.vals = {}; S.nf.edit = false; drawNW(kind); };
+  $("nf_clear").onclick = () => { S.nf.vals = {}; S.nf.edit = false; S.nf.pfine = 0; drawNW(kind); };
   $("nf_save").onclick = () => {
     const v = S.nf.vals, isLoan = loanForm();
     if(isLoan ? !has(v.m) && !num(v.loan) : !has(v.sh) && !has(v.shx) && !has(v.sv)){ alert(isLoan ? "ใส่ยอดชำระก่อน" : "ใส่ยอดฝากหุ้นก่อน"); return; }
@@ -4252,6 +4257,7 @@ function drawNW(kind){
     const patch = {}; ["d","m","int","pri","sh","shx","sv","loan","bal","note","relief","src","cv","cvn","pen"].forEach(k=>patch[k] = has(rec[k]) ? rec[k] : "");
     const p = S.nf.p;
     NW.set(x.no, p, a.prod, patch);
+    if(isLoan && S.nf.pfine > 0 && Math.abs(num(v.m) - num(v.int) - num(v.pri) - nwSh(v)) < NW_TOL) nwAddPenalty(x.no, p, S.nf.pfine, v.d, "");
     if(rf){                                                    // เริ่มสัญญาใหม่: งวดที่ 1 ใหม่ + งวดละ/หุ้นใหม่ (เก็บค่าเดิมไว้ เผื่อลบรายการนี้)
       const A = nwAccRef(x, a.prod), prevStarts = nwStarts(a).slice();
       NW.row(x.no, p, a.prod).refi = {N:rf.N, start:rf.start, prev:{starts:prevStarts, inst:A.inst, shM:A.shM, shxM:A.shxM}};
@@ -13957,6 +13963,12 @@ function nwGoMem(no){
   const x = NW.person(no); if(!x) return; const kind = nwState(x).kind, T = kind === "loan" ? 20 : 21;
   if(!S.nsel) S.nsel = {}; S.nsel[kind] = no; S.nf = null; goTab(T);
 }
+/* ค่าปรับที่ผู้กู้โอนเกินยอดงวดมา = รายได้ของกลุ่มทันที ไม่เข้าหุ้นหรือเงินต้น: บันทึกเป็นรายการค่าปรับ (แท็บค่าปรับ) และผูกกับเงินโอนในสเตทเมนท์ถ้าพบ */
+function nwFindTxFor(no, p, amt){ const t = (S.tx || []).find(t => t.d && t.skip !== 1 && nwStParts(t).some(q => q.no === no && q.p === p && q.amt >= amt - 0.005)); return t ? txKey(t) : ""; }
+function nwAddPenalty(no, p, amt, d, note){ const f = {id:"F" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), no, p, amt:r2(amt), d:d || nwDate5(p), note:note || "ชำระล่าช้า (โอนเกินยอดงวด)"}, k = nwFindTxFor(no, p, amt); if(k) f.tx = k; if(!S.nw.fines) S.nw.fines = []; S.nw.fines.push(f); return f; }
+function nwRowPenalty(no, p, prod){ const r = NW.row(no, p, prod); if(!r) return "ไม่พบรายการ"; if(nwLockedP(p)) return "งวด " + thPer(p) + " ถูกล็อกแล้ว — ปลดล็อกก่อนจึงแก้ได้";
+  const sum = r2(num(r.int) + num(r.pri) + nwSh(r)), d = r2(num(r.m) - sum); if(!(d > NW_TOL)) return "รายการนี้ไม่มียอดโอนเกิน";
+  nwAddPenalty(no, p, d, r.d, ""); NW.set(no, p, prod, {m:sum}); return ""; }
 /* ยอดรวมต่ำกว่าผลบวกเท่ากับหุ้นสมัครใจ (สะสมเพิ่ม) พอดี = ยอดรวมในทะเบียนมาจากตารางผ่อน ไม่ได้รวมหุ้นที่ฝากเพิ่มเอง */
 const nwSvGap = r => num(r.sv) > 0.004 && Math.abs(num(r.m) + num(r.sv) - num(r.int) - num(r.pri) - nwSh(r)) < NW_TOL * 2 && Math.abs(num(r.m) + num(r.sv) - num(r.int) - num(r.pri) - nwSh(r)) < Math.abs(num(r.m) - num(r.int) - num(r.pri) - nwSh(r));
 function nwSvFix(no, p, prod){ const r = NW.row(no, p, prod); if(!r || nwLockedP(p) || !nwSvGap(r)) return false; NW.set(no, p, prod, {m:r2(num(r.int) + num(r.pri) + nwSh(r))}); return true; }
@@ -13967,7 +13979,7 @@ function nwLockCheck(P, Ln){
   out.push({ok:!bad.length, t:bad.length ? `มีรายการที่ยอดรวมไม่เท่ากับดอกเบี้ย+ต้น+หุ้น ${bad.length} รายการ` : "ยอดรวมของทุกรายการตรงกับดอกเบี้ย + เงินต้น + หุ้น", go:bad.length ? 39 : 0,
     how:"เปิดรายการ ตรวจกับใบเสร็จ แล้วแก้ช่องที่ผิด (ยอดรวม / ดอกเบี้ย / เงินต้น / หุ้น) ให้บวกกันตรงกับยอดรวม",
     items:bad.slice(0, MAXI).map(r => { const sm = r2(num(r.int) + num(r.pri) + nwSh(r)); return {t:`${r.no} ${nwNmOf(r.no)} · ${thPer(r.p)} · ${NLP[r.prod] || "สามัญ"}`,
-      d:`ยอดรวมที่บันทึก ${B(num(r.m))} บาท แต่ ดอกเบี้ย ${B(num(r.int))} + ต้น ${B(num(r.pri))} + หุ้น ${B(nwSh(r))} = ${B(sm)} บาท (ต่าง ${B(r2(num(r.m) - sm))})${nwSvGap(r) ? ` · ส่วนต่างนี้ตรงกับหุ้นสมัครใจ (สะสมเพิ่ม) ${B(num(r.sv))} บาท — ยอดรวมยังไม่ได้รวมหุ้นสมัครใจ` : ""}`, fx:{k:"row", no:r.no, p:r.p, prod:r.prod}, sv:nwSvGap(r) ? num(r.sv) : 0}; })});
+      d:`ยอดรวมที่บันทึก ${B(num(r.m))} บาท แต่ ดอกเบี้ย ${B(num(r.int))} + ต้น ${B(num(r.pri))} + หุ้น ${B(nwSh(r))} = ${B(sm)} บาท (ต่าง ${B(r2(num(r.m) - sm))})${nwSvGap(r) ? ` · ส่วนต่างนี้ตรงกับหุ้นสมัครใจ (สะสมเพิ่ม) ${B(num(r.sv))} บาท — ยอดรวมยังไม่ได้รวมหุ้นสมัครใจ` : ""}`, fx:{k:"row", no:r.no, p:r.p, prod:r.prod}, sv:nwSvGap(r) ? num(r.sv) : 0, pen:r2(num(r.m) - sm) > NW_TOL && !nwSvGap(r) ? r2(num(r.m) - sm) : 0}; })});
   const igl = []; NW.people().forEach(x => nwIntegrity(x).forEach(w => igl.push({t:`${x.no} ${x.name}`, d:w, fx:{k:"mem", no:x.no}})));
   out.push({ok:!igl.length, t:igl.length ? `ข้อมูลยกมาของสมาชิกไม่ลงตัว ${igl.length} จุด (หนี้/หุ้นยกมา)` : "ข้อมูลยกมาของสมาชิกลงตัวทุกคน", go:igl.length ? 20 : 0,
     how:"เปิดทะเบียนของคนนั้น แล้วแก้ยอดยกมา (หนี้/หุ้น) ของสัญญาสามัญและดูแลกันให้รวมกันได้เท่ากับยอดตามใบสรุป", items:igl.slice(0, MAXI)});
@@ -14004,7 +14016,7 @@ function drawNWLock(){
           if(!has_) return `<div style="display:flex;gap:8px;align-items:center;padding:6px 10px;border:1px solid ${bc};background:${bg};border-radius:9px;margin:4px 0"><b style="color:${fc}">${c.ok ? "✓" : "⚠"}</b><span style="flex:1">${esc(c.t)}</span></div>`;
           return `<details class="lk-d" ${c.ok ? "" : "open"} style="border:1px solid ${bc};background:${bg};border-radius:9px;margin:4px 0"><summary style="cursor:pointer;display:flex;gap:8px;align-items:center;padding:6px 10px;list-style:none"><b style="color:${fc}">${c.ok ? "✓" : "⚠"}</b><span style="flex:1">${esc(c.t)}</span><span class="hint" style="white-space:nowrap">▾ ดูรายละเอียด</span></summary>
             <div style="padding:2px 10px 10px">${c.how ? `<div class="hint" style="margin:0 0 6px"><b>วิธีแก้:</b> ${esc(c.how)}</div>` : ""}${c.items.some(it => it.sv) ? `<div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><button class="sm" data-lksvall="${ci}">💰 ส่วนต่างเป็นหุ้นสมัครใจ ${c.items.filter(it => it.sv).length} รายการ → รวมเข้ายอดรวมทั้งหมด</button><span class="hint" style="margin:0">ยอดรวมจะถูกปรับเป็น ดอกเบี้ย+ต้น+หุ้นทุกช่อง (ไม่แตะยอดหุ้นสมัครใจ)</span></div>` : ""}
-              <div style="max-height:300px;overflow:auto;background:#fff;border:1px solid #E6E9F0;border-radius:8px">${c.items.map((it, ii) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #EEF0F5"><div style="flex:1;min-width:0"><div><b>${esc(it.t)}</b></div><div class="hint" style="margin:0">${esc(it.d)}</div></div>${it.fx ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">${it.sv ? `<button class="sm" data-lksv="${ci}|${ii}" style="white-space:nowrap">💰 เป็นหุ้นสมัครใจ ${B(it.sv)} → รวมยอด</button>` : ""}<button class="ghost sm" data-lkfx="${ci}|${ii}" style="white-space:nowrap">${it.fx.k === "row" ? "เปิดรายการนี้ →" : it.fx.k === "mem" ? "เปิดทะเบียน →" : "ไปหน้านี้ →"}</button></div>` : ""}</div>`).join("")}</div></div></details>`; }).join("")}</div>
+              <div style="max-height:300px;overflow:auto;background:#fff;border:1px solid #E6E9F0;border-radius:8px">${c.items.map((it, ii) => `<div style="display:flex;gap:10px;align-items:center;padding:6px 10px;border-bottom:1px solid #EEF0F5"><div style="flex:1;min-width:0"><div><b>${esc(it.t)}</b></div><div class="hint" style="margin:0">${esc(it.d)}</div></div>${it.fx ? `<div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">${it.sv ? `<button class="sm" data-lksv="${ci}|${ii}" style="white-space:nowrap">💰 เป็นหุ้นสมัครใจ ${B(it.sv)} → รวมยอด</button>` : ""}${it.pen ? `<button class="sm" data-lkpn="${ci}|${ii}" style="white-space:nowrap">💸 ส่วนเกิน ${B(it.pen)} → ค่าปรับ</button>` : ""}<button class="ghost sm" data-lkfx="${ci}|${ii}" style="white-space:nowrap">${it.fx.k === "row" ? "เปิดรายการนี้ →" : it.fx.k === "mem" ? "เปิดทะเบียน →" : "ไปหน้านี้ →"}</button></div>` : ""}</div>`).join("")}</div></div></details>`; }).join("")}</div>
         <button id="lk_close" class="cta">🔒 ปิดงวดถึง ${nwPFull(P)}${warn ? ` (มี ${warn} ข้อที่ควรตรวจ)` : ""}</button>`
         : `<p class="hint" style="margin:0">${L ? "ปิดงวดถึงเดือนล่าสุดที่จบแล้ว ไม่มีเดือนให้ปิดเพิ่ม" : "ยังไม่มีเดือนที่จบแล้วให้ปิด"}</p>`}</div>
     ${L ? `<div class="card"><div class="eyebrow">🔓 ปลดล็อก (กรณีจำเป็นต้องแก้ย้อนหลัง)</div>
@@ -14018,6 +14030,9 @@ function drawNWLock(){
   if($("lk_p")) $("lk_p").onchange = e => { W.sel = e.target.value; redraw(); };
   el.querySelectorAll("[data-lksv]").forEach(b => b.onclick = () => { const [ci, ii] = b.dataset.lksv.split("|"), fx = chk[+ci].items[+ii].fx;
     if(nwSvFix(fx.no, fx.p, fx.prod)){ save(); redraw(); } else alert("รายการนี้แก้ไม่ได้ (งวดถูกล็อก หรือไม่ใช่ส่วนต่างจากหุ้นสมัครใจ)"); });
+  el.querySelectorAll("[data-lkpn]").forEach(b => b.onclick = () => { const [ci, ii] = b.dataset.lkpn.split("|"), it = chk[+ci].items[+ii];
+    if(!confirm(`ส่วนเกิน ${B(it.pen)} บาท จะบันทึกเป็นค่าปรับชำระล่าช้า เป็นรายได้ของกลุ่มทันที (ไม่เข้าหุ้นหรือเงินต้น)`)) return;
+    const e = nwRowPenalty(it.fx.no, it.fx.p, it.fx.prod); if(e){ alert(e); return; } save(); redraw(); });
   el.querySelectorAll("[data-lksvall]").forEach(b => b.onclick = () => { const its = chk[+b.dataset.lksvall].items.filter(it => it.sv);
     if(!confirm(`ปรับยอดรวมของ ${its.length} รายการ ให้รวมหุ้นสมัครใจ (สะสมเพิ่ม) เข้าไปด้วย\n\nยอดหุ้น ดอกเบี้ย และเงินต้นไม่เปลี่ยน ตรวจรายการใดก็ได้ภายหลังที่ทะเบียนรายคน`)) return;
     let ok = 0; its.forEach(it => { if(nwSvFix(it.fx.no, it.fx.p, it.fx.prod)) ok++; }); save(); redraw(); toast ? toast(`ปรับแล้ว ${ok} รายการ`) : 0; });
@@ -14050,7 +14065,8 @@ function nwAudChecks(){
   const cs = out[out.length - 1];
   cs.acts = bad.map(r => { const d = r2(num(r.m) - sumOf(r)), a = [];
     if(nwSvGap(r)) a.push({lbl:`💰 หุ้นสมัครใจ ${B(num(r.sv))} → รวมยอด`, pri:1, fn:() => setM(r, sumOf(r))});
-    else if(d > 0.011){ a.push({lbl:`ส่วนเกิน ${B(d)} → หุ้นสมัครใจ`, pri:1, ask:`ส่วนเกิน ${B(d)} บาท จะถูกบันทึกเป็นหุ้นสมัครใจ (สะสมเพิ่ม) ของ ${r.no} ${thPer(r.p)}`, fn:() => { const e = lockMsg(r.p); if(e) return e; NW.set(r.no, r.p, r.prod, {sv:r2(num(r.sv) + d)}); return ""; }});
+    else if(d > 0.011){ a.push({lbl:`💸 ส่วนเกิน ${B(d)} → ค่าปรับ (รายได้กลุ่ม)`, pri:1, ask:`ส่วนเกิน ${B(d)} บาท ของ ${r.no} ${thPer(r.p)} จะบันทึกเป็นค่าปรับชำระล่าช้า เป็นรายได้ของกลุ่มทันที (ไม่เข้าหุ้นหรือเงินต้น) และยอดรวมของรายการจะเท่ากับผลบวก`, fn:() => nwRowPenalty(r.no, r.p, r.prod)});
+      a.push({lbl:`ส่วนเกิน ${B(d)} → หุ้นสมัครใจ`, ask:`ส่วนเกิน ${B(d)} บาท จะถูกบันทึกเป็นหุ้นสมัครใจ (สะสมเพิ่ม) ของ ${r.no} ${thPer(r.p)}`, fn:() => { const e = lockMsg(r.p); if(e) return e; NW.set(r.no, r.p, r.prod, {sv:r2(num(r.sv) + d)}); return ""; }});
       a.push({lbl:`ยอดรวม = ${B(sumOf(r))}`, ask:`แก้ยอดรวมของ ${r.no} ${thPer(r.p)} จาก ${B(num(r.m))} เป็น ${B(sumOf(r))} บาท`, fn:() => setM(r, sumOf(r))}); }
     else a.push({lbl:`ยอดรวม = ${B(sumOf(r))}`, pri:1, ask:`แก้ยอดรวมของ ${r.no} ${thPer(r.p)} จาก ${B(num(r.m))} เป็น ${B(sumOf(r))} บาท (ตรวจกับใบเสร็จก่อนว่าช่องอื่นถูกต้อง)`, fn:() => setM(r, sumOf(r))});
     a.push({lbl:"เปิดรายการ →", fn:() => { nwGoRow(r.no, r.p, r.prod); return null; }}); return a; });
