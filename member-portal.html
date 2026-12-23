@@ -456,7 +456,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
   <div id="app" class="hide">
     <div class="tabs"><button data-t="me" class="on"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-me.webp"><span class="smm">ข้อมูลฉัน</span><span class="lgl">ข้อมูลส่วนบุคคล</span></button><button data-t="st"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-st.webp"><span class="smm">สถานะ</span><span class="lgl">สถานะ กบข.นข.</span></button><button data-t="rc"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-rc.webp"><span class="smm">ใบเสร็จ</span><span class="lgl">ใบเสร็จรายเดือน</span></button><button data-t="dv"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-dv.webp"><span class="smm">ปันผล</span><span class="lgl">ปันผลประจำปี</span></button><button data-t="ag" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ag.webp"><span class="smm">ประชุม</span><span class="lgl">สรุปการประชุม</span></button><button data-t="ln" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-ln.webp"><span class="smm">ขอกู้</span><span class="lgl">ขอกู้ออนไลน์</span></button><button data-t="sv" class="hide"><img class="ti" alt="" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-sv.webp"><span class="smm">สำรวจ</span><span class="lgl">แบบสำรวจ</span></button></div>
     <div class="main">
-    <div class="brand"><div><p class="mem" id="bm"></p><p class="lt" id="bt"></p></div></div>
+    <div class="brand"><img id="bl2" alt="โลโก้ กบข.นข."><div><h1>กบข.นข.</h1><p class="org">กลุ่มบุคคลเพื่อบริหารจัดการการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p><p class="vals">ช่วยเหลือ · ดูแล · มั่นคง</p><p class="mem" id="bm"></p><p class="lt" id="bt"></p></div></div>
     <div id="v_news"></div>
     <div id="v_st"></div>
     <div id="v_ag" class="hide"></div>
@@ -750,7 +750,7 @@ function nkShow(m){
   nkLoad().then(function(L){ put(nkMatch(m.name, L)); });
 }
 function start(){
-  var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("bl").src = LOGO || $("lg").src; $("bm").innerHTML = "ทะเบียน <b>" + esc(m.no || "") + "</b> : " + esc(m.name || ""); $("bt").textContent = "เข้าสู่ระบบเมื่อ " + new Date().toLocaleString("th-TH", {dateStyle:"medium", timeStyle:"short"}) + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
+  var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; $("bl").src = $("bl2").src = LOGO || $("lg").src; $("bm").innerHTML = "ทะเบียน <b>" + esc(m.no || "") + "</b> : " + esc(m.name || ""); $("bt").textContent = "เข้าสู่ระบบเมื่อ " + new Date().toLocaleString("th-TH", {dateStyle:"medium", timeStyle:"short"}) + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
   svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("me"); drawSt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
   newsStart();
 }
