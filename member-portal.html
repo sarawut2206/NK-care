@@ -86,9 +86,21 @@ body.in .hd,body.in .who{display:none}
 .t4 .t4i{display:grid;place-items:center;padding:12px 0 8px}.t4 .t4i img{width:70px;height:70px;object-fit:contain}
 .t4 .t4b{display:flex;flex-direction:column;gap:6px;align-items:center;background:#FFF1CC;padding:9px 8px 11px;min-height:84px;justify-content:center}
 .t4 .t4b b{background:var(--c-navy);color:#fff;border-radius:8px;padding:4px 10px;font-size:15.5px;max-width:100%;overflow-wrap:anywhere}
+.sms{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 0 14px}
+.smc{background:#fff;border:2px solid #FFD875;border-radius:16px;box-shadow:var(--sh);overflow:hidden}
+.smc-h{display:flex;align-items:center;gap:12px;padding:12px 14px;background:linear-gradient(135deg,#FFF1CC,#FFE39A)}
+.smc-h img{width:58px;height:58px;object-fit:contain;flex:none;background:#fff;border-radius:50%;padding:6px;box-shadow:0 2px 8px rgba(11,44,107,.15)}
+.smc-h span{display:block;font-size:14px;color:var(--c-soft)}.smc-h b{display:block;font-size:24px;color:var(--c-navy);line-height:1.2;overflow-wrap:anywhere}
+.smr{display:flex;align-items:center;gap:11px;padding:11px 14px;border-top:1px solid #F5E3B0}
+.smr i{font-style:normal;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:19px;flex:none;background:#EAF1FF}
+.smr.sam i{background:#FFE9D6}.smr.dk i{background:#E4F6EA}.smr.free i{background:#EAF1FF}
+.smr div{flex:1;min-width:0}.smr div span{display:block;font-weight:600;overflow-wrap:anywhere}.smr div small{display:block;color:var(--c-soft);font-size:12.5px;overflow-wrap:anywhere}
+.smr b{font-size:17px;color:var(--c-navy);white-space:nowrap}
+.smc .hint{margin:0;padding:8px 14px 10px;border-top:1px solid #F5E3B0}
 .edit{margin-top:16px}.edit>summary{cursor:pointer;font-weight:600;color:var(--c-navy);padding:10px 14px;border:1.5px solid var(--c-line);border-radius:12px;background:#fff;list-style:none}
 .edit>summary::-webkit-details-marker{display:none}
 .edit[open]>summary{margin-bottom:12px}
+@media (min-width:700px){.sms{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:900px){
   body.in .wrap{max-width:1260px;padding:0 0 28px}
   body.in #app{display:grid;grid-template-columns:290px minmax(0,1fr);align-items:start}
@@ -766,6 +778,17 @@ function pfCtl(q, val, mask){
 var TMN = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 function thD(s){ var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(s || ""); if(!m) return s || ""; var t = new Date(), a = t.getFullYear() - (+m[1]) - ((t.getMonth() + 1 < +m[2] || (t.getMonth() + 1 === +m[2] && t.getDate() < +m[3])) ? 1 : 0); return (+m[3]) + " " + TMN[+m[2] - 1] + " " + (+m[1] + 543) + " (อายุ " + a + " ปี)"; }
 var ICB = "https:\/\/sarawut2206.github.io\/NK-care\/portal-ic\/";
+var SMIC = {sam:"🏦", dk:"🤝", free:"🌱"};
+function smHTML(sm){
+  if(!sm) return "";
+  var by = sm.by || [], hd = function(ic, lb, v){ return '<div class="smc-h"><img alt="" src="' + ICB + ic + '.webp"><div><span>' + lb + '</span><b>' + v + '</b></div></div>'; };
+  var shR = by.filter(function(a){ return a.sh > 0.005; }).map(function(a){ return '<div class="smr ' + a.k + '"><i>' + (a.k === "free" ? "🌱" : "💰") + '</i><div><span>' + (a.k === "free" ? "ฝากหุ้นอื่น" : "หุ้นในสัญญา" + esc(a.n.replace("สินเชื่อ", ""))) + '</span></div><b>' + B(a.sh) + '</b></div>'; }).join("");
+  var lnR = by.filter(function(a){ return a.k !== "free" && a.debt > 0.005; }).map(function(a){
+    return '<div class="smr ' + a.k + '"><i>' + SMIC[a.k] + '</i><div><span>' + esc(a.n) + '</span><small>' + (a.inst > 0 ? 'ผ่อนงวดละ ' + B(a.inst) + ' บาท' : '') + (a.no ? (a.inst > 0 ? ' · ' : '') + esc(a.no) : '') + '</small></div><b>' + B(a.debt) + '</b></div>'; }).join("");
+  return '<div class="sms"><div class="smc">' + hd("pi-sh", "ทุนเรือนหุ้นสะสม (บาท)", B(sm.sh)) + (shR.split("smr ").length > 2 ? shR : "")
+    + '</div><div class="smc">' + hd("pi-ln", "หนี้เงินกู้คงเหลือ (บาท)", sm.debt > 0.005 ? B(sm.debt) : "ไม่มีหนี้") + lnR
+    + '<p class="hint">ตัวเลข ณ ' + esc(sm.p) + ' ตามใบเสร็จล่าสุดที่อนุมัติแล้ว</p></div></div>';
+}
 function prHTML(){
   var f = pfData(), v = f.v, m = f.m, me = D.me, sm = me.sm || null, rcN = (me.rc || []).length, dvN = (me.dv || []).length;
   function row(k, x){ return '<div class="k">' + k + '</div><div class="' + (x ? "" : "e") + '">' + (x ? esc(x) : "ยังไม่มีข้อมูล") + '</div>'; }
@@ -774,10 +797,9 @@ function prHTML(){
     + row("บัญชีธนาคาร", v.bank ? v.bank + (m.bno ? " " + m.bno : "") : "") + row("ผู้รับผลประโยชน์", v["ben.name"] ? v["ben.name"] + (v["ben.rel"] ? " (" + v["ben.rel"] + ")" : "") : "");
   function t4(go, ic, lb, val){ return '<button type="button" class="t4" data-go="' + go + '"><span class="t4i"><img alt="" src="' + ICB + ic + '.webp"></span><span class="t4b"><span>' + lb + '</span><b>' + esc(val) + '</b></span></button>'; }
   var tl = "";
-  if(sm){ tl += t4("rc", "pi-sh", "ทุนเรือนหุ้น", B(sm.sh) + " บาท") + t4("rc", "pi-ln", "หนี้เงินกู้คงเหลือ", sm.debt > 0.005 ? B(sm.debt) + " บาท" : "ไม่มีหนี้"); }
   tl += t4("rc", "pi-rc", "ใบเสร็จรายเดือน", rcN ? rcN + " เดือน" : "ยังไม่มี") + t4("dv", "pi-dv", "ปันผล", dvN ? dvN + " รอบ" : "ยังไม่มี");
-  return '<div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
-    + '<div class="t4s">' + tl + '</div>' + (sm ? '<p class="hint">ตัวเลขทุนเรือนหุ้นและหนี้ ณ ' + esc(sm.p) + ' ตามใบเสร็จล่าสุดที่อนุมัติแล้ว</p>' : "");
+  return smHTML(sm) + '<div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
+    + '<div class="t4s">' + tl + '</div>';
 }
 function drawMe(sent){
   var box = $("v_me"), f = pfData(), have = PF_KEY.filter(function(k){ return pfHas(k[0]); }).length, pct = Math.round(have * 100 / PF_KEY.length);
