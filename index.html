@@ -14384,6 +14384,10 @@ function nwAudChecks(){
   { const c = out[out.length - 1]; c.acts = noMonP.map(pp => [{lbl:"ไม่มีรายการจริง · ไม่ต้องเตือน", pri:1, ask:`ยืนยันว่า ${thPer(pp)} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดนี้อีก (ถ้าลงรายการของงวดนี้ภายหลัง ตัวเลขยังนับตามปกติ)`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(pp); return ""; }}, {lbl:"ไปลงรายการ →", fn:() => { goTab(39); return null; }}]);
     if(noMonP.length > 1) c.bulk = [{lbl:`ไม่มีรายการจริงทั้ง ${noMonP.length} งวด · ไม่ต้องเตือน`, ask:`ยืนยันว่างวด ${noMon.join(", ")} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดเหล่านี้อีก`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(noMonP); return ""; }}]; }
   let arr = []; try{ arr = nwArrears(); }catch(e){}
+  /* คนที่มีรายการปรับโครงสร้างหนี้ (รอลงนาม/ลงนามแล้ว) ไม่นับเป็นค้างชำระ — แยกไปแสดงเป็นรายการ «อยู่ระหว่างปรับโครงสร้าง» */
+  const rsHold = arr.filter(o => nwRsCases().some(c => c.no === o.x.no && (c.status === "รอลงนาม" || c.status === "ลงนามแล้ว"))); arr = arr.filter(o => !rsHold.includes(o));
+  add("rs", "อยู่ระหว่างปรับโครงสร้างหนี้ (ไม่นับเป็นค้างชำระ)", rsHold.length, "ok", rsHold.map(o => { const c = nwRsCases().find(q => q.no === o.x.no && (q.status === "รอลงนาม" || q.status === "ลงนามแล้ว")); return `${o.x.no} ${o.x.name} · ${c.status === "ลงนามแล้ว" ? "ลงนามสัญญาใหม่แล้ว" : "รอลงนามสัญญาใหม่"} (ค้างเดิม ${o.missed} งวด ${B(o.short)} บาท)`; }), 25, "ปรับโครงสร้าง");
+  out[out.length - 1].acts = rsHold.map(o => [{lbl:"เปิดรายการปรับโครงสร้าง →", fn:() => { S.nlv = S.nlv || {}; S.nlv.tab = "rs"; goTab(25); return null; }}]);
   add("arr", "สมาชิกที่ค้างชำระ", arr.length, "warn", arr.map(o => `${o.x.no} ${o.x.name} ค้าง ${o.missed} งวด ${B(o.short)} บาท`), 25, "ติดตามหนี้"); out[out.length - 1].acts = arr.map(o => [{lbl:"เปิดทะเบียน →", fn:() => { nwGoMem(o.x.no); return null; }}]);
   const cr = nwConRows(), gmx = nwGMax(), gl = {}; cr.forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g) (gl[g] = gl[g] || []).push(r.x.no); }));
   const gc = Object.fromEntries(Object.entries(gl).map(([g, a]) => [g, gCount(a)]));
