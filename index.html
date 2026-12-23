@@ -698,6 +698,12 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrc .rc-bal{margin-top:14px}
 .nwrc .rc-sig,.nwrg .rc-sig{display:flex;gap:30px;margin-top:10px;font-size:15pt;text-align:center}
 .nwrc .rc-sig>div,.nwrg .rc-sig>div{flex:1}.nwrc .rc-sig .ln,.nwrg .rc-sig .ln{border-bottom:1px dotted #000;margin:44px 10px 4px}
+.nwrc .ap,.nwrg .ap,.ovp .ap{border:1.3px solid #1E6B4A;border-radius:3mm;padding:2.2mm 3mm 2mm;background:#F2FAF5;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+.ap-k{display:flex;justify-content:center;align-items:center;gap:6px;color:#1E6B4A;font-weight:700;font-size:.82em}
+.ap-k i{font-style:normal;width:1.4em;height:1.4em;border-radius:50%;background:#1E6B4A;color:#fff;display:grid;place-items:center;font-size:.9em;line-height:1;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ap-n{font-weight:700;margin-top:1.2mm;overflow-wrap:anywhere}.ap-r{font-size:.92em}
+.nwrc .rc-sig,.nwrg .rc-sig{align-items:stretch}.nwrc .rc-sig>.ap,.nwrg .rc-sig>.ap{margin-top:3mm}
+.ovp .ov-sig .ap{margin-top:3mm}
 .nwrc .rc-note,.nwrg .rc-note{font-size:13pt;margin-top:8px}
 .nwrg{font-size:13pt}.nwrg .title{font-size:20pt}.nwrg .rc-top img{height:20mm}
 .nwrg .dvpg{page-break-after:always;break-after:page}.nwrg .dvpg:last-child{page-break-after:auto;break-after:auto}
@@ -707,7 +713,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrg .dvs .dv-mem{display:flex;justify-content:space-between;gap:8px;margin-bottom:2px}
 .nwrg .dvs table{margin-top:2px}.nwrg .dvs th,.nwrg .dvs td{font-size:13pt;padding:0 6px;line-height:1.2}.nwrg .dvs td.l{text-align:left}
 .nwrg .dvs .dv-ok{margin:3px 0 0;font-size:12pt}
-.nwrg .dvs .dv-sg{display:flex;gap:18px;text-align:center;font-size:12pt}.nwrg .dvs .dv-sg>div{flex:1}.nwrg .dvs .dv-sg .ln{border-bottom:1px dotted #000;margin:14px 6px 1px}
+.nwrg .dvs .dv-sg{display:flex;gap:18px;text-align:center;font-size:12pt;align-items:flex-end}.nwrg .dvs .dv-sg>div{flex:1}.nwrg .dvs .dv-sg .ln{border-bottom:1px dotted #000;margin:14px 6px 1px}
 .nwrg .dvs.big{padding:8mm 9mm 6mm;margin-bottom:10mm;font-size:16pt;line-height:1.3}.nwrg .dvs.big .dv-hd{padding-bottom:5px;margin-bottom:8px}.nwrg .dvs.big .dv-hd img{height:15mm}
 .nwrg .dvs.big .dv-hd .org{font-size:12pt}.nwrg .dvs.big .dv-hd .title{font-size:21pt}.nwrg .dvs.big .dv-mem{margin-bottom:5px}.nwrg .dvs.big th,.nwrg .dvs.big td{font-size:16pt;padding:4px 9px}
 .nwrg .dvs.big .dv-ok{margin-top:10px;font-size:15pt}.nwrg .dvs.big .dv-sg{font-size:15pt}.nwrg .dvs.big .dv-sg .ln{margin:40px 8px 2px}
@@ -1055,7 +1061,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-329</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-330</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -8156,7 +8162,7 @@ function drawNWEarly(){
         <tr class="tt"><td>รวมที่ต้องจ่าย</td><td class="n"><b>${B(K.full)}</b></td><td class="n"><b>${B(K.now)}</b></td><td class="n"><b>${dlt(r2(K.now - K.full))}</b></td></tr></tbody></table>
       <div class="rc-note" style="color:#000">ปิดหนี้วันนี้ประหยัดกว่าผ่อนต่อจนครบ ${B(K.save)} บาท · หลักเกณฑ์: ตามข้อตกลงกลุ่มบุคคล${ref ? " " + esc(ref) : ""} กรณีปิดหนี้ก่อนครบกำหนด คิดค่าธรรมเนียมร้อยละ ${pct} ของดอกเบี้ยที่เหลือตามตารางผ่อน${cap ? " (ไม่เกินเพดานดอกเบี้ยรวม 15% ต่อปี)" : ""}</div>
       <div class="rc-note" style="color:#000">เป็นยอดประมาณการ ณ วันที่ระบุ ยอดจริงอาจเปลี่ยนตามวันที่ชำระ · ทุนเรือนหุ้นของสมาชิกไม่ถูกนำมาหักกับยอดหนี้</div>
-      <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`, `ใบแจ้งยอดปิดหนี้-${c.x.no}`); };
+      <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div></div>`, `ใบแจ้งยอดปิดหนี้-${c.x.no}`); };
 }
 function nwStPoHTML(a, W, span){
   const M = W.po; if(!M || M.key !== a.key) return "";
@@ -8648,8 +8654,8 @@ function nwChkDoc(D, list, year){
     <table><thead><tr><th>เลขที่</th><th>ชื่อ – สกุล</th>${mh}<th>ค้าง (งวด)</th><th>ยอดค้าง</th></tr></thead><tbody>
       ${list.map(a => `<tr><td>${esc(a.x.no)}</td><td class="l">${esc(a.x.name)}</td>${D.months.map(q => `<td>${NW_CHK[a.cells[q].st][0]}</td>`).join("")}<td>${a.nMiss || "–"}</td><td class="n">${a.owe ? B(a.owe) : "–"}</td></tr>`).join("")}
       <tr class="tt"><td colspan="${D.months.length + 3}" class="l">รวมยอดค้าง</td><td class="n">${B(r2(list.reduce((u, a) => u + a.owe, 0)))}</td></tr></tbody></table>
-    <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้ตรวจสอบ</div></div>
-      <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`;
+    <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน ผู้ตรวจสอบ</div></div>
+      <div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div></div>`;
 }
 function drawNWChk(){
   const el = $("tab39"); if(!el) return;
@@ -9290,7 +9296,7 @@ function nwDivPage(list, D){
       ${list.map(({x, s}) => `<tr><td class="c">${esc(x.no)}</td><td class="c">${s.loan ? "ผู้กู้" : "ผู้ฝาก"}</td><td>${B(s.shares)}</td><td>${B(s.debt)}</td><td>${B(s.int)}</td><td>${B(s.sh)}</td><td>${B(s.pay)}</td><td>${B(s.divS)}</td><td>${B(s.divI)}</td><td><b>${B(s.tot)}</b></td></tr>`).join("")}
       </tbody><tfoot><tr><td class="c" colspan="2">รวม ${list.length} คน</td><td>${B(T("shares"))}</td><td>${B(T("debt"))}</td><td>${B(T("int"))}</td><td>${B(T("sh"))}</td><td>${B(T("pay"))}</td><td>${B(T("divS"))}</td><td>${B(T("divI"))}</td><td>${B(T("tot"))}</td></tr></tfoot></table>
     <div class="ov-foot">ปันผลหุ้น = หุ้นสะสมล่าสุด × ${pct(D.rs)} × ${m}/12 · เฉลี่ยคืนดอกเบี้ย = ดอกเบี้ยที่ชำระรวม × ${pct(D.ri)} × ${m}/12 · เป็นตัวเลขประมาณการ ตัวเลขจริงขึ้นกับมติที่ประชุม</div>
-    <div class="ov-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div>
+    <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
 }
 function nwMonthlyDoc(p, noDiv){
@@ -9317,7 +9323,7 @@ function nwMonthlyDoc(p, noDiv){
       <div class="ov-box"><div class="ov-h">สมาชิกเดือนนี้</div><div class="ov-pie">${ovDonut(stP, nAll, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div></div>
     <div class="ov-box"><div class="ov-h">รับชำระรวมรายเดือน (พันบาท) · เดือนที่เลือกแถบสีเข้ม</div>${ovBarsV(trend, p)}</div>
     <div class="ov-foot">รับชำระรวม = ดอกเบี้ย + เงินต้น + เงินฝากหุ้น (รวมสะสมเพิ่ม)</div>
-    <div class="ov-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div>
+    <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
   return noDiv || S.ovdiv === false ? pg1 : pg1 + nwDivPage();
 }
@@ -9376,7 +9382,7 @@ function nwStatusDoc(){
       <div class="ov-box"><div class="ov-h">สถานะสมาชิก</div><div class="ov-pie">${ovDonut(stP, O.n, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div>
       <div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยรายเดือน ปี ${yr} (พันบาท)</div>${ovBars(bars)}</div></div>
     <div class="ov-foot">ตัวเลขจากทะเบียน · รายได้ดอกเบี้ยเทียบช่วงเดียวกันได้ตั้งแต่ พ.ค. (ข้อมูลเริ่ม พ.ค. 2568)${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
-    <div class="ov-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div>
+    <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
 }
 /* ============ เอกสารสรุปภาพรวม กบข.นข. (เล่ม) — แนะนำกลุ่ม + กติกา + ขั้นตอน + ระบบ + ตัวเลขการเงินปัจจุบัน/คาดการณ์ ============
@@ -9561,8 +9567,8 @@ function nwRcStat(x, p, c){
       ${by.length > 1 ? by.map(k => `<tr class="sub"><td>· ${NW_ACCN[k]}</td><td class="n">${B(c.by[k].shares)}</td></tr>`).join("") : ""}
       <tr><td>หนี้เงินกู้คงเหลือ</td><td class="n">${B(c.debt)}</td></tr></tbody></table>
     <div class="rc-note" style="color:#000">เอกสารนี้แสดงยอดทุนเรือนหุ้นสะสมของสมาชิก ณ สิ้นเดือน${NW_MF[mi - 1]} ${yr} ไม่ใช่ใบเสร็จรับเงิน</div>
-    <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน</div></div>
-      <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
+    <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div>
+      <div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>
   </div>`;
 }
@@ -9600,8 +9606,8 @@ function nwRcDoc(x, p){
     ${c.t.cv > 0 ? `<div class="rc-note" style="color:#000">ทุนเรือนหุ้นเดือนนี้: ฝากตามงวด +${B(r2(c.t.sh + c.t.shx + c.t.sv))} หักชำระส่วนที่ขาด −${B(c.t.cv)} = ${sg(r2(c.t.sh + c.t.shx + c.t.sv - c.t.cv))} · หนี้ลดตามตารางผ่อนครบงวด</div>` : ""}
     ${c.ytd > 0 ? `<div class="rc-note" style="color:#000">ดอกเบี้ยที่ชำระสะสมตั้งแต่ ม.ค. ถึง ${MTH_TH[mi - 1]} ${p.split("-")[0]} รวม ${B(c.ytd)} บาท</div>` : ""}
     ${notes.length ? `<div class="rc-note">หมายเหตุ — ${notes.join(" · ")}</div>` : ""}
-    <div class="rc-sig"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้รับเงิน</div></div>
-      <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
+    <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน ผู้รับเงิน</div></div>
+      <div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>
   </div>`;
 }
@@ -15503,7 +15509,7 @@ function nwDvSlipsDoc(X){
       <tr style="font-weight:700"><td class="l">รวมหนี้เงินกู้คงเหลือ${dO ? " (รวมอื่น ๆ)" : ""}</td><td class="n">${dash(dT)}</td><td class="l">รวมปันผลก่อนปัดเศษ</td><td class="n">${B(r.net)}</td></tr>
       <tr class="tt"><td class="l" colspan="3">ยอดเงินที่ได้รับ ${r.m === "tf" ? "(โอนเข้าบัญชี)" : "(เงินสด)"} — ${bahtText(r.pay)}</td><td class="n"><b>${B(r.pay)}</b></td></tr></tbody></table>
     <div class="dv-ok">ข้าพเจ้าได้ตรวจสอบยอดเงินของตนเองข้างต้นถูกต้องแล้ว และได้รับเงินปันผลครบถ้วน</div>
-    <div class="dv-sg"><div><div class="ln"></div><div>( ${esc(r.x.name)} ) ผู้รับเงิน &nbsp; วันที่ ............................</div></div><div><div class="ln"></div><div>( ${esc(FIN())} ) กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div></div></div>`; };
+    <div class="dv-sg"><div><div class="ln"></div><div>${esc(r.x.name)} ผู้รับเงิน &nbsp; วันที่ ............................</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div></div></div>`; };
   const pages = []; for(let i = 0; i < L.length; i += N) pages.push(L.slice(i, i + N));
   return `<div class="receipt nwr nwrg">${pages.map(g => `<div class="dvpg">${g.map(one).join("")}</div>`).join("")}</div>`;
 }
