@@ -3326,6 +3326,18 @@ function nwBreakHTML(x, editable){
   </tbody></table><div class="hint" style="margin-top:4px">* ที่บันทึกตั้งแต่ ม.ค.69 · ดอกเบี้ยช่วง พ.ค.–ธ.ค.68 อยู่ในใบสรุป (รวม ไม่แยกประเภท) · หุ้นของสมาชิกเป็นกองเดียวกันทุกสัญญา ใช้ยอดรวมในแถวล่างเป็นหลัก</div>`;
 }
 
+/* สะสมหุ้นแบบสมัครใจ กรอกครั้งเดียว: ลงรายการ «สะสมเพิ่ม (สมัครใจ)» ในบัญชีฝากหุ้นของเดือนที่เลือก (แบ่งหลายเดือนได้) */
+function nwVsHTML(x){
+  const cur = pNum(nwCurP()), st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
+  const opts = []; for(let n = cur - 2; n <= cur + 3; n++){ const q = pFrom(n); opts.push(`<option value="${q}" ${n === cur ? "selected" : ""}>${thPer(q)}${n > cur ? " (ล่วงหน้า)" : ""}</option>`); }
+  return `<details class="opn" id="vs_box" style="margin:0 0 10px"><summary>💰 สะสมหุ้นแบบสมัครใจ — กรอกครั้งเดียว (ผู้กู้/ผู้ฝาก)</summary>
+    <p class="hint" style="margin:6px 0">ใส่ยอดที่สมาชิกขอสะสมเพิ่ม แล้วกดบันทึกครั้งเดียว ระบบลงรายการ «สะสมเพิ่ม (สมัครใจ)» ให้เอง ไม่ต้องไปกรอกทีละเดือน · ทุนเรือนหุ้นตอนนี้ ${B(st.shares)} · ฝากได้อีกไม่เกิน ${B(left)} (เพดาน ${B0(SHARE_CAP)})</p>
+    <div class="pf"><div><label>ยอดรวมที่สะสมเพิ่ม (บาท)</label><input type="number" min="0" step="0.01" id="vs_a"></div>
+      <div><label>เดือนที่ลงรายการ (เริ่มเดือน)</label><select id="vs_p">${opts.join("")}</select></div>
+      <div><label>แบ่งลงกี่เดือน (1 = ครั้งเดียว)</label><input type="number" min="1" max="12" step="1" id="vs_n" value="1"></div>
+      <div><label>วันที่รับเงิน</label><input type="date" id="vs_d" value="${esc(nwToday())}"></div></div>
+    <div class="bar" style="margin-top:6px;flex-wrap:wrap"><button id="vs_go">บันทึกสะสมหุ้นสมัครใจ</button><span class="hint">เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด</span></div></details>`;
+}
 function nwAllView(x){
   const st = nwState(x), warn = nwIntegrity(x);
   const d0 = nwDebt0(x), dd = has(x.debtF) ? r2(x.debtF - d0) : 0, dk = x.acc && x.acc.sam ? "sam" : x.acc && x.acc.dk ? "dk" : "", over = !!has(x.debtF) && Math.abs(dd) > 0.005 && !!dk;
@@ -3334,6 +3346,7 @@ function nwAllView(x){
       <button class="ghost sm" data-ifx="debtF" title="ถือว่าผลรวมสองสัญญาถูก แก้ตัวเลขในใบสรุปให้ตรง — หนี้ของสัญญาไม่เปลี่ยน">ใช้ผลรวมสองสัญญา ${B(d0)} (ไม่แตะหนี้)</button></div>` : "";
   return `${warn.length ? `<div class="keybox" style="border-left:3px solid var(--red);margin:0 0 10px">${warn.map(w => `<p class="hint" style="margin:3px 0;color:var(--danger)">⚠ ${w}</p>`).join("")}${fixBtns}</div>` : ""}
     ${tied > 0.005 ? `<div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><button class="ghost sm" data-ifx="shFree" title="หุ้นเป็นกองเดียวของสมาชิก ย้ายหุ้นยกมาที่ผูกกับสัญญาไปอยู่ที่ฝากหุ้น">🪙 ย้ายหุ้นยกมา ${B(tied)} ไปอยู่ที่ «ฝากหุ้น»</button><span class="hint">ยอดหุ้นรวมไม่เปลี่ยน — แค่ย้ายแถวให้ตรงความจริง</span></div>` : ""}
+    ${nwVsHTML(x)}
     <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><b>บันทึกงวดใหม่ที่:</b>
       ${NW_ACC.map(k => `<button class="ghost sm" data-vt="${k}">${NW_ACCN[k]}</button>`).join("")}
       <span class="hint">ตารางนี้รวมทุกสัญญา · บันทึก/แก้ไข/นำเข้าตารางผ่อนทำที่แท็บของแต่ละประเภท</span></div>
@@ -4245,6 +4258,14 @@ function drawNW(kind){
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
   $("nw_p2").onclick = () => nwPrint(nwSumDoc(x, nwDivCfg()));
   el.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { S.npv[x.no] = b.dataset.vt; S.nf = null; drawNW(kind); });
+  if($("vs_go")) $("vs_go").onclick = () => { const amt = r2(+$("vs_a").value || 0), n = Math.max(1, Math.min(12, Math.round(+$("vs_n").value || 1))), p0 = $("vs_p").value, d = $("vs_d").value || "", st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
+    if(!(amt > 0.004)){ alert("ใส่ยอดที่สะสมเพิ่มก่อน"); return; }
+    if(amt > left + 0.005){ alert(`ยอดนี้ทำให้ทุนเรือนหุ้นเกินเพดาน ${B0(SHARE_CAP)} บาท\nฝากเพิ่มได้อีกไม่เกิน ${B(left)} บาท`); return; }
+    const parts = []; let rest = amt; for(let i = 0; i < n; i++){ const v = i === n - 1 ? r2(rest) : r2(amt / n); rest = r2(rest - v); parts.push([pFrom(pNum(p0) + i), v]); }
+    if(!confirm(`${x.no} ${x.name}\nสะสมหุ้นแบบสมัครใจ ${B(amt)} บาท${n > 1 ? " แบ่ง " + n + " เดือน (" + parts.map(q => thPer(q[0]) + " " + B(q[1])).join(" · ") + ")" : " ลงรายการเดือน " + thPer(p0)}\nทุนเรือนหุ้น ${B(st.shares)} → ${B(r2(st.shares + amt))} บาท (เมื่อลงรายการครบ)`)) return;
+    parts.forEach(([q, v]) => { const r = NW.row(x.no, q, "free"), sv = r2(num(r && r.sv) + v), shx = num(r && r.shx), sh = num(r && r.sh);
+      NW.set(x.no, q, "free", {d:(r && r.d) || d, sv, m:r2(sv + shx + sh), note:(r && r.note) || "สะสมหุ้นสมัครใจ (กรอกครั้งเดียว)"}); });
+    save(); drawNW(kind); toast(`ลงสะสมหุ้นสมัครใจ ${B(amt)} บาท แล้ว${n > 1 ? " (" + n + " เดือน)" : ""}`); };
   el.querySelectorAll("[data-ifx]").forEach(b => b.onclick = () => { const f = b.dataset.ifx, d0 = nwDebt0(x), dk = x.acc && x.acc.sam ? "sam" : "dk";
     if(f === "debtAdd"){ const dl = r2(x.debtF - d0); if(!confirm(`${x.no} ${x.name}\nปรับ «หนี้ยกมา${dk === "sam" ? "สินเชื่อสามัญ" : "สินเชื่อดูแลกัน"}» ${dl > 0 ? "เพิ่ม" : "ลด"} ${B(Math.abs(dl))} บาท ให้รวมสองสัญญาเท่าใบสรุป ${B(x.debtF)}\n\nหนี้คงเหลือของคนนี้จะเปลี่ยนตาม — ทำเมื่อมั่นใจว่าใบสรุปถูกต้อง`)) return; nwAccRef(x, dk).debt0 = r2((+x.acc[dk].debt0 || 0) + dl); }
     else if(f === "debtF"){ if(!confirm(`${x.no} ${x.name}\nตั้ง «หนี้ยกมารวมตามใบสรุป» ใหม่เป็น ${B(d0)} ให้ตรงกับที่แยกไว้ในสองสัญญา\nยอดหนี้ของสัญญาไม่เปลี่ยน`)) return; x.debtF = d0; }
