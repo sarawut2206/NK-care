@@ -1022,7 +1022,7 @@ tr.gr-over td{background:#FFF8F8}
   table.cp-t td .hint{flex:1 0 100%;text-align:right}
 }
 
-@media screen and (max-width:640px){#tab58 .stp-bar{flex-wrap:wrap;position:static}#tab58 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}#tab58 table.cp-t td:first-child{text-align:left;font-weight:700}#tab58 table.cp-t td.hint{font-size:13px}}
+@media screen and (max-width:640px){#tab58 .stp-bar,#tab43 .stp-bar{flex-wrap:wrap;position:static}#tab58 .stp-t,#tab43 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}#tab58 table.cp-t td:first-child{text-align:left;font-weight:700}#tab58 table.cp-t td.hint{font-size:13px}}
 /* ใบยินยอม ข้อ 2–4 + ใบติดตาม : 1 แผ่น A4 ต่อ 1 ฉบับ */
 .cns,body.nwprint .nwdoc .receipt.cns{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.08!important;color:#111;zoom:1!important}
 body.nwprint .nwdoc .receipt.cns{page:one}
@@ -1061,7 +1061,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="mast"><div><h1>ระบบทะเบียนสัญญาและรับชำระ กบข.นข.</h1>
     <small>โรงเรียนมัธยมวัดหนองแขม · บัญชีกลุ่มบุคคล 206-2-63177-8 ·
       <b title="เวอร์ชันของไฟล์โปรแกรมที่กำลังเปิดอยู่ — ใช้เช็คว่าวางไฟล์ใหม่แล้วจริงไหม"
-         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-333</b></small></div></div>
+         style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0">v2569.12.23-334</b></small></div></div>
   <div class="tools">
     <span class="saved" id="saved"></span>
     <button class="ghost sm" id="saveNow" title="บันทึกขึ้น Google Sheets เดี๋ยวนี้ (ปกติบันทึกให้เองทุกครั้งที่กรอก)">☁ บันทึกขึ้น Google Sheets</button>
@@ -14043,19 +14043,40 @@ function nwAudChecks(){
   const out = [], cur = pNum(nwCurP()), lst = (a, f, k) => a.slice(0, k || 6).map(f).join(" · ") + (a.length > (k || 6) ? ` … อีก ${a.length - (k || 6)}` : "");
   const add = (id, t, n, level, items, go, goLbl) => out.push({id, t, n, level: n ? level : "ok", items: items || [], go, goLbl});
   const live = NW.all(), bad = live.filter(r => !nwOk(r));
-  add("sum", "ยอดรวมของรายการในทะเบียนไม่เท่ากับ ดอกเบี้ย + เงินต้น + หุ้น", bad.length, "bad", bad.map(r => `${r.no} ${nwNmOf(r.no)} ${thPer(r.p)}`), 20, "ทะเบียนผู้กู้");
-  const ppl = NW.people(), ig = []; ppl.forEach(x => nwIntegrity(x).forEach(w => ig.push(`${x.no} ${x.name}: ${w}`)));
-  add("ig", "ข้อมูลยกมาของสมาชิกไม่ลงตัว (หนี้/หุ้นยกมา)", ig.length, "bad", ig, 27, "ฐานข้อมูลสมาชิก");
+  const sumOf = r => r2(num(r.int) + num(r.pri) + nwSh(r)), lockMsg = p => nwLockedP(p) ? "งวด " + thPer(p) + " ถูกล็อกแล้ว — ปลดล็อกก่อนจึงแก้ได้" : "";
+  const setM = (r, m) => { const e = lockMsg(r.p); if(e) return e; NW.set(r.no, r.p, r.prod, {m:r2(m)}); return ""; };
+  add("sum", "ยอดรวมของรายการในทะเบียนไม่เท่ากับ ดอกเบี้ย + เงินต้น + หุ้น", bad.length, "bad",
+    bad.map(r => `${r.no} ${nwNmOf(r.no)} ${thPer(r.p)} · ยอดรวม ${B(num(r.m))} แต่ช่องรวมกัน ${B(sumOf(r))} (ต่าง ${B(r2(num(r.m) - sumOf(r)))})${nwSvGap(r) ? " · ส่วนต่าง = หุ้นสมัครใจ " + B(num(r.sv)) : ""}`), 20, "ทะเบียนผู้กู้");
+  const cs = out[out.length - 1];
+  cs.acts = bad.map(r => { const d = r2(num(r.m) - sumOf(r)), a = [];
+    if(nwSvGap(r)) a.push({lbl:`💰 หุ้นสมัครใจ ${B(num(r.sv))} → รวมยอด`, pri:1, fn:() => setM(r, sumOf(r))});
+    else if(d > 0.011){ a.push({lbl:`ส่วนเกิน ${B(d)} → หุ้นสมัครใจ`, pri:1, ask:`ส่วนเกิน ${B(d)} บาท จะถูกบันทึกเป็นหุ้นสมัครใจ (สะสมเพิ่ม) ของ ${r.no} ${thPer(r.p)}`, fn:() => { const e = lockMsg(r.p); if(e) return e; NW.set(r.no, r.p, r.prod, {sv:r2(num(r.sv) + d)}); return ""; }});
+      a.push({lbl:`ยอดรวม = ${B(sumOf(r))}`, ask:`แก้ยอดรวมของ ${r.no} ${thPer(r.p)} จาก ${B(num(r.m))} เป็น ${B(sumOf(r))} บาท`, fn:() => setM(r, sumOf(r))}); }
+    else a.push({lbl:`ยอดรวม = ${B(sumOf(r))}`, pri:1, ask:`แก้ยอดรวมของ ${r.no} ${thPer(r.p)} จาก ${B(num(r.m))} เป็น ${B(sumOf(r))} บาท (ตรวจกับใบเสร็จก่อนว่าช่องอื่นถูกต้อง)`, fn:() => setM(r, sumOf(r))});
+    a.push({lbl:"เปิดรายการ →", fn:() => { nwGoRow(r.no, r.p, r.prod); return null; }}); return a; });
+  const nsv = bad.filter(nwSvGap).length;
+  if(nsv) cs.bulk = [{lbl:`💰 ส่วนต่างเป็นหุ้นสมัครใจ ${nsv} รายการ → รวมยอดทั้งหมด`, ask:`ปรับยอดรวมของ ${nsv} รายการ ให้รวมหุ้นสมัครใจ (สะสมเพิ่ม) แล้ว\nยอดหุ้น ดอกเบี้ย เงินต้น ไม่เปลี่ยน`, fn:() => { bad.filter(nwSvGap).forEach(r => nwSvFix(r.no, r.p, r.prod)); return ""; }}];
+  const ppl = NW.people(), ig = [], igA = []; ppl.forEach(x => nwIntegrity(x).forEach(w => { ig.push(`${x.no} ${x.name}: ${w}`);
+    const a = [], d0 = nwDebt0(x), ks = ["sam", "dk"].filter(k => x.acc && x.acc[k]);
+    if(has(x.debtF) && Math.abs(d0 - x.debtF) > 0.005 && /หนี้ยกมารวม/.test(w) && ks.length){ const k = ks.includes("sam") ? "sam" : ks[0], dl = r2(x.debtF - d0);
+      a.push({lbl:`เพิ่มหนี้ยกมา${k === "sam" ? "สามัญ" : "ดูแลกัน"} ${dl > 0 ? "+" : "−"}${B(Math.abs(dl))}`, pri:1, ask:`${x.no} ${x.name}: ปรับ «หนี้ยกมา${k === "sam" ? "สินเชื่อสามัญ" : "สินเชื่อดูแลกัน"}» ${dl > 0 ? "เพิ่ม" : "ลด"} ${B(Math.abs(dl))} บาท ให้รวมสองสัญญาเท่ากับใบสรุป ${B(x.debtF)}\n\nยอดหนี้คงเหลือของคนนี้จะเปลี่ยนตาม — ทำเมื่อมั่นใจว่าใบสรุปถูกต้อง`, fn:() => { x.acc[k].debt0 = r2((+x.acc[k].debt0 || 0) + dl); return ""; }});
+      a.push({lbl:`ใช้ผลรวมสองสัญญา ${B(d0)}`, ask:`${x.no} ${x.name}: ตั้ง «หนี้ยกมารวมตามใบสรุป» ใหม่เป็น ${B(d0)} (ตรงกับที่แยกไว้ในสองสัญญา) — ยอดหนี้ของสัญญาไม่เปลี่ยน`, fn:() => { x.debtF = d0; return ""; }}); }
+    if(/หุ้นยกมาที่ผูกกับ/.test(w)){ const used = r2((+(x.acc.sam && x.acc.sam.share0) || 0) + (+(x.acc.dk && x.acc.dk.share0) || 0));
+      a.push({lbl:`ตั้งหุ้นยกมารวม = ${B(used)}`, pri:1, ask:`${x.no} ${x.name}: ตั้ง «หุ้นยกมารวม» เป็น ${B(used)} ให้เท่ากับยอดที่ผูกกับสองสัญญา`, fn:() => { x.share0 = used; return ""; }}); }
+    a.push({lbl:"เปิดทะเบียน →", fn:() => { nwGoMem(x.no); return null; }}); igA.push(a); }));
+  add("ig", "ข้อมูลยกมาของสมาชิกไม่ลงตัว (หนี้/หุ้นยกมา)", ig.length, "bad", ig, 27, "ฐานข้อมูลสมาชิก"); out[out.length - 1].acts = igA;
   const neg = []; ppl.forEach(x => { const st = nwState(x); if(st.debt < -0.005) neg.push(`${x.no} ${x.name}: หนี้ติดลบ ${B(st.debt)}`); if(st.shares < -0.005) neg.push(`${x.no} ${x.name}: หุ้นติดลบ ${B(st.shares)}`); });
   add("neg", "หนี้หรือหุ้นของสมาชิกติดลบ", neg.length, "bad", neg, 20, "ทะเบียนผู้กู้");
   const seen = {}, dup = []; NW.raw().forEach(r => { const k = r.no + "|" + r.p + "|" + r.prod; if(seen[k]) dup.push(`${r.no} ${nwNmOf(r.no)} ${thPer(r.p)}`); seen[k] = 1; });
   add("dup", "รายการซ้ำ (สมาชิก + งวด + บัญชีเดียวกัน)", dup.length, "bad", dup, 20, "ทะเบียนผู้กู้");
   let pend = []; try{ pend = nwStPending().filter(a => !a.t.skip && a.st !== "done"); }catch(e){}
   add("pend", "เงินโอนในสเตทเมนท์ที่ยังไม่ได้จัดสรร", pend.length, "warn", pend.map(a => `${thDayS(a.t.d)} ${B(a.left)} บาท${a.st === "unk" ? " (ไม่ทราบเจ้าของ)" : ""}`), 37, "สเตทเมนท์");
-  const noMon = []; for(let k = pNum(NW_R1); k < cur; k++){ if(!live.some(r => pNum(r.p) === k)) noMon.push(thPer(pFrom(k))); }
+  const noMon = [], noMonP = [], okM = (S.nw && S.nw.nomonOk) || []; for(let k = pNum(NW_R1); k < cur; k++){ if(!live.some(r => pNum(r.p) === k) && !okM.includes(pFrom(k))){ noMon.push(thPer(pFrom(k))); noMonP.push(pFrom(k)); } }
   add("nomon", "งวดที่ผ่านมาแล้วแต่ไม่มีรายการในทะเบียนเลย", noMon.length, "warn", noMon, 39, "ตรวจสอบการชำระ");
+  { const c = out[out.length - 1]; c.acts = noMonP.map(pp => [{lbl:"ไม่มีรายการจริง · ไม่ต้องเตือน", pri:1, ask:`ยืนยันว่า ${thPer(pp)} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดนี้อีก (ถ้าลงรายการของงวดนี้ภายหลัง ตัวเลขยังนับตามปกติ)`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(pp); return ""; }}, {lbl:"ไปลงรายการ →", fn:() => { goTab(39); return null; }}]);
+    if(noMonP.length > 1) c.bulk = [{lbl:`ไม่มีรายการจริงทั้ง ${noMonP.length} งวด · ไม่ต้องเตือน`, ask:`ยืนยันว่างวด ${noMon.join(", ")} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดเหล่านี้อีก`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(noMonP); return ""; }}]; }
   let arr = []; try{ arr = nwArrears(); }catch(e){}
-  add("arr", "สมาชิกที่ค้างชำระ", arr.length, "warn", arr.map(o => `${o.x.no} ${o.x.name} ค้าง ${o.missed} งวด ${B(o.short)} บาท`), 25, "ติดตามหนี้");
+  add("arr", "สมาชิกที่ค้างชำระ", arr.length, "warn", arr.map(o => `${o.x.no} ${o.x.name} ค้าง ${o.missed} งวด ${B(o.short)} บาท`), 25, "ติดตามหนี้"); out[out.length - 1].acts = arr.map(o => [{lbl:"เปิดทะเบียน →", fn:() => { nwGoMem(o.x.no); return null; }}]);
   const cr = nwConRows(), gmx = nwGMax(), gl = {}; cr.forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g) (gl[g] = gl[g] || []).push(r.x.no); }));
   const gc = Object.fromEntries(Object.entries(gl).map(([g, a]) => [g, gCount(a)]));
   const ng = cr.filter(r => Array.from({length:PROD[NLP[r.k]].guar}, (_, i) => nwGuarRaw(r.x.no, NLP[r.k])[i]).some(g => !g)), ov = Object.keys(gc).filter(g => gc[g] > gmx);
@@ -14105,7 +14126,8 @@ function drawNWAud(){
   const RC = nwAudRecon(), nRc = RC.filter(r => r.st !== "ok" && r.st !== "nost").length, PL = nwAudPL(W.yr), tot = k => r2(PL.reduce((u, r) => u + r[k], 0));
   const tabB = (k, ic, t, n, red) => `<button class="stp-t ${W.tab === k ? "on" : ""}" data-aut="${k}"><span class="stp-i">${ic}</span><span>${t}</span>${n ? `<span class="stp-n" ${red ? "" : 'style="background:#C4570F"'}>${n}</span>` : ""}</button>`;
   const ico = {ok:["✓", "#0F6B4A", "#F1FBF6", "#BFE6D1"], warn:["⚠", "#8A5A00", "#FFF8EE", "#F2D48A"], bad:["✕", "#C0202E", "#FFF4F4", "#F3C4C4"]};
-  const chkRow = c => { const I = ico[c.level]; return `<div style="border:1px solid ${I[3]};background:${I[2]};border-radius:10px;margin:6px 0;padding:8px 12px"><div style="display:flex;gap:10px;align-items:center"><b style="color:${I[1]};font-size:18px;width:20px;text-align:center">${I[0]}</b><span style="flex:1;font-weight:${c.n ? 700 : 500}">${esc(c.t)}${c.n ? ` <span class="pill ${c.level === "bad" ? "red" : "amb"}">${c.n}</span>` : ""}</span>${c.n && c.go ? `<button class="ghost sm" data-augo="${c.go}">ไปแก้ที่ ${esc(c.goLbl)}</button>` : ""}</div>${c.n && c.items.length ? `<details style="margin:4px 0 0 30px"><summary class="hint" style="cursor:pointer">ดูรายการ</summary><div class="hint" style="white-space:normal;line-height:1.7">${c.items.slice(0, 15).map(esc).join("<br>")}${c.items.length > 15 ? `<br>… อีก ${c.items.length - 15} รายการ` : ""}</div></details>` : ""}</div>`; };
+  const chkRow = c => { const I = ico[c.level]; return `<div style="border:1px solid ${I[3]};background:${I[2]};border-radius:10px;margin:6px 0;padding:8px 12px"><div style="display:flex;gap:10px;align-items:center"><b style="color:${I[1]};font-size:18px;width:20px;text-align:center">${I[0]}</b><span style="flex:1;font-weight:${c.n ? 700 : 500}">${esc(c.t)}${c.n ? ` <span class="pill ${c.level === "bad" ? "red" : "amb"}">${c.n}</span>` : ""}</span>${c.n && c.go ? `<button class="ghost sm" data-augo="${c.go}">ไปแก้ที่ ${esc(c.goLbl)}</button>` : ""}</div>${c.n && c.items.length && c.acts ? `<details open style="margin:4px 0 0 30px"><summary class="hint" style="cursor:pointer">รายการที่ต้องแก้ · กดปุ่มเพื่อแก้ได้ทันที</summary>${(c.bulk || []).map((b, bi) => `<div class="bar" style="margin:6px 0"><button class="sm" data-aub="${ci_(c)}|${bi}">${esc(b.lbl)}</button></div>`).join("")}<div style="max-height:340px;overflow:auto;background:#fff;border:1px solid #E6E9F0;border-radius:8px">${c.items.map((t, ii) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 10px;border-bottom:1px solid #EEF0F5"><div class="hint" style="flex:1;min-width:220px;margin:0;white-space:normal;line-height:1.5">${esc(t)}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${((c.acts || [])[ii] || []).map((a, ai) => `<button class="${a.pri ? "" : "ghost "}sm" data-aua="${ci_(c)}|${ii}|${ai}" style="white-space:nowrap">${esc(a.lbl)}</button>`).join("")}</div></div>`).join("")}</div></details>` : c.n && c.items.length ? `<details style="margin:4px 0 0 30px"><summary class="hint" style="cursor:pointer">ดูรายการ</summary><div class="hint" style="white-space:normal;line-height:1.7">${c.items.slice(0, 15).map(esc).join("<br>")}${c.items.length > 15 ? `<br>… อีก ${c.items.length - 15} รายการ` : ""}</div></details>` : ""}</div>`; };
+  const ci_ = c => CH.indexOf(c);
   const RS = {nost:["ไม่มีสเตทเมนท์ของงวดนี้", ""], ok:["ตรงกัน", "grn"], wait:["รอลงทะเบียน", "amb"], more:["ลงทะเบียนมากกว่าเงินโอน", "amb"], unk:["มีเงินโอนไม่ทราบเจ้าของ", "red"]};
   const sg = v => v > 0.005 ? "+" + B(v) : v < -0.005 ? "−" + B(-v) : "—";
   el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t">📋 ตรวจสอบและรายงาน</span><span class="pg-n">ตรวจความผิดปกติ · กระทบยอดธนาคาร · งบรายได้ค่าใช้จ่าย</span></div>
@@ -14135,6 +14157,9 @@ function drawNWAud(){
   const redraw = () => { const y = window.scrollY; drawNWAud(); window.scrollTo(0, y); };
   el.querySelectorAll("[data-aut]").forEach(b => b.onclick = () => { W.tab = b.dataset.aut; window.scrollTo(0, 0); drawNWAud(); });
   el.querySelectorAll("[data-augo]").forEach(b => b.onclick = () => goTab(+b.dataset.augo));
+  const runAct = a => { if(!a) return; if(a.ask && !confirm(a.ask)) return; const e = a.fn(); if(e === null) return; if(e){ alert(e); return; } save(); redraw(); };
+  el.querySelectorAll("[data-aua]").forEach(b => b.onclick = () => { const [ci, ii, ai] = b.dataset.aua.split("|"); runAct(CH[+ci].acts[+ii][+ai]); });
+  el.querySelectorAll("[data-aub]").forEach(b => b.onclick = () => { const [ci, bi] = b.dataset.aub.split("|"); runAct(CH[+ci].bulk[+bi]); });
   if($("au_y")) $("au_y").onchange = e => { W.yr = e.target.value; redraw(); };
   const csv = (name, head, rows) => dl(name, "\uFEFF" + [head].concat(rows).map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n"), "text/csv");
   if($("au_csv1")) $("au_csv1").onclick = () => csv(`กระทบยอดธนาคาร-${nwToday()}.csv`, ["งวด", "โอนเข้า", "รายการ", "ซ่อน", "จัดเข้างวด", "ลงทะเบียนรับ", "ส่วนต่าง", "ไม่ทราบเจ้าของ", "สถานะ"], RC.map(r => [thPer(r.p), r.bank, r.n, r.hid, r.alc, r.led, r.diff, r.unk, RS[r.st][0]]));
