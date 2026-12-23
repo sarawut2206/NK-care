@@ -565,6 +565,7 @@ tr.prow .ce,tr.grow .ce{opacity:.85}
 .nwr .sign{display:flex;justify-content:flex-end;margin-top:18px}
 .nwr .signbox{min-width:280px;text-align:center;font-size:12px;color:#374151}
 .nwr .signline{border-bottom:1px solid #9ca3af;margin:34px 0 6px}
+.nwr .sign .ap{min-width:280px;border:1.3px solid #1E6B4A;border-radius:3mm;padding:2.2mm 3mm 2mm;background:#F2FAF5;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
 .pill.amb{background:#FFF4DC;color:#8A5A00;border-color:#F2D48A}
 nav .oldnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;
   border-top:1px dashed var(--rule);padding:4px 0 0;margin-top:2px}
@@ -4756,7 +4757,7 @@ function nwSumDoc(x, D){
       <div class="sumRow"><span>ปันผลดอกเบี้ยเงินกู้ = (ดอกเบี้ยที่ชำระแล้วรวม) × ${pct(D.ri)} × ${s.months}/12</span><b>${B(s.divI)} บาท</b></div>
       <div class="sumRow big"><span><b>รายรับที่ต้องรับ (รวมปันผล)</b></span><b>${B(s.tot)} บาท</b></div></div>
     <div class="note">เกณฑ์สถานะ: “หนี้คงค้างล่าสุดในช่วง &gt; 0” = ผู้กู้, ถ้า = 0 = ผู้ฝาก</div>
-    <div class="sign"><div class="signbox"><div class="signline"></div><div>(เจ้าหน้าที่การเงิน)</div><div>ฝ่ายการเงิน</div></div></div>
+    <div class="sign">${nwApStamp(nwRcApv(D.to), "")}</div>
   </div>`;
 }
 
@@ -9587,7 +9588,7 @@ function nwRcStat(x, p, c){
       ${by.length > 1 ? by.map(k => `<tr class="sub"><td>· ${NW_ACCN[k]}</td><td class="n">${B(c.by[k].shares)}</td></tr>`).join("") : ""}
       <tr><td>หนี้เงินกู้คงเหลือ</td><td class="n">${B(c.debt)}</td></tr></tbody></table>
     <div class="rc-note" style="color:#000">เอกสารนี้แสดงยอดทุนเรือนหุ้นสะสมของสมาชิก ณ สิ้นเดือน${NW_MF[mi - 1]} ${yr} ไม่ใช่ใบเสร็จรับเงิน</div>
-    <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div>
+    <div class="rc-sig">${nwApStamp(nwRcApv(p), "")}
       <div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>
   </div>`;
@@ -9626,7 +9627,7 @@ function nwRcDoc(x, p){
     ${c.t.cv > 0 ? `<div class="rc-note" style="color:#000">ทุนเรือนหุ้นเดือนนี้: ฝากตามงวด +${B(r2(c.t.sh + c.t.shx + c.t.sv))} หักชำระส่วนที่ขาด −${B(c.t.cv)} = ${sg(r2(c.t.sh + c.t.shx + c.t.sv - c.t.cv))} · หนี้ลดตามตารางผ่อนครบงวด</div>` : ""}
     ${c.ytd > 0 ? `<div class="rc-note" style="color:#000">ดอกเบี้ยที่ชำระสะสมตั้งแต่ ม.ค. ถึง ${MTH_TH[mi - 1]} ${p.split("-")[0]} รวม ${B(c.ytd)} บาท</div>` : ""}
     ${notes.length ? `<div class="rc-note">หมายเหตุ — ${notes.join(" · ")}</div>` : ""}
-    <div class="rc-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน ผู้รับเงิน</div></div>
+    <div class="rc-sig">${nwApStamp(nwRcApv(p), nwRcApv(p).r.indexOf("การเงิน") >= 0 ? "ผู้รับเงิน" : "")}
       <div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">เอกสารนี้ออกจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. หากพบข้อผิดพลาดโปรดแจ้งกรรมการฝ่ายการเงินพร้อมหลักฐาน</div>
   </div>`;
@@ -9659,7 +9660,7 @@ function nwRgDoc(p){
         : `<tr><td class="l">ยอดรับรวมประจำเดือน (ดอกเบี้ย ${B(tot("int"))} + เงินต้น ${B(tot("pri"))} + ฝากหุ้น ${B(shT)})</td><td class="n"><b>${B(tot("m"))} บาท</b></td></tr>`}
       <tr><td class="l">ทุนเรือนหุ้นสะสมรวม ณ สิ้น${NW_MF[mi - 1]} (ผู้ที่มีใบเสร็จเดือนนี้)</td><td class="n">${B(sumShares)} บาท</td></tr>
       <tr><td class="l">หนี้เงินกู้คงเหลือรวม ณ สิ้น${NW_MF[mi - 1]} (ผู้ที่มีใบเสร็จเดือนนี้)</td><td class="n">${B(sumDebt)} บาท</td></tr></tbody></table>
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จัดทำ</div></div>
+    <div class="rc-sig" style="page-break-inside:avoid">${nwApStamp(nwRcApv(p), "ผู้จัดทำ")}
       <div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div>
       <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">ทะเบียนนี้จัดทำจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. ใช้ควบคุมการออกและการส่งมอบใบเสร็จรับเงินประจำเดือน</div>
@@ -9691,7 +9692,7 @@ function drawNWRc(){
         <select id="rc_m" style="width:auto;font-size:17px;font-weight:700">${mo.join("")}</select><button class="ghost sm" id="rc_next" title="เดือนถัดไป">▶</button></div>
       <div class="mh-n">ใบเสร็จเดือนนี้ <b>${withR.length}</b> ใบ <span class="hint">จาก ${list.length} คน${nStat ? ` · รวมใบสรุปสถานะ ${nStat} ใบ` : ""}</span></div></div>
     <div class="mh-pills"><span class="mp g">💵 รับเงินสด <b>${B0(r2(T("m") - T("cv")))}</b>${T("cv") > 0 ? ` <span class="hint">(+หักหุ้น ${B0(T("cv"))})</span>` : ""}</span><span class="mp o">ดอกเบี้ย <b>${B0(T("int"))}</b></span><span class="mp b">เงินต้น <b>${B0(T("pri"))}</b></span><span class="mp">ฝากหุ้น <b>${B0(r2(T("sh") + T("shx") + T("sv")))}</b></span></div>
-    <div class="rc-cta">${(() => { nwPtlMig(); const ok = nwPtlCfg().rcOk.includes(p); return `<button class="${ok ? "ghost" : "cta"}" id="rc_apr" style="${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบเสร็จเดือนนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ · อนุมัติรายคนได้ที่หน้าพอร์ทัลสมาชิก">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : (nwPtlCfg().rcOne[p] || []).length ? `✅ อนุมัติให้ครบทุกคน (ตอนนี้เห็น ${nwPtlCfg().rcOne[p].length} คน)` : "✅ อนุมัติให้สมาชิกเห็นเดือนนี้"}</button>`; })()}<button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
+    <div class="rc-cta"><label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">ผู้อนุมัติใบเสร็จเดือนนี้ <select id="rc_ap" style="width:auto;max-width:100%">${BOARD.list.map((b, i) => `<option value="${i}" ${b.n === nwRcApv(p).n && b.r === nwRcApv(p).r ? "selected" : ""}>${esc(b.n)} · ${esc(b.r)}</option>`).join("")}</select></label>${(() => { nwPtlMig(); const ok = nwPtlCfg().rcOk.includes(p); return `<button class="${ok ? "ghost" : "cta"}" id="rc_apr" style="${ok ? "border-color:#0F6B4A;color:#0F6B4A" : "background:#0F6B4A"}" title="สมาชิกจะเห็นใบเสร็จเดือนนี้ในพอร์ทัล (ลิงก์สมาชิก) ก็ต่อเมื่ออนุมัติ · อนุมัติรายคนได้ที่หน้าพอร์ทัลสมาชิก">${ok ? "✅ อนุมัติแล้ว — สมาชิกเห็น (กดเพื่อถอน)" : (nwPtlCfg().rcOne[p] || []).length ? `✅ อนุมัติให้ครบทุกคน (ตอนนี้เห็น ${nwPtlCfg().rcOne[p].length} คน)` : "✅ อนุมัติให้สมาชิกเห็นเดือนนี้"}</button>`; })()}<button class="cta" id="rc_print" ${chosen.length ? "" : "disabled"}>🖨 พิมพ์ที่เลือก ${chosen.length} ใบ (${pages} หน้า)</button>
       <button class="ghost" id="rc_w" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นไฟล์ Word (.docx)">Word</button><button class="ghost" id="rc_i" ${chosen.length ? "" : "disabled"} title="บันทึกที่เลือกเป็นรูป PNG (หลายใบ = ไฟล์ ZIP)">บันทึกเป็นรูป</button>
       <details class="bk-help" style="margin:0 0 0 auto"><summary>ℹ️ ใช้ยังไง</summary><div style="max-width:520px"><div class="hint">ดึงจากรายการที่กรอกไว้ในทะเบียนเดือน ${nwPFull(p)} · ใบเสร็จ 1 คนต่อ 1 หน้า A4 · ยอดยกมา/คงเหลือคือยอด ณ สิ้นเดือน · คนที่ไม่มีรายการในเดือนนี้จะไม่ถูกพิมพ์ ยกเว้นผู้ที่ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาทและไม่ฝากต่อ ระบบจะออก «ใบสรุปสถานะทุนเรือนหุ้น» แสดงยอดหุ้นสะสมปัจจุบันให้ · ทะเบียนคุมรวมทุกใบที่ออกในเดือนนี้ พร้อมช่องลงชื่อผู้รับใบเสร็จ</div></div></details></div></div>
   <div class="stp-bar" style="top:0"><button class="stp-t ${f === "all" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="all"><span>👥</span><span>ทุกคน</span><span class="stp-n" style="background:${f === "all" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nEveryone}</span></button><button class="stp-t ${f === "loan" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="loan"><span>💳</span><span>ผู้กู้</span><span class="stp-n" style="background:${f === "loan" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nLoan}</span></button><button class="stp-t ${f === "save" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="save"><span>🐷</span><span>ผู้ฝาก</span><span class="stp-n" style="background:${f === "save" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nSave}</span></button>
@@ -9714,6 +9715,7 @@ function drawNWRc(){
   <div class="nwdoc" id="nwdoc"></div>`;
   const redo = () => drawNWRc(), shift = d => { const n = pNum(p) + d; if(n >= pNum(P_ANCHOR) && n <= hiN){ S.rcm = pFrom(n); redo(); } };
   $("rc_m").onchange = e => { S.rcm = e.target.value; redo(); };
+  $("rc_ap").onchange = e => { (S.nw.rcapv || (S.nw.rcapv = {}))[p] = +e.target.value; save(); redo(); toast("เลือกผู้อนุมัติใบเสร็จ " + nwPFull(p) + " แล้ว"); };
   $("rc_apr").onclick = () => { const ok = nwPtlCfg().rcOk.includes(p); if(!ok && !confirm(`อนุมัติใบเสร็จ ${nwPFull(p)} ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlSetRc(p, !ok); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); redo(); };
   $("rc_prev").onclick = () => shift(-1); $("rc_next").onclick = () => shift(1);
   $("rg_print").onclick = () => { if(!withR.length) return; if(!confirm(`พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)} (${all.filter(a => a.c.has).length} ฉบับ)?`)) return; nwPrint(nwRgDoc(p)); };
@@ -12595,6 +12597,12 @@ const sigOf = (role, name) => `<div class="ksig"><div class="sp"></div>
   <div class="ln">ลงชื่อ ..............................................</div>
   <div>( ${esc(name||"..............................................")} )</div>
   <div class="rl">${role}</div></div>`;
+
+/* ผู้อนุมัติใบเสร็จประจำเดือน — เหรัญญิกเลือกกรรมการ 1 คนต่อเดือน (S.nw.rcapv[งวด] = ลำดับใน BOARD.list) แสดงเป็นตราอนุมัติ ไม่มีช่องลายเซ็น · ไม่เลือก = กรรมการฝ่ายการเงินคนแรก */
+const nwRcApv = p => { const i = S && S.nw && S.nw.rcapv ? S.nw.rcapv[p] : undefined, b = BOARD.list[i];
+  if(b) return {n:b.n, r:b.r};
+  const f = BOARD.list.find(z => z.r === "กรรมการฝ่ายการเงิน") || BOARD.list[0] || {n:"", r:""}; return {n:f.n, r:f.r}; };
+const nwApStamp = (a, sfx) => `<div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(a.n)}</div><div class="ap-r">${esc(a.r)}${sfx ? " " + sfx : ""}</div></div>`;
 
 const AGREE = "ข้อตกลงกลุ่มบุคคลฯ ฉบับประกาศใช้วันที่ 26 มีนาคม 2569";
 /* แบบสัญญาฉบับปรับปรุง (ค้ำประกัน ม.681/1 686 700 · ดอกเบี้ยผิดนัด ม.224/1 · ค่าทวงถามตามประกาศ) — ใช้กับสัญญาลงวันที่ตั้งแต่ DOC_V2
