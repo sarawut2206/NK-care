@@ -5617,18 +5617,21 @@ function nwTrackHTML(R){
           <td class="l" style="white-space:normal;max-width:260px">${o.rows.map(w => `${thPer(w.p)}${w.got > 0 ? ` <span class="hint">(รับ ${B0(w.got)})</span>` : ""}`).join(" · ")}</td>
           <td class="amt" style="color:var(--red)"><b>${B(o.short)}</b></td><td class="amt">${B(o.debt)}</td>
           <td class="l" style="white-space:normal;max-width:190px">${gs.map(q => `${esc(q)} ${esc(nwNmOf(q))}`).join("<br>") || "—"}</td>
-          <td style="white-space:nowrap">${gs.length ? `<button class="ghost sm" data-nlg2="${esc(key(o))}" title="ออกหนังสือแจ้งผู้ค้ำประกัน">แจ้งผู้ค้ำ</button> ` : ""}<button class="ghost sm" data-nlt="${esc(key(o))}">ออกหนังสือเตือน</button> <button class="ghost sm" data-ncva="${esc(key(o))}" title="หักทุนเรือนหุ้นชำระงวดที่ค้าง พร้อมค่าปรับผิดนัด">หักหุ้นชำระแทน</button>${nwDunCalc(o).maxDl > 90 ? ` <button class="ghost sm" data-nla="${esc(key(o))}" title="ค้างเกิน 90 วัน — ออกหนังสือรับสภาพหนี้">รับสภาพหนี้</button>` : ""}</td></tr>`; }).join("")
+          <td style="white-space:nowrap">${gs.length ? `<button class="ghost sm" data-nlg2="${esc(key(o))}" title="ออกหนังสือแจ้งผู้ค้ำประกัน">แจ้งผู้ค้ำ</button> ` : ""}<button class="ghost sm" data-nlt="${esc(key(o))}">ออกหนังสือเตือน</button> <button class="ghost sm" data-ncva="${esc(key(o))}" title="หักทุนเรือนหุ้นชำระงวดที่ค้าง พร้อมค่าปรับผิดนัด">หักหุ้นชำระแทน</button>${nwDunCalc(o).maxDl > 90 ? ` <button class="ghost sm" data-nla="${esc(key(o))}" title="ค้างเกิน 90 วัน — ออกหนังสือรับสภาพหนี้">รับสภาพหนี้</button> <button class="ghost sm" data-nlr="${esc(key(o))}" title="รับสภาพหนี้ + ปรับโครงสร้างหนี้ ตั้งต้นจากหนี้คงเหลือ">ปรับโครงสร้างหนี้</button>` : ""}</td></tr>`; }).join("")
         || '<tr><td colspan="8" class="hint" style="text-align:left;padding:14px">ไม่มีผู้ค้างชำระ</td></tr>'}</tbody></table></div>
     ${nwCvaUndoBtn()}
     ${(() => { const o = R.find(q => key(q) === T.cvk); return o ? nwCvaHTML(o, T) : ""; })()}
     ${R.length ? `<div class="card" style="margin-top:12px" id="nt_letter"><div class="eyebrow">ออกหนังสือเตือน<button class="ghost sm" id="nt_print" style="margin-left:auto">พิมพ์หนังสือ</button></div>
       <div class="pf"><div style="grid-column:span 2"><label>สัญญา</label><select data-ntk="sel">${R.map(o => `<option value="${esc(key(o))}" ${key(o) === T.sel ? "selected" : ""}>${esc(o.x.no)} · ${esc(o.x.name)} · ${o.pk} · ค้าง ${o.rows.length} งวด</option>`).join("")}</select></div>
-        <div><label>ประเภทหนังสือ</label><select data-ntk="kind"><option value="warn" ${T.kind === "warn" ? "selected" : ""}>แจ้งเตือนถึงผู้กู้</option><option value="guar" ${T.kind === "guar" ? "selected" : ""}>แจ้งผู้ค้ำประกัน</option><option value="all" ${T.kind === "all" ? "selected" : ""}>ชุดครบ: ผู้กู้ + ผู้ค้ำทุกคน</option><option value="final" ${T.kind === "final" ? "selected" : ""}>ทวงถามครั้งสุดท้าย</option><option value="ack" ${T.kind === "ack" ? "selected" : ""}>หนังสือรับสภาพหนี้ (ค้างเกิน 90 วัน)</option></select></div>
+        <div><label>ประเภทหนังสือ</label><select data-ntk="kind"><option value="warn" ${T.kind === "warn" ? "selected" : ""}>แจ้งเตือนถึงผู้กู้</option><option value="guar" ${T.kind === "guar" ? "selected" : ""}>แจ้งผู้ค้ำประกัน</option><option value="all" ${T.kind === "all" ? "selected" : ""}>ชุดครบ: ผู้กู้ + ผู้ค้ำทุกคน</option><option value="final" ${T.kind === "final" ? "selected" : ""}>ทวงถามครั้งสุดท้าย</option><option value="ack" ${T.kind === "ack" ? "selected" : ""}>หนังสือรับสภาพหนี้ (ค้างเกิน 90 วัน)</option><option value="restr" ${T.kind === "restr" ? "selected" : ""}>รับสภาพหนี้ + ปรับโครงสร้างหนี้ (ตั้งต้นจากหนี้คงเหลือ)</option></select></div>
         <div><label>เลขที่หนังสือ</label><input data-ntk="no" value="${esc(T.no)}" placeholder="กบข.นข. 69/…"></div>
         <div><label>ลงวันที่</label><input type="date" data-ntk="d" value="${esc(T.d)}"></div>
         <div><label>ให้ชำระภายใน (วัน)</label><input type="number" data-ntk="days" value="${T.days}"></div>
         <div><label>ค่าทวงถาม (บาท/รอบหนังสือ ไม่เกิน 50 หรือ 100) — ว่าง = ไม่คิด</label><input type="number" step="0.01" min="0" data-ntk="fee" value="${esc(T.fee)}" placeholder="ไม่คิดค่าทวงถามอัตโนมัติ"></div>
+        ${T.kind === "restr" ? `<div><label>ปรับโครงสร้างหนี้: ผ่อนใหม่กี่งวด (1–72)</label><input type="number" min="1" max="72" step="1" data-ntk="rn" value="${esc(T.rn || 36)}"></div>` : ""}
         ${T.kind === "ack" ? `<div><label>รับสภาพหนี้: ผ่อนค้างเพิ่มเดือนละ (บาท) — ว่าง = ชำระครั้งเดียว</label><input type="number" step="0.01" min="0" data-ntk="ack" value="${esc(T.ack || "")}"></div>` : ""}</div>
+      ${T.kind === "restr" ? (() => { const so = R.find(o => key(o) === T.sel); if(!so) return ""; const N = Math.max(1, Math.min(72, +T.rn || 36)), pm = r2(so.debt * RATE / (1 - Math.pow(1 + RATE, -N)));
+        return `<p class="hint" style="margin:6px 0 0"><span class="pill grn">หนี้ตั้งต้นใหม่ = เงินต้นคงเหลือ ${B(so.debt)} บาท</span> ผ่อน ${N} งวด งวดละ ${B(pm)} บาท (ต้น+ดอก 1%/เดือน ยังไม่รวมหุ้นประจำ) · ผู้กู้ ผู้ค้ำ และพยาน ๒ คน ลงนาม · เป็นร่างให้คณะกรรมการตรวจก่อนใช้ — ส่วนดอกเบี้ย/ค่าปรับที่ค้างมีข้อความให้ชำระหรือตามมติ แก้ได้ตามมติคณะกรรมการ</p>`; })() : ""}
       ${T.kind === "ack" ? (() => { const so = R.find(o => key(o) === T.sel); if(!so) return ""; const md = nwDunCalc(so, T.d, T.fee).maxDl;
         return `<p class="hint" style="margin:6px 0 0">${md > 90 ? `<span class="pill grn">ค้างนานสุด ${md} วัน — เกิน 90 วัน ออกหนังสือรับสภาพหนี้ได้ตามข้อตกลง</span>` : `<span class="pill amb">ค้างนานสุด ${md} วัน — ยังไม่เกิน 90 วัน</span> ตามข้อตกลงใช้เมื่อค้างเกิน 90 วัน`} · ผู้กู้ ผู้ค้ำ และพยาน ๒ คน ลงนามท้ายหนังสือ (พยานดึงจากสัญญาถ้ากรอกไว้) · ยอดต่าง ๆ คำนวณจากวันที่ ลงวันที่ ที่เลือก</p>`; })() : ""}
       ${(() => { const so = R.find(o => key(o) === T.sel); if(!so) return ""; const P = PROD[so.pk], gs = nwGuarOf(so.x.no, so.pk), ppl = NW.people();
@@ -5712,11 +5715,13 @@ function nwWarnDoc(o, kind, no, d, days, feeIn){
 }
 
 /* หนังสือรับสภาพหนี้ (ข้อตกลง หมวด 5/1 ข้อ 5 — ค้างเกิน 90 วัน ผู้กู้และ/หรือผู้ค้ำลงนามยืนยันยอดค้างและต่ออายุความ โดยไม่กระทบสิทธิของกลุ่มในการฟ้องร้อง) · ๒ หน้า */
-function nwAckDoc(o, no, d, days, feeIn, inst){
+function nwAckDoc(o, no, d, days, feeIn, inst, RS){
   const m = o.x, c0 = nwCon(m.no, o.pk), n = o.rows.length, p = prof(m.no), P = PROD[o.pk];
   const gs = nwGuarOf(m.no, o.pk).map(g => ({no:g, name:nwNmOf(g)})), {rx, fee, pen, total} = nwDunCalc(o, d, feeIn);
   const dl = d ? (() => { const t = new Date(d); t.setDate(t.getDate() + days); return thDate(t.toISOString().slice(0, 10)); })() : "…………";
-  const per = +inst > 0 ? +inst : 0, months = per ? Math.ceil(total / per) : 0, p0 = d ? nwIsoPer(d) : "", pStart = p0 ? pFrom(pNum(p0) + 1) : "", pEnd = pStart ? pFrom(pNum(pStart) + months - 1) : "";
+  const per = RS ? 0 : +inst > 0 ? +inst : 0, months = per ? Math.ceil(total / per) : 0, p0 = d ? nwIsoPer(d) : "", pStart = p0 ? pFrom(pNum(p0) + 1) : "", pEnd = pStart ? pFrom(pNum(pStart) + months - 1) : "";
+  const rN = RS ? Math.max(1, Math.min(72, +RS.N || 36)) : 0, rPmt = RS ? r2(o.debt * RATE / (1 - Math.pow(1 + RATE, -rN))) : 0, rSh = RS ? r2(+(c0 && c0.shareM) || +nwAcct(m, o.a.prod).shM || 0) : 0, rPri = RS ? r2(rx.reduce((u, w) => u + num(w.pri), 0)) : 0,
+    rEnd = RS && pStart ? pFrom(pNum(pStart) + rN - 1) : "";
   const who = `${esc(m.name)} (สมาชิกเลขที่ ${m.no})`;
   const tbl = `<table class="kt"><thead><tr><th class="l">งวด</th><th>ยอดที่ต้องชำระ</th><th>รับชำระจริง</th><th>คงค้าง</th><th>ค้างมาแล้ว (วัน)</th><th>ค่าทวงถาม</th><th>ดอกเบี้ยผิดนัด</th></tr></thead><tbody>
     ${rx.map(w => `<tr><td class="l">${thPer(w.p)}</td><td class="n">${B(w.exp)}</td><td class="n">${B(w.got)}</td><td class="n"><b>${B(w.short)}</b></td><td class="n">${w.dl}</td><td class="n">${w.fee ? B(w.fee) : "—"}</td><td class="n">${w.pen ? B(w.pen) : "—"}</td></tr>`).join("")}
@@ -5728,7 +5733,7 @@ function nwAckDoc(o, no, d, days, feeIn, inst){
     <tr class="hl"><td><b>รวมยอดหนี้ค้างชำระที่ผู้กู้รับสภาพ ณ วันที่ทำหนังสือ</b></td><td class="n"><b>${B(total)}</b></td></tr>
     <tr><td>เงินต้นคงเหลือตามสัญญา (ยังไม่ถึงกำหนดชำระ ผู้กู้ยังคงต้องผ่อนชำระตามสัญญาเดิม)</td><td class="n">${B(o.debt)}</td></tr></tbody></table>`;
   const sigG = gs.length ? gs.map((g, i) => sigOf(`ผู้ค้ำประกัน${gs.length > 1 ? "คนที่ " + (i + 1) : ""}`, g.name)).join("") : sigOf("ผู้ค้ำประกัน", "");
-  const page1 = pg(1, 2, `${logo()}<div class="kt1">หนังสือรับสภาพหนี้</div>
+  const page1 = pg(1, 2, `${logo()}<div class="kt1">${RS ? "หนังสือรับสภาพหนี้และข้อตกลงปรับโครงสร้างหนี้" : "หนังสือรับสภาพหนี้"}</div>
     <div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
     <div class="kmeta2"><span>เลขที่ <b>${esc(no) || "…………"}</b></span><span>ทำที่ โรงเรียนมัธยมวัดหนองแขม</span><span>วันที่ ${thDate(d)}</span></div>
     <p class="i2">หนังสือฉบับนี้ทำขึ้นระหว่าง <b>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากรโรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</b> โดย ${esc(CHAIR()) || "…………"} ประธานคณะกรรมการ ซึ่งต่อไปนี้เรียกว่า “ผู้ให้กู้” ฝ่ายหนึ่ง
@@ -5741,14 +5746,17 @@ function nwAckDoc(o, no, d, days, feeIn, inst){
     ${tbl}${money}`, "ผู้กู้");
   const page2 = pg(2, 2, `<p class="i2" style="margin-top:6px"><b>ข้อ 3 การรับสภาพหนี้</b> — ผู้กู้ขอรับรองและยืนยันว่า ผู้กู้เป็นหนี้ผู้ให้กู้ตามสัญญาเงินกู้ที่ระบุไว้จริง และยอมรับว่ายอดหนี้ค้างชำระตามข้อ 2 จำนวน <b>${B(total)} บาท</b> ถูกต้องและยังมิได้ชำระ
       และยอมรับสภาพหนี้ตามมาตรา 193/14 แห่งประมวลกฎหมายแพ่งและพาณิชย์ ซึ่งมีผลให้อายุความสะดุดหยุดลงและเริ่มนับใหม่ นับแต่วันที่ลงนามในหนังสือนี้</p>
-    <p class="i2"><b>ข้อ 4 การชำระหนี้</b> — ${per
+    <p class="i2"><b>ข้อ 4 การชำระหนี้</b> — ${RS
+      ? `ผู้กู้และผู้ให้กู้ตกลงปรับโครงสร้างหนี้ โดยกำหนดให้เงินต้นคงเหลือ ณ วันที่ทำหนังสือนี้ จำนวน <b>${B(o.debt)} บาท</b> เป็นยอดหนี้ตั้งต้นของการผ่อนชำระใหม่ ผ่อนชำระ <b>${rN}</b> งวด งวดละ <b>${B(rPmt)} บาท</b> (เงินต้นและดอกเบี้ยอัตราร้อยละ 1 ต่อเดือนของเงินต้นคงเหลือ แบบลดต้นลดดอก)${rSh ? ` พร้อมเงินสะสมหุ้นประจำงวดละ <b>${B(rSh)} บาท</b> รวมงวดละ <b>${B(r2(rPmt + rSh))} บาท</b>` : ""} ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(rEnd)}</b> ชำระภายในวันที่ 5 ของทุกเดือน
+         ส่วนยอดค้างตามข้อ 3 เฉพาะที่ไม่ใช่เงินต้น (ดอกเบี้ย เงินสะสมหุ้นที่ขาด ค่าทวงถาม และดอกเบี้ยผิดนัด รวม <b>${B(r2(Math.max(0, total - rPri)))} บาท</b>; ส่วนที่เป็นเงินต้นค้าง ${B(rPri)} บาท รวมอยู่ในเงินต้นคงเหลือข้างต้นแล้ว) ให้ผู้กู้ชำระภายในวันที่ <b>${dl}</b> หรือตามที่คณะกรรมการมีมติเป็นลายลักษณ์อักษร`
+      : per
       ? `ผู้กู้ตกลงผ่อนชำระยอดหนี้ค้างตามข้อ 3 เพิ่มเติมเดือนละ <b>${B(per)} บาท</b> (ประมาณ <b>${months}</b> เดือน ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(pEnd)}</b> หรือจนกว่าจะครบถ้วน) พร้อมกับการชำระงวดปกติตามสัญญาเดิมภายในวันที่ 5 ของทุกเดือน
          โดยดอกเบี้ยผิดนัด (คิดจากเงินต้นที่ค้างเท่านั้น และรวมดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี) ยังคงคิดต่อไปจนกว่าจะชำระครบ`
       : `ผู้กู้ตกลงชำระยอดหนี้ค้างตามข้อ 3 ทั้งจำนวนภายในวันที่ <b>${dl}</b> และผ่อนชำระงวดปกติตามสัญญาเดิมต่อไปภายในวันที่ 5 ของทุกเดือน`}
       การชำระให้ชำระที่กรรมการฝ่ายการเงินของกลุ่มบุคคลหรือผ่านบัญชีของกลุ่มบุคคล และให้ออกใบเสร็จรับเงินทุกครั้ง</p>
     <p class="i2"><b>ข้อ 5 ผลของการผิดนัดตามหนังสือนี้</b> — หากผู้กู้ผิดนัดชำระงวดใดตามข้อ 4 ผู้ให้กู้มีสิทธิดำเนินการตามหมวดที่ 7 ของข้อตกลง รวมถึงเรียกให้ผู้ค้ำประกันร่วมรับผิดตามสัญญาค้ำประกัน
       และผู้กู้ต้องรับผิดชอบค่าใช้จ่ายในการดำเนินคดีทั้งหมด</p>
-    <p class="i2"><b>ข้อ 6 ไม่กระทบสิทธิของผู้ให้กู้</b> — หนังสือนี้ไม่ใช่การแปลงหนี้ใหม่ ไม่ทำให้สัญญาเงินกู้เดิม สัญญาค้ำประกัน และข้อตกลงสิ้นผลหรือเปลี่ยนแปลง และการที่ผู้ให้กู้รับชำระหรือผ่อนผันตามหนังสือนี้
+    <p class="i2"><b>ข้อ 6 ไม่กระทบสิทธิของผู้ให้กู้</b> — หนังสือนี้${RS ? "แก้ไขเฉพาะเงื่อนไขการผ่อนชำระของสัญญาเงินกู้เดิมตามข้อ 4 เท่านั้น ไม่ใช่การแปลงหนี้ใหม่ สัญญาเงินกู้เดิม สัญญาค้ำประกัน และข้อตกลงยังมีผลบังคับตามเดิม หากผู้กู้ผิดนัดชำระงวดใด ผู้ให้กู้มีสิทธิเรียกให้ชำระหนี้ที่เหลือทั้งหมดได้ทันที และ" : "ไม่ใช่การแปลงหนี้ใหม่ ไม่ทำให้สัญญาเงินกู้เดิม สัญญาค้ำประกัน และข้อตกลงสิ้นผลหรือเปลี่ยนแปลง และ"}การที่ผู้ให้กู้รับชำระหรือผ่อนผันตามหนังสือนี้
       ไม่ถือเป็นการสละสิทธิเรียกร้องหรือสิทธิฟ้องร้องแต่อย่างใด (ข้อตกลง หมวด 5/1 ข้อ 5) ทั้งนี้ ห้ามนำเงินฝากสะสมมาหักลบกับหนี้ที่ค้างชำระ เว้นแต่คณะกรรมการมีมติ</p>
     <p class="i2"><b>ข้อ 7 ผู้ค้ำประกัน</b> — ${gs.length ? "ผู้ค้ำประกันที่ลงนามท้ายหนังสือนี้" : "ผู้ค้ำประกัน"}ได้ทราบและยินยอมตามหนังสือฉบับนี้ทุกประการ
       และยืนยันว่ายังคงค้ำประกันหนี้ของผู้กู้ต่อไปตามสัญญาค้ำประกันเดิม${c0 ? ` ภายใต้วงเงินรับผิดสูงสุด <b>${B(capOf(c0))}</b> บาท` : ""}</p>
@@ -7102,12 +7110,13 @@ function drawNWLoanDash(){
     redraw(); });
   // ติดตามหนี้
   const T = S.ntk, byKey = {}; R.forEach(o => byKey[o.x.no + "|" + o.a.prod] = o);
-  const nwLetter = o => T.kind === "ack" ? nwAckDoc(o, T.no, T.d, +T.days || 15, T.fee, T.ack) : nwWarnDoc(o, T.kind, T.no, T.d, +T.days || 15, T.fee);
+  const nwLetter = o => T.kind === "ack" ? nwAckDoc(o, T.no, T.d, +T.days || 15, T.fee, T.ack) : T.kind === "restr" ? nwAckDoc(o, T.no, T.d, +T.days || 15, T.fee, 0, {N:+T.rn || 36}) : nwWarnDoc(o, T.kind, T.no, T.d, +T.days || 15, T.fee);
   const drawLetter = () => { const o = byKey[T.sel], d = $("nt_doc"); if(o && d) d.innerHTML = nwLetter(o); };
   el.querySelectorAll("[data-ntk]").forEach(i => i.addEventListener("change", () => { T[i.dataset.ntk] = i.value; if(["kind", "sel", "d", "fee"].includes(i.dataset.ntk)) redraw(); else drawLetter(); }));
   el.querySelectorAll("[data-ngu]").forEach(i => i.addEventListener("change", () => { const [no, pk, k] = i.dataset.ngu.split("|"); if(!nwGuarAssign(no, pk, +k, i.value)){ redraw(); return; } save(); redraw(); }));
   el.querySelectorAll("[data-nlg2]").forEach(b => b.onclick = () => { T.sel = b.dataset.nlg2; T.kind = "guar"; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-nla]").forEach(b => b.onclick = () => { T.sel = b.dataset.nla; T.kind = "ack"; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
+  el.querySelectorAll("[data-nlr]").forEach(b => b.onclick = () => { T.sel = b.dataset.nlr; T.kind = "restr"; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-nlt]").forEach(b => b.onclick = () => { T.sel = b.dataset.nlt; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   if($("nt_print")) $("nt_print").onclick = () => { const o = byKey[T.sel]; if(o) nwPrint(nwLetter(o)); };
   nwCvaBind(byKey, T, redraw);
@@ -8712,13 +8721,18 @@ function drawNWChk(){
         <thead><tr><th title="ติ๊กรับเงินเดือนที่ตรวจ ให้ทุกคนที่แสดง"><input type="checkbox" id="kc_all"><div>${MTH_TH[+p.split("-")[1] - 1]}</div></th><th class="l">สมาชิก · ยอด ${thPer(p)}</th>${D.months.map(m => `<th${m === p ? ' style="background:var(--gold);color:#000"' : ""}>${MTH_TH[+m.split("-")[1] - 1]}</th>`).join("")}<th>ยอดค้าง</th><th></th></tr></thead><tbody>
         ${list.map(a => { const c = a.cells[p], key = a.x.no + "|" + p, amt = r2(c.exp + c.paid);
           return `<tr><td>${open(c) ? `<input type="checkbox" class="kc-x" data-kr="${esc(key)}">` : c.st === "paid" || c.st === "cv" ? '<b style="color:#0F6B4A">✓</b>' : ""}</td>
-            <td class="l"><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b><div class="hint">${amt ? `ต้องชำระ ${B(amt)}` : "ไม่มียอด"}${c.paid ? ` · ชำระแล้ว ${B(c.paid)}${c.d ? " " + thDay(c.d) : ""}` : ""}${c.cv ? ` · หักหุ้น ${B(c.cv)}` : ""}${a.owe ? (lp => lp ? ` · จ่ายล่าสุด ${thPer(lp)}` : " · ปีนี้ยังไม่มีการชำระ")(Object.keys(a.cells).filter(m => a.cells[m].paid > 0.005 || a.cells[m].st === "wait").sort((u, v) => pNum(u) - pNum(v)).pop()) : ""}</div></td>
+            <td class="l"><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b><div class="hint">${amt ? `ต้องชำระ ${B(amt)}` : "ไม่มียอด"}${c.paid ? ` · ชำระแล้ว ${B(c.paid)}${c.d ? " " + thDay(c.d) : ""}` : ""}${c.cv ? ` · หักหุ้น ${B(c.cv)}` : ""}${a.owe ? (lp => lp ? ` · จ่ายล่าสุด ${thPer(lp)}` : " · ปีนี้ยังไม่มีการชำระ")(Object.keys(a.cells).filter(m => a.cells[m].paid > 0.005 || a.cells[m].st === "wait").sort((u, v) => pNum(u) - pNum(v)).pop()) : ""}</div>${a.owe && !a.loan ? `<div style="margin-top:3px"><button type="button" class="ghost sm" data-knd="${esc(a.x.no)}" title="ผู้ฝากอย่างเดียว ไม่ฝากเพิ่มแล้ว — คงหุ้นที่ฝากไว้ ไม่ติดตามเงินฝากรายเดือนอีก">⏸ คงหุ้นไว้ · เอาออกจากหน้าเตือน</button></div>` : ""}${!a.loan && nwDepStop(a.x.no, cur) ? `<div class="hint" style="margin-top:3px">⏸ คงหุ้นไว้ · หยุดฝากตั้งแต่ ${thPer(S.nw.nodep[a.x.no].p)} <button type="button" class="ghost sm" data-kre="${esc(a.x.no)}">กลับมาติดตาม</button></div>` : ""}</td>
             ${D.months.map(m => `<td>${cell(a, m)}</td>`).join("")}
             <td class="amt">${a.owe ? `<b style="color:#C0202E">${B(a.owe)}</b><div class="hint">${a.nMiss} งวด</div>` : "—"}</td>
             <td>${a.owe ? `<button type="button" class="kc-f" data-kfind="${esc(a.x.no)}" title="หาเงินโอนในสเตทเมนท์มาใส่ให้คนนี้ (เช่น เพื่อนโอนแทน)">🔎</button>` : ""}</td></tr>${W.det && W.det.startsWith(a.x.no + "|") && a.cells[W.det.split("|")[1]] ? `<tr class="kc-det"><td colspan="${D.months.length + 4}">${nwChkDetailHTML(a.x, W.det.split("|")[1], a.cells[W.det.split("|")[1]])}</td></tr>` : ""}`; }).join("") || `<tr><td colspan="${D.months.length + 4}" class="hint" style="text-align:left">ไม่พบ</td></tr>`}</tbody></table></div>
       ${nwCvaUndoBtn()}
       ${(() => { const T = S.kcv || (S.kcv = {cvk:""}), [no, k] = String(T.cvk || "").split("|"), a = byNo[no]; return a && k ? nwCvaHTML({x:a.x, a:nwAcct(a.x, k), pk:NLP[k]}, T) : ""; })()}
       <details class="bk-help"><summary>ℹ️ อธิบายสัญลักษณ์เพิ่มเติม</summary><p class="hint" style="margin:6px 0 0">กดช่องไหนก็เห็นว่าชำระอะไรแล้ว ขาดอะไร · กดช่องที่เป็นปุ่ม (✗ ½ รอ) เพื่อติ๊กรับเงินงวดนั้น หรือติ๊กช่องหน้าชื่อสำหรับเดือนที่ตรวจ แล้วกด «บันทึกรับเงิน» (ลงเต็มยอดตามงวด)<br>✓ ชำระแล้ว · ? ชำระแล้วแต่ไม่มีรายละเอียดหุ้น · รอ โอนเข้าแล้วรอลงรับ · ½ บางส่วน · ✗ ยังไม่มีรายการ · หุ้น หักจากทุนเรือนหุ้น · ผ ผ่อนผัน · – ไม่มียอด</p></details></div></div><div class="nwdoc" id="nwdoc"></div>`;
+  el.querySelectorAll("[data-knd]").forEach(b => b.onclick = () => { const no = b.dataset.knd, A = byNo[no]; if(!A) return;
+    const miss = Object.keys(A.cells).filter(q => ["miss", "part", "due"].includes(A.cells[q].st)).sort((u, v) => pNum(u) - pNum(v)), from = miss[0] || nwCurP();
+    if(!confirm(`ยืนยันว่า ${nwNmOf(no)} เป็นผู้ฝากอย่างเดียว และไม่ฝากเพิ่มแล้ว\n\nหุ้นที่ฝากไว้แล้วยังอยู่ครบ — ตั้งแต่งวด ${thPer(from)} ไม่นับเป็นเงินค้างและไม่เรียกเก็บเงินฝากรายเดือนอีก (กลับมาติดตามได้ภายหลัง)`)) return;
+    (S.nw.nodep || (S.nw.nodep = {}))[no] = {p:from, at:Date.now()}; save(); redraw(); toast("คงหุ้นไว้ และเอาออกจากหน้าเตือนแล้ว"); });
+  el.querySelectorAll("[data-kre]").forEach(b => b.onclick = () => { if(S.nw.nodep) delete S.nw.nodep[b.dataset.kre]; save(); redraw(); toast("กลับมาติดตามเงินฝากรายเดือนแล้ว"); });
   const redraw = () => { const y = window.scrollY, t = el.querySelector(".tbl"), ty = t ? t.scrollTop : 0; drawNWChk(); window.scrollTo(0, y); const t2 = el.querySelector(".tbl"); if(t2) t2.scrollTop = ty; };
   const sync = () => {
     el.querySelectorAll("[data-kt]").forEach(b => { const on = !!tick[b.dataset.kt]; b.classList.toggle("on", on); b.textContent = on ? "✓" : sym(cellOf(b.dataset.kt).st); });
