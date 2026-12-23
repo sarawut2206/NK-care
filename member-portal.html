@@ -263,6 +263,7 @@ body.arr .wrap{animation:sp-arr .7s cubic-bezier(.2,.8,.2,1) both}
 #sp .fld input{background:#EAF1FD;border-color:#F0C45A;border-radius:999px;padding-top:12px;padding-bottom:12px}
 #sp .lcard #go{margin-top:16px;border-radius:999px}
 #sp .rem{display:flex;gap:8px;align-items:center;font-size:14px;margin:8px 0 2px;color:inherit;font-weight:500}#sp .rem input{width:auto;margin:0;flex:none}#sp #ihelp{font-size:13px;line-height:1.5;margin-top:8px;text-align:left}
+#boot{position:fixed;inset:0;z-index:99999;background:#fff;display:grid;place-items:center;text-align:center;padding:24px}#boot.hide{display:none}#boot img{width:min(64vw,270px);height:auto;display:block;margin:0 auto}#boot p{margin:14px 0 0;color:#0B2C6B;font-weight:700;font-size:22px}#boot p.bs{font-size:15px;font-weight:500;color:#8a6a00}#boot i{display:block;width:28px;height:28px;margin:22px auto 0;border:3px solid #dbe4f5;border-top-color:#0B2C6B;border-radius:50%;animation:bootsp .9s linear infinite}@keyframes bootsp{to{transform:rotate(360deg)}}
 #sp .lrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #sp .pill{display:grid;place-items:center;background:#fff;font-size:15px;font-weight:600;padding:9px 6px;border-radius:999px;text-decoration:none;border:1.5px solid var(--c-blue);color:var(--c-blue);width:auto}
 #sp .pill.r{border-color:#C0202E;color:#C0202E}
@@ -470,6 +471,8 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
     </div>
   </div>
 </div>
+<div id="boot" class="hide"><div><img id="bootlg" alt="โลโก้ กบข.นข."><p class="bs">ช่วยเหลือ · ดูแล · มั่นคง</p><i></i></div></div>
+<script>try{ if(localStorage.getItem("nkRem1")){ document.getElementById("bootlg").src = document.getElementById("lg").src; document.getElementById("boot").className = ""; } }catch(e){}</script>
 <div id="sp" role="dialog" aria-label="ยินดีต้อนรับสู่ กบข.นข.">
   <div class="sp-floor" aria-hidden="true"><i></i></div>
   <canvas aria-hidden="true"></canvas>
@@ -593,6 +596,8 @@ if(typeof google === "undefined" || !google.script || !google.script.run) fatal(
 
 var REM_KEY = "nkRem1", AUTO = false;
 function remGet(){ try{ var c = JSON.parse(localStorage.getItem(REM_KEY) || "null"); if(c && c.no && c.pin && Date.now() - c.at < 60 * 864e5) return c; }catch(x){} return null; }
+function bootOff(){ var b = $("boot"); if(b) b.className = "hide"; }
+setTimeout(bootOff, 9000);
 function remClear(){ try{ localStorage.removeItem(REM_KEY); }catch(x){} }
 function login(){
   var no = $("no").value.trim(), pin = $("pin").value.trim(), e = $("err"), b = $("go");
@@ -600,16 +605,16 @@ function login(){
   if(!no || pin.length !== 6){ e.textContent = "กรอกรหัสสมาชิกและรหัสเข้า 6 หลักให้ครบ"; show("err", true); return; }
   b.disabled = true; b.textContent = "⏳ กำลังตรวจสอบ…";
   google.script.run.withSuccessHandler(function(r){
-    b.disabled = false; b.textContent = "เข้าสู่ระบบ ›";
+    bootOff(); b.disabled = false; b.textContent = "เข้าสู่ระบบ ›";
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
     if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; if(AUTO) remClear(); AUTO = false; return; }
     AUTO = false; try{ if($("rem").checked) localStorage.setItem(REM_KEY, JSON.stringify({no:no, pin:pin, at:Date.now()})); else localStorage.removeItem(REM_KEY); }catch(x){}
     $("pin").value = ""; D = j; KEY = pin; start(); if(window.spOpen) spOpen();
-  }).withFailureHandler(function(x){ b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
+  }).withFailureHandler(function(x){ bootOff(); b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
 }
 $("go").onclick = login;
 (function(){ var c = remGet(); if(!c) return; $("no").value = c.no; $("rem").checked = true;
-  setTimeout(function(){ if(typeof google === "undefined" || !google.script || !google.script.run) return; AUTO = true; $("pin").value = c.pin; login(); }, 0); })();
+  setTimeout(function(){ if(typeof google === "undefined" || !google.script || !google.script.run){ bootOff(); return; } AUTO = true; $("pin").value = c.pin; login(); }, 0); })();
 var DEF = null, STAND = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 window.addEventListener("beforeinstallprompt", function(ev){ ev.preventDefault(); DEF = ev; });
 if(!STAND) show("inst", true);
