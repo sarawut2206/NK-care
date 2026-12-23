@@ -14128,7 +14128,8 @@ function nwAudChecks(){
   add("dup", "รายการซ้ำ (สมาชิก + งวด + บัญชีเดียวกัน)", dup.length, "bad", dup, 20, "ทะเบียนผู้กู้");
   let pend = []; try{ pend = nwStPending().filter(a => !a.t.skip && a.st !== "done"); }catch(e){}
   add("pend", "เงินโอนในสเตทเมนท์ที่ยังไม่ได้จัดสรร", pend.length, "warn", pend.map(a => `${thDayS(a.t.d)} ${B(a.left)} บาท${a.st === "unk" ? " (ไม่ทราบเจ้าของ)" : ""}`), 37, "สเตทเมนท์");
-  const noMon = [], noMonP = [], okM = (S.nw && S.nw.nomonOk) || []; for(let k = pNum(NW_R1); k < cur; k++){ if(!live.some(r => pNum(r.p) === k) && !okM.includes(pFrom(k))){ noMon.push(thPer(pFrom(k))); noMonP.push(pFrom(k)); } }
+  const noMon = [], noMonP = [], okM = (S.nw && S.nw.nomonOk) || []; const inSum = {}; NW.people().forEach(x => (x.hist || []).forEach(h => { inSum[pNum(ymToP(h.ym))] = 1; }));
+  for(let k = pNum(NW_R1); k < cur; k++){ if(!inSum[k] && !live.some(r => pNum(r.p) === k) && !okM.includes(pFrom(k))){ noMon.push(thPer(pFrom(k))); noMonP.push(pFrom(k)); } }
   add("nomon", "งวดที่ผ่านมาแล้วแต่ไม่มีรายการในทะเบียนเลย", noMon.length, "warn", noMon, 39, "ตรวจสอบการชำระ");
   { const c = out[out.length - 1]; c.acts = noMonP.map(pp => [{lbl:"ไม่มีรายการจริง · ไม่ต้องเตือน", pri:1, ask:`ยืนยันว่า ${thPer(pp)} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดนี้อีก (ถ้าลงรายการของงวดนี้ภายหลัง ตัวเลขยังนับตามปกติ)`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(pp); return ""; }}, {lbl:"ไปลงรายการ →", fn:() => { goTab(39); return null; }}]);
     if(noMonP.length > 1) c.bulk = [{lbl:`ไม่มีรายการจริงทั้ง ${noMonP.length} งวด · ไม่ต้องเตือน`, ask:`ยืนยันว่างวด ${noMon.join(", ")} ไม่มีการชำระ/ก่อนเริ่มบันทึกจริง ๆ — ระบบจะไม่เตือนงวดเหล่านี้อีก`, fn:() => { S.nw.nomonOk = (S.nw.nomonOk || []).concat(noMonP); return ""; }}]; }
