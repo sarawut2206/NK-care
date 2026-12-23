@@ -9582,7 +9582,7 @@ function nwRcStat(x, p, c){
       <div><b>เลขที่เอกสาร</b> ST-${esc(x.no)}-${nwAdYm(p)}</div><div><b>วันที่ออก</b> ${thDay(today)}</div>
       <div style="grid-column:1/-1"><b>สมาชิกเลขที่</b> ${esc(x.no)} &nbsp; <b>ชื่อ</b> ${esc(x.name)} &nbsp; <b>สถานะ</b> ผู้ฝาก (ทุนเรือนหุ้นครบ ${B(SHARE_CAP)} บาท)</div>
       <div style="grid-column:1/-1"><b>ข้อมูล ณ</b> สิ้น${NW_MF[mi - 1]} ${yr}</div></div>
-    <div class="rc-none">ไม่มีรายการรับชำระในเดือน${NW_MF[mi - 1]} ${yr}<br>เนื่องจากทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาทแล้ว และสมาชิกไม่ประสงค์ฝากต่อ</div>
+    <div class="rc-none">ไม่มีรายการรับชำระในเดือน${NW_MF[mi - 1]} ${yr}</div>
     <table class="rc-bal"><thead><tr><th style="text-align:left">ยอดคงเหลือปัจจุบัน</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody>
       <tr><td><b>ทุนเรือนหุ้นสะสมในโครงการ กบข.นข.</b></td><td class="n"><b>${B(c.shares)}</b></td></tr>
       ${by.length > 1 ? by.map(k => `<tr class="sub"><td>· ${NW_ACCN[k]}</td><td class="n">${B(c.by[k].shares)}</td></tr>`).join("") : ""}
@@ -9601,7 +9601,9 @@ function nwRcDoc(x, p){
   const notes = c.items.filter(it => it.r.note).map(it => `${NW_ACCS[it.a.prod]}: ${esc(it.r.note)}`);
   const sg = v => { const d = r2(v); return d > 0 ? "+" + B(d) : d < 0 ? "−" + B(-d) : "–"; };
   const cvRef = (c.items.map(it => it.r.cvn).find(Boolean)) ? ` — ${esc(c.items.map(it => it.r.cvn).find(Boolean))}` : "";
-  const body = c.has ? `<table><thead><tr><th style="text-align:left">รายการ</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}<th>${c.t.cv > 0 ? "ยอดตามงวด" : "รวมรับ"}</th></tr></thead><tbody>
+  const vol = r2(c.t.sv + c.t.shx), oneOff = vol > 0.005 && c.t.sh < 0.005 && c.t.int < 0.005 && c.t.pri < 0.005, capHit = c.shares >= SHARE_CAP - 0.005;
+  const volTxt = vol > 0.005 ? `<div style="border:1.3px solid #1E6B4A;background:#F2FAF5;border-radius:3mm;padding:2mm 3mm;margin:0 0 8px;font-size:14pt;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>ได้รับเงินสะสมหุ้นแบบสมัครใจ${oneOff ? " (ครั้งเดียว)" : ""} จำนวน ${B(vol)} บาท</b>${capHit ? ` — ทำให้ทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาท` : ""}</div>` : "";
+  const body = c.has ? `${volTxt}<table><thead><tr><th style="text-align:left">รายการ</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}<th>${c.t.cv > 0 ? "ยอดตามงวด" : "รวมรับ"}</th></tr></thead><tbody>
       ${c.items.map(it => { const r = it.r, a = it.a;
         return `<tr><td>${NW_ACCN[a.prod]}${a.prod !== "free" ? ` <span class="sm">(${nwNoLbl(a, p)})</span>` : ""}</td>${cols.map(([k]) => `<td class="n">${z(r[k])}</td>`).join("")}
           <td class="n"><b>${B(nwRowTot(r))}</b></td></tr>`; }).join("")}
