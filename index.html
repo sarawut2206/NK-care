@@ -3197,6 +3197,22 @@ function ceFill(x, a, p){
     : {m:q.m, int:q.int, pri:q.pri, sh:q.sh, shx:q.shx || "", sv:q.sv || ""});
   ceChain(a, p);
 }
+/* งวดที่ถึงกำหนดแล้วแต่ยังไม่บันทึก (คาดการณ์) + งวดลงล่วงหน้าที่ถึงงวดแล้วรอยืนยัน — ไม่รวมงวดที่ถูกข้ามไป (gap) */
+function nwDueList(a){
+  const curN = pNum(nwCurP()), rows = nwTimeline(a, true).rows;
+  return {fill:rows.filter(o => o.proj && !o.gap && !o.r && pNum(o.p) <= curN).map(o => o.p),
+          ok:rows.filter(o => o.r && o.fut && pNum(o.p) <= curN).map(o => o.p)};
+}
+function nwDueAll(x, a){
+  let n = 0, guard = 0;
+  for(;;){
+    const aa = nwAcct(x, a.prod), d = nwDueList(aa);
+    if(d.fill.length && guard++ < 40){ ceFill(x, aa, d.fill[0]); n++; continue; }
+    d.ok.forEach(p => { const r = NW.row(x.no, p, a.prod); if(r){ delete r.exp; if(!r.d) r.d = nwDate5(r.p); r.ts = Date.now(); n++; } });
+    break;
+  }
+  return n;
+}
 function ceSplit(x, a, p){
   S.nf = {no:x.no, prod:a.prod, p, vals:{}}; nfLoad();
   const w = nfSplit(a), v = S.nf.vals; S.nf = null;
@@ -3532,6 +3548,7 @@ function nwAcctView(x, kind, prod){
     ${startBar}
     ${loanF ? `<details class="opn" id="ni_box" ${(S.nimp && S.nimp.no===x.no) || S.nimpOpen ? "open" : ""} style="margin-bottom:12px">
       <summary>📷 นำเข้าตารางผ่อน — เติมงวดที่ยังว่างจนถึงงวดปัจจุบัน</summary>${niHTML(x)}</details>` : ""}
+    ${(() => { const d = nwDueList(a), n = d.fill.length + d.ok.length; return n ? `<div class="bar" style="margin:0 0 8px"><button class="cta" id="due_all">⚡ ใส่ตามคาดการณ์ทุกงวดที่ถึงแล้ว (${n} งวด)</button><span class="hint">กดครั้งเดียว บันทึกทุกงวดที่ถึงกำหนดตามยอดคาดการณ์ · แก้ตัวเลขรายงวดได้ภายหลัง · ไม่รวมงวดที่ข้ามไป</span></div>` : ""; })()}
     <div class="tbl" id="reg_tbl" style="max-height:max(440px,70vh)">${nwRegisterTable(a, true, x.no + "|" + a.prod, cvSet)}</div>
     ${nwCvaUndoBtn()}
     ${nwPenHTML(x, a)}
@@ -4400,6 +4417,7 @@ function drawNW(kind){
     setTimeout(() => { const act = document.activeElement; redrawKeep(act && act.dataset && act.dataset.ce); }, 0); }));
   if(a.prod !== "free") nwCvaBind({[x.no + "|" + a.prod]:{x, a, pk:NLP[a.prod]}}, S.rcv || (S.rcv = {cvk:""}), () => redrawKeep());
   el.querySelectorAll("[data-nfall]").forEach(b => b.onclick = ev => { ev.stopPropagation(); S.nshowFut = S.nshowFut === b.dataset.nfall ? "" : b.dataset.nfall; redrawKeep(); });
+  if($("due_all")) $("due_all").onclick = () => { const n = nwDueAll(x, a); save(); redrawKeep(); toast("บันทึกตามคาดการณ์แล้ว " + n + " งวด — แก้ตัวเลขรายงวดได้ในตาราง"); };
   el.querySelectorAll("[data-ceok]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = NW.row(x.no, b.dataset.ceok, a.prod);
     if(r){ delete r.exp; if(!r.d) r.d = nwDate5(r.p); r.ts = Date.now(); } save(); redrawKeep(); toast("ยืนยันรับเงินแล้ว — นับเข้ายอดปัจจุบันแล้ว"); });
   el.querySelectorAll("[data-cefill]").forEach(b => b.onclick = ev => { ev.stopPropagation(); ceFill(x, a, b.dataset.cefill); save(); redrawKeep(); toast("ใส่ตามคาดการณ์แล้ว — แก้ตัวเลขในช่องได้"); });
