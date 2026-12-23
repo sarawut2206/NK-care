@@ -1029,6 +1029,7 @@ tr.gr-over td{background:#FFF8F8}
   table.cp-t td .hint{flex:1 0 100%;text-align:right}
 }
 
+@media screen and (max-width:640px){#tab25 .stp-bar{flex-wrap:wrap;position:static}#tab25 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}}
 @media screen and (max-width:640px){#tab58 .stp-bar,#tab43 .stp-bar{flex-wrap:wrap;position:static}#tab58 .stp-t,#tab43 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}#tab58 table.cp-t td:first-child{text-align:left;font-weight:700}#tab58 table.cp-t td.hint{font-size:13px}}
 /* ใบยินยอม ข้อ 2–4 + ใบติดตาม : 1 แผ่น A4 ต่อ 1 ฉบับ */
 .cns,body.nwprint .nwdoc .receipt.cns{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.08!important;color:#111;zoom:1!important}
@@ -3396,7 +3397,7 @@ function nwRsPrincipal(x, a){
   return r2(a.debt0 - rs.reduce((u, r) => u + num(r.pri), 0));
 }
 function nwRsPlan(x, prod){
-  if(!S.rs || S.rs.mem !== x.no + prod) S.rs = {mem:x.no + prod, d:nwToday(), N:36, mode:"cash", backSh:false, ref:"", doc:"", open:!!(S.rs && S.rs.open)};
+  if(!S.rs || S.rs.mem !== x.no + prod) S.rs = {mem:x.no + prod, d:nwToday(), N:36, mode:"cash", loss:"none", backSh:false, ref:"", doc:"", open:!!(S.rs && S.rs.open)};
   const G = S.rs, a = nwAcct(x, prod), st = nwStateA(a), o = nwArrears().find(q => q.x.no === x.no && q.a.prod === prod) || null;
   const ss = nwStarts(a), first = ss[ss.length - 1], hist = x.hist || [], paidRows = NW.rowsA(a).filter(r => !r.exp && num(r.m) > 0.005 && pNum(r.p) >= pNum(first));
   const histIn = hist.filter(h => pNum(ymToP(h.ym)) >= pNum(first)), total = Math.max(0, +nwLastDue() - pNum(first) + 1), paidN = paidRows.length + histIn.length;
@@ -3404,12 +3405,12 @@ function nwRsPlan(x, prod){
   const shPer = r2((+a.shM || 0) + (+a.shxM || 0)), O = nwOwe(x), waitN = (O.wait || []).length;
   const rows = o ? o.rows : [], intRec = r2(rows.reduce((u, w) => u + Math.max(0, w.short - num(w.pri) - shPer), 0)), shRec = r2(rows.length * shPer);
   const intPre = r2(r2(a.debt0 * RATE) * pre), shPre = r2(shPer * pre), D = o ? nwDunCalc(o, G.d || nwToday(), 0) : null, pen = D ? D.pen : 0;
-  const L = r2(intRec + intPre + pen), shares = nwState(x).shares, ded = r2(Math.max(0, Math.min(shares, L))), rem = r2(shares - ded), S2 = r2(L - ded);
+  const Lfull = r2(intRec + intPre + pen), board = G.loss === "board", L = board ? Lfull : 0, shares = nwState(x).shares, ded = r2(Math.max(0, Math.min(shares, L))), rem = r2(shares - ded), S2 = r2(L - ded);
   const pc = nwRsPrincipal(x, a), principal = pc === null ? (o ? o.debt : st.debt) : pc, startDebt = r2(principal + (G.mode === "merge" ? S2 : 0));
   const N = Math.max(1, Math.min(72, Math.round(+G.N || 36))), pmt = r2(startDebt * RATE / (1 - Math.pow(1 + RATE, -N))), shM = has(G.shM) && G.shM !== "" ? +G.shM : (+a.shM || 0);
   const shArr = r2(shRec + shPre), cashDue = r2((G.mode === "cash" ? S2 : 0) + (G.backSh ? shArr : 0));
-  const RS = {panel:true, N, debt:startDebt, principal, shM, L, ded, rem, S:S2, mode:G.mode, ref:G.ref, backSh:!!G.backSh, shArr, cashDue, pre:{n:pre, int:intPre, sh:shPre}, intRec, pen};
-  return {G, a, st, o, total, paidN, pre, preAuto, waitN, missRec:rows.length, intRec, intPre, pen, L, shares, ded, rem, S:S2, principal, pcNull:pc === null, startDebt, N, pmt, shM, shArr, cashDue, RS, sched:st.debt};
+  const RS = {panel:true, N, debt:startDebt, principal, shM, L, Lfull, lossNone:!board, ded, rem, S:S2, mode:G.mode, ref:G.ref, backSh:!!G.backSh, shArr, cashDue, pre:{n:pre, int:intPre, sh:shPre}, intRec, pen};
+  return {G, a, st, o, total, paidN, pre, preAuto, waitN, missRec:rows.length, intRec, intPre, pen, L, Lfull, board, shares, ded, rem, S:S2, principal, pcNull:pc === null, startDebt, N, pmt, shM, shArr, cashDue, RS, sched:st.debt};
 }
 function nwRsHTML(x, prod){
   const P = nwRsPlan(x, prod), G = P.G, T = (l, v, hl, sub) => `<tr${hl ? ' class="orow"' : ""}><td class="l">${l}${sub ? `<div class="hint" style="margin:0">${sub}</div>` : ""}</td><td class="amt">${v}</td></tr>`;
@@ -3417,7 +3418,7 @@ function nwRsHTML(x, prod){
   if(!P.o) return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0">${head}<p class="hint" style="margin:6px 0">สมาชิกคนนี้ยังไม่มีงวดค้างชำระในประเภทนี้ — ใช้เมื่อมีงวดค้างและเกินกำหนดแล้ว</p></details>`;
   const mo = (k, v, l) => `<option value="${v}" ${String(G[k]) === String(v) ? "selected" : ""}>${l}</option>`;
   return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0;border-left:4px solid var(--red)">${head}
-    <p class="hint" style="margin:6px 0">ใช้กับกรณีผู้กู้ค้างหลายงวด: <b>ตั้งยอดหนี้ใหม่จากเงินต้นที่ยังค้างจริง</b> → ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ) หักจากทุนเรือนหุ้น → ผ่อนใหม่ · หน้านี้ <b>คำนวณและพิมพ์เอกสารเท่านั้น ยังไม่แก้ทะเบียน</b> (แก้ทะเบียนหลังลงนามจริง) · ตัวเลขเป็นตัวช่วยวางแผน ให้คณะกรรมการตรวจก่อนใช้</p>
+    <p class="hint" style="margin:6px 0">ใช้กับกรณีผู้กู้ค้างหลายงวด: <b>ตั้งยอดหนี้ใหม่จากเงินต้นที่ยังค้างจริง</b> → ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ) หักจากทุนเรือนหุ้น → ผ่อนใหม่ · กด <b>«บันทึก → ทำสัญญาใหม่»</b> ระบบจะเก็บยอดนี้ไว้และออกสัญญากู้ฉบับใหม่ (ข้อตกลงปรับโครงสร้าง + ผู้กู้/ผู้ค้ำยินยอมให้ดำเนินการทางกฎหมายหากผิดข้อตกลง) พร้อมหนังสือรับสภาพหนี้ ในแท็บ «ปรับโครงสร้างหนี้» ของเมนูกู้ยืม · <b>ยังไม่แก้ทะเบียนผู้กู้</b> (แก้หลังลงนามจริง) · ให้คณะกรรมการตรวจก่อนใช้</p>
     <div class="tbl"><table><tbody>
       ${T("สัญญานี้ตั้งแต่ " + thPer(nwStarts(P.a).slice(-1)[0]) + " ถึงงวดล่าสุดที่ถึงกำหนด", P.total + " งวด")}
       ${T("ชำระแล้ว", P.paidN + " งวด")}
@@ -3427,14 +3428,13 @@ function nwRsHTML(x, prod){
     </tbody></table></div>
     <h4 style="margin:10px 0 4px">ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ)</h4>
     <div class="tbl"><table><tbody>
+      ${T("วิธีคิดค่าสูญเสียรายได้", `<select data-rs="loss" style="width:auto"><option value="none" ${P.board ? "" : "selected"}>ไม่คิด — ใช้ยอดหนี้ปัจจุบันเป็นตัวตั้ง</option><option value="board" ${P.board ? "selected" : ""}>คิดตามมติคณะกรรมการ (หักจากทุนเรือนหุ้น)</option></select>`, 0, "ค่าตั้งต้น = ไม่คิด · เลือกคิดได้เมื่อคณะกรรมการมีมติกำหนด")}
       ${T("ดอกเบี้ยค้าง " + P.missRec + " งวดตามทะเบียน", B(P.intRec))}
       ${P.pre ? T("ดอกเบี้ยช่วงก่อนทะเบียน " + P.pre + " งวด (ประมาณ 1% ของหนี้ยกมา)", B(P.intPre)) : ""}
       ${P.pen ? T("ดอกเบี้ยผิดนัดตามประกาศ", B(P.pen)) : ""}
-      ${T("รวมค่าสูญเสียรายได้", `<b>${B(P.L)}</b>`, 1)}
-      ${T("ทุนเรือนหุ้นของสมาชิก (ทุกสัญญารวม)", B(P.shares))}
-      ${T("หักค่าสูญเสียรายได้จากทุนเรือนหุ้น", `<b style="color:#B4452B">${B(P.ded)}</b>`)}
-      ${T("ทุนเรือนหุ้นคงเหลือหลังหัก", `<b>${B(P.rem)}</b>`, 1)}
-      ${P.S > 0.005 ? T("ส่วนที่หักหุ้นแล้วยังไม่พอ", `<b style="color:var(--danger)">${B(P.S)}</b>`, 0, `จัดการโดย: <select data-rs="mode" style="width:auto">${mo("mode", "cash", "ชำระเป็นเงินสดก่อนทำสัญญา")}${mo("mode", "merge", "รวมเข้ายอดหนี้ตั้งต้น")}${mo("mode", "waive", "ยกให้ตามมติคณะกรรมการ")}</select>`) : ""}
+      ${T(P.board ? "รวมค่าสูญเสียรายได้" : "รวมค่าสูญเสียรายได้ที่คำนวณได้ (ไม่เรียกเก็บ)", `<b>${B(P.Lfull)}</b>`, 1)}
+      ${P.board ? T("ทุนเรือนหุ้นของสมาชิก (ทุกสัญญารวม)", B(P.shares)) + T("หักค่าสูญเสียรายได้จากทุนเรือนหุ้น", `<b style="color:#B4452B">${B(P.ded)}</b>`) + T("ทุนเรือนหุ้นคงเหลือหลังหัก", `<b>${B(P.rem)}</b>`, 1) : ""}
+      ${P.board && P.S > 0.005 ? T("ส่วนที่หักหุ้นแล้วยังไม่พอ", `<b style="color:var(--danger)">${B(P.S)}</b>`, 0, `จัดการโดย: <select data-rs="mode" style="width:auto">${mo("mode", "cash", "ชำระเป็นเงินสดก่อนทำสัญญา")}${mo("mode", "merge", "รวมเข้ายอดหนี้ตั้งต้น")}${mo("mode", "waive", "ยกให้ตามมติคณะกรรมการ")}</select>`) : ""}
       ${T("เงินสะสมหุ้นที่ขาดย้อนหลัง", B(P.shArr), 0, `<select data-rs="backSh" style="width:auto">${`<option value="0" ${G.backSh ? "" : "selected"}>ไม่เรียกเก็บย้อนหลัง (สะสมต่อตามงวดใหม่)</option><option value="1" ${G.backSh ? "selected" : ""}>เรียกเก็บย้อนหลัง</option>`}</select>`)}
     </tbody></table></div>
     <h4 style="margin:10px 0 4px">สัญญาใหม่</h4>
@@ -3457,7 +3457,8 @@ function nwRsHTML(x, prod){
       <div style="grid-column:span 2"><label>สถานที่</label><input data-rs="apPl" value="${esc(G.apPl || "")}" placeholder="เช่น ห้องการเงิน โรงเรียนมัธยมวัดหนองแขม"></div>
     </div>
     <div class="pfchk" style="margin-top:6px">งวดละใหม่ <b>${B(P.pmt)}</b>${P.shM ? ` + หุ้น ${B(P.shM)} = <b>${B(r2(P.pmt + P.shM))}</b>` : ""} บาท · ${P.N} งวด${P.cashDue > 0.005 ? ` · เงินสดที่ต้องชำระก่อนทำสัญญา <b>${B(P.cashDue)}</b>` : ""}</div>
-    <div class="bar" style="margin-top:8px;flex-wrap:wrap"><button class="cta" id="rs_all">🖨 พิมพ์ครบชุด (บันทึกเหตุผล + หนังสือเชิญ + หนังสือรับสภาพหนี้)</button>
+    <div class="bar" style="margin-top:8px;flex-wrap:wrap"><button class="cta" id="rs_save">💾 บันทึก → ทำสัญญาใหม่ (สัญญา + หนังสือรับสภาพหนี้)</button>
+      <button class="ghost" id="rs_all">🖨 พิมพ์ครบชุดก่อนเสนอ (บันทึกเหตุผล + หนังสือเชิญ + รับสภาพหนี้)</button>
       <button class="ghost" id="rs_memo">📝 บันทึกเหตุผล</button><button class="ghost" id="rs_sum">📨 หนังสือเชิญผู้กู้/ผู้ค้ำ</button><button class="ghost" id="rs_prn">🖨 หนังสือรับสภาพหนี้ + ข้อตกลง</button>
       <span class="hint">ผู้กู้เป็นสมาชิกต้องลงนามพร้อมผู้ค้ำประกัน · ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้</span></div></details>`;
 }
@@ -3475,6 +3476,18 @@ function nwRsBind(x, kind, prod){
   const dMemo = P => nwRsMemoDoc(P, P.o, G.doc, G.d), dSum = P => nwRsSummonDoc(P, P.o, G.doc, G.d), dAck = P => nwAckDoc(P.o, G.doc, G.d, 15, 0, 0, P.RS);
   if($("rs_prn")) $("rs_prn").onclick = pr(dAck); if($("rs_memo")) $("rs_memo").onclick = pr(dMemo); if($("rs_sum")) $("rs_sum").onclick = pr(dSum);
   if($("rs_all")) $("rs_all").onclick = pr(P => dMemo(P) + dSum(P) + dAck(P));
+  if($("rs_save")) $("rs_save").onclick = () => { const P = nwRsPlan(x, prod); if(!P.o) return; const pk = P.o.pk, PR = PROD[pk], gs = nwGuarOf(x.no, pk).filter(Boolean);
+    if(!G.d){ alert("ใส่วันที่ทำหนังสือก่อน"); return; }
+    if(gs.length < PR.guar){ alert(`ยังไม่มีผู้ค้ำครบ ${PR.guar} คน (มี ${gs.length} คน) — ไปที่เมนูทะเบียนคุมผู้ค้ำเพื่อเลือกผู้ค้ำก่อน แล้วกลับมากดบันทึก`); return; }
+    const dup = nwRsCases().find(q => q.no === x.no && q.k === prod && q.status === "รอลงนาม");
+    if(dup && !confirm(`${x.name} มีรายการปรับโครงสร้างที่รอลงนามอยู่แล้ว (สัญญาเลขที่ ${dup.code})\n\nกด «ตกลง» = แทนที่รายการเดิมด้วยตัวเลขชุดนี้`)) return;
+    if(!confirm(`บันทึกการปรับโครงสร้างหนี้ของ ${x.name}\n\nยอดหนี้ตั้งต้นของสัญญาใหม่ ${B(P.startDebt)} บาท · ${P.N} งวด · งวดละ ${B(P.pmt)}${P.shM ? " + หุ้น " + B(P.shM) : ""}\n${P.board ? "ค่าสูญเสียรายได้ตามมติ " + B(P.L) + " บาท" : "ไม่คิดค่าสูญเสียรายได้"}\n\nระบบจะออกสัญญากู้ฉบับใหม่และหนังสือรับสภาพหนี้ให้พิมพ์ ยังไม่แก้ทะเบียนผู้กู้`)) return;
+    if(dup) S.nw.rsCases = nwRsCases().filter(q => q.id !== dup.id);
+    const p0 = nwIsoPer(G.d), p1 = p0 ? pFrom(pNum(p0) + 1) : "", code = dup ? dup.code : nwNextConNo(G.d), c0 = nwCon(x.no, pk);
+    nwRsCases().push({id:"RS" + Math.random().toString(36).slice(2, 7), no:x.no, k:prod, prod:pk, at:nwToday(), d:G.d, code, doc:G.doc || "", ref:G.ref || "", why:(G.why || RS_WHY).trim(), apD:G.apD || "", apT:G.apT || "", apPl:G.apPl || "",
+      N:P.N, shM:P.shM, pmt:P.pmt, startDebt:P.startDebt, principal:P.principal, loss:P.board ? "board" : "none", L:P.L, Lfull:P.Lfull, ded:P.ded, mode:G.mode, S:P.S, backSh:!!G.backSh, shArr:P.shArr, cashDue:P.cashDue,
+      p1, g1:gs[0] || "", g2:gs[1] || "", oldCode:c0 && c0.code || "", status:"รอลงนาม", ack:nwAckDoc(P.o, G.doc, G.d, 15, 0, 0, P.RS)});
+    S.nlv = S.nlv || {}; S.nlv.tab = "rs"; save(); toast("บันทึกแล้ว — ไปที่แท็บ «ปรับโครงสร้างหนี้» เพื่อพิมพ์สัญญาใหม่"); goTab(25); };
 }
 function nwAcctView(x, kind, prod){
   const a = nwAcct(x, prod), stA = nwStateA(a), nf = nfFor(a), v = nf.vals, loanF = prod !== "free";
@@ -5452,6 +5465,36 @@ function nwApAct(el, redraw, act, a){
     if(!confirm("ย้อนกลับเป็นสัญญาก่อนแก้?")) return true; S.nw = JSON.parse(U.before); _apUndo = null; save(); redraw(); back(); toast("ย้อนกลับแล้ว"); return true; }
   return false;
 }
+/* รายการปรับโครงสร้างหนี้ที่บันทึกแล้ว — ยอดตั้งต้น/งวด/หุ้นถูกเก็บไว้ตามที่ตกลง สัญญาใหม่ออกจากข้อมูลนี้ (ยังไม่แก้ทะเบียนผู้กู้) */
+const nwRsCases = () => (S.nw.rsCases || (S.nw.rsCases = []));
+const nwRsCon = rc => ({id:"NC" + rc.id, no:rc.no, prod:rc.prod, k:rc.k, d:rc.d, p1:rc.p1 ? perDueISO(rc.p1) : "", amt:rc.startDebt, terms:rc.N, inst:r2(rc.pmt + (+rc.shM || 0)), shareM:+rc.shM || 0, mode:"old", exFix:0, g1:rc.g1 || "", g2:rc.g2 || "",
+  open:0, legacy:false, ben:{}, want:0, code:rc.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok", rs:rc});
+const nwRsConDoc = rc => nwConDocs(nwRsCon(rc), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
+const nwRsAllDoc = rc => nwRsConDoc(rc) + (rc.ack || "");
+function nwRsCasesHTML(){
+  const L = nwRsCases().slice().sort((u, v) => (u.status === "ลงนามแล้ว" ? 1 : 0) - (v.status === "ลงนามแล้ว" ? 1 : 0) || String(v.at).localeCompare(String(u.at)));
+  if(!L.length) return `<p class="hint">ยังไม่มีรายการ — เปิดหน้าผู้กู้ที่ค้างชำระ (เมนูทะเบียนผู้กู้) แล้วกดปุ่ม «💾 บันทึก → ทำสัญญาใหม่» ในกล่อง «🔄 ปรับโครงสร้างหนี้»</p>`;
+  const b = (act, id, t, cls) => `<button class="${cls || "ghost"} sm" data-rsc="${act}|${esc(id)}">${t}</button>`;
+  return `<p class="hint" style="margin:0 0 8px">ผู้กู้และผู้ค้ำต้องลงนามพร้อมกัน · เอกสารชุดนี้ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้ · ยังไม่แก้ทะเบียนผู้กู้ (ปรับหลังลงนามจริง)</p>
+    ${L.map(rc => { const done = rc.status === "ลงนามแล้ว", gs = [rc.g1, rc.g2].filter(Boolean);
+      return `<div class="keybox" style="margin:0 0 10px;border-left:4px solid ${done ? "var(--green)" : "var(--red)"}">
+        <div class="bar" style="margin:0 0 4px"><span class="no">${esc(rc.no)}</span><b>${esc(nwNmOf(rc.no))}</b> <span class="pill ${done ? "grn" : "amb"}">${esc(rc.status)}${done && rc.signed ? " " + thDay(rc.signed) : ""}</span><span class="hint" style="margin-left:auto">สัญญาเลขที่ ${esc(rc.code)} · บันทึก ${thDay(rc.at)}</span></div>
+        <div class="hint" style="margin:0 0 4px">ยอดหนี้ตั้งต้น <b>${B(rc.startDebt)}</b> บาท · ${rc.N} งวด · งวดละ ${B(rc.pmt)}${rc.shM ? " + หุ้น " + B(rc.shM) : ""} · เริ่ม ${rc.p1 ? thPer(rc.p1) : "—"} · ${rc.loss === "board" ? "คิดค่าสูญเสียรายได้ตามมติ " + B(rc.L) : "ไม่คิดค่าสูญเสียรายได้"}</div>
+        <div class="hint" style="margin:0 0 6px">ผู้ค้ำ: ${gs.map(g => esc(g) + " " + esc(nwNmOf(g))).join(" · ") || "—"}${rc.apD ? " · นัดทำสัญญา " + thDay(rc.apD) + (rc.apT ? " " + esc(rc.apT) : "") : ""}</div>
+        <div class="bar" style="flex-wrap:wrap;margin:0">${b("all", rc.id, "🖨 พิมพ์ครบชุด (สัญญา + ค้ำประกัน + รับสภาพหนี้)", "")}${b("con", rc.id, "สัญญากู้ฉบับใหม่ + ค้ำประกัน")}${b("ack", rc.id, "หนังสือรับสภาพหนี้")}${b("word", rc.id, "Word")}
+          ${done ? b("unsign", rc.id, "↩ ยกเลิกสถานะลงนาม") : b("sign", rc.id, "✅ ลงนามครบแล้ว")}${b("del", rc.id, "ลบ")}</div></div>`; }).join("")}`;
+}
+function nwRsCaseBind(el, redraw){
+  el.querySelectorAll("[data-rsc]").forEach(b => b.onclick = () => { const [act, id] = b.dataset.rsc.split("|"), rc = nwRsCases().find(q => q.id === id); if(!rc) return;
+    const nm = t => `${t}-${nwNmOf(rc.no)}-${rc.code}`;
+    if(act === "all") nwPrint(nwRsAllDoc(rc), nm("ชุดสัญญาปรับโครงสร้างหนี้"));
+    else if(act === "con") nwPrint(nwRsConDoc(rc), nm("สัญญาเงินกู้ใหม่"));
+    else if(act === "ack") nwPrint(rc.ack || "", nm("หนังสือรับสภาพหนี้"));
+    else if(act === "word") nwxRun("ชุดสัญญาปรับโครงสร้างหนี้ → Word", () => nwxDocx(nwRsAllDoc(rc), nm("ชุดสัญญาปรับโครงสร้างหนี้")));
+    else if(act === "sign"){ if(!confirm(`ยืนยันว่า ${nwNmOf(rc.no)} และผู้ค้ำลงนามสัญญาและหนังสือรับสภาพหนี้ครบแล้ว?`)) return; rc.status = "ลงนามแล้ว"; rc.signed = nwToday(); save(); redraw(); toast("บันทึกว่าลงนามครบแล้ว"); }
+    else if(act === "unsign"){ rc.status = "รอลงนาม"; delete rc.signed; save(); redraw(); }
+    else if(act === "del"){ if(!confirm(`ลบรายการปรับโครงสร้างของ ${nwNmOf(rc.no)} (สัญญา ${rc.code})?\n\nไม่กระทบทะเบียนผู้กู้`)) return; S.nw.rsCases = nwRsCases().filter(q => q.id !== id); save(); redraw(); } });
+}
 function nwAppsHTML(){
   const list = nwApps().filter(a => a.status !== "ยกเลิก").slice().sort((u, v) => (u.status === "สำเร็จ" ? 1 : 0) - (v.status === "สำเร็จ" ? 1 : 0) || String(v.at).localeCompare(String(u.at)));
   const bad = list.filter(nwAppBadReg);
@@ -5877,8 +5920,7 @@ function nwRsMemoDoc(P, o, no, d){
     <table class="kt sum"><tbody>
       ${row("ยอดหนี้ตั้งต้นของสัญญาใหม่ (เงินต้นคงเหลือจริง" + (R.mode === "merge" && P.S > 0.005 ? " + ส่วนที่ขาดรวมเข้ายอด" : "") + ")", B(R.debt))}
       ${row("ผ่อนชำระ", R.N + " งวด งวดละ " + B(P.pmt) + " บาท" + (R.shM ? " + หุ้นประจำ " + B(R.shM) + " บาท" : ""))}
-      ${row("ค่าสูญเสียรายได้จากการผิดนัด (ดอกเบี้ยที่ไม่ได้รับ)", B(R.L))}
-      ${row("หักจากทุนเรือนหุ้นของผู้กู้" + (R.ref ? " ตามมติ " + esc(R.ref) : ""), B(R.ded))}
+      ${R.lossNone ? row("ค่าสูญเสียรายได้จากการผิดนัด (ดอกเบี้ยที่ไม่ได้รับ " + B(R.Lfull) + " บาท)", "ไม่เรียกเก็บ — ใช้เงินต้นคงเหลือเป็นยอดตั้งต้น") : row("ค่าสูญเสียรายได้จากการผิดนัด (ดอกเบี้ยที่ไม่ได้รับ)", B(R.L)) + row("หักจากทุนเรือนหุ้นของผู้กู้" + (R.ref ? " ตามมติ " + esc(R.ref) : ""), B(R.ded))}
       ${P.S > 0.005 ? row("ส่วนที่หักหุ้นแล้วยังไม่พอ — " + (R.mode === "cash" ? "ผู้กู้ชำระเป็นเงินสดก่อนทำสัญญา" : R.mode === "merge" ? "รวมเข้ายอดหนี้ตั้งต้น" : "ยกให้ตามมติคณะกรรมการ"), B(P.S)) : ""}
       ${R.backSh ? row("เรียกเก็บเงินสะสมหุ้นที่ขาดย้อนหลัง", B(R.shArr)) : ""}</tbody></table>
     <p class="i2"><b>4. ผลทางกฎหมายและการคุ้มครองสิทธิของกลุ่มบุคคล</b> — ให้เรียกผู้กู้${gs.length ? ` และผู้ค้ำประกัน ${gs.map(g => esc(g.name)).join(" และ ")}` : "และผู้ค้ำประกัน"} มาลงนามในหนังสือรับสภาพหนี้และข้อตกลงปรับโครงสร้างหนี้ ซึ่งทำให้อายุความสะดุดหยุดลงตามมาตรา 193/14 แห่งประมวลกฎหมายแพ่งและพาณิชย์ ผู้ค้ำประกันค้ำประกันต่อไป ไม่ใช่การแปลงหนี้ใหม่และไม่สละสิทธิ
@@ -5942,7 +5984,7 @@ function nwAckDoc(o, no, d, days, feeIn, inst, RS){
       และยอมรับสภาพหนี้ตามมาตรา 193/14 แห่งประมวลกฎหมายแพ่งและพาณิชย์ ซึ่งมีผลให้อายุความสะดุดหยุดลงและเริ่มนับใหม่ นับแต่วันที่ลงนามในหนังสือนี้</p>
     <p class="i2"><b>ข้อ 4 การชำระหนี้</b> — ${RS
       ? `ผู้กู้และผู้ให้กู้ตกลงปรับโครงสร้างหนี้ โดยกำหนดให้เงินต้นคงเหลือตามที่ผู้กู้ชำระจริง ณ วันที่ทำหนังสือนี้ จำนวน <b>${B(rD)} บาท</b> เป็นยอดหนี้ตั้งต้นของการผ่อนชำระใหม่ ผ่อนชำระ <b>${rN}</b> งวด งวดละ <b>${B(rPmt)} บาท</b> (เงินต้นและดอกเบี้ยอัตราร้อยละ 1 ต่อเดือนของเงินต้นคงเหลือ แบบลดต้นลดดอก)${rSh ? ` พร้อมเงินสะสมหุ้นประจำงวดละ <b>${B(rSh)} บาท</b> รวมงวดละ <b>${B(r2(rPmt + rSh))} บาท</b>` : ""} ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(rEnd)}</b> ชำระภายในวันที่ 5 ของทุกเดือน
-         ${RS && RS.panel ? `ค่าสูญเสียรายได้จากการผิดนัดชำระ (ดอกเบี้ยและดอกเบี้ยผิดนัดที่ยังมิได้รับ) รวม <b>${B(RS.L)} บาท</b> ผู้กู้ยินยอมให้หักจากทุนเรือนหุ้นของผู้กู้ จำนวน <b>${B(RS.ded)} บาท</b>${RS.ref ? ` ตามมติคณะกรรมการ ${esc(RS.ref)}` : ""} คงเหลือทุนเรือนหุ้น <b>${B(RS.rem)} บาท</b>${RS.S > 0.005 ? (RS.mode === "merge" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ให้รวมเข้ายอดหนี้ตั้งต้นข้างต้น` : RS.mode === "waive" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้ให้กู้ยกให้ตามมติคณะกรรมการ` : ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>`) : ""} ${RS.backSh ? `ส่วนเงินสะสมหุ้นที่ขาดย้อนหลัง <b>${B(RS.shArr)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>` : "เงินสะสมหุ้นที่ขาดย้อนหลังไม่เรียกเก็บ ให้สะสมต่อไปตามงวดใหม่"}` : `ส่วนยอดค้างตามข้อ 3 เฉพาะที่ไม่ใช่เงินต้น (ดอกเบี้ย เงินสะสมหุ้นที่ขาด ค่าทวงถาม และดอกเบี้ยผิดนัด รวม <b>${B(r2(Math.max(0, total - rPri)))} บาท</b>; ส่วนที่เป็นเงินต้นค้าง ${B(rPri)} บาท รวมอยู่ในเงินต้นข้างต้นแล้ว) ให้ผู้กู้ชำระภายในวันที่ <b>${dl}</b> หรือตามที่คณะกรรมการมีมติเป็นลายลักษณ์อักษร`}`
+         ${RS && RS.panel && RS.lossNone ? `ผู้ให้กู้ไม่เรียกเก็บค่าสูญเสียรายได้จากการผิดนัดชำระ (ดอกเบี้ย ค่าทวงถาม และดอกเบี้ยผิดนัดที่ค้างตามข้อ 2) โดยงดเรียกเก็บไว้ ${RS.ref ? `ตามมติคณะกรรมการ ${esc(RS.ref)} ` : ""}ใช้เงินต้นคงเหลือตามที่ผู้กู้ชำระจริงเป็นยอดหนี้ตั้งต้น ทั้งนี้เป็นการงดเรียกเก็บโดยมีเงื่อนไขว่าผู้กู้ปฏิบัติตามข้อตกลงนี้ครบถ้วน หากผู้กู้ผิดข้อตกลง ผู้ให้กู้มีสิทธิเรียกส่วนที่งดไว้ได้ ${RS.backSh ? `ส่วนเงินสะสมหุ้นที่ขาดย้อนหลัง <b>${B(RS.shArr)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>` : "เงินสะสมหุ้นที่ขาดย้อนหลังไม่เรียกเก็บ ให้สะสมต่อไปตามงวดใหม่"}` : RS && RS.panel ? `ค่าสูญเสียรายได้จากการผิดนัดชำระ (ดอกเบี้ยและดอกเบี้ยผิดนัดที่ยังมิได้รับ) รวม <b>${B(RS.L)} บาท</b> ผู้กู้ยินยอมให้หักจากทุนเรือนหุ้นของผู้กู้ จำนวน <b>${B(RS.ded)} บาท</b>${RS.ref ? ` ตามมติคณะกรรมการ ${esc(RS.ref)}` : ""} คงเหลือทุนเรือนหุ้น <b>${B(RS.rem)} บาท</b>${RS.S > 0.005 ? (RS.mode === "merge" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ให้รวมเข้ายอดหนี้ตั้งต้นข้างต้น` : RS.mode === "waive" ? ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้ให้กู้ยกให้ตามมติคณะกรรมการ` : ` ส่วนที่หักหุ้นแล้วยังขาด <b>${B(RS.S)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>`) : ""} ${RS.backSh ? `ส่วนเงินสะสมหุ้นที่ขาดย้อนหลัง <b>${B(RS.shArr)} บาท</b> ผู้กู้ชำระภายในวันที่ <b>${dl}</b>` : "เงินสะสมหุ้นที่ขาดย้อนหลังไม่เรียกเก็บ ให้สะสมต่อไปตามงวดใหม่"}` : `ส่วนยอดค้างตามข้อ 3 เฉพาะที่ไม่ใช่เงินต้น (ดอกเบี้ย เงินสะสมหุ้นที่ขาด ค่าทวงถาม และดอกเบี้ยผิดนัด รวม <b>${B(r2(Math.max(0, total - rPri)))} บาท</b>; ส่วนที่เป็นเงินต้นค้าง ${B(rPri)} บาท รวมอยู่ในเงินต้นข้างต้นแล้ว) ให้ผู้กู้ชำระภายในวันที่ <b>${dl}</b> หรือตามที่คณะกรรมการมีมติเป็นลายลักษณ์อักษร`}`
       : per
       ? `ผู้กู้ตกลงผ่อนชำระยอดหนี้ค้างตามข้อ 3 เพิ่มเติมเดือนละ <b>${B(per)} บาท</b> (ประมาณ <b>${months}</b> เดือน ตั้งแต่งวด <b>${thPer(pStart)}</b> ถึงงวด <b>${thPer(pEnd)}</b> หรือจนกว่าจะครบถ้วน) พร้อมกับการชำระงวดปกติตามสัญญาเดิมภายในวันที่ 5 ของทุกเดือน
          โดยดอกเบี้ยผิดนัด (คิดจากเงินต้นที่ค้างเท่านั้น และรวมดอกเบี้ยปกติแล้วไม่เกิน 15% ต่อปี) ยังคงคิดต่อไปจนกว่าจะชำระครบ`
@@ -7212,17 +7254,19 @@ function drawNWLoanDash(){
       <span class="mp o">ดูแลกัน <b>${nB(dk)}</b>/${PROD["ดูแลกัน"].slots} ราย · หนี้ ${B0(sum(dk))} · โควตาเหลือ ${B0(left)}</span>
       <span class="mp ${R.length ? "r" : "g"}">${R.length ? "⚠️ ค้างชำระ" : "✓ ไม่มีค้างชำระ"} <b>${R.length}</b> สัญญา${R.length ? ` · ${B0(tot)} บาท` : ""}</span>
       <span class="mp ${nGuar ? "r" : "g"}">ผู้ค้ำ ${nGuar ? "แจ้งเตือน" : "ปกติ"} <b>${nGuar}</b> <button class="ghost sm" data-gog="1" style="padding:1px 8px">เปิดทะเบียนคุมผู้ค้ำ</button></span></div></div>
-    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend + NW_OL.list.length)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
+    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend + NW_OL.list.length)}${tabB("rs", "🔄", "ปรับโครงสร้าง", nwRsCases().filter(q => q.status === "รอลงนาม").length)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
     <div class="stp" data-stp="req" ${W.tab === "req" ? "" : "hidden"}>
       <div class="bar" style="margin:0 0 8px"><span class="hint">เลือกประเภทสินเชื่อ</span><button class="${W.k === "sam" ? "" : "ghost "}sm" data-nlk="sam">สินเชื่อสามัญ</button><button class="${W.k === "dk" ? "" : "ghost "}sm" data-nlk="dk">สินเชื่อดูแลกัน</button></div>
       ${nwLoanCardHTML(W.k)}</div>
     <div class="stp" data-stp="apps" ${W.tab === "apps" ? "" : "hidden"}>${olHTML()}<div class="card" id="nl_apps"><div class="eyebrow">คำขอกู้และสัญญาใหม่ — รออนุมัติ → ลงทะเบียน${nwApps().filter(a => a.status === "ขอกู้").length ? ` <span class="pill amb">รอดำเนินการ ${nwApps().filter(a => a.status === "ขอกู้").length}</span>` : ""}</div>${nwAppsHTML()}</div></div>
+    <div class="stp" data-stp="rs" ${W.tab === "rs" ? "" : "hidden"}><div class="card" id="nl_rs"><div class="eyebrow">ปรับโครงสร้างหนี้ — สัญญากู้ฉบับใหม่ + หนังสือรับสภาพหนี้</div>${nwRsCasesHTML()}</div></div>
     <div class="stp" data-stp="trk" ${W.tab === "trk" ? "" : "hidden"}><div class="card" id="nl_trk"><div class="eyebrow">ติดตามหนี้ค้าง</div>${nwTrackHTML(R)}</div></div>
     <div class="stp" data-stp="ret" ${W.tab === "ret" ? "" : "hidden"}><div class="card" id="nl_ret"><div class="eyebrow">ทำสัญญาย้อนหลัง — ผู้กู้ที่ยังไม่มีสัญญา</div>${nwRetroHTML()}</div></div></div>
     <div class="nwdoc" id="nwdoc"></div>`;
   el.querySelectorAll("[data-nlv]").forEach(b => b.onclick = () => { S.nlv.tab = b.dataset.nlv; window.scrollTo(0, 0); drawNWLoanDash(); });
   el.querySelectorAll("[data-nlk]").forEach(b => b.onclick = () => { S.nlv.k = b.dataset.nlk; drawNWLoanDash(); });
   const redraw = () => { const y = window.scrollY; drawNWLoanDash(); window.scrollTo(0, y); };
+  nwRsCaseBind(el, redraw);
   el.querySelectorAll("[data-gog]").forEach(b => b.onclick = () => goTab(28));
   el.querySelectorAll("[data-gocon]").forEach(b => b.onclick = () => goTab(30));
   el.querySelectorAll("[data-ol]").forEach(b => b.onclick = () => olAct(b.dataset.ol));
@@ -12940,12 +12984,12 @@ function docLoan(c){
     <p style="margin-top:10px">โดยทั้งสองฝ่ายตกลงทำสัญญากู้ยืมเงินกันโดยมีเงื่อนไขดังต่อไปนี้</p>
     <div class="h">ข้อ 1. รายละเอียดการกู้ยืม</div>
     <p class="i">1.1 ${ORGF} (ต่อไปนี้เรียกว่า 'กลุ่มบุคคล') เป็นการรวมตัวของข้าราชการครูและบุคลากรที่มีวัตถุประสงค์เพื่อให้สินเชื่อแก่สมาชิก โดยไม่มีสถานะเป็นนิติบุคคล แต่มีอำนาจดำเนินการตามข้อตกลงที่สมาชิกตกลงร่วมกัน</p>
-    <p class="i">1.2 ผู้ให้กู้ตกลงให้ผู้กู้ยืมเงินจำนวน <b class="f">${B(c.amt)}</b> บาท
-      (<b class="f">${bahtText(c.amt)}</b>)</p>
+    ${c.rs ? `<p class="i">1.2 ผู้กู้ตกลงรับสภาพหนี้ และให้ถือเงินต้นคงเหลือตามที่ผู้กู้ชำระจริง ณ วันที่ทำสัญญานี้ จำนวน <b class="f">${B(c.amt)}</b> บาท (<b class="f">${bahtText(c.amt)}</b>) เป็นยอดหนี้ตั้งต้นของสัญญานี้ <b>โดยไม่มีการจ่ายเงินกู้เพิ่ม</b> (ปรับโครงสร้างหนี้${c.rs.oldCode ? ` จากสัญญาเดิมเลขที่ ${esc(c.rs.oldCode)}` : ""})</p>` : `<p class="i">1.2 ผู้ให้กู้ตกลงให้ผู้กู้ยืมเงินจำนวน <b class="f">${B(c.amt)}</b> บาท
+      (<b class="f">${bahtText(c.amt)}</b>)</p>`}
     <p class="i">1.3 ผู้กู้ตกลงกู้ยืมเงินและยอมรับเงื่อนไขการชำระคืนเงินกู้และดอกเบี้ยตามที่กำหนดไว้ในข้อตกลงของกลุ่มบุคคล</p>
     ${v2 ? `<p class="i">1.4 ผู้ค้ำประกันค้ำประกันการกู้ยืมครั้งนี้ตามสัญญาค้ำประกันที่ทำแยกต่างหาก โดยไม่เป็นลูกหนี้ร่วม</p>` : `<p class="i">1.4 ผู้ค้ำประกันยินยอมค้ำประกันการกู้ยืมเงินครั้งนี้และรับผิดชอบตามเงื่อนไขที่กำหนด</p>`}
     ${v2 ? `<p class="i">1.5 ${DOC_AGREEREF} เป็นส่วนหนึ่งของสัญญานี้ หากข้อใดขัดกับสัญญานี้หรือกฎหมาย ให้บังคับตามกฎหมายและสัญญานี้ตามลำดับ</p>` : `<p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>`}
-    <p class="i">1.6 วงเงินกู้สูงสุดของผู้กู้ในสัญญานี้ คำนวณจากระบบเพดานวงเงินของกลุ่มบุคคล โดยพิจารณาจาก<br>
+    ${c.rs ? `<p class="i">1.6 สัญญานี้เป็นการปรับโครงสร้างหนี้เดิม ยอดตามข้อ 1.2 คือเงินต้นคงเหลือที่ผู้กู้รับสภาพหนี้ ไม่ใช่วงเงินกู้ใหม่ จึงไม่ใช้การคำนวณเพดานวงเงินกู้ตามระบบ รายละเอียดการชำระและเงื่อนไขพิเศษอยู่ในข้อ 8</p>` : `    <p class="i">1.6 วงเงินกู้สูงสุดของผู้กู้ในสัญญานี้ คำนวณจากระบบเพดานวงเงินของกลุ่มบุคคล โดยพิจารณาจาก<br>
       &nbsp;&nbsp;&nbsp;(1) ความสามารถในการชำระหนี้รายเดือน &nbsp;(2) ยอดเงินฝากหุ้นประจำ และ &nbsp;(3) จำนวนงวดที่เลือกผ่อนชำระ<br>
       ทั้งนี้ ให้นำอัตราดอกเบี้ยตามที่คณะกรรมการประกาศใช้ ณ วันที่อนุมัติ (ตามข้อ 2.5) มาคำนวณ และผลการคำนวณถือเป็นขอบเขตสูงสุดในการกู้ยืม ไม่สามารถกู้เกินจากนี้ได้</p>
     <div class="calcbox"><b>ผลการคำนวณเพดานวงเงินของผู้กู้รายนี้</b>
@@ -12958,7 +13002,7 @@ function docLoan(c){
           <span class="kh">โดย E<sub>t</sub> = หุ้นเพิ่มงวดที่ t = M × อัตราขั้นบันได</span></td>
           <td class="n"><b>${B(c.amt)}</b></td></tr>
       </tbody></table>
-      <div class="kh">อัตราหุ้นเพิ่ม: งวด 1–12 → 8% · 13–24 → 10% · 25–36 → 12% · 37–48 → 14% · 49–60 → 16% · 61–72 → 18%</div></div>
+      <div class="kh">อัตราหุ้นเพิ่ม: งวด 1–12 → 8% · 13–24 → 10% · 25–36 → 12% · 37–48 → 14% · 49–60 → 16% · 61–72 → 18%</div></div>`}
     <p class="i">1.7 ผู้กู้ตกลงที่จะชำระเงินรายเดือนตามแผนการชำระหนี้ที่แนบท้ายสัญญา ซึ่งประกอบด้วย
       (1) เงินต้น (2) ดอกเบี้ย (3) เงินฝากหุ้นประจำ (4) เงินฝากหุ้นเพิ่มเติม ตามอัตราที่คณะกรรมการกำหนดเป็นหนังสือ
       ทั้งนี้ หากผู้กู้ไม่ชำระครบองค์ประกอบดังกล่าว จะถือว่าเป็นการผิดนัดตามข้อ 3 และให้เป็นไปตามข้อ 2.3</p>`;
@@ -13034,6 +13078,20 @@ function docLoan(c){
     <div class="h">ข้อ 7. การถอนทุนคืนของผู้กู้</div>
     <p class="i2">ผู้กู้ที่ยังมีภาระการค้ำประกันหรือมีหนี้ค้างชำระในกลุ่มบุคคลไม่สามารถขอถอนทุนคืนได้ จนกว่าจะปิดหนี้ทั้งหมด หรือหากเป็นผู้ค้ำประกัน จะต้องปลดภาระการค้ำประกันก่อนจึงจะมีสิทธิ์ขอถอนทุนคืน</p>`;
 
+  const pRS = c.rs ? (() => { const R = c.rs, bd = R.loss === "board", end = R.p1 ? pFrom(pNum(R.p1) + (+c.terms || 1) - 1) : "";
+    return `<div class="h" style="break-after:avoid">ข้อ 8. ข้อตกลงพิเศษว่าด้วยการปรับโครงสร้างหนี้ (ส่วนหนึ่งของสัญญานี้)</div>
+    <p class="i" style="break-inside:avoid">8.1 <b>ที่มา</b> ผู้กู้ค้างชำระหนี้ตามสัญญาเดิมหลายงวดจนไม่อาจผ่อนตามตารางเดิมได้ ${R.ref ? `คณะกรรมการมีมติ (${esc(R.ref)})` : "คณะกรรมการเห็นชอบ"}ให้ปรับโครงสร้างหนี้และทำสัญญาฉบับนี้ แทนการผ่อนชำระตามตารางเดิม ผู้กู้รับสภาพหนี้ตามหนังสือรับสภาพหนี้ที่ทำพร้อมสัญญานี้ซึ่งเป็นส่วนหนึ่งของสัญญานี้</p>
+    <p class="i" style="break-inside:avoid">8.2 <b>ยอดหนี้ตั้งต้น</b> ใช้เงินต้นคงเหลือ <b>${B(c.amt)} บาท</b> เป็นยอดหนี้ตั้งต้น ${bd ? `ค่าสูญเสียรายได้ตามมติคณะกรรมการ <b>${B(R.L)} บาท</b> ผู้กู้ยินยอมให้หักจากทุนเรือนหุ้น <b>${B(R.ded)} บาท</b>${R.S > 0.005 ? (R.mode === "merge" ? ` ส่วนที่ขาด ${B(R.S)} บาท รวมอยู่ในยอดตั้งต้นแล้ว` : R.mode === "waive" ? ` ส่วนที่ขาด ${B(R.S)} บาท ผู้ให้กู้ยกให้ตามมติ` : ` ส่วนที่ขาด ${B(R.S)} บาท ผู้กู้ชำระเป็นเงินสดก่อนลงนาม`) : ""}` : "ไม่คิดค่าสูญเสียรายได้เพิ่ม ผู้ให้กู้งดเรียกดอกเบี้ย ค่าทวงถาม และดอกเบี้ยผิดนัดที่ค้างเดิมไว้ โดยมีเงื่อนไขว่าผู้กู้ปฏิบัติตามสัญญานี้ครบถ้วน"}</p>
+    <p class="i" style="break-inside:avoid">8.3 <b>การชำระใหม่</b> ผ่อน <b>${c.terms}</b> งวด งวดละ <b>${B(R.pmt)} บาท</b>${R.shM ? ` + หุ้นประจำ ${B(R.shM)} บาท = <b>${B(c.inst)} บาท</b>` : ""} ตั้งแต่งวด <b>${R.p1 ? thPer(R.p1) : "………"}</b> ถึงงวด <b>${end ? thPer(end) : "………"}</b> ชำระภายในวันที่ 5 ของทุกเดือน ${R.backSh ? `เงินสะสมหุ้นที่ขาดย้อนหลัง ${B(R.shArr)} บาท ผู้กู้ชำระตามที่คณะกรรมการกำหนด` : "เงินสะสมหุ้นที่ขาดย้อนหลังไม่เรียกเก็บ ให้สะสมต่อตามงวดใหม่"}</p>
+    <p class="i" style="break-inside:avoid">8.4 <b>การผิดข้อตกลง</b> หากผู้กู้ไม่ชำระงวดใดงวดหนึ่งเกิน 30 วันนับแต่ถึงกำหนด หรือไม่ปฏิบัติตามสัญญานี้ ถือว่าผิดข้อตกลง ผู้ให้กู้มีสิทธิ (1) ยกเลิกการงดเรียกเก็บตามข้อ 8.2 และเรียกส่วนที่งดไว้ (2) ถือว่าหนี้ที่เหลือทั้งหมดถึงกำหนดชำระทันที (3) เรียกให้ผู้ค้ำประกันรับผิด</p>
+    <p class="i" style="break-inside:avoid">8.5 <b>ความยินยอมให้ดำเนินการทางกฎหมาย</b> ผู้กู้และผู้ค้ำประกัน<b>ยินยอม</b>ให้ผู้ให้กู้ดำเนินการทางกฎหมายตามข้อตกลงนี้ ได้แก่ ทวงถาม บอกกล่าว ฟ้องผู้กู้และผู้ค้ำประกัน ขอให้ศาลพิพากษาและบังคับคดี โดยหลังส่งหนังสือบอกกล่าวตามข้อ 3.5 แล้ว ผู้ให้กู้ไม่ต้องรอให้ผิดนัดครบ 1 ปีตามข้อ 3.3 และผู้กู้ต้องรับผิดค่าใช้จ่ายในการดำเนินคดี</p>
+    <p class="i" style="break-inside:avoid">8.6 <b>ผู้ค้ำประกัน</b> ได้ทราบและยินยอมให้ปรับโครงสร้างหนี้และผ่อนเวลาตามสัญญานี้ ยืนยันค้ำประกันต่อไปตามสัญญาค้ำประกัน ไม่ถือว่าเป็นการแปลงหนี้ใหม่ และยินยอมตามข้อ 8.5 ทุกประการ</p>
+    <p class="i" style="break-inside:avoid">8.7 สัญญานี้ไม่ทำให้สิทธิเรียกร้องของผู้ให้กู้ตามสัญญาเดิม สัญญาค้ำประกัน และข้อตกลงของกลุ่มบุคคลสิ้นไป การรับชำระหรือผ่อนผันไม่ถือเป็นการสละสิทธิ</p>
+    <table class="kt sg" style="break-inside:avoid"><thead><tr><th style="width:150px">ตำแหน่ง</th><th>ลงชื่อรับทราบและยินยอมตามข้อ 8 ทุกข้อ</th></tr></thead><tbody>
+      <tr><td>ผู้กู้</td><td>ลงชื่อ: ...............................</td></tr>
+      ${[c.g1, c.g2].filter(Boolean).map((g, i) => `<tr><td>ผู้ค้ำประกันที่ ${i + 1}</td><td>ลงชื่อ: ...............................</td></tr>`).join("")}
+    </tbody></table>`; })() : "";
+
   const p6 = `<div class="h">คำยืนยันของผู้กู้และผู้ค้ำประกัน</div>
     ${v2 ? `<p class="i2">${DOC_AFFIRM}</p>` : `<p class="i2">ข้าพเจ้าขอรับรองว่าข้าพเจ้าได้อ่านและเข้าใจข้อตกลงทุกข้อในสัญญานี้โดยละเอียด และยินยอมปฏิบัติตามข้อบังคับ ระเบียบ และมติของคณะกรรมการบริหารกลุ่มบุคคลทุกประการ โดยไม่มีข้อโต้แย้ง และไม่มีสิทธิ์เรียกร้องให้เปลี่ยนแปลงเงื่อนไขของสัญญาในภายหลัง</p>`}
     <table class="kt sg"><thead><tr><th style="width:120px">ตำแหน่ง</th><th>(ชื่อ-นามสกุล ตัวบรรจง)</th><th style="width:190px">ลายเซ็น</th></tr></thead><tbody>
@@ -13056,7 +13114,8 @@ function docLoan(c){
     <p class="kh">หมายเหตุ: 1. คณะกรรมการทั้ง 3 คนมีสิทธิ์แสดงความเห็น แต่ไม่ได้มีอำนาจตัดสิน &nbsp; 2. ประธานกลุ่มบุคคลเป็นผู้อนุมัติขั้นสุดท้าย</p>
     <p class="i2 star">“เอกสารแนบท้าย: ตารางชำระหนี้รายเดือนตามระบบคำนวณเพดานกู้ของกลุ่มบุคคลฯ ถือเป็นส่วนหนึ่งของสัญญานี้ และมีผลผูกพันเช่นเดียวกับข้อความในสัญญา”</p>`;
 
-  return [p1,p2,p3,p4,p5,p6].map((b,i)=>pg(i+1,6,b,"ผู้กู้")).join("");
+  const PS = [p1,p2,p3,p4,p5].concat(c.rs ? [pRS] : [], [p6]);
+  return PS.map((b,i)=>pg(i+1,PS.length,b,"ผู้กู้")).join("");
 }
 
 /* ---------- 2) สัญญาค้ำประกัน (5 หน้า ต่อผู้ค้ำ 1 คน) ---------- */
