@@ -877,13 +877,61 @@ var BK_KEEP   = 45;
 var SHEET_LOG = "ประวัติการบันทึก";
 var LOG_KEEP  = 1000;
 
+/* โฟลเดอร์สำรอง 2 แห่งที่เชื่อมกัน: ทุกไฟล์สำรองลงทั้งสองที่ และไฟล์ที่มีแห่งเดียวจะถูกคัดลอกไปอีกแห่งให้ครบ
+   รหัสโฟลเดอร์ใส่ในไฟล์ส่วนตัวที่วางใน Apps Script เท่านั้น (หรือในคุณสมบัติสคริปต์ BK_FOLDER / BK_MIRROR) ห้ามใส่ในไฟล์ที่ขึ้น GitHub */
+var BK_FOLDER_DEFAULT = "";
+var BK_MIRROR_DEFAULT = "";
+var BK_SYNC_MAX = 60;
 function setupBackup(){
-  var f = bkFolder_();
-  return "พร้อมแล้ว — โฟลเดอร์สำรองใน Drive: " + f.getUrl();
+  var f = bkFolder_(), msg = "พร้อมแล้ว — โฟลเดอร์สำรองใน Drive: " + f.getUrl();
+  if(bkMirrorId_()){ bkMirror_(); var st = bkMirrorSt_(); msg += " · โฟลเดอร์สำรองที่ 2: " + (st && st.ok ? "เชื่อมแล้ว (คัดลอกให้ครบ " + st.copied + " ไฟล์)" : "ยังเชื่อมไม่ได้ — " + (st ? st.msg : "ไม่ทราบสาเหตุ")); }
+  return msg;
 }
+function syncBackupFolders(){ bkMirror_(); var st = bkMirrorSt_(); return st ? (st.ok ? "เชื่อมโฟลเดอร์สำรองแล้ว คัดลอกให้ครบ " + st.copied + " ไฟล์" : "เชื่อมไม่ได้: " + st.msg) : "ยังไม่ได้ตั้งโฟลเดอร์สำรองที่ 2"; }
 function bkFolder_(){
+  var id = BK_FOLDER_DEFAULT || prop_("BK_FOLDER");
+  if(id){ try{ return DriveApp.getFolderById(id); }catch(err){} }
   var it = DriveApp.getFoldersByName(BK_FOLDER);
   return it.hasNext() ? it.next() : DriveApp.createFolder(BK_FOLDER);
+}
+function bkMirrorId_(){ return BK_MIRROR_DEFAULT || prop_("BK_MIRROR"); }
+function bkMirrorSt_(){ try{ return JSON.parse(prop_("BK_MIRROR_ST") || "null"); }catch(err){ return null; } }
+function bkIsBk_(name){ return /^kbk-.*\.json$/.test(name); }
+function bkFilesBy_(folder){ var m = {}, it = folder.getFiles(); while(it.hasNext()){ var x = it.next(); if(!(x.getName() in m)) m[x.getName()] = x; } return m; }
+function bkSubsBy_(folder){ var m = {}, it = folder.getFolders(); while(it.hasNext()){ var x = it.next(); if(!(x.getName() in m)) m[x.getName()] = x; } return m; }
+/* คัดลอกไฟล์ที่ขาดไปมาให้ครบทั้งสองฝั่ง · ไฟล์สำรอง kbk-*.json นับเฉพาะ BK_KEEP ไฟล์ล่าสุด (เรียงตามชื่อซึ่งมีวันเวลา) กันไฟล์เก่าที่ลบแล้วกลับมา */
+function bkSyncDir_(a, b, depth, st, top){
+  var fa = bkFilesBy_(a), fb = bkFilesBy_(b), keep = null, n;
+  if(top){ var names = []; for(n in fa) if(bkIsBk_(n)) names.push(n); for(n in fb) if(bkIsBk_(n) && names.indexOf(n) < 0) names.push(n);
+    names.sort(); names.reverse(); keep = {}; names.slice(0, BK_KEEP).forEach(function(x){ keep[x] = 1; }); }
+  var okName = function(nm){ return !(top && bkIsBk_(nm)) || !!keep[nm]; };
+  [[fa, fb, b], [fb, fa, a]].forEach(function(p){
+    for(n in p[0]){ if(n in p[1] || !okName(n)) continue; if(st.n >= BK_SYNC_MAX){ st.more = true; return; } p[0][n].makeCopy(n, p[2]); st.n++; }
+  });
+  if(depth < 2){
+    var sa = bkSubsBy_(a), sb = bkSubsBy_(b), nm2;
+    for(nm2 in sa) if(!(nm2 in sb)) sb[nm2] = b.createFolder(nm2);
+    for(nm2 in sb) if(!(nm2 in sa)) sa[nm2] = a.createFolder(nm2);
+    for(nm2 in sa) bkSyncDir_(sa[nm2], sb[nm2], depth + 1, st, false);
+  }
+}
+function bkPrune_(f){
+  var all = [], it = f.getFiles();
+  while(it.hasNext()){ var x = it.next(); if(bkIsBk_(x.getName())) all.push(x); }
+  all.sort(function(a, b){ return a.getName() < b.getName() ? 1 : a.getName() > b.getName() ? -1 : 0; });
+  for(var i = BK_KEEP; i < all.length; i++) all[i].setTrashed(true);
+}
+function bkMirror_(){
+  var id = bkMirrorId_(); if(!id) return;
+  var st = {n:0, more:false};
+  try{
+    var m = DriveApp.getFolderById(id), p = bkFolder_();
+    if(m.getId() === p.getId()) throw new Error("โฟลเดอร์ที่ 2 เป็นโฟลเดอร์เดียวกับโฟลเดอร์หลัก");
+    bkSyncDir_(p, m, 0, st, true); bkPrune_(p); bkPrune_(m);
+    setProp_("BK_MIRROR_ST", JSON.stringify({ok:true, at:now_(), copied:st.n, more:st.more, url:m.getUrl()}));
+  }catch(err){
+    setProp_("BK_MIRROR_ST", JSON.stringify({ok:false, at:now_(), msg:String((err && err.message) || err).slice(0, 220)}));
+  }
 }
 function counts_(o){
   var nw = (o && o.nw) || {};
@@ -894,10 +942,8 @@ function bkSave_(txt, tag){
   var f = bkFolder_();
   var name = "kbk-" + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd-HHmm") + (tag ? "-" + tag : "") + ".json";
   f.createFile(name, txt, MimeType.PLAIN_TEXT);
-  var all = [], it = f.getFiles();
-  while(it.hasNext()) all.push(it.next());
-  all.sort(function(a, b){ return b.getDateCreated() - a.getDateCreated(); });
-  for(var i = BK_KEEP; i < all.length; i++) all[i].setTrashed(true);
+  bkPrune_(f);
+  bkMirror_();                       // สำเนาลงโฟลเดอร์ที่ 2 ทุกครั้งที่สำรอง (ถ้าตั้งไว้) · ล้มเหลวไม่ทำให้การสำรองหลักล้ม
   return name;
 }
 function bkAuto_(oldTxt, old, nu){
@@ -916,9 +962,11 @@ function bkNow_(tag){
 }
 function bkList_(){
   var f = bkFolder_(), out = [], it = f.getFiles();
-  while(it.hasNext()){ var x = it.next(); out.push({id:x.getId(), name:x.getName(), time:Utilities.formatDate(x.getDateCreated(), TZ, "yyyy-MM-dd HH:mm"), ts:x.getDateCreated().getTime(), size:x.getSize()}); }
+  while(it.hasNext()){ var x = it.next(), t = /^kbk-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)/.exec(x.getName());
+    out.push({id:x.getId(), name:x.getName(), time:t ? t[1] + "-" + t[2] + "-" + t[3] + " " + t[4] + ":" + t[5] : Utilities.formatDate(x.getDateCreated(), TZ, "yyyy-MM-dd HH:mm"), ts:t ? Date.UTC(+t[1], +t[2] - 1, +t[3], +t[4], +t[5]) : x.getDateCreated().getTime(), size:x.getSize()}); }
   out.sort(function(a, b){ return b.ts - a.ts; });
-  return {ok:true, list:out.slice(0, BK_KEEP), folder:f.getUrl()};
+  var mid = bkMirrorId_(), ms = mid ? (bkMirrorSt_() || {ok:false, msg:"ยังไม่เคยเชื่อม — กดสำรองลง Drive ตอนนี้ 1 ครั้ง"}) : null;
+  return {ok:true, list:out.slice(0, BK_KEEP), folder:f.getUrl(), mirror:ms};
 }
 function bkGet_(id){
   var f = DriveApp.getFileById(String(id));
@@ -1400,6 +1448,7 @@ function onOpen(){
     .addItem("ตั้งค่ากุญแจ AI (AI_KEY)", "menuKey")
     .addSeparator()
     .addItem("สำรองข้อมูลเป็นไฟล์ JSON ใน Drive", "menuBackup")
+    .addItem("เชื่อมโฟลเดอร์สำรอง 2 แห่งให้ครบตรงกัน", "menuBkSync")
     .addToUi();
 }
 
@@ -1450,6 +1499,7 @@ function menuKey(){
   ui.alert("ใส่กุญแจแล้ว ลองกด «3) เช็คว่าระบบพร้อมใช้หรือยัง» อีกครั้ง");
 }
 
+function menuBkSync(){ SpreadsheetApp.getUi().alert(syncBackupFolders()); }
 function menuBackup(){
   var txt = JSON.stringify(readPacked_());
   var name = "kbk-backup-" + Utilities.formatDate(new Date(), TZ, "yyyyMMdd-HHmm") + ".json";

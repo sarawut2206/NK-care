@@ -14038,7 +14038,7 @@ function drawNWBk(){
   if(tab !== 41){ el.innerHTML = ""; return; }
   const W = S.bk || (S.bk = {list:null, hist:null, err:"", loading:false}), online = !!(inGAS || REMOTE), cur = bkSum(pack()), size = JSON.stringify(pack()).length;
   const load = async () => { W.loading = true; W.err = "";
-    try{ const a = bkJson(await gas("listBackups", "")); W.list = a.list || []; W.folder = a.folder || ""; }catch(e){ W.list = []; W.err = String((e && e.message) || e); }
+    try{ const a = bkJson(await gas("listBackups", "")); W.list = a.list || []; W.folder = a.folder || ""; W.mirror = a.mirror || null; }catch(e){ W.list = []; W.err = String((e && e.message) || e); }
     try{ const h = bkJson(await gas("saveHistory", "")); W.hist = h.list || []; }catch(e){ W.hist = []; }
     W.loading = false; if(tab === 41) drawNWBk(); };
   if(online && W.list === null && !W.loading) load();
@@ -14053,6 +14053,7 @@ function drawNWBk(){
     ${online && W.err ? `<div class="keybox" style="border-left:4px solid #C0202E"><b>ระบบสำรองอัตโนมัติบน Drive ยังไม่ทำงาน</b> — ${esc(W.err)}<br>วิธีเปิด (ทำครั้งเดียว): ① วาง <code>Code.gs</code> ฉบับใหม่ใน Apps Script ② เลือกฟังก์ชัน <code>setupBackup</code> แล้วกด ▶ เรียกใช้ → อนุญาตสิทธิ์ Drive ③ Deploy → Manage deployments → ✏️ → New version → Deploy <button class="ghost sm" id="bk_re">ลองตรวจอีกครั้ง</button></div>` : ""}
     <div class="card"><div class="eyebrow">☁ ไฟล์สำรองอัตโนมัติบน Google Drive${W.folder ? ` <a href="${esc(W.folder)}" target="_blank" rel="noopener" class="hint">เปิดโฟลเดอร์</a>` : ""}</div>
       <p class="hint" style="margin:0 0 8px">ระบบสำรองให้เองวันละ 1 ไฟล์ (ตอนบันทึกครั้งแรกของวัน) และสำรองทันทีถ้าจำนวนข้อมูลลดลงผิดปกติ · เก็บ 45 ไฟล์ล่าสุด</p>
+      ${online && W.mirror ? (W.mirror.ok ? `<div class="hint" style="margin:0 0 8px;color:#0F6B4A">🔗 เชื่อมกับโฟลเดอร์สำรองที่ 2 แล้ว — ทุกไฟล์สำรองลงทั้งสองที่ · ซิงก์ล่าสุด ${esc(bkTime(W.mirror.at))}${W.mirror.more ? " (ยังคัดลอกไม่ครบ จะต่อให้ในการสำรองครั้งถัดไป)" : ""}${W.mirror.url ? ` <a href="${esc(W.mirror.url)}" target="_blank" rel="noopener">เปิดโฟลเดอร์ที่ 2</a>` : ""}</div>` : `<div class="keybox" style="border-left:4px solid #C0202E;margin:0 0 8px"><b>โฟลเดอร์สำรองที่ 2 ยังเชื่อมไม่ได้</b> — ${esc(W.mirror.msg || "")}<br>ตรวจว่าบัญชีที่ Deploy Apps Script มีสิทธิ์ «ผู้แก้ไข» ในโฟลเดอร์นั้น แล้วกด «สำรองลง Drive ตอนนี้» อีกครั้ง</div>`) : ""}
       ${!online ? '<p class="hint">ต้องเปิดจากลิงก์ Google Sheets ก่อน</p>' : W.list === null ? '<p class="hint">กำลังโหลด…</p>' : !W.list.length ? '<p class="hint">ยังไม่มีไฟล์สำรอง</p>'
         : `<div class="tbl" style="max-height:300px"><table><thead><tr><th class="l">วัน-เวลาที่สำรอง</th><th class="l">ชื่อไฟล์</th><th>ขนาด</th><th></th></tr></thead><tbody>${W.list.map(f => `<tr><td class="l">${bkTime(f.time)}</td><td class="l hint">${esc(f.name)}</td><td class="amt">${bkKB(f.size)}</td><td><button class="ghost sm" data-bkr="${esc(f.id)}|${esc(f.name)}">↩ กู้คืนรุ่นนี้</button></td></tr>`).join("")}</tbody></table></div>`}</div>
     <div class="card"><div class="eyebrow">📂 กู้คืนจากไฟล์ในเครื่อง</div>
