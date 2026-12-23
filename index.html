@@ -3327,7 +3327,12 @@ function nwBreakHTML(x, editable){
 
 function nwAllView(x){
   const st = nwState(x), warn = nwIntegrity(x);
-  return `${warn.length ? `<div class="keybox" style="border-left:3px solid var(--red);margin:0 0 10px">${warn.map(w => `<p class="hint" style="margin:3px 0;color:var(--danger)">⚠ ${w}</p>`).join("")}</div>` : ""}
+  const d0 = nwDebt0(x), dd = has(x.debtF) ? r2(x.debtF - d0) : 0, dk = x.acc && x.acc.sam ? "sam" : x.acc && x.acc.dk ? "dk" : "", over = !!has(x.debtF) && Math.abs(dd) > 0.005 && !!dk;
+  const tied = r2((+(x.acc && x.acc.sam && x.acc.sam.share0) || 0) + (+(x.acc && x.acc.dk && x.acc.dk.share0) || 0));
+  const fixBtns = over ? `<div class="bar" style="margin:6px 0 2px;flex-wrap:wrap"><button class="sm" data-ifx="debtAdd" title="ปรับหนี้ยกมา${dk === "sam" ? "สามัญ" : "ดูแลกัน"} ${dd > 0 ? "เพิ่ม" : "ลด"} ${B(Math.abs(dd))} ให้รวมเท่าใบสรุป">แก้ให้ตรงใบสรุป (${dd > 0 ? "+" : "−"}${B(Math.abs(dd))} ที่หนี้ยกมา${dk === "sam" ? "สามัญ" : "ดูแลกัน"})</button>
+      <button class="ghost sm" data-ifx="debtF" title="ถือว่าผลรวมสองสัญญาถูก แก้ตัวเลขในใบสรุปให้ตรง — หนี้ของสัญญาไม่เปลี่ยน">ใช้ผลรวมสองสัญญา ${B(d0)} (ไม่แตะหนี้)</button></div>` : "";
+  return `${warn.length ? `<div class="keybox" style="border-left:3px solid var(--red);margin:0 0 10px">${warn.map(w => `<p class="hint" style="margin:3px 0;color:var(--danger)">⚠ ${w}</p>`).join("")}${fixBtns}</div>` : ""}
+    ${tied > 0.005 ? `<div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><button class="ghost sm" data-ifx="shFree" title="หุ้นเป็นกองเดียวของสมาชิก ย้ายหุ้นยกมาที่ผูกกับสัญญาไปอยู่ที่ฝากหุ้น">🪙 ย้ายหุ้นยกมา ${B(tied)} ไปอยู่ที่ «ฝากหุ้น»</button><span class="hint">ยอดหุ้นรวมไม่เปลี่ยน — แค่ย้ายแถวให้ตรงความจริง</span></div>` : ""}
     <div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><b>บันทึกงวดใหม่ที่:</b>
       ${NW_ACC.map(k => `<button class="ghost sm" data-vt="${k}">${NW_ACCN[k]}</button>`).join("")}
       <span class="hint">ตารางนี้รวมทุกสัญญา · บันทึก/แก้ไข/นำเข้าตารางผ่อนทำที่แท็บของแต่ละประเภท</span></div>
@@ -4160,6 +4165,12 @@ function drawNW(kind){
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
   $("nw_p2").onclick = () => nwPrint(nwSumDoc(x, nwDivCfg()));
   el.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { S.npv[x.no] = b.dataset.vt; S.nf = null; drawNW(kind); });
+  el.querySelectorAll("[data-ifx]").forEach(b => b.onclick = () => { const f = b.dataset.ifx, d0 = nwDebt0(x), dk = x.acc && x.acc.sam ? "sam" : "dk";
+    if(f === "debtAdd"){ const dl = r2(x.debtF - d0); if(!confirm(`${x.no} ${x.name}\nปรับ «หนี้ยกมา${dk === "sam" ? "สินเชื่อสามัญ" : "สินเชื่อดูแลกัน"}» ${dl > 0 ? "เพิ่ม" : "ลด"} ${B(Math.abs(dl))} บาท ให้รวมสองสัญญาเท่าใบสรุป ${B(x.debtF)}\n\nหนี้คงเหลือของคนนี้จะเปลี่ยนตาม — ทำเมื่อมั่นใจว่าใบสรุปถูกต้อง`)) return; nwAccRef(x, dk).debt0 = r2((+x.acc[dk].debt0 || 0) + dl); }
+    else if(f === "debtF"){ if(!confirm(`${x.no} ${x.name}\nตั้ง «หนี้ยกมารวมตามใบสรุป» ใหม่เป็น ${B(d0)} ให้ตรงกับที่แยกไว้ในสองสัญญา\nยอดหนี้ของสัญญาไม่เปลี่ยน`)) return; x.debtF = d0; }
+    else if(f === "shFree"){ const t = r2((+(x.acc.sam && x.acc.sam.share0) || 0) + (+(x.acc.dk && x.acc.dk.share0) || 0)); if(!confirm(`${x.no} ${x.name}\nย้ายหุ้นยกมา ${B(t)} บาท ที่ผูกกับสัญญา ไปอยู่ที่ «ฝากหุ้น (ไม่ผูกสัญญา)»\n\nหุ้นรวมของสมาชิกไม่เปลี่ยน แถวสินเชื่อจะแสดงหุ้นเฉพาะที่เพิ่ม/หักตั้งแต่ ม.ค.69 (อาจติดลบถ้าถูกหักไปชำระ)`)) return;
+      if(x.acc.sam) x.acc.sam.share0 = 0; if(x.acc.dk) x.acc.dk.share0 = 0; }
+    save(); drawNW(kind); toast("แก้แล้ว"); });
   el.querySelectorAll("[data-eago]").forEach(b => b.onclick = () => { S.ea = S.ea || {mode:"rule"}; S.ea.no = b.dataset.eago; goTab(40); });
   // แก้ยอดยกมา (ระดับคน: ชื่อ/หุ้นรวม · ระดับบัญชีย่อย: หนี้ หุ้น งวดละ หุ้นประจำ/เพิ่ม)
   el.querySelectorAll("[data-no]").forEach(i => i.onchange = () => {
