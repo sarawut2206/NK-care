@@ -12875,7 +12875,8 @@ const FIN2    = () => (BOARD.list.filter(z=>z.r==="กรรมการฝ่�
 const DEBT    = () => bd("กรรมการฝ่ายติดตามหนี้");
 const SECR    = () => bd("เลขานุการ");
 // ช่องลงชื่อพร้อมชื่อในวงเล็บ
-const CHS = () => (S.nw && S.nw.sig) ? '<img class="chsig" alt="" style="position:absolute;left:50%;transform:translateX(-50%);height:54px;width:auto;max-width:80%;pointer-events:none" src="' + S.nw.sig + '">' : "";
+const nwSgOn = () => !!(S.nw && S.nw.sig && S.nw.sgUse && S.nw.sgUse.print);
+const CHS = () => nwSgOn() ? '<img class="chsig" alt="" style="position:absolute;left:50%;transform:translateX(-50%);height:54px;width:auto;max-width:80%;pointer-events:none" src="' + S.nw.sig + '">' : "";
 const sigOf = (role, name) => `<div class="ksig"><div class="sp">${name && name === CHAIR() ? CHS() : ""}</div>
   <div class="ln">ลงชื่อ ..............................................</div>
   <div>( ${esc(name||"..............................................")} )</div>
@@ -16300,7 +16301,7 @@ function nwPtlMember(x, C){
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.length || rc.concat(dv).some(q => q.html.includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -16590,9 +16591,10 @@ function nwPrSet(id, on){
 const NW_CTL = {pv:null};
 function nwCtlItems(){
   const C = nwPtlCfg(), cur = nwCurP(), ppl = NW.people(), lpd = nwLastPaidP(), top = lpd && pNum(lpd) < pNum(cur) ? lpd : cur;
-  const months = Array.from({length:4}, (_, i) => pFrom(pNum(top) - i)).filter(p => pNum(p) >= pNum(P_ANCHOR)), out = {pr:[], an:[], rc:[], st:[], dv:[]};
+  const months = Array.from({length:4}, (_, i) => pFrom(pNum(top) - i)).filter(p => pNum(p) >= pNum(P_ANCHOR)), out = {sg:[], pr:[], an:[], rc:[], st:[], dv:[]};
+  out.sg.push({id:"print", t:"เอกสารพิมพ์ทั้งหมด (สัญญา · ใบยินยอม · เอกสารแนบ · ชุดโอนหุ้น/หนี้)", s:S.nw.sig ? "ปกติเว้นช่องไว้ให้เซ็นสด" : "ปกติเว้นช่องไว้ให้เซ็นสด · ยังไม่ได้เลือกไฟล์ลายเซ็น", on:nwSgOn()});
   nwPrList().filter(a => a.sent || a.ok).forEach(a => out.pr.push({id:a.id, t:a.title, s:"แสดงที่: " + NW_PRD[a.dest || "pr"], on:!!a.ok, dest:a.dest || "pr", img:a.img, note:a.ok ? "อนุมัติเมื่อ " + (a.okAt || "") : "ส่งมาจากหน้าประชาสัมพันธ์ รออนุมัติ"}));
-  nwAnnList().slice().sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).forEach(a => out.an.push({id:a.id, t:`ประกาศที่ ${a.no}/${a.yr}`, s:a.title, on:!!a.pub, ok:a.st === "ประกาศใช้", note:a.pub ? "ลงวันที่ " + nwAnnDay(a.pd || a.d) : a.st === "ประกาศใช้" ? "ยังไม่ได้ประกาศ" : "สถานะ: " + a.st}));
+  nwAnnList().slice().sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).forEach(a => out.an.push({sgOk:!!a.sgOk, id:a.id, t:`ประกาศที่ ${a.no}/${a.yr}`, s:a.title, on:!!a.pub, ok:a.st === "ประกาศใช้", note:a.pub ? "ลงวันที่ " + nwAnnDay(a.pd || a.d) : a.st === "ประกาศใช้" ? "ยังไม่ได้ประกาศ" : "สถานะ: " + a.st}));
   months.forEach(p => { const L = ppl.map(x => ({x, c:nwRc(x, p)})).filter(a => nwRcShow(a.x, p, a.c, lpd)); if(!L.length) return;
     const seen = L.filter(a => nwPtlSeen(a.x.no, p, C)).length, wait = L.filter(a => nwRcPaid(a.x, p) && !nwPtlSeen(a.x.no, p, C)).length; out.rc.push({id:p, t:nwPFull(p), n:L.length, seen, wait}); });
   months.forEach(p => out.st.push({id:p, t:nwPFull(p), on:!!C.perf[p], at:C.perf[p] ? C.perf[p].at : ""}));
@@ -16618,12 +16620,22 @@ function nwCtlPv(){
     else if(!a.ok) me.pr = (me.pr || []).concat([{id:a.id, title:a.title, note:a.note || "", img:a.img, at:"ตัวอย่าง"}]);
     note = a.ok ? "✅ รายการนี้ สมาชิกเห็นแล้ว (" + NW_PRD[a.dest] + ")" : "⏳ ตัวอย่าง — ยังไม่โชว์ให้สมาชิก จนกว่าจะกดอนุมัติ (จะโชว์ที่: " + NW_PRD[a.dest] + ")"; }
   else { const a = nwAnnList().find(q => q.id === v.id); if(!a) return; me = nwPtlMember(x, c); g = g0();
-    if(!a.pub){ me.an = [Object.assign(nwAnnItem(a), {at:"ตัวอย่าง"})].concat(me.an); me.sg = (S.nw && S.nw.sig) || ""; }
-    note = a.pub ? "✅ ประกาศนี้ สมาชิกเห็นแล้ว" : "⏳ ตัวอย่าง — ยังไม่โชว์ให้สมาชิก จนกว่าจะกดอนุมัติ" + (S.nw.sig ? "" : " · ⚠ ยังไม่มีลายเซ็นประธาน"); }
+    if(!a.pub){ me.an = [Object.assign(nwAnnItem(a), {at:"ตัวอย่าง"})].concat(me.an); me.sg = (a.sgOk && S.nw && S.nw.sig) || ""; }
+    note = a.pub ? "✅ ประกาศนี้ สมาชิกเห็นแล้ว" : "⏳ ตัวอย่าง — ยังไม่โชว์ให้สมาชิก จนกว่าจะกดอนุมัติ" + (a.sgOk ? (S.nw.sig ? " · ✍ ใส่ลายเซ็น" : " · ⚠ ติ๊กใส่ลายเซ็นไว้ แต่ยังไม่ได้เลือกไฟล์ลายเซ็น") : " · เซ็นสด (ไม่ใส่ลายเซ็น)"); }
   n.textContent = note; nwPtlPreview({me, group:g}, kind, pick, "ctl_pv");
+}
+function nwSgAnn(id){
+  const a = nwAnnList().find(q => q.id === id); if(!a) return; const on = !a.sgOk;
+  if(on && !S.nw.sig){ alert("ยังไม่ได้เลือกไฟล์ลายเซ็น — ไปที่ «ทะเบียนประกาศ» เลือกไฟล์ลายเซ็นก่อน (ทำครั้งเดียว)"); goTab(50); return; }
+  if(!confirm(on ? `อนุมัติให้ใส่ลายเซ็นประธานในประกาศที่ ${a.no}/${a.yr} ?` : `ยกเลิก — ประกาศที่ ${a.no}/${a.yr} จะไม่มีลายเซ็น (เว้นไว้เซ็นสด)?`)) return;
+  S.nw.ann = nwAnnList().map(q => Object.assign({}, q, q.id === id ? {sgOk:on} : {})); save();
+  if(tab === 60) drawNWCtl(); if(tab === 50) drawNWDoc(); if(a.pub) setTimeout(() => nwPtlPublish(true), 200); toast(on ? "ใส่ลายเซ็นในประกาศนี้แล้ว" : "ยกเลิกลายเซ็นในประกาศนี้แล้ว (เซ็นสด)");
 }
 function nwCtlDo(k, id, on){
   const C = nwPtlCfg();
+  if(k === "sg"){ if(on && !S.nw.sig){ alert("ยังไม่ได้เลือกไฟล์ลายเซ็น — ไปที่ «ทะเบียนประกาศ» เลือกไฟล์ลายเซ็นก่อน (ทำครั้งเดียว)"); goTab(50); return; }
+    if(!confirm(on ? "อนุมัติให้ใส่ลายเซ็นประธานในเอกสารพิมพ์ทุกฉบับ (สัญญา ใบยินยอม เอกสารแนบ ชุดโอน)?\nปิดได้ทุกเมื่อที่ศูนย์ควบคุม" : "ยกเลิกการใส่ลายเซ็นในเอกสารพิมพ์ — กลับไปเว้นช่องให้เซ็นสด?")) return;
+    S.nw.sgUse = Object.assign({}, S.nw.sgUse, {print:on}); save(); drawNWCtl(); toast(on ? "เปิดการใส่ลายเซ็นในเอกสารพิมพ์แล้ว" : "ปิดแล้ว — เอกสารพิมพ์เว้นช่องให้เซ็นสด"); return; }
   if(k === "pr"){ const a = nwPrList().find(q => q.id === id); if(!a) return;
     if(!confirm(on ? `อนุมัติ «${a.title}»\nโชว์ที่: ${NW_PRD[a.dest || "pr"]}\nสมาชิกทุกคนจะเห็นทันที${a.dest === "an" ? " และเด้งป๊อปอัปแจ้งเตือน" : ""}?` : `ถอน «${a.title}» ไม่ให้สมาชิกเห็น?`)) return;
     nwPrSet(id, on); toast(on ? "อนุมัติแล้ว กำลังส่งไปยังแอปสมาชิก…" : "ถอนแล้ว กำลังส่งไปยังแอปสมาชิก…"); return; }
@@ -16631,7 +16643,7 @@ function nwCtlDo(k, id, on){
   else if(k === "dv"){ if(!confirm(on ? "อนุมัติรอบปันผลนี้ให้สมาชิกทุกคนเห็นในแอป?" : "ถอนรอบปันผลนี้ ไม่ให้สมาชิกเห็น?")) return; nwPtlSetDv(id, on); }
   else if(k === "st"){ if(on) nwPtlPerfOk(id); else nwPtlPerfDel(id); return; }
   else { const a = nwAnnList().find(q => q.id === id); if(!a) return;
-    if(on){ if(!S.nw.sig && confirm("ยังไม่ได้ใส่ลายเซ็นประธาน — ประกาศจะไม่มีลายเซ็น\nกด «ตกลง» เพื่อไปเลือกไฟล์ลายเซ็นในทะเบียนประกาศก่อน หรือ «ยกเลิก» เพื่อประกาศโดยไม่มีลายเซ็น")){ goTab(50); return; }
+    if(on){ if(a.sgOk && !S.nw.sig && confirm("ยังไม่ได้ใส่ลายเซ็นประธาน — ประกาศจะไม่มีลายเซ็น\nกด «ตกลง» เพื่อไปเลือกไฟล์ลายเซ็นในทะเบียนประกาศก่อน หรือ «ยกเลิก» เพื่อประกาศโดยไม่มีลายเซ็น")){ goTab(50); return; }
       if(!confirm(`ประกาศ ${a.no}/${a.yr} เรื่อง ${a.title}\nลงวันที่ ${nwAnnSum(nwToday())} · ให้สมาชิกทุกคนเห็น และเด้งป๊อปอัปแจ้งเตือนเมื่อเปิดแอป?` + (a.st === "ร่าง" ? "\n\n⚠ ฉบับนี้ยังเป็นร่าง" : ""))) return; nwAnnPublish([id], "on"); return; }
     if(!confirm(`ถอนประกาศ ${a.no}/${a.yr} ไม่ให้สมาชิกเห็น?`)) return; nwAnnPublish([id], "off"); return; }
   toast(on ? "อนุมัติแล้ว กำลังส่งไปยังแอปสมาชิก…" : "ถอนแล้ว กำลังส่งไปยังแอปสมาชิก…"); drawNWCtl();
@@ -16650,8 +16662,9 @@ function drawNWCtl(){
   const grn = t => `<span class="pill grn">${t}</span>`, amb = t => `<span class="pill amb">${t}</span>`, gry = t => `<span class="pill">${t}</span>`;
   const sec = (t, h, list) => `<div class="ctl-h">${t}${h ? ` <span class="hint" style="font-weight:400">${h}</span>` : ""}</div>${list.join("") || '<p class="hint" style="margin:4px 0">ยังไม่มีรายการ</p>'}`;
   const prSel = q => `<select data-cdest="${esc(q.id)}" ${q.on || busy ? "disabled" : ""} title="เลือกว่าจะโชว์ที่ไหน" style="width:auto;max-width:210px;font-size:13px"><option value="pr" ${q.dest === "pr" ? "selected" : ""}>โชว์ที่: แท็บประชาสัมพันธ์</option><option value="an" ${q.dest === "an" ? "selected" : ""}>โชว์ที่: ประกาศ (ป๊อปอัป)</option></select>`;
+  const sgR = I.sg.map(q => row("sg", q.id, "✍", q.t, q.s, q.on ? amb("ใส่ลายเซ็นอยู่") : grn("เซ็นสด (ไม่ใส่)"), q.on ? bNo("sg", q.id).replace("↩ ถอน", "↩ ยกเลิกการใส่") : bOk("sg", q.id, "✅ อนุมัติให้ใส่")));
   const pr = I.pr.map(q => row("pr", q.id, "📢", q.t, q.s + " · " + q.note, q.on ? grn("โชว์อยู่") : amb("รออนุมัติ"), prSel(q) + (q.on ? bNo("pr", q.id) : bOk("pr", q.id))));
-  const an = I.an.map(q => row("an", q.id, "📣", q.t, q.s + " · " + q.note, q.on ? grn("โชว์อยู่") : q.ok ? amb("รออนุมัติ") : gry("ร่าง"), q.on ? bNo("an", q.id) : bOk("an", q.id)));
+  const an = I.an.map(q => row("an", q.id, "📣", q.t, q.s + " · " + q.note, q.on ? grn("โชว์อยู่") : q.ok ? amb("รออนุมัติ") : gry("ร่าง"), (q.sgOk ? `<button class="ghost sm" data-csg="${esc(q.id)}" ${busy ? "disabled" : ""} title="ประกาศนี้ใส่ลายเซ็น — กดเพื่อยกเลิก">✍ ใส่ลายเซ็น ✓</button>` : `<button class="ghost sm" data-csg="${esc(q.id)}" ${busy ? "disabled" : ""} title="ตอนนี้เว้นไว้ให้เซ็นสด — กดเพื่อใส่ลายเซ็น">✍ เซ็นสด</button>`) + (q.on ? bNo("an", q.id) : bOk("an", q.id))));
   const rc = I.rc.map(q => row("rc", q.id, "🧾", "ใบเสร็จ " + q.t, q.seen === q.n ? `สมาชิก ${q.n} คนเห็นครบแล้ว` : `เห็นแล้ว ${q.seen}/${q.n} คน` + (q.wait ? ` · ชำระแล้วรออนุมัติ ${q.wait}` : ""),
     q.seen === q.n ? grn("โชว์ครบ") : q.seen ? amb(`โชว์ ${q.seen}/${q.n}`) : amb("ยังไม่โชว์"), (q.seen < q.n ? bOk("rc", q.id, q.seen ? "✅ อนุมัติที่เหลือ" : "") : "") + (q.seen ? bNo("rc", q.id) : "")));
   const st = I.st.map(q => row("st", q.id, "📊", "ผลประกอบการ " + q.t, q.on ? "อนุมัติเมื่อ " + q.at : "ตัวเลขรับชำระ ดอกเบี้ย ค่าใช้จ่ายของเดือนนี้", q.on ? grn("โชว์อยู่") : amb("ยังไม่โชว์"), (q.on ? bOk("st", q.id, "🔄 อัปเดตตัวเลข") + bNo("st", q.id) : bOk("st", q.id))));
@@ -16668,6 +16681,7 @@ function drawNWCtl(){
       <p class="hint" style="margin:6px 0 0">วิธีใช้ ① แตะรายการ ดูตัวอย่างด้านขวา ② ถูกต้องแล้วกด ✅ อนุมัติ — สมาชิกเห็นทันที (ส่งให้เอง) ③ ผิดพลาดกด ↩ ถอนได้ทุกเมื่อ · ปุ่ม «ส่งข้อมูลให้สมาชิก» ใช้เมื่อแก้ตัวเลขรับชำระ/เงินกู้แล้วอยากให้ยอดของสมาชิกอัปเดต</p></div>
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
       <div class="card" style="flex:1 1 440px;min-width:0;margin:0">
+        ${sec("✍ ลายเซ็นประธาน — จะใส่ที่ไหน", "ปกติไม่ใส่เลย (เซ็นสด) · ใส่เมื่อคุณอนุมัติเท่านั้น · ประกาศแต่ละฉบับเลือกที่ปุ่ม «✍» ในแถวประกาศ", sgR)}
         ${sec("📢 ประชาสัมพันธ์", "ส่งมาจากหน้า «ประชาสัมพันธ์» · เลือกที่โชว์ได้ก่อนกดอนุมัติ", pr)}
         ${sec("📣 ประกาศคณะกรรมการ", "ลงวันที่และเด้งป๊อปอัปแจ้งสมาชิกเมื่ออนุมัติ", an)}
         ${sec("🧾 ใบเสร็จรายเดือน", "ทุกคนที่มีใบเสร็จ · เลือกรายคนที่หน้า «ลิงก์ · รหัสสมาชิก»", rc)}
@@ -16680,10 +16694,11 @@ function drawNWCtl(){
         <p class="hint" id="ctl_pvn" style="margin:0 0 6px"></p>
         <iframe id="ctl_pv" title="ตัวอย่างหน้าสมาชิก" style="width:100%;height:640px;border:1px solid var(--rule);border-radius:8px;background:#fff"></iframe></div></div></div>`;
   const view = (k, id) => { NW_CTL.pv = {k, id}; el.querySelectorAll(".ctl-r").forEach(r => r.classList.toggle("on", r.dataset.ck === k && r.dataset.ci === id)); nwCtlPv(); if(window.innerWidth < 900) $("ctl_pvc").scrollIntoView({behavior:"smooth", block:"start"}); };
-  el.querySelectorAll(".ctl-r").forEach(r => r.onclick = e => { if(e.target.closest("button,select")) return; view(r.dataset.ck, r.dataset.ci); });
+  el.querySelectorAll(".ctl-r").forEach(r => r.onclick = e => { if(e.target.closest("button,select") || r.dataset.ck === "sg") return; view(r.dataset.ck, r.dataset.ci); });
   el.querySelectorAll("[data-cok]").forEach(b => b.onclick = () => { const [k, id] = b.dataset.cok.split("|"); nwCtlDo(k, id, true); });
   el.querySelectorAll("[data-cno]").forEach(b => b.onclick = () => { const [k, id] = b.dataset.cno.split("|"); nwCtlDo(k, id, false); });
   el.querySelectorAll("[data-cdest]").forEach(sl => sl.onchange = () => { nwPrSave(nwPrList().map(a => a.id === sl.dataset.cdest ? Object.assign({}, a, {dest:sl.value}) : a)); drawNWCtl(); });
+  el.querySelectorAll("[data-csg]").forEach(b => b.onclick = () => nwSgAnn(b.dataset.csg));
   $("ctl_who").onchange = e => { S.ctlWho = e.target.value; nwCtlPv(); };
   $("ctl_pub").onclick = () => nwPtlPublish(false);
   $("ctl_news").onclick = () => goTab(51);
@@ -17198,7 +17213,7 @@ function nwAnnBody(a){
 const nwAnnDay = d => thDate(d).replace(/<[^>]*>/g, "").replace(" เดือน ", " ").replace("พ.ศ. ", "");
 function nwAnnDoc(a, ptl){
   if(a.img) return `<div class="receipt kpage anndoc anpic" style="padding:0;overflow:hidden"><img src="${esc(a.img)}" crossorigin="anonymous" alt="${esc(a.title)}" style="width:100%;display:block"></div>`;     // ประกาศแบบรูปภาพ (โปสเตอร์) แสดงรูปเต็มหน้า
-  const sg = (S.nw && S.nw.sig) || "", img = sg ? `<img src="${ptl ? "SIG_SRC" : sg}" alt="ลายเซ็น">` : "";
+  const sg = (S.nw && S.nw.sig && a.sgOk) ? S.nw.sig : "", img = sg ? `<img src="${ptl ? "SIG_SRC" : sg}" alt="ลายเซ็น">` : "";
   return `<div class="receipt kpage anndoc">${logo()}
     <div class="anv">ช่วยเหลือ · ดูแล · มั่นคง</div>
     <div class="anf-t">${a.st === "ร่าง" ? "(ร่าง) " : ""}ประกาศ ที่ ${esc(a.no)} / ${esc(a.yr)}<br>เรื่อง ${esc(a.title)}</div>
@@ -17230,14 +17245,15 @@ function drawNWDoc(){
       <label class="hint" style="display:block;margin-top:8px">เรื่อง<input id="ann_title" value="${esc(e.title)}" style="width:100%"></label>
       <label class="hint" style="display:block;margin-top:8px">รูปประกาศ (ลิงก์รูป — ถ้าใส่ จะแสดงรูปนี้แทนข้อความ · ว่าง = ประกาศแบบข้อความ)<input id="ann_img" value="${esc(e.img || "")}" style="width:100%"></label>
       ${e.img ? `<img src="${esc(e.img)}" alt="" style="max-width:220px;border:1px solid var(--rule);border-radius:8px;margin-top:6px">` : ""}
+      <label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="ann_sg" style="width:auto" ${e.sgOk ? "checked" : ""}> ✍ ใส่ลายเซ็นประธานในประกาศนี้ (ปกติเว้นไว้ให้เซ็นสด — ติ๊กเมื่ออนุมัติให้ใส่)</label>
       <label class="hint" style="display:block;margin-top:8px">เนื้อความ (หนึ่งบรรทัดคือหนึ่งข้อ)<textarea id="ann_body" rows="14" style="width:100%;font-size:14px;line-height:1.55">${esc(e.body)}</textarea></label>
       <p class="hint">ขึ้นต้นด้วย «ข้อ 1» เป็นหัวข้อ · «1.1» เป็นข้อย่อย · «ตัวอย่าง» เป็นกรอบ · ใส่ ** ครอบคำให้เป็นตัวหนา · {เห็นชอบ} แสดงจำนวนคนที่เห็นชอบ</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px"><button id="ann_save">✓ บันทึก</button><button class="ghost" id="ann_print">พิมพ์ / PDF</button><button class="ghost" id="ann_close">ปิด</button>${e.isNew ? "" : `<button class="ghost" id="ann_del" style="color:var(--red)">ลบประกาศนี้</button>`}</div></div>` : ""}
-    <div class="card" id="sig_card" style="${S.nw.sig ? "" : "border:2px solid var(--gold);background:#FFF9E8"}"><div class="eyebrow">ลายเซ็นประธาน (ใช้ลงท้ายประกาศ)${S.nw.sig ? "" : " — ⚠ ยังไม่ได้ใส่ ประกาศจึงยังไม่มีลายเซ็น"}</div>
+    <div class="card" id="sig_card" ><div class="eyebrow">ไฟล์ลายเซ็นประธาน (เก็บไว้เฉพาะตอนที่คุณอนุมัติให้ใช้)</div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
         <div style="min-width:90px;height:64px;border:1px dashed var(--rule);border-radius:8px;display:grid;place-items:center;background:#fff;padding:4px">${S.nw.sig ? `<img src="${S.nw.sig}" alt="ลายเซ็น" style="max-height:56px;max-width:140px">` : `<span class="hint" style="margin:0">ยังไม่ได้ใส่</span>`}</div>
-        <div style="flex:1;min-width:200px"><button class="${S.nw.sig ? "ghost sm" : "cta"}" id="sig_up">${S.nw.sig ? "เปลี่ยนไฟล์ลายเซ็น" : "✍ เลือกไฟล์ลายเซ็น (ทำครั้งเดียว)"}</button>${S.nw.sig ? ` <button class="ghost sm" id="sig_del" style="color:var(--red)">ลบ</button>` : ""}<input type="file" id="sig_f" accept=".png,.jpg,.jpeg,.webp" hidden>
-          <p class="hint" style="margin:6px 0 0">ใช้รูปพื้นขาวได้ ระบบทำพื้นหลังโปร่งใสให้ · เก็บในข้อมูลของโปรแกรมนี้เท่านั้น (ไม่ขึ้นเว็บสาธารณะ) · สมาชิกเห็นลายเซ็นนี้บนประกาศที่เผยแพร่</p></div></div></div>
+        <div style="flex:1;min-width:200px"><button class="ghost sm" id="sig_up">${S.nw.sig ? "เปลี่ยนไฟล์ลายเซ็น" : "✍ เลือกไฟล์ลายเซ็น (ทำครั้งเดียว · ยังไม่ใช้จนกว่าจะอนุมัติ)"}</button>${S.nw.sig ? ` <button class="ghost sm" id="sig_del" style="color:var(--red)">ลบ</button>` : ""}<input type="file" id="sig_f" accept=".png,.jpg,.jpeg,.webp" hidden>
+          <p class="hint" style="margin:6px 0 0">ใช้รูปพื้นขาวได้ ระบบทำพื้นหลังโปร่งใสให้ · เก็บในข้อมูลของโปรแกรมนี้เท่านั้น (ไม่ขึ้นเว็บสาธารณะ) · ระบบ <b>ไม่ใส่ลายเซ็นเอง</b> ในสัญญา ใบยินยอม หรือประกาศ — จะใส่ก็ต่อเมื่อคุณอนุมัติที่ «ศูนย์ควบคุม → ✍ ลายเซ็นประธาน»</p></div></div></div>
     <div class="keybox" style="margin:0 0 10px;border-left:4px solid ${annG() ? "var(--green)" : "var(--gold)"}">${annG() ? `✓ สัญญาค้ำประกัน ใบยินยอม และเพดานค้ำ 5 ราย ใช้ตาม ${a1Ref()} แล้ว (สัญญาลงวันที่ตั้งแต่ ${nwAnnSum(annG().d)})` : "เมื่อเปลี่ยนประกาศการค้ำประกัน (1/2569) เป็น «ประกาศใช้» สัญญาค้ำประกัน ใบยินยอม และเพดานค้ำ 5 ราย จะเปลี่ยนตามให้เอง"}</div>
     <div class="card"><div class="eyebrow">รายการประกาศ</div>${list.some(a => a.st === "ประกาศใช้" && !a.pub) ? `<div class="bar" style="margin:4px 0 8px"><button class="cta" id="ann_puball">📣 ประกาศให้สมาชิกทุกฉบับที่ประกาศใช้แล้ว (${list.filter(a => a.st === "ประกาศใช้" && !a.pub).length} ฉบับ)</button><span class="hint">สมาชิกจะเห็นในเมนู «ประกาศคณะกรรมการ» ของพอร์ทัล และมีป๊อปอัปแจ้งเตือนเมื่อเปิดแอปหรือเข้าระบบ</span></div>` : ""}${list.length ? list.map(a => `
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:10px 0">
@@ -17250,7 +17266,7 @@ function drawNWDoc(){
 
   const find = id => nwAnnList().find(a => a.id === id);
   const read = () => Object.assign({}, S.annEdit, {no:Math.max(1, Math.round(+$("ann_no").value || 1)), yr:Math.round(+$("ann_yr").value || yr), d:$("ann_d").value, st:$("ann_st").value,
-    vote:$("ann_vote").value.trim(), rec:$("ann_rec").value.trim(), title:$("ann_title").value.trim(), body:$("ann_body").value, img:($("ann_img").value || "").trim()});
+    vote:$("ann_vote").value.trim(), rec:$("ann_rec").value.trim(), title:$("ann_title").value.trim(), body:$("ann_body").value, img:($("ann_img").value || "").trim(), sgOk:!!$("ann_sg").checked});
   const open = x => { S.annEdit = x; drawNWDoc(); const c = $("ann_ed"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); };
   const store = arr => { S.nw.ann = arr.map(a => Object.assign({}, a)); save(); };
   $("ann_new").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ร่าง", vote:"", rec:"", title:"", body:""});
@@ -17273,7 +17289,7 @@ function drawNWDoc(){
   $("sig_f").onchange = async ev => { const f = ev.target.files[0]; if(!f) return; try{ const url = await sigMake(f); if(url.length > 120000){ alert("ไฟล์ลายเซ็นใหญ่เกินไป ลองรูปที่เล็กลง"); return; } S.nw.sig = url; save(); drawNWDoc(); const th = S.sigThen; S.sigThen = null; if(th) setTimeout(th, 150); toast("บันทึกลายเซ็นแล้ว — กดปุ่ม «🔄 ส่งใหม่» เพื่อให้สมาชิกเห็นฉบับที่มีลายเซ็น"); }catch(x){ alert(String((x && x.message) || x)); } };
   if($("sig_del")) $("sig_del").onclick = () => { if(!confirm("ลบลายเซ็นประธานออกจากโปรแกรม?")) return; delete S.nw.sig; save(); drawNWDoc(); };
   const setPub = (ids, mode) => nwAnnPublish(ids, mode);
-  const needSig = fn => { if(S.nw.sig) return false; if(confirm("ยังไม่ได้ใส่ลายเซ็นประธาน — ประกาศจะไม่มีลายเซ็น\nกด «ตกลง» เพื่อเลือกไฟล์ลายเซ็นก่อน (ใส่เสร็จระบบทำต่อให้เอง) หรือ «ยกเลิก» เพื่อทำต่อโดยไม่มีลายเซ็น")){ S.sigThen = fn || null; sigPick(); return true; } return false; };
+  const needSig = () => false;      /* ลายเซ็นใส่เฉพาะที่ประธานอนุมัติ (ศูนย์ควบคุม) — ไม่ถามตอนพิมพ์/เผยแพร่ */
   el.querySelectorAll("[data-annpub]").forEach(b => b.onclick = () => { const a = find(b.dataset.annpub);
     if(needSig(() => { const nb = document.querySelector(`[data-annpub="${a.id}"]`); if(nb) nb.click(); })) return;
     if(!confirm(`ประกาศ ${a.no}/${a.yr} เรื่อง ${a.title}\nลงวันที่ ${nwAnnSum(nwToday())} · ให้สมาชิกทุกคนเห็นในพอร์ทัล และเด้งป๊อปอัปแจ้งเตือนเมื่อเปิดแอปหรือเข้าระบบ?` + (a.st === "ร่าง" ? "\n\n⚠ ฉบับนี้ยังเป็น «ร่าง» — ควรให้คณะกรรมการตรวจและเปลี่ยนเป็น «ประกาศใช้» ก่อน" : ""))) return; setPub([a.id], "on"); });
@@ -17284,7 +17300,7 @@ function drawNWDoc(){
     try{ await nwxPng(nwAnnDoc(a), "ประกาศ " + a.no + "-" + a.yr); }catch(x){ alert("สร้างรูปไม่สำเร็จ: " + String((x && x.message) || x)); } b.disabled = false; b.textContent = t0; });
   if($("ann_puball")) $("ann_puball").onclick = () => { const L = nwAnnList().filter(a => a.st === "ประกาศใช้" && !a.pub); if(needSig(() => { const nb = $("ann_puball"); if(nb) nb.click(); })) return; if(!confirm(`ประกาศให้สมาชิกเห็น ${L.length} ฉบับ ลงวันที่ ${nwAnnSum(nwToday())} และเด้งป๊อปอัปแจ้งเตือน?\n` + L.map(a => `• ${a.no}/${a.yr} ${a.title}`).join("\n"))) return; setPub(L.map(a => a.id), "on"); };
   if(!e) return;
-  ["ann_no", "ann_yr", "ann_d", "ann_st", "ann_vote", "ann_rec", "ann_title", "ann_img", "ann_body"].forEach(id => $(id).oninput = () => { S.annEdit = read(); });      // กันข้อความที่พิมพ์ค้างหายเมื่อหน้าจอวาดใหม่
+  ["ann_no", "ann_yr", "ann_d", "ann_st", "ann_vote", "ann_rec", "ann_title", "ann_img", "ann_body", "ann_sg"].forEach(id => $(id).oninput = $(id).onchange = () => { S.annEdit = read(); });      // กันข้อความที่พิมพ์ค้างหายเมื่อหน้าจอวาดใหม่
   $("ann_save").onclick = () => {
     const x = read(); delete x.isNew;
     if(!x.title){ alert("กรุณาใส่ชื่อเรื่อง"); return; }
