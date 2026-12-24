@@ -17064,6 +17064,7 @@ const NW_ANN_TPL = {title:"แนวทางการบริหารเง�
   "5.1 ค่าตอบแทนอื่นระหว่างผู้ขอถอนทุนกับผู้รับโอน (ถ้ามี) เป็นเรื่องของสองฝ่าย กลุ่มบุคคลไม่เกี่ยวข้องและไม่รับรอง",
   "5.2 สมาชิกที่ได้รับการติดต่อให้รับโอนทุน ขอให้สอบถามกรรมการฝ่ายการเงินก่อนทุกครั้ง และทำตามขั้นตอนในประกาศนี้เท่านั้น",
   "5.3 ประกาศนี้ใช้บังคับตั้งแต่วันประกาศเป็นต้นไป"].join("\n")};
+const NW_ANN_WEB_TPL = {title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", body:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้", img:"https:\/\/nk-care.online/assets/poster-members.jpg"};
 const NW_ANN_RS_TPL = {title:"แนวทางการปรับโครงสร้างหนี้ และการบริหารเงินของกลุ่มให้หมุนเวียนต่อเนื่อง", body:[
   "เพื่อให้สมาชิกทุกคนเข้าใจตรงกัน และรักษาเงินของสมาชิกทุกคน คณะกรรมการจึงประกาศแนวทางการปรับโครงสร้างหนี้ของ กบข.นข. ดังนี้",
   "ข้อ 1 หลักการบริหารเงินของกลุ่ม",
@@ -17120,6 +17121,7 @@ function nwAnnBody(a){
 }
 const nwAnnDay = d => thDate(d).replace(/<[^>]*>/g, "").replace(" เดือน ", " ").replace("พ.ศ. ", "");
 function nwAnnDoc(a, ptl){
+  if(a.img) return `<div class="receipt kpage anndoc anpic" style="padding:0;overflow:hidden"><img src="${esc(a.img)}" crossorigin="anonymous" alt="${esc(a.title)}" style="width:100%;display:block"></div>`;     // ประกาศแบบรูปภาพ (โปสเตอร์) แสดงรูปเต็มหน้า
   const sg = (S.nw && S.nw.sig) || "", img = sg ? `<img src="${ptl ? "SIG_SRC" : sg}" alt="ลายเซ็น">` : "";
   return `<div class="receipt kpage anndoc">${logo()}
     <div class="anv">ช่วยเหลือ · ดูแล · มั่นคง</div>
@@ -17139,7 +17141,7 @@ function drawNWDoc(){
   const badge = v => `<span style="border:1px solid ${NW_ANN_ST[v] || "#6b7280"};color:${NW_ANN_ST[v] || "#6b7280"};border-radius:99px;padding:1px 10px;font-size:12px;white-space:nowrap">${esc(v)}</span>`;
   el.innerHTML = `<div class="card"><div class="eyebrow">เอกสาร · ทะเบียนประกาศ</div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px">${kpi("ประกาศทั้งหมด", list.length, "var(--ink)")}${["ประกาศใช้", "รอมติ", "ร่าง"].map(k => kpi(k, list.filter(a => a.st === k).length, NW_ANN_ST[k])).join("")}</div>
-      <button id="ann_new">＋ ประกาศใหม่ (ลำดับที่ ${nwAnnNext(yr)}/${yr})</button> <button class="ghost" id="ann_tpl" title="แนวทางบริหารเงินของกลุ่มและการโอนทุนเรือนหุ้นให้สมาชิกใหม่ — ร่างให้ตรวจแก้ก่อนใช้">📄 ประกาศใหม่จากแม่แบบ: โอนทุนเรือนหุ้น</button> <button class="ghost" id="ann_tpl2" title="แนวทางปรับโครงสร้างหนี้และการบริหารเงินของกลุ่ม — ร่างให้ตรวจแก้ก่อนใช้ (ไม่ระบุชื่อผู้กู้)">📄 ประกาศใหม่จากแม่แบบ: ปรับโครงสร้างหนี้</button></div>
+      <button id="ann_new">＋ ประกาศใหม่ (ลำดับที่ ${nwAnnNext(yr)}/${yr})</button> <button class="ghost" id="ann_tpl" title="แนวทางบริหารเงินของกลุ่มและการโอนทุนเรือนหุ้นให้สมาชิกใหม่ — ร่างให้ตรวจแก้ก่อนใช้">📄 ประกาศใหม่จากแม่แบบ: โอนทุนเรือนหุ้น</button> <button class="ghost" id="ann_tpl2" title="แนวทางปรับโครงสร้างหนี้และการบริหารเงินของกลุ่ม — ร่างให้ตรวจแก้ก่อนใช้ (ไม่ระบุชื่อผู้กู้)">📄 ประกาศใหม่จากแม่แบบ: ปรับโครงสร้างหนี้</button> <button class="ghost" id="ann_tpl3" title="ประกาศแบบรูปภาพ: โปสเตอร์แนะนำเว็บไซต์ nk-care.online และวิธีเข้าใช้">🖼 ประกาศใหม่แบบรูปภาพ: เว็บไซต์ nk-care.online</button></div>
     ${e ? `<div class="card" id="ann_ed"><div class="eyebrow">${e.isNew ? "ประกาศใหม่" : "แก้ไขประกาศ " + esc(e.no) + "/" + esc(e.yr)}</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px">
         <label class="hint">ลำดับที่<input type="number" min="1" id="ann_no" value="${esc(e.no)}"></label>
@@ -17150,6 +17152,8 @@ function drawNWDoc(){
         <label class="hint">ผู้บันทึกการประชุม<input id="ann_rec" value="${esc(e.rec)}"></label>
       </div>
       <label class="hint" style="display:block;margin-top:8px">เรื่อง<input id="ann_title" value="${esc(e.title)}" style="width:100%"></label>
+      <label class="hint" style="display:block;margin-top:8px">รูปประกาศ (ลิงก์รูป — ถ้าใส่ จะแสดงรูปนี้แทนข้อความ · ว่าง = ประกาศแบบข้อความ)<input id="ann_img" value="${esc(e.img || "")}" style="width:100%"></label>
+      ${e.img ? `<img src="${esc(e.img)}" alt="" style="max-width:220px;border:1px solid var(--rule);border-radius:8px;margin-top:6px">` : ""}
       <label class="hint" style="display:block;margin-top:8px">เนื้อความ (หนึ่งบรรทัดคือหนึ่งข้อ)<textarea id="ann_body" rows="14" style="width:100%;font-size:14px;line-height:1.55">${esc(e.body)}</textarea></label>
       <p class="hint">ขึ้นต้นด้วย «ข้อ 1» เป็นหัวข้อ · «1.1» เป็นข้อย่อย · «ตัวอย่าง» เป็นกรอบ · ใส่ ** ครอบคำให้เป็นตัวหนา · {เห็นชอบ} แสดงจำนวนคนที่เห็นชอบ</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px"><button id="ann_save">✓ บันทึก</button><button class="ghost" id="ann_print">พิมพ์ / PDF</button><button class="ghost" id="ann_close">ปิด</button>${e.isNew ? "" : `<button class="ghost" id="ann_del" style="color:var(--red)">ลบประกาศนี้</button>`}</div></div>` : ""}
@@ -17170,10 +17174,11 @@ function drawNWDoc(){
 
   const find = id => nwAnnList().find(a => a.id === id);
   const read = () => Object.assign({}, S.annEdit, {no:Math.max(1, Math.round(+$("ann_no").value || 1)), yr:Math.round(+$("ann_yr").value || yr), d:$("ann_d").value, st:$("ann_st").value,
-    vote:$("ann_vote").value.trim(), rec:$("ann_rec").value.trim(), title:$("ann_title").value.trim(), body:$("ann_body").value});
+    vote:$("ann_vote").value.trim(), rec:$("ann_rec").value.trim(), title:$("ann_title").value.trim(), body:$("ann_body").value, img:($("ann_img").value || "").trim()});
   const open = x => { S.annEdit = x; drawNWDoc(); const c = $("ann_ed"); if(c) c.scrollIntoView({behavior:"smooth", block:"start"}); };
   const store = arr => { S.nw.ann = arr.map(a => Object.assign({}, a)); save(); };
   $("ann_new").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ร่าง", vote:"", rec:"", title:"", body:""});
+  if($("ann_tpl3")) $("ann_tpl3").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ประกาศใช้", vote:"", rec:"", title:NW_ANN_WEB_TPL.title, body:NW_ANN_WEB_TPL.body, img:NW_ANN_WEB_TPL.img});
   if($("ann_tpl2")) $("ann_tpl2").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ร่าง", vote:"", rec:"", title:NW_ANN_RS_TPL.title, body:NW_ANN_RS_TPL.body});
   $("ann_tpl").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ร่าง", vote:"", rec:"", title:NW_ANN_TPL.title, body:NW_ANN_TPL.body});
   el.querySelectorAll("[data-anne]").forEach(b => b.onclick = () => open(Object.assign({}, find(b.dataset.anne))));
@@ -17203,7 +17208,7 @@ function drawNWDoc(){
     try{ await nwxPng(nwAnnDoc(a), "ประกาศ " + a.no + "-" + a.yr); }catch(x){ alert("สร้างรูปไม่สำเร็จ: " + String((x && x.message) || x)); } b.disabled = false; b.textContent = t0; });
   if($("ann_puball")) $("ann_puball").onclick = () => { const L = nwAnnList().filter(a => a.st === "ประกาศใช้" && !a.pub); if(needSig(() => { const nb = $("ann_puball"); if(nb) nb.click(); })) return; if(!confirm(`ประกาศให้สมาชิกเห็น ${L.length} ฉบับ ลงวันที่ ${nwAnnSum(nwToday())} และเด้งป๊อปอัปแจ้งเตือน?\n` + L.map(a => `• ${a.no}/${a.yr} ${a.title}`).join("\n"))) return; setPub(L.map(a => a.id), "on"); };
   if(!e) return;
-  ["ann_no", "ann_yr", "ann_d", "ann_st", "ann_vote", "ann_rec", "ann_title", "ann_body"].forEach(id => $(id).oninput = () => { S.annEdit = read(); });      // กันข้อความที่พิมพ์ค้างหายเมื่อหน้าจอวาดใหม่
+  ["ann_no", "ann_yr", "ann_d", "ann_st", "ann_vote", "ann_rec", "ann_title", "ann_img", "ann_body"].forEach(id => $(id).oninput = () => { S.annEdit = read(); });      // กันข้อความที่พิมพ์ค้างหายเมื่อหน้าจอวาดใหม่
   $("ann_save").onclick = () => {
     const x = read(); delete x.isNew;
     if(!x.title){ alert("กรุณาใส่ชื่อเรื่อง"); return; }
