@@ -280,6 +280,7 @@ function writeAll_(payload){
     if(!rows.length) rows = [[""]];
     sh.getRange(1, 1, rows.length, 1).setValues(rows);
     stamp_(obj, txt.length);
+    try{ CacheService.getScriptCache().remove("formMembers"); }catch(err){}          // รายชื่อสมาชิกในแบบฟอร์ม/แอป เห็นคนที่เพิ่งเพิ่มทันทีหลังบันทึก
     try{ if(txt !== oldTxt) logSave_(old, obj, txt.length); }catch(err){}
     autoBuild_();
     return txt.length;
@@ -331,7 +332,7 @@ function formMembers_(){
   var nw = (readPacked_().nw || {}), out = (nw.people || []).filter(function(x){ return x && !x.out && x.no; })
     .map(function(x){ return {no:String(x.no), name:String(x.name || "")}; })
     .sort(function(a, b){ return a.name < b.name ? -1 : a.name > b.name ? 1 : 0; });
-  try{ cache.put("formMembers", JSON.stringify(out), 300); }catch(err){}
+  try{ cache.put("formMembers", JSON.stringify(out), 60); }catch(err){}
   return out;
 }
 
