@@ -735,7 +735,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrg tr{page-break-inside:avoid}.nwrg thead{display:table-header-group}
 .nwrg td.sg{height:9mm}
 .nwrg .rg-sum{margin-top:12px;page-break-inside:avoid}
-.anndoc,body.nwprint .nwdoc .receipt.anndoc{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.1!important;zoom:1!important}
+.anndoc,body.nwprint .nwdoc .receipt.anndoc{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.28!important;zoom:1!important}
 .anndoc .ano,.anndoc .ant,.anndoc .ans{text-align:center;font-weight:700}
 .anndoc .ant{font-size:20pt!important;margin-top:2px}.anndoc .ans{border-bottom:3px double #0b1f4b;padding-bottom:5px;margin-bottom:7px}
 .anndoc .anh2{font-weight:700;color:#0b1f4b;margin:5px 0 1px}
@@ -754,6 +754,15 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .kpage.anndoc .anx{margin:3px 0 3px 4em;border:1px solid #7a86a3;border-radius:6px;padding:3px 9px}
 .kpage.anndoc .anc{text-align:center;margin-top:10px}.kpage.anndoc .anv{text-align:center;font-weight:700;color:#8a5a00;font-size:12pt;margin:0 0 4px}
 .anndoc .ansig{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:14px;line-height:1.25!important;page-break-inside:avoid}
+.kpage.anndoc p,.kpage.anndoc .anx,.kpage.anndoc .ansg{break-inside:avoid;page-break-inside:avoid}.kpage.anndoc .anh2{break-after:avoid;page-break-after:avoid}
+.anndoc .anf-t{text-align:center;font-weight:700;font-size:17.5pt;line-height:1.25;margin:6px 0 10px}
+.kpage.anndoc hr.anrule{border:0;border-top:2px solid #b4b4b4;margin:9px 0}
+.kpage.anndoc .anwhen{margin:10px 0 0;text-indent:0}
+.anndoc .ansg{width:100%;margin-top:6px;text-align:center;line-height:1.25!important;page-break-inside:avoid}
+.anndoc .ansg .sgl{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.anndoc .ansg .sgs{display:inline-block;width:62mm;height:25mm;border-bottom:1px dotted #000;text-align:center}
+.anndoc .ansg .sgs img{height:24mm;width:auto;display:inline-block}
+.anndoc .ansg .sgo{font-size:14.5pt}
 .anndoc .klogo .lgi,body.nwprint .nwdoc .anndoc .lgi{height:16mm!important;width:auto!important}
 @media print{
   body.nwprint .nwdoc .receipt.nwrc{padding-left:6mm!important;padding-right:1mm!important;page-break-inside:avoid}      /* ใบเสร็จ ๑ ใบ/หน้า: ขอบซ้าย ๒ ซม. ขวา ๑.๕ ซม. (ขอบหน้ากระดาษ ๑.๔ ซม. + ระยะเสริม) ขยายออกซ้าย-ขวา */
@@ -16267,8 +16276,8 @@ function nwPtlMember(x, C){
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
   const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
-  const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:thDate(a.d), title:a.title, at:a.pub, html:nwPtlMin(nwAnnBody(a))}));
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an};
+  const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:nwAnnDay(a.pd || a.d), title:a.title, at:a.pub, html:nwPtlMin(nwAnnDoc(a, true))}));
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, sg:an.length ? ((S.nw && S.nw.sig) || "") : ""};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -16972,25 +16981,26 @@ const nwAnnList = () => (S.nw && Array.isArray(S.nw.ann)) ? S.nw.ann.map(nwAnnUp
 const nwAnnNext = yr => nwAnnList().filter(a => +a.yr === yr).reduce((m, a) => Math.max(m, +a.no || 0), 0) + 1;
 const nwAnnSum = d => { const [y, m, dd] = String(d || "").split("-").map(Number); return y ? dd + "/" + m + "/" + (y + 543) : "—"; };
 function nwAnnBody(a){
-  const bold = new RegExp("[*][*](.+?)[*][*]", "g");
+  const bold = new RegExp("[*][*](.+?)[*][*]", "g"); let ruled = false;
   return String(a.body || "").split("\n").map(x => x.trim()).filter(Boolean).map(x => {
     const h = esc(x).replace(bold, "<b>$1</b>").split("{เห็นชอบ}").join(a.vote ? "<b>" + esc(a.vote) + "</b>" : "..........");
-    if(/^ข้อ\s*\d/.test(x)) return `<div class="anh2">${h}</div>`;
+    if(/^ข้อ\s*\d/.test(x)){ const r = ruled ? "" : `<hr class="anrule">`; ruled = true; return r + `<div class="anh2">${h}</div>`; }
     if(/^\d+\.\d+\s/.test(x)) return `<p class="ani">${h}</p>`;
     if(x.startsWith("ตัวอย่าง")) return `<p class="anx">${h}</p>`;
     return `<p class="anp">${h}</p>`;
   }).join("");
 }
-function nwAnnDoc(a){
+const nwAnnDay = d => thDate(d).replace(/<[^>]*>/g, "").replace(" เดือน ", " ").replace("พ.ศ. ", "");
+function nwAnnDoc(a, ptl){
+  const sg = (S.nw && S.nw.sig) || "", img = sg ? `<img src="${ptl ? "SIG_SRC" : sg}" alt="ลายเซ็น">` : "";
   return `<div class="receipt kpage anndoc">${logo()}
-    <div class="ano">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
-    <div class="ant">${a.st === "ร่าง" ? "(ร่าง) " : ""}ประกาศ ที่ ${esc(a.no)} / ${esc(a.yr)}</div>
     <div class="anv">ช่วยเหลือ · ดูแล · มั่นคง</div>
-    <div class="ans">เรื่อง ${esc(a.title)}</div>
+    <div class="anf-t">${a.st === "ร่าง" ? "(ร่าง) " : ""}ประกาศ ที่ ${esc(a.no)} / ${esc(a.yr)}<br>เรื่อง ${esc(a.title)}</div>
     ${nwAnnBody(a)}
-    <p class="anc">ประกาศ ณ วันที่ ${thDate(a.d)}</p>
-    <div class="ansig"><div>ลงชื่อ ........................................<br>( ${esc(CHAIR())} )<br>ประธานกลุ่มบุคคล</div>
-      <div>ลงชื่อ ........................................<br>( ${a.rec ? esc(a.rec) : "........................................"} )<br>ผู้บันทึกการประชุม</div></div></div>`;
+    <hr class="anrule">
+    <p class="anwhen">ประกาศ ณ วันที่ ${nwAnnDay(a.pd || a.d)}</p>
+    <div class="ansg"><div class="sgl"><span>ลงชื่อ</span><span class="sgs">${img}</span></div>
+      <div>( ${esc(CHAIR())} )</div><div>ประธานคณะกรรมการ</div><div class="sgo">${ORGF} (กบข.นข.)</div></div></div>`;
 }
 function drawNWDoc(){
   const el = $("tab50"); if(!el) return;
@@ -17016,12 +17026,17 @@ function drawNWDoc(){
       <p class="hint">ขึ้นต้นด้วย «ข้อ 1» เป็นหัวข้อ · «1.1» เป็นข้อย่อย · «ตัวอย่าง» เป็นกรอบ · ใส่ ** ครอบคำให้เป็นตัวหนา · {เห็นชอบ} แสดงจำนวนคนที่เห็นชอบ</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px"><button id="ann_save">✓ บันทึก</button><button class="ghost" id="ann_print">พิมพ์ / PDF</button><button class="ghost" id="ann_close">ปิด</button>${e.isNew ? "" : `<button class="ghost" id="ann_del" style="color:var(--red)">ลบประกาศนี้</button>`}</div></div>` : ""}
     <div class="keybox" style="margin:0 0 10px;border-left:4px solid ${annG() ? "var(--green)" : "var(--gold)"}">${annG() ? `✓ สัญญาค้ำประกัน ใบยินยอม และเพดานค้ำ 5 ราย ใช้ตาม ${a1Ref()} แล้ว (สัญญาลงวันที่ตั้งแต่ ${nwAnnSum(annG().d)})` : "เมื่อเปลี่ยนประกาศการค้ำประกัน (1/2569) เป็น «ประกาศใช้» สัญญาค้ำประกัน ใบยินยอม และเพดานค้ำ 5 ราย จะเปลี่ยนตามให้เอง"}</div>
+    <div class="card"><div class="eyebrow">ลายเซ็นประธาน (ใช้ลงท้ายประกาศ)</div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+        <div style="min-width:90px;height:64px;border:1px dashed var(--rule);border-radius:8px;display:grid;place-items:center;background:#fff;padding:4px">${S.nw.sig ? `<img src="${S.nw.sig}" alt="ลายเซ็น" style="max-height:56px;max-width:140px">` : `<span class="hint" style="margin:0">ยังไม่ได้ใส่</span>`}</div>
+        <div style="flex:1;min-width:200px"><button class="ghost sm" id="sig_up">${S.nw.sig ? "เปลี่ยนไฟล์ลายเซ็น" : "เลือกไฟล์ลายเซ็น"}</button>${S.nw.sig ? ` <button class="ghost sm" id="sig_del" style="color:var(--red)">ลบ</button>` : ""}<input type="file" id="sig_f" accept=".png,.jpg,.jpeg,.webp" hidden>
+          <p class="hint" style="margin:6px 0 0">ใช้รูปพื้นขาวได้ ระบบทำพื้นหลังโปร่งใสให้ · เก็บในข้อมูลของโปรแกรมนี้เท่านั้น (ไม่ขึ้นเว็บสาธารณะ) · สมาชิกเห็นลายเซ็นนี้บนประกาศที่เผยแพร่</p></div></div></div>
     <div class="card"><div class="eyebrow">รายการประกาศ</div>${list.some(a => a.st === "ประกาศใช้" && !a.pub) ? `<div class="bar" style="margin:4px 0 8px"><button class="cta" id="ann_puball">📣 ประกาศให้สมาชิกทุกฉบับที่ประกาศใช้แล้ว (${list.filter(a => a.st === "ประกาศใช้" && !a.pub).length} ฉบับ)</button><span class="hint">สมาชิกจะเห็นในเมนู «ประกาศคณะกรรมการ» ของพอร์ทัล และมีป๊อปอัปแจ้งเตือนเมื่อเปิดแอปหรือเข้าระบบ</span></div>` : ""}${list.length ? list.map(a => `
       <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:10px 0">
         <b style="min-width:64px">${esc(a.no)}/${esc(a.yr)}</b>
         <div style="flex:1;min-width:180px"><div>${esc(a.title || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">วันที่ ${nwAnnSum(a.d)}${a.vote ? " · เห็นชอบ " + esc(a.vote) + " คน" : ""}</div></div>
         ${badge(a.st)}
-        ${a.pub ? `<span class="pill grn" title="เผยแพร่ ${esc(a.pub)}">สมาชิกเห็นแล้ว</span><button class="ghost sm" data-annu="${esc(a.id)}">ถอน</button>` : `<button class="cta sm" data-annpub="${esc(a.id)}">📣 ประกาศให้สมาชิก</button>`}<button class="ghost sm" data-anne="${esc(a.id)}">เปิด / แก้ไข</button><button class="ghost sm" data-annp="${esc(a.id)}">พิมพ์</button>
+        ${a.pub ? `<span class="pill grn" title="เผยแพร่ ${esc(a.pub)}">สมาชิกเห็นแล้ว</span><button class="ghost sm" data-annre="${esc(a.id)}" title="ส่งฉบับล่าสุด (ลงวันที่ ลายเซ็น) ให้สมาชิกอีกครั้ง">🔄 ส่งใหม่</button><button class="ghost sm" data-annu="${esc(a.id)}">ถอน</button>` : `<button class="cta sm" data-annpub="${esc(a.id)}">📣 ประกาศให้สมาชิก</button>`}<button class="ghost sm" data-anne="${esc(a.id)}">เปิด / แก้ไข</button><button class="ghost sm" data-annp="${esc(a.id)}" title="พิมพ์ หรือบันทึกเป็น PDF">PDF</button><button class="ghost sm" data-anni="${esc(a.id)}" title="บันทึกเป็นรูปภาพ PNG">🖼 รูปภาพ</button>
       </div>`).join("") : `<p class="hint">ยังไม่มีประกาศ</p>`}</div>
     <div id="nwdoc" class="nwdoc"></div>`;
 
@@ -17035,13 +17050,29 @@ function drawNWDoc(){
   $("ann_tpl").onclick = () => open({id:"A" + Date.now().toString(36), isNew:true, yr, no:nwAnnNext(yr), d:nwToday(), st:"ร่าง", vote:"", rec:"", title:NW_ANN_TPL.title, body:NW_ANN_TPL.body});
   el.querySelectorAll("[data-anne]").forEach(b => b.onclick = () => open(Object.assign({}, find(b.dataset.anne))));
   el.querySelectorAll("[data-annp]").forEach(b => b.onclick = () => { const a = find(b.dataset.annp); nwPrint(nwAnnDoc(a), "ประกาศ " + a.no + "-" + a.yr); });
-  const setPub = (ids, on) => { const t = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"});
-    store(nwAnnList().map(a => ids.includes(a.id) ? Object.assign({}, a, on ? {pub:t} : {pub:""}) : a)); drawNWDoc(); setTimeout(() => nwPtlPublish(true), 200);
-    toast(on ? "ประกาศให้สมาชิกแล้ว กำลังส่งข้อมูลไปยังพอร์ทัล…" : "ถอนประกาศแล้ว กำลังแจ้งไปยังพอร์ทัล…"); };
+  const sigPick = () => $("sig_f").click();
+  const sigMake = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onerror = () => no(new Error("เปิดไฟล์รูปไม่ได้")); im.onload = () => {
+      const W = Math.min(320, im.width), H = Math.round(im.height * W / im.width), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), p = d.data;
+      for(let i = 0; i < p.length; i += 4){ const dark = 255 - Math.min(p[i], p[i + 1], p[i + 2]), al = p[i + 3] === 0 ? 0 : Math.max(0, Math.min(255, (dark - 14) * 1.7)); p[i + 3] = al; }
+      g.putImageData(d, 0, 0); URL.revokeObjectURL(u); ok(c.toDataURL("image/png")); }; im.src = u; });
+  $("sig_up").onclick = sigPick;
+  $("sig_f").onchange = async ev => { const f = ev.target.files[0]; if(!f) return; try{ const url = await sigMake(f); if(url.length > 120000){ alert("ไฟล์ลายเซ็นใหญ่เกินไป ลองรูปที่เล็กลง"); return; } S.nw.sig = url; save(); drawNWDoc(); toast("บันทึกลายเซ็นแล้ว — กดปุ่ม «🔄 ส่งใหม่» เพื่อให้สมาชิกเห็นฉบับที่มีลายเซ็น"); }catch(x){ alert(String((x && x.message) || x)); } };
+  if($("sig_del")) $("sig_del").onclick = () => { if(!confirm("ลบลายเซ็นประธานออกจากโปรแกรม?")) return; delete S.nw.sig; save(); drawNWDoc(); };
+  const setPub = (ids, mode) => { const now = new Date(), t = thDay(nwToday()) + " " + now.toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"});
+    store(nwAnnList().map(a => !ids.includes(a.id) ? a : mode === "off" ? Object.assign({}, a, {pub:""}) : mode === "re" ? Object.assign({}, a, {pd:a.pd || nwToday()}) : Object.assign({}, a, {pub:t, pd:nwToday()})));
+    drawNWDoc(); setTimeout(() => nwPtlPublish(true), 200);
+    toast(mode === "off" ? "ถอนประกาศแล้ว กำลังแจ้งไปยังพอร์ทัล…" : "ส่งประกาศให้สมาชิกแล้ว กำลังส่งข้อมูลไปยังพอร์ทัล…"); };
+  const needSig = () => { if(S.nw.sig) return false; if(confirm("ยังไม่ได้ใส่ลายเซ็นประธาน — ประกาศจะไม่มีลายเซ็น\nกด «ตกลง» เพื่อเลือกไฟล์ลายเซ็นก่อน หรือ «ยกเลิก» เพื่อประกาศโดยไม่มีลายเซ็น")){ sigPick(); return true; } return false; };
   el.querySelectorAll("[data-annpub]").forEach(b => b.onclick = () => { const a = find(b.dataset.annpub);
-    if(!confirm(`ประกาศ ${a.no}/${a.yr} เรื่อง ${a.title}\nให้สมาชิกทุกคนเห็นในพอร์ทัล และเด้งป๊อปอัปแจ้งเตือนเมื่อเปิดแอปหรือเข้าระบบ?` + (a.st === "ร่าง" ? "\n\n⚠ ฉบับนี้ยังเป็น «ร่าง» — ควรให้คณะกรรมการตรวจและเปลี่ยนเป็น «ประกาศใช้» ก่อน" : ""))) return; setPub([a.id], true); });
-  el.querySelectorAll("[data-annu]").forEach(b => b.onclick = () => { const a = find(b.dataset.annu); if(!confirm(`ถอนประกาศ ${a.no}/${a.yr} ไม่ให้สมาชิกเห็น?`)) return; setPub([a.id], false); });
-  if($("ann_puball")) $("ann_puball").onclick = () => { const L = nwAnnList().filter(a => a.st === "ประกาศใช้" && !a.pub); if(!confirm(`ประกาศให้สมาชิกเห็น ${L.length} ฉบับ และเด้งป๊อปอัปแจ้งเตือน?\n` + L.map(a => `• ${a.no}/${a.yr} ${a.title}`).join("\n"))) return; setPub(L.map(a => a.id), true); };
+    if(needSig()) return;
+    if(!confirm(`ประกาศ ${a.no}/${a.yr} เรื่อง ${a.title}\nลงวันที่ ${nwAnnSum(nwToday())} · ให้สมาชิกทุกคนเห็นในพอร์ทัล และเด้งป๊อปอัปแจ้งเตือนเมื่อเปิดแอปหรือเข้าระบบ?` + (a.st === "ร่าง" ? "\n\n⚠ ฉบับนี้ยังเป็น «ร่าง» — ควรให้คณะกรรมการตรวจและเปลี่ยนเป็น «ประกาศใช้» ก่อน" : ""))) return; setPub([a.id], "on"); });
+  el.querySelectorAll("[data-annre]").forEach(b => b.onclick = () => { const a = find(b.dataset.annre); if(needSig()) return;
+    if(!confirm(`ส่งประกาศ ${a.no}/${a.yr} ฉบับล่าสุดให้สมาชิกอีกครั้ง?\nลงวันที่ ${nwAnnSum(a.pd || nwToday())} · ไม่เด้งป๊อปอัปซ้ำ`)) return; setPub([a.id], "re"); });
+  el.querySelectorAll("[data-annu]").forEach(b => b.onclick = () => { const a = find(b.dataset.annu); if(!confirm(`ถอนประกาศ ${a.no}/${a.yr} ไม่ให้สมาชิกเห็น?`)) return; setPub([a.id], "off"); });
+  el.querySelectorAll("[data-anni]").forEach(b => b.onclick = async () => { const a = find(b.dataset.anni), t0 = b.textContent; b.disabled = true; b.textContent = "กำลังสร้างรูป…";
+    try{ await nwxPng(nwAnnDoc(a), "ประกาศ " + a.no + "-" + a.yr); }catch(x){ alert("สร้างรูปไม่สำเร็จ: " + String((x && x.message) || x)); } b.disabled = false; b.textContent = t0; });
+  if($("ann_puball")) $("ann_puball").onclick = () => { const L = nwAnnList().filter(a => a.st === "ประกาศใช้" && !a.pub); if(needSig()) return; if(!confirm(`ประกาศให้สมาชิกเห็น ${L.length} ฉบับ ลงวันที่ ${nwAnnSum(nwToday())} และเด้งป๊อปอัปแจ้งเตือน?\n` + L.map(a => `• ${a.no}/${a.yr} ${a.title}`).join("\n"))) return; setPub(L.map(a => a.id), "on"); };
   if(!e) return;
   ["ann_no", "ann_yr", "ann_d", "ann_st", "ann_vote", "ann_rec", "ann_title", "ann_body"].forEach(id => $(id).oninput = () => { S.annEdit = read(); });      // กันข้อความที่พิมพ์ค้างหายเมื่อหน้าจอวาดใหม่
   $("ann_save").onclick = () => {

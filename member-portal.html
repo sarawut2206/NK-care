@@ -364,6 +364,21 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 .pdoc .nwr .sign{display:flex;justify-content:flex-end;margin-top:18px}
 .pdoc .nwr .signbox{min-width:280px;text-align:center;font-size:12px;color:#374151}
 .pdoc .nwr .signline{border-bottom:1px solid #9ca3af;margin:34px 0 6px}
+.pdoc .anndoc{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.2;color:#000;text-align:left}
+.pdoc .anndoc .klogo{text-align:center}.pdoc .anndoc .klogo .lgi{height:16mm;width:auto}
+.pdoc .anndoc .anv{text-align:center;font-weight:700;color:#8a5a00;font-size:12pt;margin:0 0 4px}
+.pdoc .anndoc .anf-t{text-align:center;font-weight:700;font-size:17.5pt;line-height:1.25;margin:6px 0 10px}
+.pdoc .anndoc hr.anrule{border:0;border-top:2px solid #b4b4b4;margin:9px 0}
+.pdoc .anndoc .anh2{font-weight:700;color:#0b1f4b;margin:5px 0 1px}
+.pdoc .anndoc p{margin:1px 0;text-align:left}.pdoc .anndoc .anp{text-indent:3em}.pdoc .anndoc .ani{padding-left:4em;text-indent:-2em}
+.pdoc .anndoc .anx{margin:3px 0 3px 4em;border:1px solid #7a86a3;border-radius:6px;padding:3px 9px}
+.pdoc .anndoc .anwhen{margin:10px 0 0;text-indent:0}
+.pdoc .anndoc .ansg{width:100%;margin-top:6px;text-align:center;line-height:1.25}
+.pdoc .anndoc .ansg .sgl{display:flex;align-items:flex-end;justify-content:center;gap:8px}
+.pdoc .anndoc .ansg .sgs{display:inline-block;width:62mm;height:25mm;border-bottom:1px dotted #000;text-align:center}
+.pdoc .anndoc .ansg .sgs img{height:24mm;width:auto;display:inline-block}.pdoc .anndoc .ansg .sgo{font-size:14.5pt}
+.ab{margin-bottom:6px}.ab .dwrap{cursor:zoom-in}
+@media print{body.pa #v_an .ab:not(.pas){display:none!important}body.pa #v_an>.card{display:none!important}}
 .pdoc .ovp{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.2;color:#000;text-align:left}
 .pdoc .ovp .ov-top{display:flex;align-items:center;gap:14px;border-bottom:1.5px solid #000;padding-bottom:7px;margin-bottom:12px}
 .pdoc .ovp .ov-top img{height:17mm;width:auto;display:block}
@@ -718,8 +733,14 @@ function drawAn(){
   var L = anList(), nw = anNew().map(function(a){ return a.k; });
   anBadge();
   if(!L.length){ $("v_an").innerHTML = empty("📣", "ยังไม่มีประกาศ", "ประกาศของคณะกรรมการจะแสดงที่นี่ทันทีที่เหรัญญิกประกาศ"); return; }
-  $("v_an").innerHTML = '<div class="card"><h2><span class="ico">📣</span><span>ประกาศคณะกรรมการ<br><span class="rcn">ทั้งหมด ' + L.length + ' ฉบับ · แตะเพื่ออ่าน</span></span></h2></div>' + L.map(function(a, i){
-    return '<div class="card"><details' + (nw.indexOf(a.k) >= 0 || L.length === 1 ? " open" : "") + '><summary class="anc"><img class="aic" alt="" src="' + AN_IC + '"><span class="tt"><b>' + esc(a.lbl) + (nw.indexOf(a.k) >= 0 ? '<span class="new">ใหม่</span>' : '') + '</b>' + esc(a.title) + '<span class="m" style="display:block">ประกาศ ณ วันที่ ' + esc(a.d) + '</span></span></summary><div class="anbody">' + a.html + '<p class="anm">ช่วยเหลือ · ดูแล · มั่นคง — กบข.นข.</p></div></details></div>'; }).join("");
+  $("v_an").innerHTML = '<div class="card"><h2><span class="ico">📣</span><span>ประกาศคณะกรรมการ<br><span class="rcn">ทั้งหมด ' + L.length + ' ฉบับ · แตะที่ประกาศเพื่อเปิดอ่านเต็มจอ</span></span></h2></div>' + L.map(function(a, i){
+    return '<div class="ab" id="ab' + i + '"><div class="card anc"><img class="aic" alt="" src="' + AN_IC + '"><span class="tt"><b>' + esc(a.lbl) + (nw.indexOf(a.k) >= 0 ? '<span class="new">ใหม่</span>' : '') + '</b>' + esc(a.title) + '<span class="m" style="display:block">ประกาศ ณ วันที่ ' + esc(a.d) + '</span></span></div>'
+      + '<div class="bar noprint"><button class="pri" data-img="d_an' + i + '" data-np="1" data-nm="' + esc(a.lbl) + '">🔍 อ่านเต็มจอ / บันทึกเป็นรูป</button><button class="gh" data-pa="' + i + '">🖨 พิมพ์ / PDF</button></div>'
+      + wrapDoc(a.html, "d_an" + i) + '</div>'; }).join("");
+  bindImg("v_an");
+  [].forEach.call(document.querySelectorAll("#v_an [data-pa]"), function(b){ b.onclick = function(){ var ab = $("ab" + b.dataset.pa); ab.classList.add("pas"); document.body.classList.add("pa"); window.print(); document.body.classList.remove("pa"); ab.classList.remove("pas"); }; });
+  [].forEach.call(document.querySelectorAll("#v_an .dwrap"), function(w){ w.onclick = function(){ var bt = w.parentNode.querySelector("[data-img]"); if(bt) bt.click(); }; });
+  fit();
 }
 function anPopClose(){ var o = $("anpop"); if(o) o.remove(); }
 function anAuto(){
@@ -1265,7 +1286,7 @@ function svpManual(no, name, o){
 if(svpOn()){ show("svlink", true); $("svlink").onclick = svpOpen; }
 
 var LOGO = "";
-function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO); }
+function docHtml(h){ return String(h || "").split("LOGO_SRC").join(LOGO).split("SIG_SRC").join((D && D.me && D.me.sg) || ""); }
 function wrapDoc(h, id){ if(!h) return '<div class="card"><p class="hint">ยังไม่มีเอกสารฉบับนี้ — แจ้งเหรัญญิกให้กดส่งข้อมูลอีกครั้ง แล้วลองเข้าใหม่</p></div>'; return '<div class="dwrap" id="' + id + '"><div class="pdoc">' + docHtml(h) + '</div></div>'; }
 function fit(){
   document.querySelectorAll(".dwrap").forEach(function(w){
@@ -1327,7 +1348,7 @@ function loadH2C(cb){
 }
 function bindImg(box){
   document.querySelectorAll("#" + box + " [data-img]").forEach(function(b){ b.onclick = function(){
-    var src = $(b.dataset.img), nm = (D.me.name || "สมาชิก") + " - " + b.dataset.nm, old = b.textContent; b.disabled = true; b.textContent = "กำลังสร้างรูป…";
+    var src = $(b.dataset.img), nm = (b.dataset.np ? "" : (D.me.name || "สมาชิก") + " - ") + b.dataset.nm, old = b.textContent; b.disabled = true; b.textContent = "กำลังสร้างรูป…";
     function done(msg){ b.disabled = false; b.textContent = old; if(msg) alert(msg); }
     loadH2C(function(err){
       if(err) return done(err);
