@@ -945,7 +945,8 @@ function smHTML(sm){
       + (N ? '<div><dt><img alt="" src="' + ICB + 'pi-lncal.webp">งวดที่ผ่อน</dt><dd>' + n + ' / ' + N + ' งวด</dd></div>' : (a.no ? '<div><dt>งวด</dt><dd>' + esc(a.no.replace("งวดที่ ", "")) + '</dd></div>' : ''))
       + (c.d ? '<div><dt>วันที่เริ่มสัญญา</dt><dd>' + esc(thS(c.d)) + '</dd></div>' : '')
       + (a.inst > 0 ? '<div><dt>ผ่อนงวดละ</dt><dd>' + B(a.inst) + ' บาท</dd></div>' : '') + '</dl></div></div>'; }).join("");
-  return '<div class="sms"><div class="smc">' + hd("pi-sh", "ทุนเรือนหุ้นสะสม (บาท)", B(sm.sh)) + (shR.split("smr ").length > 2 ? shR : "")
+  var vsR = sm.vs ? '<div class="smr free"><i>🔁</i><div><span>สะสมหุ้นสมัครใจ (ฝากประจำ)</span><small>' + (sm.vs.from ? 'ตั้งแต่ ' + esc(sm.vs.from) + ' เป็นต้นไป' : 'ทุกเดือน') + '</small></div><b>' + B(sm.vs.amt) + ' บาท/เดือน</b></div>' : "";
+  return '<div class="sms"><div class="smc">' + hd("pi-sh", "ทุนเรือนหุ้นสะสม (บาท)", B(sm.sh)) + (shR.split("smr ").length > 2 ? shR : "") + vsR
     + '</div><div class="smc">' + hd("pi-ln", "หนี้เงินกู้คงเหลือ (บาท)", sm.debt > 0.005 ? B(sm.debt) : "ไม่มีหนี้") + lnR
     + '<p class="hint">ตัวเลข ณ ' + esc(sm.p) + ' ตามใบเสร็จล่าสุดที่อนุมัติแล้ว</p></div></div>';
 }

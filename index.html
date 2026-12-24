@@ -2955,7 +2955,7 @@ function nwAcct(x, k){
   const used = (+(ac.sam && ac.sam.share0) || 0) + (+(ac.dk && ac.dk.share0) || 0);
   return {no:x.no, name:x.name, prod:k, x, debt0: k==="free" ? 0 : (+A.debt0||0),
     share0: k==="free" ? Math.max(0, r2((+x.share0||0) - used)) : (+A.share0||0),
-    inst: k==="free" ? 0 : (+A.inst||0), shM:+A.shM||0, shxM:A.shxM, svM:+A.svM||0, hz:A.hz, starts: Array.isArray(A.starts) ? A.starts.slice() : []};
+    inst: k==="free" ? 0 : (+A.inst||0), shM:+A.shM||0, shxM:A.shxM, svM:+A.svM||0, svFrom:A.svFrom || "", hz:A.hz, starts: Array.isArray(A.starts) ? A.starts.slice() : []};
 }
 const nwAccts = x => NW_ACC.map(k => nwAcct(x, k));
 const nwAccRef = (x, k) => { if(!x.acc) x.acc = {}; if(!x.acc[k]) x.acc[k] = {}; return x.acc[k]; };
@@ -3014,6 +3014,8 @@ function nwState(x){
    ไม่ได้บันทึกอะไร — เป็นแค่การแสดงผล · ตัวเลขจริงมาจากที่คุณกรอกเท่านั้น */
 const NW_MAXR = 72;                                             // ไม่เกิน 72 งวด (เพิ่มต่อได้ทีละ 12)
 const nwHz = a => Math.max(NW_MAXR, +a.hz || NW_MAXR);
+/* สะสมหุ้นสมัครใจแบบฝากประจำ: ยอด svM ต่อเดือน เริ่มนับตั้งแต่งวด svFrom เป็นต้นไป (ไม่ใส่งวด = นับทุกงวด) */
+const nwSvAt = (a, p) => { const v = +(a && a.svM) || 0; return v && !(a.svFrom && pNum(p) < pNum(a.svFrom)) ? v : 0; };
 function nwPlan(a, withFut){
   const rs = (withFut ? NW.rowsAll(a) : NW.rowsA(a)).filter(r => !r.relief), L0 = rs[rs.length - 1], L = L0 && L0.full ? L0.full : L0;   // แถวชำระบางส่วน ใช้ยอดเต็มของงวด
   // หุ้นประจำ/หุ้นเพิ่ม: ถ้ายังไม่ได้ตั้ง «หุ้นเพิ่มเดือนละ» (shxM) ใช้ตามแถวล่าสุดที่บันทึก ทั้งสองช่องคู่กัน
@@ -3031,7 +3033,7 @@ function nwTimeline(a, project){
   const a0 = pNum(P_ANCHOR), lastN = rs.length ? Math.max(a0 - 1, pNum(rs[rs.length - 1].p)) : a0 - 1, lastF = fr.length ? pNum(fr[fr.length - 1].p) : 0;
   const out = []; let debt = a.debt0, shares = a.share0, stop = false, payoff = null, over = null;
   for(let n = a0; n <= Math.max(project ? hzN : 0, lastN, lastF); n++){
-    const p = pFrom(n), r = byP[p];
+    const p = pFrom(n), r = byP[p], sv = nwSvAt(a, p);
     if(r){ debt = nwStep(debt, r); shares = r2(shares + nwShN(r)); out.push({p, r, debt, shares}); continue; }
     const fx = fut[p];
     if(fx){ debt = nwStep(debt, fx); shares = r2(shares + nwShN(fx)); out.push({p, r:fx, fut:true, debt, shares}); continue; }       // ลงล่วงหน้าไว้แล้ว — ใช้เลขที่ลงไว้
@@ -3040,15 +3042,15 @@ function nwTimeline(a, project){
     if(stop || n > hzN) continue;
     if(debt > 0.005){
       if(!pl.m){ stop = true; out.push({p, warn:"ยังไม่มียอดงวดละ — ใส่ที่ «แก้ยอดยกมา» ท้ายหน้า", debt, shares}); continue; }
-      const int = r2(debt * RATE); let pri = r2(pl.m - int - pl.sh - pl.shx), m = r2(pl.m + pl.sv);        // สะสมเพิ่มจ่ายเพิ่มจากงวดละตามสัญญา
+      const int = r2(debt * RATE); let pri = r2(pl.m - int - pl.sh - pl.shx), m = r2(pl.m + sv);        // สะสมเพิ่มจ่ายเพิ่มจากงวดละตามสัญญา
       if(pri <= 0){ stop = true; out.push({p, warn:"ยอดงวดละไม่พอจ่ายดอกเบี้ย + หุ้น — เพิ่มยอดงวดละ", debt, shares}); continue; }
-      if(pri >= debt - 0.005){ pri = debt; m = r2(int + pri + pl.sh + pl.shx + pl.sv); }
-      debt = r2(debt - pri); shares = r2(shares + pl.sh + pl.shx + pl.sv);
-      out.push({p, proj:{m, int, pri, sh:pl.sh, shx:pl.shx, sv:pl.sv, bal:debt}, debt, shares});
+      if(pri >= debt - 0.005){ pri = debt; m = r2(int + pri + pl.sh + pl.shx + sv); }
+      debt = r2(debt - pri); shares = r2(shares + pl.sh + pl.shx + sv);
+      out.push({p, proj:{m, int, pri, sh:pl.sh, shx:pl.shx, sv:sv, bal:debt}, debt, shares});
       if(debt <= 0.005){ stop = true; payoff = p; }
-    } else if((pl.sh || pl.shx || pl.sv) && !nwDepStop(a.no, p)){                             // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
-      shares = r2(shares + pl.sh + pl.shx + pl.sv);
-      out.push({p, proj:{m:r2(pl.sh + pl.shx + pl.sv), int:0, pri:0, sh:pl.sh, shx:pl.shx, sv:pl.sv, bal:0}, debt:0, shares, saver:true});
+    } else if((pl.sh || pl.shx || sv) && !nwDepStop(a.no, p)){                             // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
+      shares = r2(shares + pl.sh + pl.shx + sv);
+      out.push({p, proj:{m:r2(pl.sh + pl.shx + sv), int:0, pri:0, sh:pl.sh, shx:pl.shx, sv:sv, bal:0}, debt:0, shares, saver:true});
     }
   }
   if(project && debt > 0.005 && !stop && Math.max(lastN, lastF) < hzN){
@@ -3154,7 +3156,7 @@ function nfSplit(a){
   const int = Math.min(rest, +(b.debt * RATE).toFixed(2)); rest = +(rest - int).toFixed(2);
   const sh  = Math.min(rest, has(v.sh) ? num(v.sh) : (+a.shM||0)); rest = +(rest - sh).toFixed(2);
   const shx = Math.min(rest, has(v.shx) ? num(v.shx) : (+a.shxM||0)); rest = +(rest - shx).toFixed(2);
-  const sv  = Math.min(rest, has(v.sv) ? num(v.sv) : (+a.svM||0)); rest = +(rest - sv).toFixed(2);          // สะสมเพิ่ม (สมัครใจ) ถ้าใส่ไว้
+  const sv  = Math.min(rest, has(v.sv) ? num(v.sv) : nwSvAt(a, S.nf.p)); rest = +(rest - sv).toFixed(2);          // สะสมเพิ่ม (สมัครใจ) ถ้าใส่ไว้
   const pri = Math.min(rest, b.debt); rest = +(rest - pri).toFixed(2);
   Object.assign(v, {m, int, sh, pri:+pri.toFixed(2), bal:+(b.debt - pri + num(v.loan)).toFixed(2)});
   const ex = +(shx + rest).toFixed(2); if(ex > 0.005) v.shx = ex; else delete v.shx;
@@ -3357,15 +3359,18 @@ function nwBreakHTML(x, editable){
 
 /* สะสมหุ้นแบบสมัครใจ กรอกครั้งเดียว: ลงรายการ «สะสมเพิ่ม (สมัครใจ)» ในบัญชีฝากหุ้นของเดือนที่เลือก (แบ่งหลายเดือนได้) */
 function nwVsHTML(x){
-  const cur = pNum(nwCurP()), st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
-  const opts = []; for(let n = cur - 2; n <= cur + 3; n++){ const q = pFrom(n); opts.push(`<option value="${q}" ${n === cur ? "selected" : ""}>${thPer(q)}${n > cur ? " (ล่วงหน้า)" : ""}</option>`); }
-  return `<details class="opn" id="vs_box" style="margin:0 0 10px"><summary>💰 สะสมหุ้นแบบสมัครใจ — กรอกครั้งเดียว (ผู้กู้/ผู้ฝาก)</summary>
-    <p class="hint" style="margin:6px 0">ใส่ยอดที่สมาชิกขอสะสมเพิ่ม แล้วกดบันทึกครั้งเดียว ระบบลงรายการ «สะสมเพิ่ม (สมัครใจ)» ให้เอง ไม่ต้องไปกรอกทีละเดือน · ทุนเรือนหุ้นตอนนี้ ${B(st.shares)} · ฝากได้อีกไม่เกิน ${B(left)} (เพดาน ${B0(SHARE_CAP)})</p>
-    <div class="pf"><div><label>ยอดรวมที่สะสมเพิ่ม (บาท)</label><input type="number" min="0" step="0.01" id="vs_a"></div>
+  const cur = pNum(nwCurP()), st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares)), fa = nwAcct(x, "free");
+  const opts = []; for(let n = cur - 2; n <= cur + 12; n++){ const q = pFrom(n); opts.push(`<option value="${q}" ${n === (cur + 1) ? "selected" : ""}>${thPer(q)}${n > cur ? " (ล่วงหน้า)" : ""}</option>`); }
+  const rec = +fa.svM > 0 ? `<div class="keybox" style="margin:6px 0;border-left:4px solid #1E6B4A"><b>🔁 ฝากสมัครใจประจำ: ${B(fa.svM)} บาท / เดือน</b> ${fa.svFrom ? "ตั้งแต่ " + thPer(fa.svFrom) + " เป็นต้นไป" : "ทุกเดือน"}
+      <span class="hint">ขึ้นในรายการรับชำระและใบเสร็จของแต่ละเดือนเองเมื่อกด «บันทึกการชำระทุกคน»</span> <button class="ghost sm" id="vs_stop">ยกเลิกการฝากประจำ</button></div>` : "";
+  return `<details class="opn" id="vs_box" style="margin:0 0 10px" ${+fa.svM > 0 ? "open" : ""}><summary>💰 สะสมหุ้นแบบสมัครใจ — กรอกครั้งเดียว (ผู้กู้/ผู้ฝาก)${+fa.svM > 0 ? ` <span class="pill grn">ประจำ ${B0(fa.svM)}/เดือน</span>` : ""}</summary>
+    <p class="hint" style="margin:6px 0">ใส่ยอดที่สมาชิกขอสะสมเพิ่ม แล้วกดบันทึกครั้งเดียว ระบบลงรายการ «สะสมเพิ่ม (สมัครใจ)» ให้เอง ไม่ต้องไปกรอกทีละเดือน · ทุนเรือนหุ้นตอนนี้ ${B(st.shares)} · ฝากได้อีกไม่เกิน ${B(left)} (เพดาน ${B0(SHARE_CAP)})</p>${rec}
+    <label class="hint" style="display:flex;gap:6px;align-items:center;margin:4px 0"><input type="checkbox" id="vs_rep" style="width:auto"> 🔁 <b>ฝากทุกเดือนต่อเนื่อง</b> — ยอดที่ใส่ = ต่อเดือน ตั้งแต่เดือนที่เลือกเป็นต้นไป จนกว่าจะยกเลิก</label>
+    <div class="pf"><div><label id="vs_al">ยอดรวมที่สะสมเพิ่ม (บาท)</label><input type="number" min="0" step="0.01" id="vs_a"></div>
       <div><label>เดือนที่ลงรายการ (เริ่มเดือน)</label><select id="vs_p">${opts.join("")}</select></div>
-      <div><label>แบ่งลงกี่เดือน (1 = ครั้งเดียว)</label><input type="number" min="1" max="12" step="1" id="vs_n" value="1"></div>
-      <div><label>วันที่รับเงิน</label><input type="date" id="vs_d" value="${esc(nwToday())}"></div></div>
-    <div class="bar" style="margin-top:6px;flex-wrap:wrap"><button id="vs_go">บันทึกสะสมหุ้นสมัครใจ</button><span class="hint">เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด</span></div></details>`;
+      <div id="vs_nw"><label>แบ่งลงกี่เดือน (1 = ครั้งเดียว)</label><input type="number" min="1" max="12" step="1" id="vs_n" value="1"></div>
+      <div id="vs_dw"><label>วันที่รับเงิน</label><input type="date" id="vs_d" value="${esc(nwToday())}"></div></div>
+    <div class="bar" style="margin-top:6px;flex-wrap:wrap"><button id="vs_go">บันทึกสะสมหุ้นสมัครใจ</button><span class="hint" id="vs_hint">เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด</span></div></details>`;
 }
 function nwAllView(x){
   const st = nwState(x), warn = nwIntegrity(x);
@@ -4154,10 +4159,12 @@ const nwxBtns = id => `<button class="ghost" id="${id}_w" title="บันทึ
    ต่อคนต่อบัญชี: มีแถวลงตามตาราง/ล่วงหน้าไว้แล้ว (รอยืนยัน) → ยืนยันรับเงิน · ไม่มีแถวแต่มียอดคาดการณ์ → ลงตามคาดการณ์ · ไม่มีคาดการณ์ (งวดก่อนหน้ายังไม่ได้ลง) → ข้าม
    คนที่มีแถวจริงของงวดนั้นแล้ว ไม่แตะ · ติ๊กออกคนที่ยังไม่จ่ายได้ */
 function nwBulkPlan(kind, p){
-  const prods = kind === "loan" ? ["sam", "dk"] : ["free"], items = [], fut = pNum(p) > pNum(nwCurP());
+  const prods = kind === "loan" ? ["sam", "dk", "free"] : ["free"], items = [], fut = pNum(p) > pNum(nwCurP());
   NW.people().forEach(x => { if((kind === "loan") !== (nwState(x).kind === "loan")) return;
     prods.forEach(k => { const a = nwAcct(x, k), r = NW.row(x.no, p, k);
       if(r){ if(r.exp) items.push({x, a, k, act:fut ? "have" : "confirm", m:num(r.m) || nwSh(r)}); return; }
+      if(k === "free" && kind === "loan" && !nwSvAt(a, p)) return;                       // ผู้กู้: ฝากหุ้นสมัครใจประจำเดือนเท่านั้นที่ลงให้เอง
+      if(k === "free" && nwState(x).shares >= SHARE_CAP - 0.005) return;
       if(k === "free" ? !(+a.shM || +a.shxM || +a.svM) : !(nwStateA(a).debt > 0.005)) return;
       const o = nwTimeline(a, true).rows.find(q => q.p === p && q.proj);
       items.push(o ? {x, a, k, act:"fill", m:num(o.proj.m)} : {x, a, k, act:"skip", m:0}); }); });
@@ -4310,7 +4317,13 @@ function drawNW(kind){
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
   $("nw_p2").onclick = () => nwPrint(nwSumDoc(x, nwDivCfg()));
   el.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { S.npv[x.no] = b.dataset.vt; S.nf = null; drawNW(kind); });
-  if($("vs_go")) $("vs_go").onclick = () => { const amt = r2(+$("vs_a").value || 0), n = Math.max(1, Math.min(12, Math.round(+$("vs_n").value || 1))), p0 = $("vs_p").value, d = $("vs_d").value || "", st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
+  if($("vs_rep")) $("vs_rep").onchange = e => { const on = e.target.checked; $("vs_al").textContent = on ? "ยอดฝากต่อเดือน (บาท)" : "ยอดรวมที่สะสมเพิ่ม (บาท)"; $("vs_nw").style.display = $("vs_dw").style.display = on ? "none" : ""; $("vs_go").textContent = on ? "บันทึกการฝากประจำ" : "บันทึกสะสมหุ้นสมัครใจ"; $("vs_hint").textContent = on ? "ขึ้นยอดนี้ในรายการรับชำระทุกเดือนตั้งแต่เดือนที่เลือก · เปลี่ยนยอด/ยกเลิกได้ทุกเมื่อ" : "เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด"; };
+  if($("vs_stop")) $("vs_stop").onclick = () => { if(!confirm(`ยกเลิกการฝากสมัครใจประจำของ ${x.no} ${x.name}?\nรายการที่ลงไว้แล้วไม่ถูกลบ · เดือนถัดไปจะไม่ขึ้นยอดนี้`)) return; const A = nwAccRef(x, "free"); A.svM = 0; A.svFrom = ""; save(); drawNW(kind); toast("ยกเลิกการฝากสมัครใจประจำแล้ว"); };
+  if($("vs_go")) $("vs_go").onclick = () => { if($("vs_rep") && $("vs_rep").checked){ const amt = r2(+$("vs_a").value || 0), p0 = $("vs_p").value;
+      if(!(amt > 0.004)){ alert("ใส่ยอดฝากต่อเดือนก่อน"); return; }
+      if(!confirm(`${x.no} ${x.name}\nสะสมหุ้นสมัครใจประจำ ${B(amt)} บาท / เดือน\nตั้งแต่ ${thPer(p0)} เป็นต้นไป จนกว่าจะยกเลิก\n\nขึ้นในรายการรับชำระและใบเสร็จของแต่ละเดือนเอง`)) return;
+      const A = nwAccRef(x, "free"); A.svM = amt; A.svFrom = p0; save(); drawNW(kind); toast(`ตั้งฝากสมัครใจประจำ ${B(amt)} บาท/เดือน ตั้งแต่ ${thPer(p0)} แล้ว`); return; }
+    const amt = r2(+$("vs_a").value || 0), n = Math.max(1, Math.min(12, Math.round(+$("vs_n").value || 1))), p0 = $("vs_p").value, d = $("vs_d").value || "", st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
     if(!(amt > 0.004)){ alert("ใส่ยอดที่สะสมเพิ่มก่อน"); return; }
     if(amt > left + 0.005){ alert(`ยอดนี้ทำให้ทุนเรือนหุ้นเกินเพดาน ${B0(SHARE_CAP)} บาท\nฝากเพิ่มได้อีกไม่เกิน ${B(left)} บาท`); return; }
     const parts = []; let rest = amt; for(let i = 0; i < n; i++){ const v = i === n - 1 ? r2(rest) : r2(amt / n); rest = r2(rest - v); parts.push([pFrom(pNum(p0) + i), v]); }
@@ -4408,7 +4421,7 @@ function drawNW(kind){
     Object.assign(rf, {base, extra, inst: r2(pmt + base + extra)}); drawNW(kind); };
   if($("nf_split")) $("nf_split").onclick = () => { const w = nfSplit(a); if(w && !/^จ่ายเกิน/.test(w)){ alert(w); return; }
     drawNW(kind); if(w) $("nf_msg").textContent = w; };
-  if($("nf_norm")) $("nf_norm").onclick = () => { S.nf.vals.sh = +a.shM; if(+a.shxM) S.nf.vals.shx = +a.shxM; if(+a.svM) S.nf.vals.sv = +a.svM; drawNW(kind); };
+  if($("nf_norm")) $("nf_norm").onclick = () => { S.nf.vals.sh = +a.shM; if(+a.shxM) S.nf.vals.shx = +a.shxM; if(nwSvAt(a, S.nf.p)) S.nf.vals.sv = nwSvAt(a, S.nf.p); drawNW(kind); };
   $("nf_clear").onclick = () => { S.nf.vals = {}; S.nf.edit = false; S.nf.pfine = 0; drawNW(kind); };
   $("nf_save").onclick = () => {
     const v = S.nf.vals, isLoan = loanForm();
@@ -8089,11 +8102,11 @@ function nwUnpaid(x, k, toP){
       if(c){ d = r2(Math.max(0, d - c.pri)); adj = r2(adj + c.pri); out.push({p, ...c, bal:d, part:true}); } continue; }
     if(r && r.exp){ out.push({p, m:num(r.m) || nwSh(r), int:num(r.int), pri:num(r.pri), sh:num(r.sh), shx:num(r.shx), sv:num(r.sv), bal:num(r.bal), plan:true}); adj = 0; d = nwStep(d, r); continue; }
     if(joinP && pNum(p) < pNum(joinP)) { if(r) d = step(r); continue; }
-    if(k === "free"){ if(nwFreeCover(x, p)) continue; const m = r2((+a.shM || 0) + (+a.shxM || 0) + (+a.svM || 0)); out.push({p, m, int:0, pri:0, sh:+a.shM || 0, shx:+a.shxM || 0, sv:+a.svM || 0, bal:0}); continue; }
+    if(k === "free"){ if(nwFreeCover(x, p)) continue; const sv0 = nwSvAt(a, p), m = r2((+a.shM || 0) + (+a.shxM || 0) + sv0); if(m > 0.005) out.push({p, m, int:0, pri:0, sh:+a.shM || 0, shx:+a.shxM || 0, sv:sv0, bal:0}); continue; }
     if(d > 0.005 && pl.m){
-      const int = r2(d * RATE), m0 = Math.min(pl.m, r2(d + int + pl.sh + pl.shx)), pri = r2(Math.max(0, Math.min(d, m0 - int - pl.sh - pl.shx))), m = r2(int + pri + pl.sh + pl.shx + pl.sv);
+      const int = r2(d * RATE), m0 = Math.min(pl.m, r2(d + int + pl.sh + pl.shx)), pri = r2(Math.max(0, Math.min(d, m0 - int - pl.sh - pl.shx))), m = r2(int + pri + pl.sh + pl.shx + nwSvAt(a, p));
       if(r) d = step(r);
-      d = r2(d - pri); adj = r2(adj + pri); out.push({p, m, int, pri, sh:pl.sh, shx:pl.shx, sv:pl.sv, bal:d});
+      d = r2(d - pri); adj = r2(adj + pri); out.push({p, m, int, pri, sh:pl.sh, shx:pl.shx, sv:nwSvAt(a, p), bal:d});
       continue;
     }
     if(r) d = step(r);
@@ -9854,8 +9867,8 @@ function nwRcDoc(x, p){
   const notes = c.items.filter(it => it.r.note).map(it => `${NW_ACCS[it.a.prod]}: ${esc(it.r.note)}`);
   const sg = v => { const d = r2(v); return d > 0 ? "+" + B(d) : d < 0 ? "−" + B(-d) : "–"; };
   const cvRef = (c.items.map(it => it.r.cvn).find(Boolean)) ? ` — ${esc(c.items.map(it => it.r.cvn).find(Boolean))}` : "";
-  const vol = r2(c.t.sv + c.t.shx), oneOff = vol > 0.005 && c.t.sh < 0.005 && c.t.int < 0.005 && c.t.pri < 0.005, capHit = c.shares >= SHARE_CAP - 0.005;
-  const volTxt = vol > 0.005 ? `<div style="border:1.3px solid #1E6B4A;background:#F2FAF5;border-radius:3mm;padding:2mm 3mm;margin:0 0 8px;font-size:14pt;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>ได้รับเงินสะสมหุ้นแบบสมัครใจ${oneOff ? " (ครั้งเดียว)" : ""} จำนวน ${B(vol)} บาท</b>${capHit ? ` — ทำให้ทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาท` : ""}</div>` : "";
+  const vol = r2(c.t.sv + c.t.shx), oneOff = vol > 0.005 && c.t.sh < 0.005 && c.t.int < 0.005 && c.t.pri < 0.005 && !nwAccts(x).some(q => nwSvAt(q, p)), capHit = c.shares >= SHARE_CAP - 0.005;
+  const volTxt = vol > 0.005 ? `<div style="border:1.3px solid #1E6B4A;background:#F2FAF5;border-radius:3mm;padding:2mm 3mm;margin:0 0 8px;font-size:14pt;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>ได้รับเงินสะสมหุ้นแบบสมัครใจ${oneOff ? " (ครั้งเดียว)" : nwAccts(x).some(q => nwSvAt(q, p)) ? " (ฝากประจำทุกเดือน)" : ""} จำนวน ${B(vol)} บาท</b>${capHit ? ` — ทำให้ทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาท` : ""}</div>` : "";
   const body = c.has ? `${volTxt}<table><thead><tr><th style="text-align:left">รายการ</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}<th>${c.t.cv > 0 ? "ยอดตามงวด" : "รวมรับ"}</th></tr></thead><tbody>
       ${c.items.map(it => { const r = it.r, a = it.a;
         return `<tr><td>${NW_ACCN[a.prod]}${a.prod !== "free" ? ` <span class="sm">(${nwNoLbl(a, p)})</span>` : ""}</td>${cols.map(([k]) => `<td class="n">${z(r[k])}</td>`).join("")}
@@ -16280,7 +16293,8 @@ function nwPtlMember(x, C){
   const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
-  const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
+  const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
+  const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
   return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, sg:(an.length || rc.concat(dv).some(q => q.html.includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
