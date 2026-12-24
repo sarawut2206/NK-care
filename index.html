@@ -3749,11 +3749,11 @@ function nkSet(no, url){
   S.nw.photo = m; save();
 }
 /* ย่อรูปจากเครื่องเป็นสี่เหลี่ยมจัตุรัส 180px ก่อนเก็บ (ราว 10 KB ต่อคน) */
-function nkFromFile(file, done){
+function nkFromFile(file, done, fail){
   const img = new Image(), src = URL.createObjectURL(file);
   img.onload = () => { const k = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = 180;
     c.getContext("2d").drawImage(img, (img.width - k) / 2, (img.height - k) / 4, k, k, 0, 0, 180, 180); URL.revokeObjectURL(src); done(c.toDataURL("image\/jpeg", .82)); };
-  img.onerror = () => { URL.revokeObjectURL(src); alert("เปิดรูปนี้ไม่ได้ ลองรูปแบบ JPG หรือ PNG"); };
+  img.onerror = () => { URL.revokeObjectURL(src); if(fail) fail(); else alert("เปิดรูปนี้ไม่ได้ ลองรูปแบบ JPG หรือ PNG"); };
   img.src = src;
 }
 const nkAvaHTML = no => `<button type="button" class="ava big" id="nk_ava" data-ph="${esc(no)}" title="แตะเพื่อเปลี่ยนรูป">👤</button>`;
@@ -6810,7 +6810,8 @@ function drawNWMdb(){
         <div class="stat" style="border-top-color:${all.length - full ? "var(--red)" : "var(--green)"}"><div class="k">ยังขาดข้อมูล</div><div class="v" style="color:${all.length - full ? "var(--red)" : "var(--green)"}">${all.length - full}</div></div></div>
       <div class="bar" style="margin:0 0 8px"><input id="mdb_q" placeholder="ค้นชื่อ / เลขสมาชิก" value="${esc(S.mdbq || "")}" style="max-width:240px">
         <select id="mdb_f" style="width:auto"><option value="all">ทุกคน</option><option value="miss" ${f === "miss" ? "selected" : ""}>ขาดข้อมูล</option><option value="loan" ${f === "loan" ? "selected" : ""}>ผู้กู้</option><option value="save" ${f === "save" ? "selected" : ""}>ผู้ฝาก</option></select>
-        <button class="ghost sm" id="mdb_csv" style="margin-left:auto" title="ไฟล์มีข้อมูลส่วนบุคคล เก็บรักษาให้ปลอดภัย">ส่งออก CSV</button></div>
+        <button class="ghost sm" id="mdb_ph" style="margin-left:auto" title="เลือกรูปหลายไฟล์พร้อมกัน — ตั้งชื่อไฟล์ขึ้นต้นด้วยเลขสมาชิก เช่น 047.jpg">📷 นำเข้ารูปหลายคน</button><input type="file" id="mdb_phf" multiple accept=".jpg,.jpeg,.png,.webp" hidden>
+        <button class="ghost sm" id="mdb_csv" title="ไฟล์มีข้อมูลส่วนบุคคล เก็บรักษาให้ปลอดภัย">ส่งออก CSV</button></div>
       <div class="tbl" style="max-height:300px"><table><thead><tr><th class="l">เลขที่</th><th class="l">ชื่อ</th><th class="l">เลขบัตรประชาชน</th><th class="l">ตำแหน่ง</th><th class="l">โทร</th><th class="l">ที่อยู่</th><th class="l">ความครบถ้วน</th></tr></thead><tbody>
         ${list.map(x => { const p = prof(x.no); return `<tr data-mdbr="${esc(x.no)}" style="cursor:pointer${x.no === sel ? ";background:var(--faint)" : ""}"><td class="l">${esc(x.no)}</td><td class="l"><i class="ava" data-ph="${esc(x.no)}">👤</i> <b>${esc(x.name)}</b></td>
           <td class="l">${p.cid ? esc(mfCid(p.cid)) : "—"}</td><td class="l">${esc(p.pos || "—")}</td><td class="l">${esc(p.tel || "—")}</td>
@@ -6824,6 +6825,14 @@ function drawNWMdb(){
   el.querySelectorAll("[data-mdbr]").forEach(tr => tr.onclick = () => { S.mdbSel = tr.dataset.mdbr; drawNWMdb(); const e = $("mdb_ed"); if(e) e.scrollIntoView({behavior:"smooth", block:"start"}); });
   $("mdb_f").onchange = e => { S.mdbf = e.target.value; drawNWMdb(); };
   $("mdb_q").oninput = e => { S.mdbq = e.target.value; drawNWMdb(); const i = $("mdb_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  $("mdb_ph").onclick = () => $("mdb_phf").click();
+  $("mdb_phf").onchange = e => { const fs = Array.from(e.target.files), ok = [], bad = [], ppl = NW.people(); e.target.value = "";
+    const fin = () => { if(ok.length) save(); drawNWMdb(); alert((ok.length ? `ใส่รูปแล้ว ${ok.length} คน: ${ok.map(n => n + " " + nwNmOf(n)).join(", ")}` : "ยังไม่ได้ใส่รูปให้ใคร") + (bad.length ? `\n\nใส่ไม่ได้ ${bad.length} ไฟล์: ${bad.join(", ")}\n(ชื่อไฟล์ต้องขึ้นต้นด้วยเลขสมาชิก เช่น 047.jpg)` : "")); };
+    const next = () => { const f = fs.shift(); if(!f){ fin(); return; }
+      const m = /^\d+/.exec(f.name), x = m ? (ppl.find(q => q.no === m[0]) || ppl.find(q => parseInt(q.no, 10) === parseInt(m[0], 10))) : null;
+      if(!x){ bad.push(f.name); next(); return; }
+      nkFromFile(f, u => { S.nw.photo = Object.assign({}, S.nw.photo || {}, {[x.no]:u}); ok.push(x.no); next(); }, () => { bad.push(f.name); next(); }); };
+    next(); };
   $("mdb_csv").onclick = () => csvOut("kbk-ฐานข้อมูลสมาชิก.csv", [["ฐานข้อมูลสมาชิก", ["เลขสมาชิก", "ชื่อ", "เลขบัตรประชาชน", "วันเกิด", "ตำแหน่ง", "อายุราชการ", "เงินเดือน", "โทร", "LINE", "อีเมล", "ที่อยู่ตามทะเบียนบ้าน", "ที่อยู่ปัจจุบัน", "ธนาคาร", "เลขบัญชี", "ชื่อบัญชี", "ผู้รับผลประโยชน์", "ความสัมพันธ์", "เลขบัตรผู้รับผลประโยชน์", "โทรผู้รับผลประโยชน์", "ผู้ติดต่อฉุกเฉิน", "โทรฉุกเฉิน", "หมายเหตุ"],
     all.map(x => { const p = prof(x.no), b = p.ben || {}, e = p.ec || {}; return [x.no, x.name, p.cid || "", p.dob || "", p.pos || "", p.svc || "", p.sal || "", p.tel || "", p.line || "", p.email || "", p.addr || "", p.addr2 || "", p.bank || "", p.bno || "", p.bname || "", b.name || "", b.rel || "", b.cid || "", b.tel || "", e.name || "", e.tel || "", p.note || ""]; })]]);
 }
