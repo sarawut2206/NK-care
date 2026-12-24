@@ -654,7 +654,7 @@ if(typeof google === "undefined" || !google.script || !google.script.run){
     }});
   };
   window.google = {script:{run:rpcRun(null, null)}};
-  rpcCall("portalNewsOpen", []).then(null, function(){ location.replace(GAS_EXEC + "?portal=1"); });
+  if(!window.NKPV) rpcCall("portalNewsOpen", []).then(null, function(){ location.replace(GAS_EXEC + "?portal=1"); });
 }
 if(typeof google === "undefined" || !google.script || !google.script.run) fatal("หน้านี้ต้องเปิดจากลิงก์ที่เหรัญญิกส่งให้เท่านั้น");
 
