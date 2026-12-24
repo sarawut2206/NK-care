@@ -3192,7 +3192,7 @@ function ceChain(a, fromP){
   if(a.prod === "free") return;
   let debt = nwBefore(a, fromP).debt;
   NW.rowsAll(a).filter(r => r.p >= fromP).forEach(r => {
-    if(r.refi){ r.loan = r2(r.refi.N - (debt - num(r.pri))); debt = r.refi.N; r.bal = debt; }
+    if(r.refi){ if(r.refi.rs) delete r.loan; else r.loan = r2(r.refi.N - (debt - num(r.pri))); debt = r.refi.N; r.bal = debt; }
     else { debt = r2(debt - num(r.pri) + num(r.loan)); r.bal = debt; }
   });
 }
@@ -3439,7 +3439,7 @@ function nwRsHTML(x, prod){
   if(!P.o) return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0">${head}<p class="hint" style="margin:6px 0">สมาชิกคนนี้ยังไม่มีงวดค้างชำระในประเภทนี้ — ใช้เมื่อมีงวดค้างและเกินกำหนดแล้ว</p></details>`;
   const mo = (k, v, l) => `<option value="${v}" ${String(G[k]) === String(v) ? "selected" : ""}>${l}</option>`;
   return `<details class="opn" id="rs_box" ${G.open ? "open" : ""} style="margin:10px 0;border-left:4px solid var(--red)">${head}
-    <p class="hint" style="margin:6px 0">ใช้กับกรณีผู้กู้ค้างหลายงวด: <b>ตั้งยอดหนี้ใหม่จากเงินต้นที่ยังค้างจริง</b> → ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ) หักจากทุนเรือนหุ้น → ผ่อนใหม่ · กด <b>«บันทึก → ทำสัญญาใหม่»</b> ระบบจะเก็บยอดนี้ไว้และออกสัญญากู้ฉบับใหม่ (ข้อตกลงปรับโครงสร้าง + ผู้กู้/ผู้ค้ำยินยอมให้ดำเนินการทางกฎหมายหากผิดข้อตกลง) พร้อมหนังสือรับสภาพหนี้ ในแท็บ «ปรับโครงสร้างหนี้» ของเมนูกู้ยืม · <b>ยังไม่แก้ทะเบียนผู้กู้</b> (แก้หลังลงนามจริง) · ให้คณะกรรมการตรวจก่อนใช้</p>
+    <p class="hint" style="margin:6px 0">ใช้กับกรณีผู้กู้ค้างหลายงวด: <b>ตั้งยอดหนี้ใหม่จากเงินต้นที่ยังค้างจริง</b> → ค่าสูญเสียรายได้ (ดอกเบี้ยที่ไม่ได้รับ) หักจากทุนเรือนหุ้น → ผ่อนใหม่ · กด <b>«บันทึก → ทำสัญญาใหม่»</b> ระบบจะเก็บยอดนี้ไว้และออกสัญญากู้ฉบับใหม่ (ข้อตกลงปรับโครงสร้าง + ผู้กู้/ผู้ค้ำยินยอมให้ดำเนินการทางกฎหมายหากผิดข้อตกลง) พร้อมหนังสือรับสภาพหนี้ ในแท็บ «ปรับโครงสร้างหนี้» ของเมนูกู้ยืม · <b>ทะเบียนผู้กู้จะแก้เมื่อกด «ลงนามครบแล้ว»</b> (ลงหนี้ใหม่ + ปิดงวดค้างเดิม) · ให้คณะกรรมการตรวจก่อนใช้</p>
     <div class="tbl"><table><tbody>
       ${T("สัญญานี้ตั้งแต่ " + thPer(nwStarts(P.a).slice(-1)[0]) + " ถึงงวดล่าสุดที่ถึงกำหนด", P.total + " งวด")}
       ${T("ชำระแล้ว", P.paidN + " งวด")}
@@ -5284,7 +5284,7 @@ function nwSchedSrc(x, k){
 }
 function nwClearSched(x, k){ S.nw.rows = NW.raw().filter(r => !(r.no === x.no && r.prod === k && r.exp && r.src === "plan")); }
 function nwFillSched(x, k, p1, src){
-  const sc = schedule({prod:NLP[k], mode:"calc", amt:src.amt, terms:src.terms, inst:src.inst, shareM:src.shareM}); let n = 0;
+  const sc = schedule({prod:NLP[k], mode:src.mode || "calc", amt:src.amt, terms:src.terms, inst:src.inst, shareM:src.shareM, exFix:0}); let n = 0;
   sc.rows.forEach((r, i) => { const q = pFrom(pNum(p1) + i), ex = NW.row(x.no, q, k); if(ex && !ex.exp) return;                    // แถวจริงที่ยืนยันแล้ว ไม่ทับ
     const w = NW.set(x.no, q, k, {m:r2(r.int + r.pri + r.sh), int:r.int, pri:r.pri, sh:r.base, shx:r.extra || "", bal:r.bal, src:"plan", note:src.code ? "ตามสัญญา " + src.code : ""}); w.exp = true; n++; });
   return n;
@@ -5500,18 +5500,58 @@ const nwRsCon = rc => ({id:"NC" + rc.id, no:rc.no, prod:rc.prod, k:rc.k, d:rc.d,
   open:0, legacy:false, ben:{}, want:0, code:rc.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok", rs:rc});
 const nwRsConDoc = rc => nwConDocs(nwRsCon(rc), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
 const nwRsAllDoc = rc => nwRsConDoc(rc) + (rc.ack || "");
+/* ลงหนี้ใหม่ของรายที่ลงนามปรับโครงสร้างแล้วเข้าทะเบียนผู้กู้ — ใช้กลไกกู้ทับเดิม (ยอดตั้งต้นใหม่ + งวดที่ 1 ใหม่) แต่ไม่มีเงินจ่ายออก
+   งวดที่ค้างก่อนวันทำสัญญาถูกปิดเป็น «ผ่อนผัน» (ไม่นับค้าง ไม่เตือน) · rc.reg เก็บสิ่งที่แก้ไว้ เพื่อยกเลิกแล้วคืนค่าเดิมได้ */
+const nwRsPay = r => ["m", "int", "pri", "sh", "shx", "sv"].some(f => has(r[f]));
+function nwRsRegister(rc){
+  const x = NW.person(rc.no); if(!x) return "ไม่พบสมาชิก " + rc.no;
+  const k = rc.k, p1 = rc.p1; if(!p1) return "รายการนี้ไม่มีเดือนงวดที่ 1";
+  const p0 = pFrom(pNum(p1) - 1); if(pNum(p0) > pNum(nwCurP())) return `วันทำสัญญายังไม่ถึงเดือน ${thPer(p0)} — ลงทะเบียนได้เมื่อถึงเดือนนั้น`;
+  if(rc.reg) nwRsUnregister(rc);
+  const acc = nwAcct(x, k), N = r2(rc.startDebt), terms = +rc.N, shareM = +rc.shM || 0, inst = r2(rc.pmt + shareM);
+  if(!(N > 0.005) || !(terms >= 1)) return "ยอดหนี้ตั้งต้นหรือจำนวนงวดไม่ถูกต้อง";
+  const unp = nwUnpaid(x, k, p0).filter(u => !u.plan), relief = [], part = [], note = "ปรับโครงสร้างหนี้ สัญญา " + rc.code;
+  unp.forEach(u => {
+    if(u.part){ const r = NW.row(x.no, u.p, k); if(r && r.full){ part.push({p:u.p, full:r.full}); delete r.full; r.rsId = rc.id; } return; }
+    NW.set(x.no, u.p, k, {relief:true, rsId:rc.id, note}); relief.push(u.p); });
+  const old = NW.row(x.no, p0, k), A = nwAccRef(x, k), prev = {starts:A.starts ? A.starts.slice() : undefined, inst:A.inst, shM:A.shM, shxM:A.shxM}, prevStarts = nwStarts(acc).slice();
+  const row = NW.set(x.no, p0, k, {bal:N, src:"rs:" + rc.id, rsId:rc.id, relief:old && nwRsPay(old) ? "" : true, note:(old && old.note ? old.note + " · " : "") + `${note} ยอด ${B(N)} (ไม่มีเงินจ่ายออก)`});
+  row.refi = {N, rs:rc.id, start:p1, prev:{starts:prevStarts, inst:A.inst, shM:A.shM, shxM:A.shxM}}; delete row.loan;
+  const sc = schedule({prod:rc.prod, mode:"old", amt:N, terms, inst, shareM, exFix:0}), extra = sc.rows[0] ? r2(sc.rows[0].extra) : 0;
+  const nv = {starts:prevStarts.concat([p1]), inst, shM:shareM, shxM:extra}, pend = pNum(p1) > pNum(nwCurP());
+  if(pend) A.pend = {p:p1, set:nv}; else Object.assign(A, nv);
+  rc.reg = {p:p0, k, prev, pend, p1, relief, part};
+  nwClearSched(x, k); rc.reg.n = nwFillSched(x, k, p1, {amt:N, terms, inst, shareM, code:rc.code, mode:"old"});
+  const c = Object.assign({}, nwRsCon(rc)), rsl = Object.assign({}, rc); delete rsl.ack; delete rsl.reg; delete rsl.prevCons; c.rs = rsl;
+  rc.prevCons = nwCons().filter(q => q.no === rc.no && q.prod === rc.prod).map(q => Object.assign({}, q));
+  S.nw.cons = nwCons().filter(q => !(q.no === rc.no && q.prod === rc.prod)); S.nw.cons.push(c);
+  return null;
+}
+function nwRsUnregister(rc){
+  const g = rc.reg, x = NW.person(rc.no); delete rc.reg; if(!g || !x) return;
+  const k = g.k;
+  NW.raw().filter(r => r.no === x.no && r.prod === k && r.rsId === rc.id).forEach(r => {
+    if(nwRsPay(r)) ["loan", "bal", "refi", "src", "note", "relief", "rsId"].forEach(f => delete r[f]); else NW.drop(x.no, r.p, k); });
+  (g.part || []).forEach(q => { const r = NW.row(x.no, q.p, k); if(r) r.full = q.full; });
+  nwClearSched(x, k);
+  const A = nwAccRef(x, k);
+  if(A.pend && A.pend.p === g.p1) delete A.pend;
+  else ["starts", "inst", "shM", "shxM"].forEach(f => { if(g.prev[f] === undefined) delete A[f]; else A[f] = Array.isArray(g.prev[f]) ? g.prev[f].slice() : g.prev[f]; });
+  S.nw.cons = nwCons().filter(c => c.id !== "NC" + rc.id).concat((rc.prevCons || []).map(c => Object.assign({}, c))); delete rc.prevCons;
+}
 function nwRsCasesHTML(){
   const L = nwRsCases().slice().sort((u, v) => (u.status === "ลงนามแล้ว" ? 1 : 0) - (v.status === "ลงนามแล้ว" ? 1 : 0) || String(v.at).localeCompare(String(u.at)));
   if(!L.length) return `<p class="hint">ยังไม่มีรายการ — เปิดหน้าผู้กู้ที่ค้างชำระ (เมนูทะเบียนผู้กู้) แล้วกดปุ่ม «💾 บันทึก → ทำสัญญาใหม่» ในกล่อง «🔄 ปรับโครงสร้างหนี้»</p>`;
   const b = (act, id, t, cls) => `<button class="${cls || "ghost"} sm" data-rsc="${act}|${esc(id)}">${t}</button>`;
-  return `<p class="hint" style="margin:0 0 8px">ผู้กู้และผู้ค้ำต้องลงนามพร้อมกัน · เอกสารชุดนี้ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้ · ยังไม่แก้ทะเบียนผู้กู้ (ปรับหลังลงนามจริง)</p>
+  return `<p class="hint" style="margin:0 0 8px">ผู้กู้และผู้ค้ำต้องลงนามพร้อมกัน · เอกสารชุดนี้ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้ · กด «✅ ลงนามครบแล้ว» เมื่อลงนามจริง ระบบจะลงหนี้ใหม่เข้าทะเบียนผู้กู้และปิดงวดที่ค้างเดิมให้ (ไม่นับค้าง ไม่เตือนอีก)</p>
     ${L.map(rc => { const done = rc.status === "ลงนามแล้ว", gs = [rc.g1, rc.g2].filter(Boolean);
       return `<div class="keybox" style="margin:0 0 10px;border-left:4px solid ${done ? "var(--green)" : "var(--red)"}">
         <div class="bar" style="margin:0 0 4px"><span class="no">${esc(rc.no)}</span><b>${esc(nwNmOf(rc.no))}</b> <span class="pill ${done ? "grn" : "amb"}">${esc(rc.status)}${done && rc.signed ? " " + thDay(rc.signed) : ""}</span><span class="hint" style="margin-left:auto">สัญญาเลขที่ ${esc(rc.code)} · บันทึก ${thDay(rc.at)}</span></div>
         <div class="hint" style="margin:0 0 4px">ยอดหนี้ตั้งต้น <b>${B(rc.startDebt)}</b> บาท · ${rc.N} งวด · งวดละ ${B(rc.pmt)}${rc.shM ? " + หุ้น " + B(rc.shM) : ""} · เริ่ม ${rc.p1 ? thPer(rc.p1) : "—"} · ${rc.loss === "board" ? "คิดค่าสูญเสียรายได้ตามมติ " + B(rc.L) : "ไม่คิดค่าสูญเสียรายได้"}</div>
         <div class="hint" style="margin:0 0 6px">ผู้ค้ำ: ${gs.map(g => esc(g) + " " + esc(nwNmOf(g))).join(" · ") || "—"}${rc.apD ? " · นัดทำสัญญา " + thDay(rc.apD) + (rc.apT ? " " + esc(rc.apT) : "") : ""}</div>
         <div class="bar" style="flex-wrap:wrap;margin:0">${b("all", rc.id, "🖨 พิมพ์ครบชุด (สัญญา + ค้ำประกัน + รับสภาพหนี้)", "")}${b("con", rc.id, "สัญญากู้ฉบับใหม่ + ค้ำประกัน")}${b("ack", rc.id, "หนังสือรับสภาพหนี้")}${b("word", rc.id, "Word")}
-          ${done ? b("unsign", rc.id, "↩ ยกเลิกสถานะลงนาม") : b("sign", rc.id, "✅ ลงนามครบแล้ว")}${b("del", rc.id, "ลบ")}</div></div>`; }).join("")}`;
+          ${done && !rc.reg ? b("reg", rc.id, "📥 ลงหนี้ใหม่เข้าทะเบียน + ปิดงวดค้างเดิม", "cta") : ""}${done ? b("unsign", rc.id, "↩ ยกเลิกสถานะลงนาม") : b("sign", rc.id, "✅ ลงนามครบแล้ว")}${b("del", rc.id, "ลบ")}</div>
+        ${done ? (rc.reg ? `<div class="hint" style="margin:6px 0 0;color:var(--green)">✓ ลงทะเบียนแล้ว — หนี้ใหม่ ${B(rc.startDebt)} บาท งวดที่ 1 = ${thPer(rc.reg.p1)} · ปิดงวดค้างเดิม ${rc.reg.relief.length + (rc.reg.part || []).length} งวด (ไม่นับเป็นค้างชำระ) · ตารางผ่อนใหม่ ${rc.reg.n} งวด</div>` : `<div class="hint" style="margin:6px 0 0;color:var(--red)">⚠ ลงนามแล้วแต่ยังไม่ได้ลงหนี้ใหม่เข้าทะเบียน — ระบบยังนับค้างชำระและเตือนอยู่ กดปุ่มเขียวด้านบน</div>`) : ""}</div>`; }).join("")}`;
 }
 function nwRsCaseBind(el, redraw){
   el.querySelectorAll("[data-rsc]").forEach(b => b.onclick = () => { const [act, id] = b.dataset.rsc.split("|"), rc = nwRsCases().find(q => q.id === id); if(!rc) return;
@@ -5520,9 +5560,15 @@ function nwRsCaseBind(el, redraw){
     else if(act === "con") nwPrint(nwRsConDoc(rc), nm("สัญญาเงินกู้ใหม่"));
     else if(act === "ack") nwPrint(rc.ack || "", nm("หนังสือรับสภาพหนี้"));
     else if(act === "word") nwxRun("ชุดสัญญาปรับโครงสร้างหนี้ → Word", () => nwxDocx(nwRsAllDoc(rc), nm("ชุดสัญญาปรับโครงสร้างหนี้")));
-    else if(act === "sign"){ if(!confirm(`ยืนยันว่า ${nwNmOf(rc.no)} และผู้ค้ำลงนามสัญญาและหนังสือรับสภาพหนี้ครบแล้ว?`)) return; rc.status = "ลงนามแล้ว"; rc.signed = nwToday(); save(); redraw(); toast("บันทึกว่าลงนามครบแล้ว"); }
-    else if(act === "unsign"){ rc.status = "รอลงนาม"; delete rc.signed; save(); redraw(); }
-    else if(act === "del"){ if(!confirm(`ลบรายการปรับโครงสร้างของ ${nwNmOf(rc.no)} (สัญญา ${rc.code})?\n\nไม่กระทบทะเบียนผู้กู้`)) return; S.nw.rsCases = nwRsCases().filter(q => q.id !== id); save(); redraw(); } });
+    else if(act === "sign" || act === "reg"){
+      if(act === "sign" && !confirm(`ยืนยันว่า ${nwNmOf(rc.no)} และผู้ค้ำลงนามสัญญาและหนังสือรับสภาพหนี้ครบแล้ว?\n\nระบบจะ:\n• ลงหนี้ใหม่ ${B(rc.startDebt)} บาท (${rc.N} งวด งวดละ ${B(rc.pmt)}${rc.shM ? " + หุ้น " + B(rc.shM) : ""}) เข้าทะเบียนผู้กู้ นับงวดที่ 1 = ${rc.p1 ? thPer(rc.p1) : "—"}\n• ปิดงวดที่ค้างเดิมเป็น «ผ่อนผัน» ไม่นับค้างชำระ ไม่เตือนอีก\n• ไม่มีเงินจ่ายออก\n\nยกเลิกกลับได้ที่ «↩ ยกเลิกสถานะลงนาม»`)) return;
+      if(act === "reg" && !confirm(`ลงหนี้ใหม่ ${B(rc.startDebt)} บาทของ ${nwNmOf(rc.no)} เข้าทะเบียนผู้กู้ และปิดงวดค้างเดิม?`)) return;
+      const keep = [rc.status, rc.signed]; rc.status = "ลงนามแล้ว"; if(!rc.signed) rc.signed = nwToday();
+      const w = nwRsRegister(rc); if(w){ if(act === "sign"){ rc.status = keep[0]; if(keep[1]) rc.signed = keep[1]; else delete rc.signed; } alert(w); return; }
+      save(); redraw(); toast("ลงหนี้ใหม่เข้าทะเบียนแล้ว — ปิดงวดค้างเดิมให้เรียบร้อย");
+      if(rc.cashDue > 0.005) alert(`ยังมีเงินสดที่ต้องชำระก่อนทำสัญญา ${B(rc.cashDue)} บาท (ส่วนที่ขาด/เงินสะสมหุ้นย้อนหลัง) — ตรวจว่ารับเงินแล้วและลงรายการรับเงินแยกต่างหาก`); }
+    else if(act === "unsign"){ if(rc.reg){ if(!confirm("ยกเลิกสถานะลงนาม?\n\nระบบจะถอนหนี้ใหม่ออกจากทะเบียนผู้กู้ และคืนงวดค้างเดิมกลับมา")) return; nwRsUnregister(rc); } rc.status = "รอลงนาม"; delete rc.signed; save(); redraw(); toast("ยกเลิกสถานะลงนามแล้ว"); }
+    else if(act === "del"){ if(!confirm(`ลบรายการปรับโครงสร้างของ ${nwNmOf(rc.no)} (สัญญา ${rc.code})?\n\n${rc.reg ? "ระบบจะถอนหนี้ใหม่ออกจากทะเบียนผู้กู้และคืนงวดค้างเดิมกลับมาด้วย" : "ไม่กระทบทะเบียนผู้กู้"}`)) return; if(rc.reg) nwRsUnregister(rc); S.nw.rsCases = nwRsCases().filter(q => q.id !== id); save(); redraw(); } });
 }
 function nwAppsHTML(){
   const list = nwApps().filter(a => a.status !== "ยกเลิก").slice().sort((u, v) => (u.status === "สำเร็จ" ? 1 : 0) - (v.status === "สำเร็จ" ? 1 : 0) || String(v.at).localeCompare(String(u.at)));
@@ -7283,7 +7329,7 @@ function drawNWLoanDash(){
       <span class="mp o">ดูแลกัน <b>${nB(dk)}</b>/${PROD["ดูแลกัน"].slots} ราย · หนี้ ${B0(sum(dk))} · โควตาเหลือ ${B0(left)}</span>
       <span class="mp ${R.length ? "r" : "g"}">${R.length ? "⚠️ ค้างชำระ" : "✓ ไม่มีค้างชำระ"} <b>${R.length}</b> สัญญา${R.length ? ` · ${B0(tot)} บาท` : ""}</span>
       <span class="mp ${nGuar ? "r" : "g"}">ผู้ค้ำ ${nGuar ? "แจ้งเตือน" : "ปกติ"} <b>${nGuar}</b> <button class="ghost sm" data-gog="1" style="padding:1px 8px">เปิดทะเบียนคุมผู้ค้ำ</button></span></div></div>
-    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend + NW_OL.list.length)}${tabB("rs", "🔄", "ปรับโครงสร้าง", nwRsCases().filter(q => q.status === "รอลงนาม").length)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
+    <div class="stp-bar">${tabB("req", "📝", "ขอกู้ / คำนวณ", 0)}${tabB("apps", "📂", "คำขอกู้ → สัญญา", nPend + NW_OL.list.length)}${tabB("rs", "🔄", "ปรับโครงสร้าง", nwRsCases().filter(q => q.status === "รอลงนาม" || (q.status === "ลงนามแล้ว" && !q.reg)).length)}${tabB("trk", "⚠️", "ติดตามหนี้ค้าง", R.length, true)}${tabB("ret", "🕘", "ทำสัญญาย้อนหลัง", 0)}</div>
     <div class="stp" data-stp="req" ${W.tab === "req" ? "" : "hidden"}>
       <div class="bar" style="margin:0 0 8px"><span class="hint">เลือกประเภทสินเชื่อ</span><button class="${W.k === "sam" ? "" : "ghost "}sm" data-nlk="sam">สินเชื่อสามัญ</button><button class="${W.k === "dk" ? "" : "ghost "}sm" data-nlk="dk">สินเชื่อดูแลกัน</button></div>
       ${nwLoanCardHTML(W.k)}</div>
@@ -8127,7 +8173,7 @@ function nwBackFill(x, k, o, extra){
   NW.set(x.no, o.p, k, Object.assign(k === "free" ? {m:o.m, sh:o.sh, shx:o.shx || "", sv:o.sv || ""} : {m:o.m, int:o.int, pri:o.pri, sh:o.sh, shx:o.shx || "", sv:o.sv || "", bal:o.bal}, extra || {}));
   if(k === "free" || !(o.pri > 0)) return;
   for(const r of later){ if(r.exp && r.src === "plan") continue;                     // ตารางตามสัญญาคิดยอดแบบชำระครบอยู่แล้ว
-    if(r.refi){ r.loan = r2(num(r.loan) + o.pri); break; }
+    if(r.refi){ if(!r.refi.rs) r.loan = r2(num(r.loan) + o.pri); break; }
     if(has(r.bal)) r.bal = r2(Math.max(0, num(r.bal) - o.pri)); }
 }
 /* ส่วนของเงินโอนหนึ่งรายการ: ปกติ = ของผู้โอน งวดตามวันโอน · ถ้าแบ่งไว้ (t.al) = ตามที่แบ่ง ส่วนที่เหลือยังเป็นของผู้โอน */
