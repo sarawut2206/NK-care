@@ -290,7 +290,7 @@ th.svcol{background:#FFF4D6!important}
 .ack p{margin-top:5px;color:var(--soft)}
 .capbox{border:1.5px solid var(--red);border-radius:5px;padding:6px 10px;margin:6px 0;font-size:11.5px}
 .ksigs{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:14px;text-align:center;font-size:10.5px}
-.ksig .sp{height:38px} .ksig .ln{border-top:1px dotted #8b93a6;padding-top:4px}
+.ksig .sp{height:38px;position:relative} .ksig .sp .chsig{bottom:-4px} .chtop{position:relative} .chtop .chsig{top:-34px} .chc{position:relative} .chc .chsig{bottom:1px;left:62%;height:34px!important} .ksig .ln{border-top:1px dotted #8b93a6;padding-top:4px}
 .ksig .rl{color:var(--soft);font-size:10px;margin-top:2px}
 .kcut{border-top:1px dashed var(--rule);margin:14px 0}
 .ksch{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -2462,7 +2462,7 @@ function slipLedgerHTML(m){
         <div>( ${esc(m.name)} )</div><div class="rl">สมาชิก — รับทราบยอด</div></div>
       <div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( .............................................. )</div><div class="rl">เหรัญญิก / ผู้รับเงิน</div></div>
-      <div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div>
+      <div class="ksig"><div class="sp">${CHS()}</div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(CHAIR())} )</div><div class="rl">ประธานกลุ่มบุคคล</div></div>
     </div>
   </div>`;
@@ -3822,7 +3822,7 @@ function nwDocHTML(x, kind){
         <div>( ${esc(x.name)} )</div><div class="rl">สมาชิก — รับทราบยอด</div></div>
       <div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( .............................................. )</div><div class="rl">เหรัญญิก</div></div>
-      <div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div>
+      <div class="ksig"><div class="sp">${CHS()}</div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(CHAIR())} )</div><div class="rl">ประธานกลุ่มบุคคล</div></div>
     </div></div>`;
 }
@@ -9917,7 +9917,7 @@ function nwRgDoc(p){
       <tr><td class="l">หนี้เงินกู้คงเหลือรวม ณ สิ้น${NW_MF[mi - 1]} (ผู้ที่มีใบเสร็จเดือนนี้)</td><td class="n">${B(sumDebt)} บาท</td></tr></tbody></table>
     <div class="rc-sig" style="page-break-inside:avoid">${nwApStamp(nwRcApv(p), "ผู้จัดทำ")}
       <div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div>
-      <div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
+      <div class="chtop">${CHS()}<div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div>
     <div class="rc-note">ทะเบียนนี้จัดทำจากข้อมูลที่บันทึกในระบบทะเบียน กบข.นข. ใช้ควบคุมการออกและการส่งมอบใบเสร็จรับเงินประจำเดือน</div>
   </div>`;
 }
@@ -12826,7 +12826,7 @@ function contractHTML(c, cap, withSch){
     <div class="ksigs" style="margin-top:16px">
       <div class="ksig"><div class="sp" style="height:32px"></div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(m.name)} )</div><div class="rl">ผู้กู้ — รับทราบตารางการชำระหนี้</div></div>
-      <div class="ksig"><div class="sp" style="height:32px"></div><div class="ln">ลงชื่อ ..............................................</div>
+      <div class="ksig"><div class="sp" style="height:32px">${CHS()}</div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(CHAIR())} )</div><div class="rl">ประธานกลุ่มบุคคล</div></div>
     </div>
   </div>`;
@@ -12858,7 +12858,8 @@ const FIN2    = () => (BOARD.list.filter(z=>z.r==="กรรมการฝ่�
 const DEBT    = () => bd("กรรมการฝ่ายติดตามหนี้");
 const SECR    = () => bd("เลขานุการ");
 // ช่องลงชื่อพร้อมชื่อในวงเล็บ
-const sigOf = (role, name) => `<div class="ksig"><div class="sp"></div>
+const CHS = () => (S.nw && S.nw.sig) ? '<img class="chsig" alt="" style="position:absolute;left:50%;transform:translateX(-50%);height:54px;width:auto;max-width:80%;pointer-events:none" src="' + S.nw.sig + '">' : "";
+const sigOf = (role, name) => `<div class="ksig"><div class="sp">${name && name === CHAIR() ? CHS() : ""}</div>
   <div class="ln">ลงชื่อ ..............................................</div>
   <div>( ${esc(name||"..............................................")} )</div>
   <div class="rl">${role}</div></div>`;
@@ -12940,7 +12941,7 @@ function docG50Consent(c, idx, blank, signed){
     <table class="kt sg"><thead><tr><th style="width:190px">ตำแหน่ง</th><th>(ชื่อ-นามสกุล ตัวบรรจง)</th><th style="width:190px">ลายเซ็น</th></tr></thead><tbody>
       <tr><td>ผู้ค้ำประกัน (ผู้ให้ความยินยอม)</td><td class="c"><b>${esc(g.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
       <tr><td>ผู้กู้ (รับทราบ)</td><td class="c"><b>${esc(m.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
-      <tr><td>ผู้รับความยินยอมแทนกลุ่มบุคคล</td><td class="c">${esc(CHAIR())}</td><td>ลงชื่อ: ...............................</td></tr>
+      <tr><td>ผู้รับความยินยอมแทนกลุ่มบุคคล</td><td class="c">${esc(CHAIR())}</td><td class="chc">${CHS()}ลงชื่อ: ...............................</td></tr>
       <tr><td>พยานคนที่ 1</td><td class="c">${esc((c && c.w1) || "")}</td><td>ลงชื่อ: ...............................</td></tr>
       <tr><td>พยานคนที่ 2</td><td class="c">${esc((c && c.w2) || "")}</td><td>ลงชื่อ: ...............................</td></tr>
     </tbody></table>`, "ผู้ค้ำประกัน");
@@ -12959,7 +12960,7 @@ function docG50Notice(c){
     <p class="i">ข้อ 7 สัญญาที่ทำไว้ก่อนหน้านั้น ใช้เฉพาะผู้ค้ำประกันที่ลงนามยินยอมโดยสมัครใจ ผู้ที่ไม่ลงนามใช้ข้อความตามสัญญาเดิม</p>
     <p class="i">ข้อ 8 ${a1T(c, "กรณีค้างชำระครบ 12 งวด ให้เป็นไปตามสัญญาค้ำประกัน")}</p>
     <table class="kt sg"><tbody>
-      <tr><td>ประธานคณะกรรมการ<br><span class="kh">${esc(CHAIR())}</span></td><td>ลงชื่อ: ...............................</td></tr>
+      <tr><td>ประธานคณะกรรมการ<br><span class="kh">${esc(CHAIR())}</span></td><td class="chc">${CHS()}ลงชื่อ: ...............................</td></tr>
       <tr><td>กรรมการฝ่ายการเงิน<br><span class="kh">${esc(FIN())}</span></td><td>ลงชื่อ: ...............................</td></tr>
     </tbody></table>`, "ผู้กู้");
 }
@@ -13234,7 +13235,7 @@ function docGuar(c, idx){
     <table class="kt sg"><thead><tr><th style="width:190px">ตำแหน่ง</th><th>(ชื่อ-นามสกุล ตัวบรรจง)</th><th style="width:190px">ลายเซ็น</th></tr></thead><tbody>
       <tr><td>ผู้กู้ (รับทราบเงื่อนไขค้ำ)</td><td class="c"><b>${esc(m.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
       <tr><td>ผู้ค้ำประกันที่ ${idx}</td><td class="c"><b>${esc(g.name)}</b></td><td>ลงชื่อ: ...............................</td></tr>
-      <tr><td>ผู้ให้กู้ (ประธาน/กรรมการผู้ได้รับมอบอำนาจ)<br><span class="kh">${esc(CHAIR())}</span></td><td></td><td>ลงชื่อ: ...............................</td></tr>
+      <tr><td>ผู้ให้กู้ (ประธาน/กรรมการผู้ได้รับมอบอำนาจ)<br><span class="kh">${esc(CHAIR())}</span></td><td class="chc"></td><td class="chc">${CHS()}ลงชื่อ: ...............................</td></tr>
       <tr><td>พยานคนที่ 1</td><td class="c">${esc((c && c.w1) || "")}</td><td>ลงชื่อ: ...............................</td></tr>
       <tr><td>พยานคนที่ 2</td><td class="c">${esc((c && c.w2) || "")}</td><td>ลงชื่อ: ...............................</td></tr>
     </tbody></table>
@@ -13384,7 +13385,7 @@ function docSched(c){
     <div class="ksigs" style="margin-top:14px">
       <div class="ksig"><div class="sp" style="height:30px"></div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(m.name)} )</div><div class="rl">ผู้กู้ — รับทราบตารางการชำระหนี้</div></div>
-      <div class="ksig"><div class="sp" style="height:30px"></div><div class="ln">ลงชื่อ ..............................................</div>
+      <div class="ksig"><div class="sp" style="height:30px">${CHS()}</div><div class="ln">ลงชื่อ ..............................................</div>
         <div>( ${esc(CHAIR())} )</div><div class="rl">ประธานกลุ่มบุคคล</div></div>
     </div>`;
 
@@ -15336,7 +15337,7 @@ function nwTfPlan(){
   return {A, C, fr, to, over, cats, pick, sumC, amt, byCat, after, cov, rec, Dv, dd};
 }
 /* ---- เอกสารชุดโอนหุ้น + รับโอนหนี้ + สัญญากู้ใหม่ ---- */
-const nwTfSg = (name, role) => `<div class="ksig"><div class="sp"></div><div class="ln">ลงชื่อ ..............................................</div><div>( ${name ? esc(name) : ".............................................."} )</div><div class="rl">${role}</div><div class="rl">วันที่ ..............................</div></div>`;
+const nwTfSg = (name, role) => `<div class="ksig"><div class="sp">${name && name === CHAIR() ? CHS() : ""}</div><div class="ln">ลงชื่อ ..............................................</div><div>( ${name ? esc(name) : ".............................................."} )</div><div class="rl">${role}</div><div class="rl">วันที่ ..............................</div></div>`;
 const nwTfHd = (t, D) => `${logo()}<div class="kt1">${t}</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
     <div class="rt">เลขที่บันทึกการโอนหุ้น: <b class="f">${esc(D.ref)}</b>${D.draft ? " (ร่าง)" : ""}</div><div class="rt">ทำที่ โรงเรียนมัธยมวัดหนองแขม</div><div class="rt" style="margin-top:5px">วันที่ ${thDate(D.d)}</div>`;
 const nwTfPt = (role, no, name) => party(role, name, no, prof(no));
@@ -15779,7 +15780,7 @@ function nwAgmItems(X){
 const nwAgmPage = (title, sub, body) => `<div class="receipt kpage anndoc">${logo()}<div class="ano">${ORG}โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>
   <div class="ant">${title}</div><div class="ans">${sub}</div>${body}</div>`;
 const nwAgmWhen = () => { const C = nwAgmCfg(); return "วันที่ " + thDay(C.d) + " ณ " + esc(C.place); };
-const nwAgmSign = list => `<div class="agsig">${list.map(([n, r]) => `<div>ลงชื่อ ..........................................<br>( ${n ? esc(n) : ".........................................."} )<br>${r}</div>`).join("")}</div>`;
+const nwAgmSign = list => `<div class="agsig">${list.map(([n, r]) => `<div class="chtop">${n && n === CHAIR() ? CHS() : ""}ลงชื่อ ..........................................<br>( ${n ? esc(n) : ".........................................."} )<br>${r}</div>`).join("")}</div>`;
 /* ตารางรายชื่อ: แบ่งหน้าละ AGM_PER คน · foot = ส่วนท้ายของหน้าสุดท้าย */
 function nwAgmList(title, sub, head, rows, cell, foot, totalRow){
   const n = Math.max(1, Math.ceil(rows.length / AGM_PER)); let out = "";
@@ -16021,7 +16022,7 @@ function nwDvBankDoc(X){
       ${X.tf.length ? `<tr><td class="l">ในจำนวนนี้ จ่ายโดยโอนเข้าบัญชี ${X.tf.length} คน</td><td class="n">${B(X.tfPay)} บาท</td></tr>` : ""}
       ${X.nSkip ? `<tr><td class="l">งดจ่าย ${X.nSkip} คน</td><td class="n">—</td></tr>` : ""}</tbody></table>
     ${C.note ? `<div class="rc-note">หมายเหตุ: ${esc(C.note)}</div>` : ""}
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
+    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div class="chtop">${CHS()}<div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
     <div class="rc-note">จำนวนธนบัตรและเหรียญคำนวณจากยอดจ่ายของสมาชิกแต่ละคนที่รับเงินสด เพื่อให้จัดใส่ซองได้พอดี</div></div>`;
 }
 function nwDvSlipsDoc(X){
@@ -16055,7 +16056,7 @@ function nwDvSignDoc(X){
     <table><thead><tr><th style="width:8mm">ที่</th><th>รหัส</th><th>ชื่อ – สกุล</th><th>ทุนหุ้นสะสม</th><th>ปันผลรวม</th><th>ยอดรับ</th><th>วิธีรับ</th><th>ลงชื่อรับเงิน</th></tr></thead><tbody>
       ${L.map((r, i) => `<tr><td class="c">${i + 1}</td><td class="c">${esc(r.x.no)}</td><td class="l">${esc(r.x.name)}</td><td class="n">${B(r.s.shares)}</td><td class="n">${B(r.net)}</td><td class="n"><b>${B(r.pay)}</b></td><td class="c">${r.m === "tf" ? "โอน" : "เงินสด"}</td><td class="sg"></td></tr>`).join("")}
       <tr class="tt"><td colspan="3" class="l">รวม ${L.length} คน</td><td class="n">${B(r2(L.reduce((u, r) => u + r.s.shares, 0)))}</td><td class="n">${B(r2(L.reduce((u, r) => u + r.net, 0)))}</td><td class="n">${B(r2(L.reduce((u, r) => u + r.pay, 0)))}</td><td></td><td></td></tr></tbody></table>
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`;
+    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้จ่ายเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div class="chtop">${CHS()}<div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล</div></div></div></div>`;
 }
 function nwDvEnvDoc(X){
   const {D, C, dns} = X, L = X.cash.filter(r => r.pay > 0);
@@ -16135,7 +16136,7 @@ function nwWdmDoc(X){
     <table class="rg-sum"><tbody>${hasDv ? `<tr><td class="l">เงินปันผลจ่ายเงินสด ${X.dvOn.length} คน (ปันผลงวด ${nwRangeLbl(V.D)})</td><td class="n">${B(X.dvPay)} บาท</td></tr>` : ""}
       ${on.length ? `<tr><td class="l">ค่าใช้จ่าย/รายการอื่น ${on.length} รายการ</td><td class="n">${B(X.exPay)} บาท</td></tr>` : ""}</tbody></table>
     ${on.length ? `<table><thead><tr><th style="width:8mm">ที่</th><th>วันที่</th><th>หมวด</th><th>รายการ</th><th>จำนวนเงิน (บาท)</th></tr></thead><tbody>${on.map((o, i) => `<tr><td class="c">${i + 1}</td><td class="c">${o.e.d ? thDayS(o.e.d) : "—"}</td><td class="l">${esc(o.e.cat)}</td><td class="l">${esc(o.e.desc)}</td><td class="n">${B(o.e.amt)}</td></tr>`).join("")}</tbody></table>` : ""}
-    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div><div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
+    <div class="rc-sig" style="page-break-inside:avoid"><div><div class="ln"></div><div>( ${esc(FIN())} )</div><div>กรรมการฝ่ายการเงิน ผู้เบิกเงิน</div></div><div><div class="ln"></div><div>( ${esc(DEBT())} )</div><div>กรรมการฝ่ายติดตามหนี้ ผู้ตรวจสอบ</div></div><div class="chtop">${CHS()}<div class="ln"></div><div>( ${esc(CHAIR())} )</div><div>ประธานกลุ่มบุคคล ผู้อนุมัติ</div></div></div>
     <div class="rc-note">จำนวนธนบัตรและเหรียญแบ่งจากยอดจ่ายของสมาชิกแต่ละคน (ปันผล) และของแต่ละรายการ (ปัดเศษสตางค์ขึ้นเป็นบาท) เพื่อให้จัดแยกจ่ายได้พอดี</div></div>`;
 }
 function drawNWWdm(){
@@ -16258,7 +16259,7 @@ function nwPtlDvOf(x, d){
   return {id:d.id, lbl:nwRangeLbl(D), from:d.from, to:d.to, rs:D.rs, ri:D.ri, months:s.months, shares:s.shares, debt:s.debt, int:s.int, sh:s.sh, pay:s.pay, divS:s.divS, divI:s.divI, tot:s.tot,
     rows:s.rows.map(r => [`งวด ${nwRound(r.p)} · ${thPer(r.p)}`, r.int, r.sh, r.pay, r.debt])};
 }
-const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
+const nwPtlMin = h => String(h).split(NW_LOGO).join("LOGO_SRC").split((S.nw && S.nw.sig) || "\u0000").join("SIG_SRC").replace(/\s*\n\s*/g, " ").replace(/>\s+</g, "><");
 /* ข้อมูลส่วนตัวของสมาชิกคนนั้นที่ส่งให้หน้าพอร์ทัลของเขาเอง · เลขบัตร เลขบัญชี เงินเดือน ส่งเฉพาะ 4 ตัวท้าย */
 function nwPtlPf(no){
   const v = {}, m = {};
@@ -16281,7 +16282,7 @@ function nwPtlMember(x, C){
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
   const sm = lc ? {p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, sg:an.length ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, sg:(an.length || rc.concat(dv).some(q => q.html.includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -17165,10 +17166,14 @@ function drawNWDoc(){
   el.querySelectorAll("[data-annp]").forEach(b => b.onclick = () => { const a = find(b.dataset.annp); nwPrint(nwAnnDoc(a), "ประกาศ " + a.no + "-" + a.yr); });
   const sigPick = () => $("sig_f").click();
   const sigMake = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onerror = () => no(new Error("เปิดไฟล์รูปไม่ได้")); im.onload = () => {
-      const W = Math.min(320, im.width), H = Math.round(im.height * W / im.width), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-      g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), p = d.data;
-      for(let i = 0; i < p.length; i += 4){ const dark = 255 - Math.min(p[i], p[i + 1], p[i + 2]), al = p[i + 3] === 0 ? 0 : Math.max(0, Math.min(255, (dark - 14) * 1.7)); p[i + 3] = al; }
-      g.putImageData(d, 0, 0); URL.revokeObjectURL(u); ok(c.toDataURL("image/png")); }; im.src = u; });
+      const k = Math.min(1, 1000 / Math.max(im.width, im.height)), W = Math.round(im.width * k), H = Math.round(im.height * k), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+      g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H), p = d.data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      for(let i = 0; i < p.length; i += 4){ const dark = 255 - Math.min(p[i], p[i + 1], p[i + 2]), al = p[i + 3] === 0 ? 0 : Math.max(0, Math.min(255, (dark - 14) * 1.7)); p[i + 3] = al;
+        if(al > 40){ const q = i >> 2, x = q % W, y = (q - x) / W; if(x < x0) x0 = x; if(x > x1) x1 = x; if(y < y0) y0 = y; if(y > y1) y1 = y; } }
+      URL.revokeObjectURL(u); if(x1 < 0){ no(new Error("ไม่พบลายเซ็นในรูป")); return; }
+      g.putImageData(d, 0, 0); const pd = 6; x0 = Math.max(0, x0 - pd); y0 = Math.max(0, y0 - pd); x1 = Math.min(W - 1, x1 + pd); y1 = Math.min(H - 1, y1 + pd);
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, sc = Math.min(1, 340 / cw), o = document.createElement("canvas"); o.width = Math.round(cw * sc); o.height = Math.round(ch * sc);
+      o.getContext("2d").drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height); ok(o.toDataURL("image/png")); }; im.src = u; });
   $("sig_up").onclick = sigPick;
   $("sig_f").onchange = async ev => { const f = ev.target.files[0]; if(!f) return; try{ const url = await sigMake(f); if(url.length > 120000){ alert("ไฟล์ลายเซ็นใหญ่เกินไป ลองรูปที่เล็กลง"); return; } S.nw.sig = url; save(); drawNWDoc(); toast("บันทึกลายเซ็นแล้ว — กดปุ่ม «🔄 ส่งใหม่» เพื่อให้สมาชิกเห็นฉบับที่มีลายเซ็น"); }catch(x){ alert(String((x && x.message) || x)); } };
   if($("sig_del")) $("sig_del").onclick = () => { if(!confirm("ลบลายเซ็นประธานออกจากโปรแกรม?")) return; delete S.nw.sig; save(); drawNWDoc(); };
