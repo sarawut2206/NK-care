@@ -12,6 +12,9 @@ body{margin:0;background:#F1F5FB;color:#12264F;font-family:"Sarabun","TH Sarabun
 .hd h1{margin:0 0 2px;font-size:22px}.hd p{margin:0;font-size:15px;opacity:.92}
 .card{background:#fff;border:1px solid #D7E1F2;border-radius:14px;padding:14px 16px;margin-bottom:12px}
 .card h2{margin:0 0 10px;font-size:18px;color:#0B2C6B;display:flex;align-items:center;gap:8px}
+.card h2 .pfi{margin-left:auto;width:48px;height:48px;object-fit:contain;flex:none}
+.hd{display:flex;align-items:center;gap:14px}.hd .lg{flex:none;width:76px;height:auto;background:#fff;border-radius:14px;padding:6px}.hd .tx{min-width:0}
+@media(max-width:420px){.hd .lg{width:60px}}
 .card h2 .n{background:#F4B31D;color:#0B2C6B;border-radius:999px;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
 label{display:block;font-size:15px;font-weight:600;margin:10px 0 3px}
 label .o{font-weight:400;color:#6A7A99;font-size:13px}
@@ -40,7 +43,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
 </head>
 <body>
 <div class="wrap">
-  <div class="hd"><h1 id="h1">แบบฟอร์มสมาชิก กบข.นข.</h1><p>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p></div>
+  <div class="hd"><img class="lg" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-logo.webp" alt="โลโก้ กบข.นข." width="76" height="52" onerror="this.style.display='none'"><div class="tx"><h1 id="h1">แบบฟอร์มสมาชิก กบข.นข.</h1><p>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p></div></div>
 
   <div id="boot" class="msg i">กำลังโหลดแบบฟอร์ม…</div>
   <div id="fatal" class="msg e hide"></div>
@@ -53,7 +56,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
   </div>
 
   <form id="f" class="hide" autocomplete="off" novalidate>
-    <div class="card"><h2><span class="n">1</span><span id="c1t">ท่านคือใคร</span></h2>
+    <div class="card"><h2><span class="n">1</span><span id="c1t">ท่านคือใคร</span><img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-people.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <div class="seg" role="group" aria-label="ประเภทผู้กรอก">
         <button type="button" id="m_old" class="on">สมาชิกเดิม<br><small style="font-weight:400">อัปเดตข้อมูลของตัวเอง</small></button>
         <button type="button" id="m_new">🆕 สมัครสมาชิกใหม่<br><small style="font-weight:400">ยังไม่เคยเป็นสมาชิก</small></button>
@@ -73,7 +76,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
       </div>
     </div>
 
-    <div class="card"><h2><span class="n">2</span>ข้อมูลส่วนตัว</h2>
+    <div class="card"><h2><span class="n">2</span>ข้อมูลส่วนตัว<img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pi-me.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <label for="cid">เลขบัตรประชาชน 13 หลัก <span id="cidm"></span></label>
       <input id="cid" inputmode="numeric" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x">
       <div class="row2">
@@ -91,7 +94,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
       <input id="sal" type="number" min="0" step="0.01" inputmode="decimal">
     </div>
 
-    <div class="card"><h2><span class="n">3</span>ที่อยู่และช่องทางติดต่อ</h2>
+    <div class="card"><h2><span class="n">3</span>ที่อยู่และช่องทางติดต่อ<img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-ad.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <div style="font-weight:700;margin-top:4px">ที่อยู่ตามทะเบียนบ้าน</div>
       <div id="a1"></div><div class="hint" id="a1p"></div>
       <label class="chk"><input type="checkbox" id="same" checked> ที่อยู่ปัจจุบันเหมือนทะเบียนบ้าน</label>
@@ -104,7 +107,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
       <input id="email" type="email" inputmode="email">
     </div>
 
-    <div class="card"><h2><span class="n">4</span>บัญชีธนาคาร <span class="o" style="font-size:13px;font-weight:400">(ใช้โอนเงินกู้ / เงินคืน)</span></h2>
+    <div class="card"><h2><span class="n">4</span>บัญชีธนาคาร <span class="o" style="font-size:13px;font-weight:400">(ใช้โอนเงินกู้ / เงินคืน)</span><img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-bank.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <label for="bank">ธนาคาร <span class="o">ไม่บังคับ</span></label>
       <select id="bank"><option value="">— เลือกธนาคาร —</option>
         <option>กรุงไทย</option><option>ออมสิน</option><option>กรุงเทพ</option><option>กสิกรไทย</option><option>ไทยพาณิชย์</option>
@@ -116,7 +119,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
       </div>
     </div>
 
-    <div class="card"><h2><span class="n">5</span>ผู้รับผลประโยชน์เงินฝากสะสม</h2>
+    <div class="card"><h2><span class="n">5</span>ผู้รับผลประโยชน์เงินฝากสะสม<img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-care.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <div class="hint" style="margin:0 0 4px">บุคคลที่ท่านระบุให้รับเงินแทน ในกรณีที่ท่านเสียชีวิต (ใช้ในสัญญาข้อ 6.5)</div>
       <label for="bn">ชื่อ – สกุล</label><input id="bn">
       <div class="row2">
@@ -127,7 +130,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
       <input id="bc" inputmode="numeric" maxlength="17" placeholder="x-xxxx-xxxxx-xx-x">
     </div>
 
-    <div class="card"><h2><span class="n">6</span>ผู้ติดต่อฉุกเฉิน</h2>
+    <div class="card"><h2><span class="n">6</span>ผู้ติดต่อฉุกเฉิน<img class="pfi" src="https://sarawut2206.github.io/NK-care/portal-ic/pf-heart.webp" alt="" width="48" height="48" onerror="this.style.display='none'"></h2>
       <div class="row2">
         <div><label for="en">ชื่อ – สกุล</label><input id="en"></div>
         <div><label for="et">โทรศัพท์</label><input id="et" type="tel" inputmode="tel"></div>
