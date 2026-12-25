@@ -59,6 +59,14 @@ button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-si
 .how b{display:block;font-size:26px;line-height:1.2}
 .help{display:flex;gap:10px;align-items:flex-start;background:#FFF8E5;border:1px solid #F0D58C;border-radius:14px;padding:11px 13px;margin-top:14px;font-size:14.5px;color:#5A4300}
 .help>span{font-size:22px;line-height:1.2}
+.ih{display:block;background:#EEF4FF;border-color:#C5D6F5;color:#12264F}
+.ih h4{margin:0 0 8px;font-size:16px;color:#0B2C6B}.ih ol{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
+.ih li{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.4}.ih li i{flex:none;width:28px;height:28px;border-radius:50%;background:#0B2C6B;color:#FFD66B;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:15px}
+.ih svg{vertical-align:-5px;margin:0 2px}.ih .ok{margin-top:8px;padding:8px 10px;border-radius:10px;background:#E6F6EE;color:#0F6B4A;font-size:14px}
+.ih details{margin-top:8px;border-top:1px dashed #C5D6F5;padding-top:8px}.ih summary{cursor:pointer;font-weight:700;color:#0B2C6B;font-size:14.5px}
+.ia{display:block;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#FFF1E0;border:2px solid #F2A33A;color:#5A3300;font-size:15px;line-height:1.5}
+.ia b{color:#9A4B00}.ia button{margin-top:8px;border:0;border-radius:99px;background:#0B2C6B;color:#fff;font:inherit;font-weight:700;padding:9px 16px;cursor:pointer;white-space:nowrap}
+.ia.hide{display:none}
 /* ---- หน้าสมาชิกหลังเข้าระบบ: แถบหัว + เมนูซ้าย + เนื้อหา (ผังเดียวกับเว็บสหกรณ์) ---- */
 #topbar{display:none}
 body.in #topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:35;min-height:84px;padding:9px 14px;color:#fff;background:linear-gradient(90deg,#0A2760 0%,#12418F 55%,#1E5BC6 100%);border-bottom:3px solid var(--c-gold);box-shadow:0 3px 12px rgba(11,44,107,.25)}
@@ -583,6 +591,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
       <button type="button" class="go hide" id="svlink">📋 ทำแบบสำรวจสมาชิก (เลือกชื่อ ไม่ต้องใช้รหัส)</button>
       <div class="card lcard">
         <h2 class="lt">ระบบตรวจสอบข้อมูลสมาชิก Online</h2>
+        <div id="inapp" class="ia hide"></div>
         <label for="no">ทะเบียนสมาชิก</label>
         <div class="fld"><span>🆔</span><input id="no" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="เช่น 011"></div>
         <label for="pin">รหัสเข้า (ตัวเลข 6 หลัก)</label>
@@ -591,7 +600,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
         <div id="err" class="msg e hide"></div>
         <button class="go" id="go">เข้าสู่ระบบ ›</button>
         <button type="button" class="pill b hide" id="inst" style="margin-top:10px;width:100%">📲 ติดตั้งเป็นแอปบนมือถือ</button>
-        <div class="help hide" id="ihelp"><span>📲</span><div><b>iPhone (Safari):</b> แตะปุ่มแชร์ แล้วเลือก «เพิ่มลงในหน้าจอโฮม»<br><b>Android (Chrome):</b> แตะเมนู ⋮ แล้วเลือก «ติดตั้งแอป» หรือ «เพิ่มลงในหน้าจอหลัก»<br>จากนั้นเปิดจากไอคอน กบข.นข. ติ๊ก «จำฉันไว้» ตอนเข้าครั้งแรก ครั้งต่อไปเปิดแล้วดูได้เลย</div></div>
+        <div class="help ih hide" id="ihelp"></div>
         <div class="lrow"><a class="pill b" href="https://nk-care.online/#join">สมัครสมาชิก</a><button type="button" class="pill r" id="forgot">ลืมรหัส ?</button></div>
         <div class="help hide" id="fhelp"><span>💡</span><div>รหัสสมาชิกและรหัสเข้า กรรมการฝ่ายการเงินส่งให้เป็นการส่วนตัว อย่าบอกผู้อื่น · ลืมรหัสให้ติดต่อกรรมการฝ่ายการเงินเพื่อขอใหม่ · ใส่ผิด 5 ครั้งระบบจะล็อกชั่วคราว 15 นาที</div></div>
         <a class="back" href="https://nk-care.online/">‹ กลับหน้าหลัก</a>
@@ -725,7 +734,29 @@ $("go").onclick = login;
 var DEF = null, STAND = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 window.addEventListener("beforeinstallprompt", function(ev){ ev.preventDefault(); DEF = ev; });
 if(!STAND) show("inst", true);
-$("inst").onclick = function(){ if(DEF){ DEF.prompt(); DEF = null; } else show("ihelp", true); };
+var UA = navigator.userAgent || "", IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1), AND = /Android/.test(UA);
+var INAPP = /Line\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/.test(UA), PURL = "https:\/\/nk-care.online\/portal\/";
+var SVG_SH = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B6BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+var SVG_DT = '<svg width="20" height="20" viewBox="0 0 24 24" fill="#0B2C6B" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+function stp(n, t){ return '<li><i>' + n + '</i><span>' + t + '</span></li>'; }
+function instIos(){ return '<h4>iPhone — ใช้ Safari</h4><ol>' + stp(1, 'แตะปุ่ม «แชร์» ' + SVG_SH + ' ด้านล่างจอ') + stp(2, 'เลื่อนลง แตะ <b>«เพิ่มลงในหน้าจอโฮม»</b>') + stp(3, 'แตะ <b>«เพิ่ม»</b> มุมขวาบน') + '</ol>'; }
+function instAnd(){ return '<h4>Android — ใช้ Chrome</h4><ol>' + stp(1, 'แตะเมนู ' + SVG_DT + ' มุมขวาบน') + stp(2, 'แตะ <b>«ติดตั้งแอป»</b> (หรือ «เพิ่มลงในหน้าจอหลัก»)') + stp(3, 'แตะ <b>«ติดตั้ง»</b>') + '</ol>'; }
+function instHelp(){
+  var main = IOS ? instIos() : AND ? instAnd() : instIos() + instAnd(), other = IOS ? instAnd() : AND ? instIos() : "";
+  return main + '<div class="ok">เสร็จแล้วเปิดจากไอคอน กบข.นข. บนหน้าจอ · ติ๊ก «จำฉันไว้» ตอนเข้าครั้งแรก ครั้งต่อไปกดเปิดแล้วดูได้เลย</div><div class="ok" style="background:#FFF8E5;color:#5A4300">ไม่ติดตั้งก็ใช้ได้ — เปิดลิงก์นี้แล้วเข้าสู่ระบบตามปกติ การติดตั้งแค่ทำให้เปิดง่ายขึ้น</div>'
+    + (other ? '<details><summary>เครื่องอื่น (' + (IOS ? "Android" : "iPhone") + ')</summary>' + other + '</details>' : "");
+}
+function copyLink(btn){
+  function ok(){ btn.textContent = "คัดลอกแล้ว ✓"; }
+  try{ navigator.clipboard.writeText(PURL).then(ok, function(){ prompt("คัดลอกลิงก์นี้", PURL); }); }catch(e){ prompt("คัดลอกลิงก์นี้", PURL); }
+}
+if(INAPP && !STAND){
+  var ia = $("inapp"); ia.classList.remove("hide");
+  ia.innerHTML = '<b>⚠️ ตอนนี้เปิดอยู่ในแอปอื่น (เช่น ไลน์) — ติดตั้งแอปไม่ได้</b> (เข้าดูข้อมูลได้ตามปกติ)<br>ถ้าอยากติดตั้ง แตะ <b>⋮ หรือ ⋯</b> มุมขวาบน แล้วเลือก <b>«เปิดในเบราว์เซอร์»</b> (' + (IOS ? "Safari" : "Chrome") + ') ก่อน หรือคัดลอกลิงก์ไปวางเอง<br><button type="button" id="cpl">คัดลอกลิงก์</button>';
+  $("cpl").onclick = function(){ copyLink(this); };
+}
+$("ihelp").innerHTML = instHelp();
+$("inst").onclick = function(){ if(DEF && !INAPP){ DEF.prompt(); DEF = null; } else show("ihelp", true); };
 $("forgot").onclick = function(){ $("fhelp").classList.toggle("hide"); };
 $("eye").onclick = function(){ var p = $("pin"), on = p.type === "password"; p.type = on ? "text" : "password"; $("eye").textContent = on ? "🙈" : "👁️"; p.focus(); };
 $("pin").onkeydown = function(ev){ if(ev.key === "Enter") login(); };
