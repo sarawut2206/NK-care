@@ -16444,7 +16444,7 @@ function nwPtlMember(x, C){
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || ""})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
@@ -16753,6 +16753,40 @@ async function nwPushLoad(){
   catch(e){ NW_PUSH.err = String((e && e.message) || e); }
   NW_PUSH.busy = false; if(tab === 60) drawNWCtl();
 }
+/* ข้อความแจ้งเตือนถึงสมาชิก (เมนู «แจ้งเตือน» ในแอปสมาชิก) — เหรัญญิกกด «แจ้งเตือนทุกคน» แล้วส่งขึ้นพร้อมข้อมูลอื่น */
+const nwNtList = () => ((S.nw && S.nw.portal && S.nw.portal.nt) || []);
+const NW_NTGO = {"":"ไม่ต้องมีปุ่ม", rc:"ใบเสร็จ", an:"ประกาศ", pr:"ข่าวประชาสัมพันธ์", dv:"ปันผล", ag:"สรุปการประชุม", st:"สถานะ กบข.นข."};
+const NW_NT = {title:"", body:"", go:"rc"};
+function nwNtAdd(o){
+  const id = "N" + Date.now().toString(36), t = new Date().toTimeString().slice(0, 5);
+  nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:String(o.body || "").trim().slice(0, 240), go:o.go || ""}].concat(P.nt || []).slice(0, 30); });
+}
+function nwNtHTML(){
+  const L = nwNtList(), v = NW_NT, lp = nwLastPaidP() || nwCurP();
+  return `<div class="card" style="border-left:4px solid #C8323C"><div class="ds-ttl">📨 แจ้งเตือนถึงสมาชิก <span class="hint" style="font-weight:400">(ขึ้นที่เมนู «แจ้งเตือน» ในแอปสมาชิก + เด้งในมือถือคนที่เปิดรับ)</span></div>
+    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost sm" id="nt_q_rc">🧾 ใบเสร็จ ${esc(nwPFull(lp))} ออกแล้ว</button><button class="ghost sm" id="nt_q_dv">🎁 ปันผลประกาศแล้ว</button><button class="ghost sm" id="nt_q_an">📣 มีประกาศใหม่</button></div>
+    <label class="hint" style="display:block">หัวข้อ (สั้น ๆ)<input id="nt_t" maxlength="80" value="${esc(v.title)}" style="width:100%" placeholder="เช่น ใบเสร็จเดือนนี้ออกแล้ว"></label>
+    <label class="hint" style="display:block;margin-top:6px">ข้อความ (ไม่ต้องใส่ก็ได้)<textarea id="nt_b" rows="2" maxlength="240" style="width:100%" placeholder="เช่น เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู ใบเสร็จ">${esc(v.body)}</textarea></label>
+    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><label class="hint" style="margin:0">ปุ่มพาไปที่ <select id="nt_g" style="width:auto">${Object.keys(NW_NTGO).map(k => `<option value="${k}" ${v.go === k ? "selected" : ""}>${NW_NTGO[k]}</option>`).join("")}</select></label>
+      <button class="cta" id="nt_send" style="margin-left:auto">🔔 แจ้งเตือนทุกคน</button></div>
+    <p class="hint" style="margin:6px 0 0">ก่อนกดส่ง ควรอนุมัติใบเสร็จ/ประกาศที่เกี่ยวข้องให้เสร็จก่อน · กดแล้วระบบส่งข้อมูลขึ้นแอปสมาชิกให้เองทันที</p>
+    ${L.length ? `<div class="ctl-h" style="margin-top:10px">ที่ส่งไปล่าสุด</div>` + L.slice(0, 6).map(n => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:6px 0"><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="hint" style="margin:0">${thDay(n.at)} ${esc(n.t || "")}${n.body ? " · " + esc(n.body) : ""}</div></div><button class="ghost sm" data-ntdel="${esc(n.id)}">ถอน</button></div>`).join("") : ""}</div>`;
+}
+function nwNtBind(){
+  const g = id => $(id); if(!g("nt_send")) return;
+  const keep = () => { NW_NT.title = g("nt_t").value; NW_NT.body = g("nt_b").value; NW_NT.go = g("nt_g").value; };
+  ["nt_t", "nt_b", "nt_g"].forEach(id => g(id).oninput = g(id).onchange = keep);
+  const lp = nwLastPaidP() || nwCurP();
+  const q = (k, t, b, go) => { g("nt_q_" + k).onclick = () => { Object.assign(NW_NT, {title:t, body:b, go}); drawNWCtl(); }; };
+  q("rc", `ใบเสร็จ ${nwPFull(lp)} ออกแล้ว`, "เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู «ใบเสร็จ»", "rc");
+  q("dv", "ประกาศผลปันผลแล้ว", "ดูรายละเอียดปันผลของท่านได้ที่เมนู «ปันผล»", "dv");
+  q("an", "มีประกาศใหม่จากคณะกรรมการ", "เปิดอ่านได้ที่เมนู «ประกาศ»", "an");
+  g("nt_send").onclick = () => { keep(); if(!NW_NT.title.trim()){ alert("กรุณาใส่หัวข้อแจ้งเตือน"); return; }
+    if(!confirm(`ส่งแจ้งเตือนถึงสมาชิกทุกคน?\n\n«${NW_NT.title.trim()}»\n\nระบบจะส่งข้อมูลขึ้นแอปสมาชิกทันที และเด้งเตือนมือถือคนที่เปิดรับไว้`)) return;
+    nwNtAdd(NW_NT); NW_NT.title = ""; NW_NT.body = ""; setTimeout(() => nwPtlPublish(true), 150); toast("ส่งแจ้งเตือนถึงสมาชิกทุกคนแล้ว กำลังส่งขึ้นแอป…"); drawNWCtl(); };
+  document.querySelectorAll("[data-ntdel]").forEach(b => b.onclick = () => { if(!confirm("ถอนข้อความแจ้งเตือนนี้ออกจากแอปสมาชิก?")) return; const id = b.dataset.ntdel;
+    nwPtlPut(P => { P.nt = (P.nt || []).filter(n => n.id !== id); }); setTimeout(() => nwPtlPublish(true), 150); drawNWCtl(); });
+}
 function nwPushHTML(){
   const st = NW_PUSH.st; if(!st && !NW_PUSH.err && !NW_PUSH.busy) setTimeout(nwPushLoad, 50);
   let top;
@@ -16815,8 +16849,15 @@ function nwCtlDo(k, id, on){
   if(k === "pr"){ const a = nwPrList().find(q => q.id === id); if(!a) return;
     if(!confirm(on ? `อนุมัติ «${a.title}»\nโชว์ที่: ${NW_PRD[a.dest || "pr"]}\nสมาชิกทุกคนจะเห็นทันที${a.dest === "an" ? " และเด้งป๊อปอัปแจ้งเตือน" : ""}?` : `ถอน «${a.title}» ไม่ให้สมาชิกเห็น?`)) return;
     nwPrSet(id, on); toast(on ? "อนุมัติแล้ว กำลังส่งไปยังแอปสมาชิก…" : "ถอนแล้ว กำลังส่งไปยังแอปสมาชิก…"); return; }
-  if(k === "rc"){ if(!confirm(on ? `อนุมัติใบเสร็จ ${nwPFull(id)} ให้สมาชิกทุกคนเห็นในแอป?` : `ถอนใบเสร็จ ${nwPFull(id)} ไม่ให้สมาชิกเห็น?`)) return; nwPtlSetRc(id, on); }
-  else if(k === "dv"){ if(!confirm(on ? "อนุมัติรอบปันผลนี้ให้สมาชิกทุกคนเห็นในแอป?" : "ถอนรอบปันผลนี้ ไม่ให้สมาชิกเห็น?")) return; nwPtlSetDv(id, on); }
+  if(k === "rc"){ if(!confirm(on ? `อนุมัติใบเสร็จ ${nwPFull(id)} ให้สมาชิกทุกคนเห็นในแอป?` : `ถอนใบเสร็จ ${nwPFull(id)} ไม่ให้สมาชิกเห็น?`)) return;
+    if(on && confirm(`ส่งแจ้งเตือนถึงสมาชิกทุกคนด้วยไหม?
+
+«ใบเสร็จ ${nwPFull(id)} ออกแล้ว»
+(ขึ้นที่เมนู «แจ้งเตือน» และเด้งมือถือคนที่เปิดรับ)`)) nwNtAdd({title:`ใบเสร็จ ${nwPFull(id)} ออกแล้ว`, body:"เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู «ใบเสร็จ»", go:"rc"});
+    nwPtlSetRc(id, on); }
+  else if(k === "dv"){ if(!confirm(on ? "อนุมัติรอบปันผลนี้ให้สมาชิกทุกคนเห็นในแอป?" : "ถอนรอบปันผลนี้ ไม่ให้สมาชิกเห็น?")) return;
+    if(on && confirm("ส่งแจ้งเตือนถึงสมาชิกทุกคนด้วยไหมว่าประกาศผลปันผลแล้ว?")) nwNtAdd({title:"ประกาศผลปันผลแล้ว", body:"ดูรายละเอียดปันผลของท่านได้ที่เมนู «ปันผล»", go:"dv"});
+    nwPtlSetDv(id, on); }
   else if(k === "st"){ if(on) nwPtlPerfOk(id); else nwPtlPerfDel(id); return; }
   else { const a = nwAnnList().find(q => q.id === id); if(!a) return;
     if(on){ if(a.sgOk !== false && !S.nw.sig && confirm("ยังไม่ได้ใส่ลายเซ็นประธาน — ประกาศจะไม่มีลายเซ็น\nกด «ตกลง» เพื่อไปเลือกไฟล์ลายเซ็นในทะเบียนประกาศก่อน หรือ «ยกเลิก» เพื่อประกาศโดยไม่มีลายเซ็น")){ goTab(50); return; }
@@ -16855,6 +16896,7 @@ function drawNWCtl(){
       <button class="cta" id="ctl_pub" style="margin-left:auto" ${busy ? "disabled" : ""}>${busy === "pub" ? "กำลังส่ง…" : "📤 ส่งข้อมูลให้สมาชิก"}</button></div>
       ${_ptlSt.err ? `<p class="hint" style="color:#C0202E;margin:6px 0 0"><b>${esc(_ptlSt.err)}</b></p>` : ""}
       <p class="hint" style="margin:6px 0 0">วิธีใช้ ① แตะรายการ ดูตัวอย่างด้านขวา ② ถูกต้องแล้วกด ✅ อนุมัติ — สมาชิกเห็นทันที (ส่งให้เอง) ③ ผิดพลาดกด ↩ ถอนได้ทุกเมื่อ · ปุ่ม «ส่งข้อมูลให้สมาชิก» ใช้เมื่อแก้ตัวเลขรับชำระ/เงินกู้แล้วอยากให้ยอดของสมาชิกอัปเดต</p></div>
+    ${nwNtHTML()}
     ${nwPushHTML()}
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
       <div class="card" style="flex:1 1 440px;min-width:0;margin:0">
@@ -16878,7 +16920,7 @@ function drawNWCtl(){
   el.querySelectorAll("[data-csg]").forEach(b => b.onclick = () => nwSgAnn(b.dataset.csg));
   $("ctl_who").onchange = e => { S.ctlWho = e.target.value; nwCtlPv(); };
   $("ctl_pub").onclick = () => nwPtlPublish(false);
-  nwPushBind();
+  nwPushBind(); nwNtBind();
   $("ctl_news").onclick = () => goTab(51);
   $("ctl_pin").onclick = () => { S.ptlSec = "pin"; goTab(48); };
   $("ctl_dvadd").onclick = () => { S.ptlSec = "ok"; goTab(48); };
