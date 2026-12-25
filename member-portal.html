@@ -85,6 +85,14 @@ body.in .hd,body.in .who{display:none}
 .pr-h{background:linear-gradient(90deg,var(--c-gold),#FFD875);color:#3B2A00;font-weight:600;font-size:18px;padding:10px 16px;border-radius:12px;margin:0 0 14px}
 .pav{width:150px;height:150px;border-radius:50%;margin:0 auto 12px;background:linear-gradient(140deg,var(--c-gold),#FFD875) center top/cover no-repeat;box-shadow:0 0 0 4px var(--c-gold);display:grid;place-items:center;font-size:64px}
 .pav.has{font-size:0}
+.cdw{padding:10px 8px;display:flex;justify-content:center;background:linear-gradient(180deg,#F4F7FD,#fff)}.cdbox{width:100%;max-width:560px;display:flex;justify-content:center}
+.nwcd{width:85.6mm;height:54mm;position:relative;overflow:hidden;border-radius:3.5mm;color:#fff;box-sizing:border-box;line-height:1.1;background-color:#0B2C6B;background-size:cover;background-position:center;box-shadow:0 6px 18px rgba(11,44,107,.28);flex:none}
+.nwcd *{box-sizing:border-box}.nwcd .cdlg{position:absolute;left:4mm;top:3.4mm;width:12.5mm;height:8.6mm;background:#fff;border-radius:1.6mm;padding:.5mm;display:flex;align-items:center;justify-content:center}.nwcd .cdlg img{max-width:100%;max-height:100%}
+.nwcd .cdtt{position:absolute;left:18.5mm;top:3.2mm}.nwcd .cdtt b{display:block;font-size:12.5pt;line-height:1}.nwcd .cdtt span{display:block;font-size:8pt;color:#F6C451;margin-top:.5mm}
+.nwcd .cdph{position:absolute;left:4mm;top:15mm;width:21mm;height:27.5mm;border:.8mm solid #fff;border-radius:1.8mm;background:#DDE6F5 center/cover no-repeat;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5A6B8C;font-size:8pt;text-align:center}.nwcd .cdph.has{font-size:0}
+.nwcd .cdtx{position:absolute;left:28.5mm;top:14.5mm;width:37mm}.nwcd .cdk{font-size:8pt;color:#F6C451}.nwcd .cdcn{font-size:27pt;font-weight:700;line-height:.95;letter-spacing:.02em;color:#fff}
+.nwcd .cdnm{font-size:12pt;font-weight:700;margin-top:1.3mm;line-height:1.08;max-height:2.2em;overflow:hidden}.nwcd .cdtel{font-size:11.5pt;margin-top:1.6mm}.nwcd .cdtel i{font-style:normal;color:#F6C451}
+.nwcd .cdow{position:absolute;right:1.2mm;bottom:5.2mm;width:19.5mm;height:auto}.nwcd .cdft{position:absolute;left:0;right:0;bottom:0;height:5.2mm;background:rgba(5,22,58,.8);color:#F6C451;font-size:8.5pt;text-align:center;line-height:5.2mm;letter-spacing:.06em}
 .ptb{display:grid;grid-template-columns:minmax(0,1fr)}
 .ptb>div{padding:9px 6px;border-bottom:1px solid #F0D58C;overflow-wrap:anywhere}
 .ptb .k{color:var(--c-soft);font-size:13.5px;border-bottom:0;padding-bottom:0}
@@ -1020,7 +1028,7 @@ function nkLoad(){
   return NK_P;
 }
 var PH = "";
-function paintPh(){ [].forEach.call(document.querySelectorAll(".pav"), function(av){ av.style.backgroundImage = PH ? 'url("' + PH + '")' : ""; av.classList[PH ? "add" : "remove"]("has"); }); }
+function paintPh(){ [].forEach.call(document.querySelectorAll(".cph"), function(c){ c.style.backgroundImage = PH ? 'url("' + PH + '")' : ""; c.classList[PH ? "add" : "remove"]("has"); }); cdFit(); [].forEach.call(document.querySelectorAll(".pav"), function(av){ av.style.backgroundImage = PH ? 'url("' + PH + '")' : ""; av.classList[PH ? "add" : "remove"]("has"); }); }
 function nkShow(m){
   var no = m.no; PH = "";
   function put(u){ if(!D || !D.me || D.me.no !== no) return; PH = u || ""; paintPh(); }
@@ -1043,7 +1051,7 @@ function refreshData(){
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshData(); });
 window.addEventListener("focus", refreshData);
 function lnTab(){ document.querySelector('.tabs [data-t="ln"]').classList[D ? "remove" : "add"]("hide"); drawLn(); }
-function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "nt", "an", "pr", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); if(t === "an" && D) anSeen(); if(D && NB_TABS.indexOf(t) >= 0){ if(t === "nt") drawNt(); nbMark(t); } document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
+function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "nt", "an", "pr", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); if(t === "an" && D) anSeen(); if(D && NB_TABS.indexOf(t) >= 0){ if(t === "nt") drawNt(); nbMark(t); } document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit();  if(t === "me") setTimeout(cdFit, 30); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
 /* ---------- ข้อมูลของฉัน ----------  ช่อง: [คีย์, ชื่อ, หมวด, ชนิด, จำเป็น] */
@@ -1092,6 +1100,18 @@ function smHTML(sm){
     + '</div><div class="smc">' + hd("pi-ln", "หนี้เงินกู้คงเหลือ (บาท)", sm.debt > 0.005 ? B(sm.debt) : "ไม่มีหนี้") + lnR
     + '<p class="hint">ตัวเลข ณ ' + esc(sm.p) + ' ตามใบเสร็จล่าสุดที่อนุมัติแล้ว</p></div></div>';
 }
+/* บัตรประจำตัวสมาชิก (ด้านหน้า) — แสดงรหัส ชื่อ–สกุล เบอร์โทร รูป · ย่อขยายตามความกว้างจอ */
+function cdBg(){ return "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:\/\/www.w3.org/2000/svg" viewBox="0 0 856 540" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A2760"/><stop offset="1" stop-color="#14449A"/></linearGradient><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B7791F"/><stop offset=".5" stop-color="#F6D27A"/><stop offset="1" stop-color="#C98E2B"/></linearGradient></defs><rect width="856" height="540" fill="url(#a)"/><path d="M470 540C590 400 720 330 856 190L856 330C770 400 700 470 640 540Z" fill="url(#g)" opacity=".95"/><path d="M380 540C520 380 690 300 856 120" fill="none" stroke="#F6D27A" stroke-width="3" opacity=".55"/><path d="M330 540C480 360 670 270 856 70" fill="none" stroke="#F6D27A" stroke-width="2" opacity=".35"/></svg>') + "')"; }
+function cdTel(t){ var d = String(t || "").replace(/\D/g, ""); return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : (String(t || "").trim() || "—"); }
+function cdHTML(){
+  var me = D.me, v = pfData().v, lg = LOGO || ($("lg") ? $("lg").src : "");
+  return '<div class="nwcd" style="background-image:' + cdBg() + '"><div class="cdlg"><img src="' + esc(lg) + '" alt=""></div><div class="cdtt"><b>กบข.นข.</b><span>บัตรประจำตัวสมาชิก</span></div>'
+    + '<div class="cdph cph' + (PH ? " has" : "") + '"' + (PH ? ' style="background-image:url(&quot;' + esc(PH) + '&quot;)"' : "") + '>รูปถ่าย</div>'
+    + '<div class="cdtx"><div class="cdk">รหัสสมาชิก</div><div class="cdcn">' + esc(me.no) + '</div><div class="cdnm">' + esc(me.name || "") + '</div><div class="cdtel"><i>☎</i> ' + esc(cdTel(v.tel)) + '</div></div>'
+    + '<img class="cdow" src="' + ICB + '..\/nkcare-owl.webp" alt="" onerror="this.style.display=&quot;none&quot;"><div class="cdft">ช่วยเหลือ · ดูแล · มั่นคง</div></div>';
+}
+function cdFit(){ [].forEach.call(document.querySelectorAll(".cdbox"), function(b){ var c = b.querySelector(".nwcd"); if(!c) return; c.style.zoom = ""; var z = Math.min(1.7, (b.clientWidth - 4) / c.offsetWidth); if(z > 0) c.style.zoom = z; }); }
+window.addEventListener("resize", cdFit);
 function prHTML(){
   var f = pfData(), v = f.v, m = f.m, me = D.me, sm = me.sm || null, rcN = (me.rc || []).length, dvN = (me.dv || []).length;
   function row(k, x){ return '<div class="k">' + k + '</div><div class="' + (x ? "" : "e") + '">' + (x ? esc(x) : "ยังไม่มีข้อมูล") + '</div>'; }
@@ -1101,7 +1121,7 @@ function prHTML(){
   function t4(go, ic, lb, val){ return '<button type="button" class="t4" data-go="' + go + '"><span class="t4i"><img alt="" src="' + ICB + ic + '.webp"></span><span class="t4b"><span>' + lb + '</span><b>' + esc(val) + '</b></span></button>'; }
   var tl = "";
   tl += t4("rc", "pi-rc", "ใบเสร็จรายเดือน", rcN ? rcN + " เดือน" : "ยังไม่มี") + t4("dv", "pi-dv", "ปันผล", dvN ? dvN + " รอบ" : "ยังไม่มี");
-  return smHTML(sm) + '<div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
+  return smHTML(sm) + '<div class="card cdw"><div class="cdbox">' + cdHTML() + '</div></div><div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
     + '<div class="t4s">' + tl + '</div>';
 }
 function drawMe(sent){
