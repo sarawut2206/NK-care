@@ -9407,6 +9407,7 @@ function apBadge(){
     <div style="display:flex;gap:8px;margin-top:8px"><button id="ap_go">ดูผู้สมัคร</button><button class="ghost" id="ap_later">ภายหลัง</button></div>`;
   $("ap_go").onclick = apOpen; $("ap_later").onclick = () => { apSetSeen(); p.remove(); document.title = document.title.replace(/^\(\d+\) /, ""); };
 }
+const nwApCancelLog = () => (S.nw && Array.isArray(S.nw.apCancel)) ? S.nw.apCancel : [];
 function nmHTML(){
   const L = NW_AP.nm || [];
   return `<div class="card" style="border-left:4px solid #0F6B4A"><div class="ds-ttl">🆕 ให้ผู้สมัครกรอกใบสมัครเองผ่านลิงก์${L.length ? ` · รอตรวจ ${L.length} ราย` : ""}</div>
@@ -9416,8 +9417,9 @@ function nmHTML(){
     ${NW_AP.nmErr ? `<div class="hint" style="color:#C8323C">ดึงใบสมัครไม่ได้: ${esc(NW_AP.nmErr)} — ตรวจว่าวางโค้ด Apps Script ฉบับใหม่และ Deploy เวอร์ชันใหม่แล้ว</div>` : ""}
     ${L.length ? `<div class="tbl"><table><thead><tr><th class="l">ส่งเมื่อ</th><th class="l">ชื่อ</th><th class="l">ผู้แนะนำ</th><th class="l">โทรศัพท์</th><th></th></tr></thead><tbody>
       ${L.map(q => `<tr><td class="l">${thDay(String(q.ts).slice(0, 10))} ${esc(String(q.ts).slice(11, 16))}</td><td class="l"><b>${esc((q.pre + " " + q.name).trim()) || '<span class="hint">ยังไม่ระบุชื่อ</span>'}</b><div class="hint" style="margin:0">บัตร ${esc(q.f.cid || "")}</div></td><td class="l">${q.refNo ? `<span class="no">${esc(q.refNo)}</span>${esc(q.refName)}` : '<span class="hint">ไม่มี</span>'}</td><td class="l">${esc(q.f.tel || "")}</td>
-        <td style="white-space:nowrap"><button class="cta sm" data-nmuse="${esc(q.id)}">ใช้ข้อมูลนี้</button> <button class="ghost sm" data-nmskip="${esc(q.id)}">ข้าม</button></td></tr>`).join("")}</tbody></table></div>`
-      : `<div class="hint">${NW_AP.busy ? "กำลังดึง…" : "ยังไม่มีใบสมัครที่รอตรวจ"}</div>`}</div>`;
+        <td style="white-space:nowrap"><button class="cta sm" data-nmuse="${esc(q.id)}">ใช้ข้อมูลนี้</button> <button class="ghost sm" data-nmskip="${esc(q.id)}">ข้าม</button> <button class="ghost sm" data-nmcancel="${esc(q.id)}" style="color:var(--red);border-color:var(--red)">ยกเลิกใบสมัคร</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="hint">${NW_AP.busy ? "กำลังดึง…" : "ยังไม่มีใบสมัครที่รอตรวจ"}</div>`}
+    ${nwApCancelLog().length ? `<div class="hint" style="margin:10px 0 0"><b>ยกเลิกล่าสุด</b> (เก็บชื่อ–เบอร์ไว้ให้โทรแจ้ง)</div>${nwApCancelLog().slice(0, 5).map(c => `<div class="hint" style="margin:2px 0">❌ ${esc(c.name || "ไม่ระบุชื่อ")} · ${esc(c.tel || "ไม่มีเบอร์")} · ${thDay(c.d)}</div>`).join("")}` : ""}</div>`;
 }
 async function apPoll(manual){
   if(!inGAS && !REMOTE) return;
@@ -9494,6 +9496,12 @@ function drawNWJoin(){
     drawNWJoin(); window.scrollTo(0, 0); toast("ใส่ข้อมูลผู้สมัครในฟอร์มแล้ว ตรวจและกรอกหุ้นแรกเข้าต่อได้เลย"); });
   el.querySelectorAll("[data-nmskip]").forEach(b => b.onclick = async () => { if(!confirm("ข้ามใบสมัครนี้ (ซ่อนจากรายการ ข้อมูลยังอยู่ในชีท)?")) return; const id = b.dataset.nmskip;
     try{ await gas("memberMark", {ids:[id], status:"ข้าม"}); NW_AP.nm = (NW_AP.nm || []).filter(q => q.id !== id); apBadge(); }catch(e){ alert("บันทึกสถานะไม่ได้: " + String((e && e.message) || e)); } drawNWJoin(); });
+  el.querySelectorAll("[data-nmcancel]").forEach(b => b.onclick = async () => { const id = b.dataset.nmcancel, q = (NW_AP.nm || []).find(z => z.id === id); if(!q) return;
+    const who = ((q.pre || "") + " " + (q.name || "")).trim() || "ผู้สมัครรายนี้";
+    if(!confirm(`ยกเลิกใบสมัครของ «${who}» ?\n\n• รายการจะหายจากช่อง «รอตรวจ»\n• ข้อมูลยังเก็บอยู่ในชีท ไม่ถูกลบ\n• โปรแกรมจดชื่อและเบอร์โทรไว้ให้ที่ «ยกเลิกล่าสุด» เพื่อโทรแจ้งผู้สมัคร`)) return;
+    try{ await gas("memberMark", {ids:[id], status:"ข้าม"}); }catch(e){ alert("ยกเลิกไม่สำเร็จ: " + String((e && e.message) || e)); return; }
+    S.nw.apCancel = [{id, name:who, tel:(q.f && q.f.tel) || "", d:nwToday()}].concat(nwApCancelLog()).slice(0, 30); save();
+    NW_AP.nm = (NW_AP.nm || []).filter(z => z.id !== id); apBadge(); toast("ยกเลิกใบสมัครแล้ว — ชื่อและเบอร์อยู่ที่ «ยกเลิกล่าสุด»"); drawNWJoin(); });
   el.querySelectorAll("[data-apuse]").forEach(b => b.onclick = () => { const q = NW_AP.list.find(z => z.id === b.dataset.apuse); if(!q) return;
     S.njoin = Object.assign(nwJoinDef(), {pre:NW_PRE.includes(q.pre) ? q.pre : "นาย", name:q.name, tel:q.tel, line:q.line, apid:q.id}); drawNWJoin(); window.scrollTo(0, 0); toast("ใส่ข้อมูลในฟอร์มแล้ว กรอกส่วนที่เหลือต่อได้เลย"); });
   el.querySelectorAll("[data-apok]").forEach(b => b.onclick = () => apMark([b.dataset.apok], "ติดต่อแล้ว"));
