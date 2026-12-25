@@ -215,6 +215,28 @@ body.in .tabs button .anbd{right:14px;top:50%;transform:translateY(-50%)}
 .anbd.hide{display:none}
 @keyframes nbpulse{0%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(200,50,60,.55)}70%{box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(200,50,60,0)}100%{box-shadow:0 0 0 2px #fff,0 0 0 2px rgba(200,50,60,0)}}
 .anbd{animation:nbpulse 2.2s ease-out 3}
+/* ---- น้องฮูกแคร์ทักทายสมาชิก ---- */
+.hi{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;align-items:end;padding:12px 14px 12px;background:linear-gradient(135deg,#EAF1FF,#FFF8E5);border-color:#C5D6F5}
+.hi-m{width:92px;transform-origin:50% 100%;animation:hiIn .6s cubic-bezier(.2,.8,.2,1) both,hiBob 3.8s ease-in-out 1s infinite}
+.hi-m button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hi-m img{display:block;width:100%;height:auto;transform-origin:50% 100%;filter:drop-shadow(0 6px 8px rgba(11,44,107,.28));will-change:transform}
+.hi-m img.bow{animation:hiBow 1.8s cubic-bezier(.3,.7,.3,1)}.hi-m img.hop{animation:hiHop .8s ease-out}.hi-m img.nod{animation:hiNod 1s ease-in-out}.hi-m img.sway{animation:hiSway 1.3s ease-in-out}
+.hi-bub{position:relative;align-self:center;background:#fff;border:1px solid #C5D6F5;border-radius:16px;padding:10px 14px;min-height:70px;box-shadow:0 2px 8px rgba(11,44,107,.08)}
+.hi-bub:before{content:"";position:absolute;left:-8px;bottom:22px;width:14px;height:14px;background:#fff;border-left:1px solid #C5D6F5;border-bottom:1px solid #C5D6F5;transform:rotate(45deg)}
+.hi-bub b{display:block;font-size:20px;line-height:1.3;color:#0B2C6B}.hi-bub span{display:block;font-size:15px;line-height:1.45;color:#33466F;margin-top:2px}
+.hi-ch{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hi-ch a,.hi-ch button{display:inline-flex;align-items:center;gap:6px;border:1px solid #B7C9EC;background:#fff;color:#0B2C6B;font:inherit;font-size:15px;font-weight:600;padding:9px 14px;border-radius:99px;cursor:pointer;text-decoration:none;white-space:nowrap;min-height:44px}
+.hi-ch button,.hi-ch a{width:auto;flex:0 0 auto;margin:0}.hi-ch a.ln{background:#06C755;border-color:#06C755;color:#fff}
+@keyframes hiIn{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+@keyframes hiBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-3px) rotate(1.2deg)}}
+@keyframes hiBow{0%,100%{transform:none}30%,62%{transform:perspective(340px) rotateX(-42deg) translateY(5px) scaleY(.92)}}
+@keyframes hiHop{0%{transform:none}30%{transform:translateY(-18px) scaleY(1.05)}55%{transform:translateY(0) scaleY(.9)}78%{transform:translateY(-4px)}100%{transform:none}}
+@keyframes hiNod{0%,100%{transform:none}35%{transform:perspective(380px) rotateX(-16deg)}65%{transform:perspective(380px) rotateX(-3deg)}}
+@keyframes hiSway{0%,100%{transform:none}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+.hi-cur:after{content:"";display:inline-block;width:2px;height:1em;background:#0B2C6B;margin-left:2px;vertical-align:-2px;animation:hiBl .8s steps(1) infinite}
+@keyframes hiBl{50%{opacity:0}}
+@media (max-width:360px){.hi-m{width:78px}.hi-bub b{font-size:18px}}
+@media (prefers-reduced-motion:reduce){.hi-m,.hi-m img,.hi-cur:after{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.anbd{animation:none}}
 .pushbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#FFF8E5;border:1.5px solid #F2D58A;border-radius:14px;padding:10px 12px;margin:10px 0}
 .pushbar .pt{flex:1 1 200px;min-width:0;font-size:15px;color:var(--c-navy);line-height:1.45}
@@ -552,6 +574,7 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
     <div class="main">
     <div class="brand"><img id="bl2" alt="โลโก้ กบข.นข."><div><h1>กบข.นข.</h1><p class="org">กลุ่มบุคคลเพื่อบริหารจัดการการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p><p class="vals">ช่วยเหลือ · ดูแล · มั่นคง</p><p class="mem" id="bm"></p><p class="lt" id="bt"></p></div></div>
     <div id="pushbar"></div>
+    <div id="v_hi" class="hide"></div>
     <div id="v_news"></div>
     <div id="v_st"></div>
     <div id="v_nt" class="hide"></div>
@@ -1080,7 +1103,7 @@ function nkShow(m){
 }
 function start(){
   var m = D.me || {}; nkShow(m); LOGO = (D.group && D.group.logo) || ""; var lgSrc = LOGO || $("lg").src; $("bl").src = $("bl2").src = lgSrc; nkTone(lgSrc, true, function(u){ $("bl").src = u; }); nkTone(lgSrc, false, function(u){ $("bl2").src = u; }); $("bm").innerHTML = "ทะเบียน <b>" + esc(m.no || "") + "</b> : " + esc(m.name || ""); $("bt").textContent = "เข้าสู่ระบบเมื่อ " + new Date().toLocaleString("th-TH", {dateStyle:"medium", timeStyle:"short"}) + (m.at ? " · ข้อมูลอัปเดต " + m.at : "");
-  svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("me"); drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
+  svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("me"); hiStart(); drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
   newsStart(); nbBadge(); pushBar();
 }
 /* กลับมาเปิดแอปแล้วโหลดข้อมูลใหม่เงียบ ๆ — ใบเสร็จ/ประกาศที่เหรัญญิกเพิ่งอนุมัติจะขึ้นเลขที่เมนูเลย ไม่ต้องออกแล้วเข้าใหม่ */
@@ -1096,8 +1119,41 @@ window.addEventListener("focus", function(){ refreshData(); });
 setInterval(function(){ refreshData(50000); }, 60000);        /* เปิดค้างไว้ก็ดึงข้อมูลใหม่ทุก ~1 นาที — อนุมัติใบเสร็จแล้วเลขขึ้นเอง */
 function lnTab(){ document.querySelector('.tabs [data-t="ln"]').classList[D ? "remove" : "add"]("hide"); drawLn(); }
 function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "nt", "an", "pr", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); if(t === "an" && D) anSeen(); if(D && NB_TABS.indexOf(t) >= 0){ if(t === "nt") drawNt(); nbMark(t); } document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit();  if(t === "me") setTimeout(cdFit, 30); }
+var tabBase = tab; tab = function(t){ tabBase(t); var hb = $("v_hi"); if(hb) hb.classList[t === "me" ? "remove" : "add"]("hide"); };
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });
 
+/* ---------- น้องฮูกแคร์ทักทายสมาชิกตามชื่อ (ขยับด้วยแอนิเมชัน: โค้งทักทาย พยักหน้า กระโดด โยกตัว) ---------- */
+var HI_PRE = ["นางสาว", "เด็กหญิง", "เด็กชาย", "ว่าที่ร้อยตรี", "ว่าที่ ร.ต.", "ศาสตราจารย์", "ผู้ช่วยศาสตราจารย์", "รองศาสตราจารย์", "อาจารย์", "น.ส.", "ด.ญ.", "ด.ช.", "นาง", "นาย", "ดร.", "ผศ.", "รศ.", "ศ.", "ครู", "คุณ", "ท่าน"].sort(function(a, b){ return b.length - a.length; });
+var HI_FEM = ["นางสาว", "เด็กหญิง", "น.ส.", "ด.ญ.", "นาง"], HI_T = 0, HI_TIMER = 0, HI_I = 0;
+function hiClean(n){ n = String(n || "").replace(/\s+/g, " ").trim(); var go = true; while(go){ go = false; for(var i = 0; i < HI_PRE.length; i++){ var p = HI_PRE[i]; if(n.indexOf(p) === 0 && n.length > p.length){ n = n.slice(p.length).trim(); go = true; break; } } } return n; }
+function hiFirst(n){ var f = hiClean(n).split(" ")[0]; return f || "สมาชิก"; }
+function hiFem(n){ n = String(n || "").trim(); for(var i = 0; i < HI_FEM.length; i++){ if(n.indexOf(HI_FEM[i]) === 0) return true; } return false; }
+function hiGr(t){ try{ if(window.Intl && Intl.Segmenter) return Array.from(new Intl.Segmenter("th", {granularity:"grapheme"}).segment(t), function(x){ return x.segment; }); }catch(e){} return Array.from(t); }
+function hiType(el, text, done){
+  var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; clearTimeout(HI_T);
+  if(still){ el.textContent = text; el.classList.remove("hi-cur"); if(done) done(); return; }
+  var g = hiGr(text), i = 0; el.classList.add("hi-cur");
+  (function step(){ el.textContent = g.slice(0, ++i).join(""); if(i < g.length) HI_T = setTimeout(step, 38); else { el.classList.remove("hi-cur"); if(done) done(); } })();
+}
+function hiAct(k){ var im = document.querySelector("#v_hi .hi-m img"); if(!im) return; im.className = ""; void im.offsetWidth; im.className = k; }
+function hiTips(pol){ return [
+  "ดูใบเสร็จรายเดือนของคุณได้ที่แท็บ «ใบเสร็จ» ได้ทุกเมื่อ" + pol,
+  "ปันผลประจำปีดูได้ที่แท็บ «ปันผล» · เมื่อประกาศแล้วจะมีเลขแจ้งเตือนให้" + pol,
+  "ข้อมูลบนบัตรยังไม่ครบ? กรอกเพิ่มได้ที่ «กรอก/แก้ไขข้อมูลของท่าน» ด้านล่าง" + pol,
+  "มีข้อสงสัย แตะ «ถามเจ้าหน้าที่» ได้เลย เจ้าหน้าที่จะตอบทางไลน์" + pol + " (น้องฮูกไม่ได้ตอบเองอัตโนมัติ)",
+  "ข้อมูลของคุณเห็นได้เฉพาะคุณเท่านั้น อย่าบอกรหัสเข้าให้ผู้อื่น" + pol] ; }
+function hiStart(){
+  var box = $("v_hi"); if(!box || !D || !D.me) return; var nm = hiFirst(D.me.name), fem = hiFem(D.me.name), pol = fem ? "ค่ะ" : "ครับ", img = fem ? "nkcare-owl2.webp" : "nkcare-owl.webp";
+  var hr = new Date().getHours(), part = hr < 11 ? "ตอนเช้า" : hr < 16 ? "ตอนบ่าย" : hr < 19 ? "ตอนเย็น" : "ตอนค่ำ", tips = hiTips(pol); HI_I = 0;
+  box.innerHTML = '<div class="card hi"><div class="hi-m"><button type="button" id="hi_b" aria-label="น้องฮูกแคร์ แตะเพื่อฟังคำแนะนำ"><img alt="" src="https:\/\/sarawut2206.github.io\/NK-care\/' + img + '"></button></div>'
+    + '<div class="hi-bub" aria-live="polite"><b id="hi_1"></b><span id="hi_2"></span></div>'
+    + '<div class="hi-ch"><button type="button" data-go="rc">🧾 ใบเสร็จ</button><button type="button" data-go="dv">🎁 ปันผล</button><a class="ln" href="https:\/\/line.me\/ti\/p\/aHzcqfpVU6" target="_blank" rel="noopener">💬 ถามเจ้าหน้าที่</a></div></div>';
+  [].forEach.call(box.querySelectorAll("[data-go]"), function(b){ b.onclick = function(){ tab(b.dataset.go); }; });
+  var t1 = $("hi_1"), t2 = $("hi_2"); hiAct("bow");
+  setTimeout(function(){ hiType(t1, "สวัสดี" + pol + " คุณ" + nm, function(){ hiType(t2, "ยินดีต้อนรับกลับมา" + pol + " ขอให้" + part + "นี้เป็นเวลาที่ดี · แตะที่น้องฮูกเพื่อดูทางลัด" + pol); }); }, 700);
+  $("hi_b").onclick = function(){ hiAct("hop"); t1.textContent = "น้องฮูกแคร์" + pol; hiType(t2, tips[HI_I++ % tips.length]); };
+  clearInterval(HI_TIMER); HI_TIMER = setInterval(function(){ if(document.hidden || !box || box.classList.contains("hide")) return; hiAct(Math.random() < .5 ? "nod" : "sway"); }, 14000);
+}
 /* ---------- ข้อมูลของฉัน ----------  ช่อง: [คีย์, ชื่อ, หมวด, ชนิด, จำเป็น] */
 var PF = [["cid","เลขบัตรประชาชน 13 หลัก",0,"cid",1],["dob","วันเกิด",0,"date"],["pos","ตำแหน่ง",0,"pos",1],["svc","อายุราชการ (ปี)",0,"number"],["sal","เงินเดือน (บาท)",0,"number"],
   ["tel","โทรศัพท์มือถือ",1,"tel",1],["addr","ที่อยู่ตามทะเบียนบ้าน (บ้านเลขที่ หมู่ ซอย ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์)",1,"area",1],["addr2","ที่อยู่ปัจจุบัน (ถ้าไม่ตรงกับทะเบียนบ้าน)",1,"area"],["line","LINE ID",1,"text"],["email","อีเมล",1,"email"],
