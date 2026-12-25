@@ -660,7 +660,18 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .nwmc .mc-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 4mm}
 .nwmc .mc-sg{display:flex;gap:10mm;margin-top:6mm;font-size:14pt;text-align:center}.nwmc .mc-sg>div{flex:1}.nwmc .mc-sg .ln{border-bottom:1pt dotted #000;margin:11mm 4mm 1.5mm}
 .nwmc .mc-ft{margin-top:4mm;padding-top:2mm;border-top:2pt solid #B7791F;display:flex;justify-content:space-between;gap:4mm;font-size:12pt;color:#33415C}.nwmc .mc-ft b{color:#0B2C6B;font-size:14pt}
-.mcprev{border:1px solid var(--rule);border-radius:10px;background:#EEF1F7;padding:10px;overflow:hidden}.mcprev .nwmc{background:#fff;width:794px;padding:16mm 14mm;box-shadow:0 2px 10px rgba(11,44,107,.18);margin:0 auto;box-sizing:border-box}
+@media print{body.nwprint .nwdoc .nwmc{zoom:.86}}
+.nwcd{width:85.6mm;height:54mm;position:relative;overflow:hidden;border-radius:3.5mm;font-family:"TH Sarabun New","Sarabun",sans-serif;color:#fff;box-sizing:border-box;line-height:1.1;-webkit-print-color-adjust:exact;print-color-adjust:exact;background-color:#0B2C6B;background-size:cover;background-position:center}
+.nwcd *{box-sizing:border-box}.nwcd .lg{position:absolute;left:4mm;top:3.4mm;width:12.5mm;height:8.6mm;background:#fff;border-radius:1.6mm;padding:.5mm;display:flex;align-items:center;justify-content:center}.nwcd .lg img{max-width:100%;max-height:100%}
+.nwcd .tt{position:absolute;left:18.5mm;top:3.2mm}.nwcd .tt b{display:block;font-size:12.5pt;line-height:1}.nwcd .tt span{display:block;font-size:8pt;color:#F6C451;margin-top:.5mm}
+.nwcd .ph{position:absolute;left:4mm;top:15mm;width:21mm;height:27.5mm;border:.8mm solid #fff;border-radius:1.8mm;background:#DDE6F5;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#5A6B8C;font-size:8pt;text-align:center}.nwcd .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.nwcd .tx{position:absolute;left:28.5mm;top:14.5mm;width:37mm}.nwcd .k{font-size:8pt;color:#F6C451}.nwcd .cn{font-size:27pt;font-weight:700;line-height:.95;letter-spacing:.02em;font-family:inherit;color:#fff}
+.nwcd .nm{font-size:12pt;font-weight:700;margin-top:1.3mm;line-height:1.08;max-height:2.2em;overflow:hidden}.nwcd .tel{font-size:11.5pt;margin-top:1.6mm;color:#fff}.nwcd .tel i{font-style:normal;color:#F6C451}
+.nwcd .ow{position:absolute;right:1.2mm;bottom:5.2mm;width:19.5mm;height:auto}.nwcd .ft{position:absolute;left:0;right:0;bottom:0;height:5.2mm;background:rgba(5,22,58,.8);color:#F6C451;font-size:8.5pt;text-align:center;line-height:5.2mm;letter-spacing:.06em}
+.nwcd.bk{background:#F7FAFF;color:#0B2C6B;border:.3mm solid #B9C7E2}.nwcd.bk .hdb{position:absolute;left:0;right:0;top:0;height:12mm;background-color:#0B2C6B;background-size:cover;background-position:center;color:#fff;padding:2.6mm 4mm 0 18mm;font-size:10pt;font-weight:700;line-height:1.05}.nwcd.bk .hdb span{display:block;font-size:7.5pt;font-weight:400;color:#F6C451;margin-top:.5mm}
+.nwcd.bk .lg{top:1.8mm;left:4mm}.nwcd.bk .ow{left:3mm;right:auto;bottom:1.5mm;width:21mm}.nwcd.bk .bt{position:absolute;left:27mm;top:15mm;width:36mm;font-size:8.8pt;line-height:1.2;color:#1F2E52}.nwcd.bk .qr{position:absolute;right:4mm;top:15mm;width:16mm;text-align:center;font-size:7pt;color:#33415C;line-height:1}.nwcd.bk .qr img{width:16mm;height:16mm;display:block;margin-bottom:.6mm}
+.nwcd.bk .ft{background:#0B2C6B}.nwcards{display:grid;gap:7mm;justify-content:center;padding:6mm 0;font-family:"TH Sarabun New","Sarabun",sans-serif}.nwcards .cap{font-size:12pt;color:#555;margin:0 0 1.5mm}.nwcards .cut{border:.3mm dashed #888;padding:2mm;border-radius:4mm;width:fit-content}
+.nwcards.all{grid-template-columns:repeat(2,auto);gap:5mm 6mm}.mcprev{border:1px solid var(--rule);border-radius:10px;background:#EEF1F7;padding:10px;overflow:hidden}.mcprev .nwmc{background:#fff;width:794px;padding:16mm 14mm;box-shadow:0 2px 10px rgba(11,44,107,.18);margin:0 auto;box-sizing:border-box}
 table.apt{table-layout:fixed;width:100%}
 table.apt td{white-space:normal;vertical-align:top;padding:10px 8px}
 table.apt .ap-in{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
@@ -6754,6 +6765,21 @@ function nwBindOcr(root, no){
 
 const mcMaskId = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 13 ? `${d[0]}-${d.slice(1, 5)}-XXXXX-XX-${d[12]}` : (v ? "XXXXXXXXX" : ""); };
 const mcMaskAcc = v => { const d = String(v || ""); return d.replace(/\d(?=(?:\D*\d){4})/g, "X"); };
+const NW_GH = "https:\/\/sarawut2206.github.io/NK-care/";
+const nwCardBg = () => "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:\/\/www.w3.org/2000/svg" viewBox="0 0 856 540" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A2760"/><stop offset="1" stop-color="#14449A"/></linearGradient><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B7791F"/><stop offset=".5" stop-color="#F6D27A"/><stop offset="1" stop-color="#C98E2B"/></linearGradient></defs><rect width="856" height="540" fill="url(#a)"/><path d="M470 540C590 400 720 330 856 190L856 330C770 400 700 470 640 540Z" fill="url(#g)" opacity=".95"/><path d="M380 540C520 380 690 300 856 120" fill="none" stroke="#F6D27A" stroke-width="3" opacity=".55"/><path d="M330 540C480 360 670 270 856 70" fill="none" stroke="#F6D27A" stroke-width="2" opacity=".35"/><path d="M0 0L300 0C220 70 110 100 0 90Z" fill="#fff" opacity=".05"/></svg>') + "')";
+const mcTel = t => { const d = String(t || "").replace(/\D/g, ""); return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : (String(t || "").trim() || "—"); };
+function nwCardFront(no){
+  const x = NW.person(no); if(!x) return ""; const p = prof(no), ph = nkPhoto(no);
+  return `<div class="nwcd" style="background-image:${nwCardBg()}"><div class="lg"><img src="${NW_LOGO}" alt=""></div><div class="tt"><b>กบข.นข.</b><span>บัตรประจำตัวสมาชิก</span></div>
+    <div class="ph">${ph ? `<img src="${esc(ph)}" alt="">` : "รูปถ่าย"}</div>
+    <div class="tx"><div class="k">รหัสสมาชิก</div><div class="cn">${esc(no)}</div><div class="nm">${esc(x.name)}</div><div class="tel"><i>☎</i> ${esc(mcTel(p.tel))}</div></div>
+    <img class="ow" src="${NW_GH}nkcare-owl.webp" alt="" onerror="this.style.display='none'"><div class="ft">ช่วยเหลือ · ดูแล · มั่นคง</div></div>`;
+}
+const nwCardBack = () => `<div class="nwcd bk"><div class="hdb" style="background-image:${nwCardBg()}"><div class="lg"><img src="${NW_LOGO}" alt=""></div>กบข.นข.<span>${ORGF}</span></div>
+  <img class="ow" src="${NW_GH}nkcare-owl2.webp" alt="" onerror="this.style.display='none'"><div class="bt">บัตรนี้ใช้แสดงสถานะสมาชิกเท่านั้น ไม่ใช่บัตรเงินสดหรือบัตรเครดิต<br>หากพบบัตรหาย โปรดแจ้งกรรมการฝ่ายการเงิน</div>
+  <div class="qr"><img src="${NW_GH}nkcare-line-qr.png" alt="" onerror="this.style.display='none'">LINE กลุ่ม</div><div class="ft">ช่วยเหลือ · ดูแล · มั่นคง</div></div>`;
+const nwCardDoc = no => `<div class="receipt nwr nwcards"><div class="cut"><p class="cap">ด้านหน้า</p>${nwCardFront(no)}</div><div class="cut"><p class="cap">ด้านหลัง</p>${nwCardBack()}</div><p class="cap">ขนาดจริง 85.6 × 54 มม. (ขนาดบัตร ATM) · ตัดตามเส้นประ</p></div>`;
+const nwCardsAll = () => `<div class="receipt nwr nwcards all">${NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})).map(x => nwCardFront(x.no)).join("")}</div>`;
 function nwMcDoc(no, full){
   const x = NW.person(no); if(!x) return ""; const p = prof(no), st = nwState(x), today = nwToday(), ph = nkPhoto(no);
   const v = t => String(t || "").trim() ? esc(String(t).trim()) : "—", ben = p.ben || {}, ec = p.ec || {};
@@ -6764,12 +6790,12 @@ function nwMcDoc(no, full){
   const age = /^\d{4}-\d{2}-\d{2}$/.test(String(p.dob || "")) ? Math.floor((Date.parse(today) - Date.parse(p.dob)) / 31557600000) : 0;
   const joined = x.join ? thDay(x.join) : "สมาชิกเดิม (ก่อนหรือภายใน " + thDay(nwMemBase()) + ")";
   return `<div class="receipt nwr nwrc nwmc"><div class="mc-fr">
-    <div class="mc-hd"><img src="${NW_LOGO}" alt="กบข.นข."><div class="mc-t"><div class="org">${ORGF}</div><div class="title">ใบแสดงสมาชิก</div><div class="en">MEMBERSHIP CERTIFICATE · กบข.นข.</div></div>
+    <div class="mc-hd"><img src="${NW_LOGO}" alt="กบข.นข."><div class="mc-t"><div class="org">${ORGF}</div><div class="title">ใบข้อมูลสมาชิก</div><div class="en">MEMBERSHIP CERTIFICATE · กบข.นข.</div></div>
       <div class="mc-no"><div><b>เลขที่เอกสาร</b> MB-${esc(no)}-${today.replace(/-/g, "")}</div><div><b>วันที่ออก</b> ${thDay(today)}</div></div></div>
-    <div class="mc-id"><div class="mc-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "ติดรูปถ่าย<br>1 นิ้ว"}</div>
-      <div class="mc-main"><div><span class="mc-code">สมาชิกเลขที่ ${esc(no)}</span><span class="mc-tag">${st.debt > 0.005 ? "ผู้กู้" : "ผู้ฝาก"}</span></div>
+    <div class="mc-id"><div class="mc-main"><div><span class="mc-code">สมาชิกเลขที่ ${esc(no)}</span><span class="mc-tag">${st.debt > 0.005 ? "ผู้กู้" : "ผู้ฝาก"}</span></div>
         <div class="mc-nm">${esc(x.name)}</div>
-        ${g([["โทรศัพท์", v(p.tel)], p.line ? ["LINE ID", v(p.line)] : null, p.email ? ["อีเมล", v(p.email)] : null, ["เป็นสมาชิกตั้งแต่", esc(joined)]])}</div></div>
+        ${g([["โทรศัพท์", v(p.tel)], p.line ? ["LINE ID", v(p.line)] : null, p.email ? ["อีเมล", v(p.email)] : null, ["เป็นสมาชิกตั้งแต่", esc(joined)]])}</div>
+      <div class="mc-ph">${ph ? `<img src="${esc(ph)}" alt="">` : "ติดรูปถ่าย<br>1 นิ้ว"}</div></div>
     <p class="mc-say">เอกสารฉบับนี้ใช้แสดงว่า <b>${esc(x.name)}</b> เป็นสมาชิกของ ${ORGF} (กบข.นข.) ตามข้อมูลที่บันทึกในระบบทะเบียน ณ วันที่ออกเอกสาร</p>
     ${sec("ข้อมูลส่วนบุคคล", [["เลขบัตรประชาชน", v(cid)], ["วันเกิด", v(dob) + (age > 0 ? ` (อายุ ${age} ปี)` : "")], ["ตำแหน่ง / วิทยฐานะ", v(p.pos)], ["อายุราชการ", p.svc ? esc(p.svc) + " ปี" : "—"], full ? ["เงินเดือนปัจจุบัน", p.sal ? B(num(p.sal)) + " บาท" : "—"] : null])}
     ${sec("ที่อยู่ตามทะเบียนบ้าน", [["ที่อยู่", v(p.addr)]])}
@@ -6783,20 +6809,26 @@ function nwMcDoc(no, full){
   </div></div>`;
 }
 function nwMcHTML(no){
-  return `<details class="card" id="mc_box" style="margin:8px 0;padding:8px 12px" ${S.mcOpen ? "open" : ""}><summary style="cursor:pointer;font-weight:700">🪪 ใบแสดงสมาชิก (ฉบับทางการ — ดูตัวอย่าง / พิมพ์ / บันทึก PDF)</summary>
-    <div class="bar" style="margin:8px 0;gap:10px;flex-wrap:wrap"><button class="cta sm" id="mc_pr">🖨 พิมพ์ / บันทึก PDF</button>
-      <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="mc_full" style="width:auto" ${S.mcFull ? "checked" : ""}> ฉบับเต็ม (แสดงเลขบัตร เลขบัญชี เงินเดือนครบ)</label></div>
-    <p class="hint" style="margin:0 0 6px">ค่าเริ่มต้นซ่อนเลขบัตร/เลขบัญชีบางส่วน และไม่แสดงเงินเดือน เพื่อความปลอดภัยเมื่อส่งต่อ · รูปมาจากรูปสมาชิกที่นำเข้าไว้</p>
-    <div class="mcprev" id="mc_prev"><div id="mc_doc">${S.mcOpen ? nwMcDoc(no, !!S.mcFull) : ""}</div></div></details>`;
+  const k = S.mcKind === "doc" ? "doc" : "card", seg = (v, t) => `<button data-mck="${v}" class="${k === v ? "on" : ""}">${t}</button>`;
+  return `<details class="card" id="mc_box" style="margin:8px 0;padding:8px 12px" ${S.mcOpen ? "open" : ""}><summary style="cursor:pointer;font-weight:700">🪪 บัตรสมาชิก / ใบข้อมูลสมาชิก (ดูตัวอย่าง · พิมพ์ · บันทึก PDF)</summary>
+    <div class="seg2" style="margin:8px 0">${seg("card", "🪪 บัตรประจำตัวสมาชิก")}${seg("doc", "📄 ใบข้อมูลสมาชิก (ละเอียด)")}</div>
+    <div class="bar" style="margin:0 0 8px;gap:10px;flex-wrap:wrap"><button class="cta sm" id="mc_pr">🖨 พิมพ์ / บันทึก PDF</button>
+      ${k === "doc" ? `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="mc_full" style="width:auto" ${S.mcFull ? "checked" : ""}> ฉบับเต็ม (แสดงเลขบัตร เลขบัญชี เงินเดือนครบ)</label>`
+        : `<button class="ghost sm" id="mc_all" title="พิมพ์ด้านหน้าของบัตรสมาชิกทุกคน เรียงต่อกันหลายใบต่อหน้า">🖨 พิมพ์บัตรทุกคน</button>`}</div>
+    <p class="hint" style="margin:0 0 6px">${k === "doc" ? "ค่าเริ่มต้นซ่อนเลขบัตร/เลขบัญชีบางส่วน และไม่แสดงเงินเดือน เพื่อความปลอดภัยเมื่อส่งต่อ · รูปมาจากรูปสมาชิกที่นำเข้าไว้" : "บัตรแสดงเฉพาะ รหัสสมาชิก ชื่อ–สกุล และเบอร์โทร พร้อมรูปและน้องฮูกแคร์ · พิมพ์แล้วตัดตามเส้นประ ใส่ซองบัตรได้เลย"}</p>
+    <div class="mcprev" id="mc_prev"><div id="mc_doc">${S.mcOpen ? nwMcPrev(no) : ""}</div></div></details>`;
 }
+const nwMcPrev = no => S.mcKind === "doc" ? nwMcDoc(no, !!S.mcFull) : nwCardDoc(no);
 function nwMcBind(el, no){
   const box = $("mc_box"); if(!box) return;
-  const fit = () => { const w = $("mc_prev"), d = $("mc_doc"); if(!w || !d || !d.firstChild) return; const k = Math.min(1, (w.clientWidth - 20) / 794); d.style.zoom = k; };
-  const draw = () => { $("mc_doc").innerHTML = nwMcDoc(no, !!S.mcFull); fit(); };
+  const fit = () => { const w = $("mc_prev"), d = $("mc_doc"); if(!w || !d || !d.firstChild) return; const doc = S.mcKind === "doc", k = Math.min(doc ? 1 : 1.9, (w.clientWidth - 20) / (doc ? 794 : 340)); d.style.zoom = k; };
+  const draw = () => { $("mc_doc").innerHTML = nwMcPrev(no); fit(); };
   box.ontoggle = () => { S.mcOpen = box.open; if(box.open){ draw(); nkLoad().then(draw); } };
   if(box.open){ fit(); nkLoad().then(draw); }
-  $("mc_full").onchange = e => { S.mcFull = e.target.checked; draw(); };
-  $("mc_pr").onclick = () => nwPrint(nwMcDoc(no, !!S.mcFull), "ใบแสดงสมาชิก " + no);
+  el.querySelectorAll("[data-mck]").forEach(b => b.onclick = () => { S.mcKind = b.dataset.mck; S.mcOpen = true; drawNWMdb(); const e = $("mc_box"); if(e) e.scrollIntoView({block:"nearest"}); });
+  if($("mc_full")) $("mc_full").onchange = e => { S.mcFull = e.target.checked; draw(); };
+  if($("mc_all")) $("mc_all").onclick = () => nkLoad().then(() => nwPrint(nwCardsAll(), "บัตรประจำตัวสมาชิกทั้งหมด"));
+  $("mc_pr").onclick = () => nwPrint(S.mcKind === "doc" ? nwMcDoc(no, !!S.mcFull) : nwCardDoc(no), (S.mcKind === "doc" ? "ใบข้อมูลสมาชิก " : "บัตรสมาชิก ") + no);
   window.addEventListener("resize", fit, {once:true});
 }
 function nwMdbEditor(no){
@@ -6925,7 +6957,7 @@ function drawNWMdb(){
         ${list.map(x => { const p = prof(x.no); return `<tr data-mdbr="${esc(x.no)}" style="cursor:pointer${x.no === sel ? ";background:var(--faint)" : ""}"><td class="l">${esc(x.no)}</td><td class="l"><i class="ava" data-ph="${esc(x.no)}">👤</i> <b>${esc(x.name)}</b></td>
           <td class="l">${p.cid ? esc(mfCid(p.cid)) : "—"}</td><td class="l">${esc(p.pos || "—")}</td><td class="l">${esc(p.tel || "—")}</td>
           <td class="l" style="max-width:260px;overflow:hidden;text-overflow:ellipsis">${esc(p.addr || "—")}</td><td class="l" data-mpill="${esc(x.no)}">${nwMdbPill(x.no)}</td></tr>`; }).join("") || '<tr><td colspan="7" class="hint" style="text-align:left">ไม่พบ</td></tr>'}</tbody></table></div></div>
-    ${sel ? nwMdbEditor(sel) : ""}</div>`;
+    ${sel ? nwMdbEditor(sel) : ""}</div><div class="nwdoc" id="nwdoc"></div>`;
   nwBindMf(el); if(sel){ nwBindOcr(el, sel); nwMcBind(el, sel); }
   nkBind(el, sel, () => { const y = window.scrollY; drawNWMdb(); window.scrollTo(0, y); });
   nwMfiBind(el, () => { const y = window.scrollY; drawNWMdb(); window.scrollTo(0, y); });
