@@ -213,14 +213,6 @@ body.in .tabs button .anbd{right:14px;top:50%;transform:translateY(-50%)}
 .anbody p{margin:6px 0}.anbody .ani{padding-left:4px}
 .anbody .anx{background:var(--c-sky);border-radius:10px;padding:8px 10px}
 .anbody .anm{margin-top:12px;font-size:14px;color:var(--c-soft)}
-#anpop{position:fixed;inset:0;z-index:46;background:rgba(10,20,50,.82);display:flex;align-items:center;justify-content:center;padding:14px}
-#anpop .box{background:#fff;border-radius:20px;width:min(100%,440px);max-height:100%;overflow:auto;padding:20px 18px calc(16px + env(safe-area-inset-bottom));text-align:center}
-#anpop .box img.big{width:96px;height:96px;object-fit:contain}
-#anpop h3{margin:6px 0 4px;color:var(--c-navy);font-size:22px}
-#anpop .ls{list-style:none;margin:10px 0 14px;padding:0;text-align:left}
-#anpop .ls li{border:1px solid var(--c-line);border-radius:12px;padding:9px 12px;margin:6px 0;font-size:16px;line-height:1.4}
-#anpop .ls li small{display:block;color:var(--c-soft);font-size:13px}
-#anpop .go{width:100%;margin-top:6px}
 #nwpop{position:fixed;inset:0;z-index:45;background:rgba(10,20,50,.82);display:flex;align-items:center;justify-content:center;padding:10px}
 #nwpop .box{background:#fff;border-radius:18px;width:min(100%,620px);max-height:100%;display:flex;flex-direction:column;overflow:hidden}
 #nwpop .hh{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--c-line)}#nwpop .hh b{flex:1;color:var(--c-navy);line-height:1.35}
@@ -732,7 +724,7 @@ var PRE = null, SPD = false, ACKW = "", CUR = "st";
 function ackKey(no, id){ return "nkAck1_" + no + "_" + id; }
 function ackLocalGet(no, id){ try{ return localStorage.getItem(ackKey(no, id)) || ""; }catch(e){ return ""; } }
 function ackLocalSet(no, id, at){ try{ localStorage.setItem(ackKey(no, id), String(at || "1")); }catch(e){} }
-function newsGate(){ SPD = true; setTimeout(svpAuto, 520); setTimeout(anAuto, 1100); }
+function newsGate(){ SPD = true; setTimeout(svpAuto, 520); }
 /* ---------- ประกาศคณะกรรมการ: เมนู + ป๊อปอัปแจ้งเตือน ---------- */
 var AN_IC = document.querySelector('.tabs [data-t="an"] img').src;
 function anKey(){ return "nkAn1_" + ((D && D.me && D.me.no) || ""); }
@@ -874,16 +866,6 @@ function drawPr(){
   [].forEach.call(document.querySelectorAll("#v_pr [data-pri]"), function(im){ im.onclick = function(){ if(im.src) showImg(im.src, L[+im.dataset.pri].title); }; });
 }
 function anPopClose(){ var o = $("anpop"); if(o) o.remove(); }
-function anAuto(){
-  if(!D || $("anpop")) return;
-  var n = anNew(); if(!n.length) return;
-  if($("nwpop") || $("svpop")){ setTimeout(anAuto, 1500); return; }
-  var o = document.createElement("div"); o.id = "anpop";
-  o.innerHTML = '<div class="box" role="dialog" aria-modal="true" aria-label="ประกาศใหม่"><img class="big" alt="" src="' + AN_IC + '"><h3>มีประกาศใหม่ ' + n.length + ' ฉบับ</h3><p class="hint">คณะกรรมการแจ้งให้สมาชิกทุกคนทราบ</p><ul class="ls">' + n.map(function(a){ return '<li><b>' + esc(a.lbl) + '</b> ' + esc(a.title) + '<small>ประกาศ ณ วันที่ ' + esc(a.d) + '</small></li>'; }).join("") + '</ul><button class="go" id="anread">📖 อ่านประกาศ</button><button class="gh" id="anlater" style="width:100%;margin-top:8px">ไว้อ่านทีหลัง</button></div>';
-  document.body.appendChild(o);
-  $("anread").onclick = function(){ anPopClose(); tab("an"); };
-  $("anlater").onclick = function(){ anPopClose(); };
-}
 function newsPre(){
   if(typeof google === "undefined" || !google.script || !google.script.run || !google.script.run.portalNewsOpen) return;
   google.script.run.withSuccessHandler(function(r){
