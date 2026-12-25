@@ -974,6 +974,9 @@ h1{font-size:19px}
 .mh-bar i{display:block;height:100%;background:linear-gradient(90deg,#1E5BC6,#2E9E6B);border-radius:99px;transition:width .3s}
 .mhero .keybox{background:transparent;border:0;border-top:1px dashed #C9DAF8;border-radius:0;padding:10px 0 0;margin:0!important;box-shadow:none}
 .mhero .keybox #bk_go{padding:11px 22px;font-size:15.5px}
+.bk2{margin:0 0 12px;border-left:4px solid var(--gold);font-size:14px;line-height:1.55}.bk2-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:6px}.bk2-m{display:flex;align-items:center;gap:6px;margin:0;color:var(--soft)}
+.bk2-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;margin:6px 0}.bk2-n{font-size:15px}.bk2-n b{font-size:26px;color:var(--ink)}.bk2-t{font-size:15px;color:var(--soft)}.bk2-t b{font-size:24px;color:var(--ink)}
+.bk2-l{list-style:none;margin:6px 0;padding:0;display:grid;gap:6px}.bk2-l li{display:flex;gap:8px;align-items:flex-start}.bk2-l .pill{flex:none;white-space:nowrap}.bk2-note{margin:4px 0 8px}.bk2-empty{margin:6px 0 10px;color:var(--soft)}.bk2-go{width:100%;min-height:46px;font-size:16px;margin-top:4px}
 .bk-help{margin:6px 0 0}.bk-help>summary{cursor:pointer;color:var(--soft);font-size:12.5px}.bk-help p{margin:4px 0 0}
 details.cal{background:transparent;border:0;padding:2px 4px}
 details.cal>summary{font-weight:500;color:var(--soft);font-size:13px}
@@ -4180,12 +4183,20 @@ function nwBulkHTML(kind){
   const fut = pNum(p) > pNum(nowP), items = nwBulkPlan(kind, p), off = S.nbkOff || (S.nbkOff = {}), key = q => `${q.x.no}|${q.k}|${p}`, on = items.filter(q => q.act !== "skip" && q.act !== "have" && !off[key(q)]);
   const nC = on.filter(q => q.act === "confirm").length, nF = on.filter(q => q.act === "fill").length, nS = items.filter(q => q.act === "skip").length, nH = items.filter(q => q.act === "have").length, tot = r2(on.reduce((u, q) => u + q.m, 0));
   const opts = (() => { const o = []; for(let n = pNum(nowP); n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); o.push(`<option value="${q}" ${q === p ? "selected" : ""}>งวดที่ ${nwRound(q)} · ${thPer(q)}${n > pNum(nowP) ? " (ล่วงหน้า)" : ""}</option>`); } return o.join(""); })();
-  return `<div class="keybox" style="margin:0 0 12px;border-left:4px solid var(--gold)">
-    <div class="bar" style="margin:0 0 6px;flex-wrap:wrap"><b>💾 ${fut ? "ลงล่วงหน้า" : "บันทึกการชำระ"}${kind === "loan" ? "ผู้กู้" : "ผู้ฝาก"}ทุกคนครั้งเดียว</b>
-      <label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">เดือน <select id="bk_p" style="width:auto">${opts}</select></label>
-      <span class="hint">${fut ? `ลงล่วงหน้าตามคาดการณ์ <b>${nF}</b> · ลงไว้แล้ว <b>${nH}</b>` : `รอยืนยัน (ลงตามตารางไว้แล้ว) <b>${nC}</b> · ลงตามคาดการณ์ <b>${nF}</b>`}${nS ? ` · ข้าม <b>${nS}</b> (งวดก่อนหน้ายังไม่ได้ลง/ไม่มีคาดการณ์)` : ""} · รวม <b>${B0(tot)}</b> บาท</span>
-      <button id="bk_go" style="margin-left:auto" ${on.length ? "" : "disabled"}>${fut ? "ลงล่วงหน้า" : "บันทึก"}ทั้งหมด ${on.length} รายการ</button></div>
-    ${items.length ? `<details class="opn" ${S.nbkOpen ? "open" : ""} id="bk_det"><summary class="hint">รายชื่อ ${items.length} รายการ — ติ๊กออกคนที่ยังไม่จ่ายหรือจ่ายไม่ตรงยอด (แล้วแก้ทีละคนในตาราง)</summary>
+  const nP = new Set(on.map(q => q.x.no)).size, who = kind === "loan" ? "ผู้กู้" : "ผู้ฝาก", verb = fut ? "ลงล่วงหน้า" : "บันทึกรับเงิน";
+  return `<div class="keybox bk2">
+    <div class="bk2-h"><b>💾 ${verb}${who}ทุกคนครั้งเดียว</b>
+      <label class="bk2-m">เลือกเดือน <select id="bk_p" style="width:auto">${opts}</select></label></div>
+    ${on.length ? `<div class="bk2-sum"><div class="bk2-n"><b>${nP}</b> คน · <b>${on.length}</b> รายการ</div><div class="bk2-t">รวม <b>${B0(tot)}</b> บาท</div></div>
+      <ul class="bk2-l">
+        ${!fut && nC ? `<li><span class="pill grn">✅ ${nC} รายการ</span><span><b>ยืนยันรับเงิน</b> — ระบบลงตามตารางผ่อนไว้แล้ว กดบันทึกเพื่อยืนยันว่าเงินเข้าแล้ว</span></li>` : ""}
+        ${nF ? `<li><span class="pill">📝 ${nF} รายการ</span><span>${fut ? "<b>ลงล่วงหน้า</b> ตามยอดคาดการณ์ (ยังไม่นับในยอดปัจจุบัน)" : "<b>ลงให้ตามตารางผ่อน</b> — เดือนนี้ยังไม่มีรายการ ระบบสร้างให้ตามยอดที่คำนวณไว้"}</span></li>` : ""}
+        ${fut && nH ? `<li><span class="pill grn">✅ ${nH} รายการ</span><span>ลงล่วงหน้าไว้แล้ว</span></li>` : ""}
+        ${nS ? `<li><span class="pill amb">⏭ ${nS} รายการ</span><span><b>ข้าม</b> — งวดก่อนหน้ายังไม่ได้ลง หรือไม่มียอดคาดการณ์</span></li>` : ""}
+      </ul>
+      <p class="hint bk2-note">1 คนอาจมีหลายรายการ (สินเชื่อสามัญ · สินเชื่อดูแลกัน · ฝากหุ้นสมัครใจ) · คนที่ยังไม่จ่าย ให้ติ๊กออกในรายชื่อด้านล่างก่อนกดบันทึก</p>` : `<p class="bk2-empty">เดือนนี้ไม่มีรายการให้บันทึก — ลงครบแล้ว หรือยังไม่มียอดคาดการณ์</p>`}
+    <button id="bk_go" class="cta bk2-go" ${on.length ? "" : "disabled"}>${on.length ? `✅ ${verb} ${on.length} รายการ · ${B0(tot)} บาท` : "ไม่มีรายการให้บันทึก"}</button></div>
+    ${items.length ? `<details class="opn" ${S.nbkOpen ? "open" : ""} id="bk_det"><summary class="hint">👀 ดูรายชื่อ ${items.length} รายการ · ติ๊กออกคนที่ยังไม่จ่ายหรือจ่ายไม่ตรงยอด แล้วแก้ทีละคนในตาราง</summary>
       <div class="tbl" style="max-height:260px;margin-top:6px"><table><thead><tr><th style="width:36px"></th><th class="l">สมาชิก</th><th class="l">บัญชี</th><th class="l">การทำ</th><th>ยอดชำระรวม</th></tr></thead><tbody>
       ${items.map(q => `<tr${q.act === "skip" ? ' style="opacity:.5"' : ""}><td class="c"><input type="checkbox" data-bkx="${esc(key(q))}" ${q.act === "skip" || q.act === "have" ? "disabled" : off[key(q)] ? "" : "checked"}></td><td class="l"><span class="no">${esc(q.x.no)}</span>${esc(q.x.name)}</td><td class="l">${NW_ACCS[q.k]}</td>
         <td class="l">${q.act === "confirm" ? '<span class="pill grn">ยืนยันรับเงิน (ลงตามตารางไว้แล้ว)</span>' : q.act === "fill" ? `<span class="pill">${fut ? "ลงล่วงหน้าตามคาดการณ์" : "ลงตามคาดการณ์"}</span>` : q.act === "have" ? '<span class="pill grn">ลงล่วงหน้าไว้แล้ว</span>' : '<span class="pill amb">ข้าม</span>'}</td><td class="amt">${q.m ? B(q.m) : "—"}</td></tr>`).join("")}</tbody></table></div></details>` : '<p class="hint" style="margin:0">ไม่มีรายการให้บันทึกในเดือนนี้ (ลงครบแล้ว หรือยังไม่มียอดคาดการณ์)</p>'}
@@ -4258,7 +4269,7 @@ function drawNW(kind){
   </div>
   <div class="mhero">
     <div class="mh-top"><div class="mh-t">📅 งวดที่ ${nwRound(nowP)} · ${thPer(nowP)}</div><div class="mh-s">โอนได้ ${nwWinLbl(nowP)}</div>
-      <div class="mh-n ${doneNow === mine.length ? "ok" : ""}">${doneNow === mine.length ? "✓ ครบทุกคนแล้ว" : `บันทึกแล้ว <b>${doneNow}</b> / ${mine.length} คน · เหลือ <b>${mine.length - doneNow}</b>`}</div></div>
+      <div class="mh-n ${doneNow === mine.length ? "ok" : ""}">${doneNow === mine.length ? "✓ ครบทุกคนแล้ว" : `บันทึกแล้ว <b>${doneNow}</b> คน จาก ${mine.length} คน · ยังไม่บันทึก <b>${mine.length - doneNow}</b> คน`}</div></div>
     <div class="mh-bar"><i style="width:${mine.length ? Math.round(doneNow / mine.length * 100) : 0}%"></i></div>
     ${nwBulkHTML(kind)}
   </div>
