@@ -69,7 +69,6 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
           <input id="nname" placeholder="ชื่อ และ นามสกุล"></div>
         <label for="nref">ผู้แนะนำ <span class="o">สมาชิก กบข.นข. ที่ชวนท่านมาสมัคร</span></label>
         <select id="nref"><option value="">— เลือกผู้แนะนำ —</option><option value="-">ไม่มีผู้แนะนำ (สมัครด้วยตนเอง)</option></select>
-        <div class="hint" style="font-weight:700;color:#0B2C6B">ขอแค่เลขบัตรประชาชน 13 หลักก็ส่งใบสมัครได้ — ชื่อและข้อมูลอื่นกรอกเท่าที่สะดวก</div>
         <div class="hint">การส่งแบบฟอร์มนี้ยังไม่ใช่การอนุมัติเป็นสมาชิก เหรัญญิกจะตรวจสอบและติดต่อกลับ</div>
       </div>
     </div>
@@ -106,14 +105,14 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
     </div>
 
     <div class="card"><h2><span class="n">4</span>บัญชีธนาคาร <span class="o" style="font-size:13px;font-weight:400">(ใช้โอนเงินกู้ / เงินคืน)</span></h2>
-      <label for="bank">ธนาคาร</label>
+      <label for="bank">ธนาคาร <span class="o">ไม่บังคับ</span></label>
       <select id="bank"><option value="">— เลือกธนาคาร —</option>
         <option>กรุงไทย</option><option>ออมสิน</option><option>กรุงเทพ</option><option>กสิกรไทย</option><option>ไทยพาณิชย์</option>
         <option>กรุงศรีอยุธยา</option><option>ทหารไทยธนชาต (ttb)</option><option>ธ.ก.ส.</option><option>อาคารสงเคราะห์</option>
         <option>ซีไอเอ็มบี ไทย</option><option>ยูโอบี</option><option>อื่น ๆ</option></select>
       <div class="row2">
-        <div><label for="bno">เลขที่บัญชี</label><input id="bno" inputmode="numeric" placeholder="เฉพาะตัวเลข"></div>
-        <div><label for="bname">ชื่อบัญชี</label><input id="bname" placeholder="ตรงกับหน้าสมุดบัญชี"></div>
+        <div><label for="bno">เลขที่บัญชี <span class="o">ไม่บังคับ</span></label><input id="bno" inputmode="numeric" placeholder="เฉพาะตัวเลข"></div>
+        <div><label for="bname">ชื่อบัญชี <span class="o">ไม่บังคับ</span></label><input id="bname" placeholder="ตรงกับหน้าสมุดบัญชี"></div>
       </div>
     </div>
 
@@ -273,5 +272,7 @@ $("f").addEventListener("submit", function(ev){
     .memberSubmit(JSON.stringify(p));
 });
 </script>
+<div style="height:150px" aria-hidden="true"></div>
+<script src="https://sarawut2206.github.io/NK-care/nkcare-mascot.js?v=2" defer data-bottom="12"></script>
 </body>
 </html>
