@@ -16845,9 +16845,10 @@ function drawNWPtl(){
 /* ============ ประชาสัมพันธ์ (แท็บ 61) ============
    รายการโปสเตอร์/ข่าวถึงสมาชิก · สร้างแล้ว «ส่งไปศูนย์ควบคุม» · สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุมเท่านั้น
    ปลายทาง: pr = แท็บ «ประชาสัมพันธ์» ในแอป · an = ประกาศ (ป๊อปอัป) */
-const NW_PR1 = {id:"PR1", title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", note:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2", dest:"pr", sent:true, ok:false};
+const NW_PR1 = {id:"PR1", title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", note:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online\n\nสมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูข้อมูลของตนเอง ได้แก่\n- ยอดหุ้น\n- หนี้คงเหลือ\n- ใบเสร็จ\n- ปันผล\n\nติดตั้งเป็นแอปบนมือถือได้ (เลือก «เพิ่มลงหน้าจอหลัก»)", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2", dest:"pr", sent:true, ok:false};
 const nwPrKey = a => { const m = /^PR([0-9a-z]{7,})$/.exec(String((a && a.id) || "")); return m ? parseInt(m[1], 36) : 0; };
-const nwPrList = () => ((S.nw && Array.isArray(S.nw.pr)) ? S.nw.pr : [NW_PR1]).map((a, i) => [a, i]).sort((u, v) => (nwPrKey(v[0]) - nwPrKey(u[0])) || (u[1] - v[1])).map(q => q[0]);
+const NW_PR1_OLD = "กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้";
+const nwPrList = () => ((S.nw && Array.isArray(S.nw.pr)) ? S.nw.pr : [NW_PR1]).map(a => (a && a.id === "PR1" && a.note === NW_PR1_OLD) ? Object.assign({}, a, {note:NW_PR1.note}) : a).map((a, i) => [a, i]).sort((u, v) => (nwPrKey(v[0]) - nwPrKey(u[0])) || (u[1] - v[1])).map(q => q[0]);
 const nwPrSave = arr => { S.nw.pr = arr.map(a => Object.assign({}, a)); save(); };
 const nwPrShow = () => nwPrList().filter(a => a.ok && a.dest !== "an");
 const NW_PRD = {pr:"แท็บ «ประชาสัมพันธ์» ในแอป", an:"ประกาศ (เด้งป๊อปอัป)"};
@@ -16885,18 +16886,22 @@ async function nwPushLoad(){
 /* ข้อความแจ้งเตือนถึงสมาชิก (เมนู «แจ้งเตือน» ในแอปสมาชิก) — เหรัญญิกกด «แจ้งเตือนทุกคน» แล้วส่งขึ้นพร้อมข้อมูลอื่น */
 const nwNtList = () => ((S.nw && S.nw.portal && S.nw.portal.nt) || []);
 const NW_NTGO = {"":"ไม่ต้องมีปุ่ม", rc:"ใบเสร็จ", an:"ประกาศ", pr:"ข่าวประชาสัมพันธ์", dv:"ปันผล", ag:"สรุปการประชุม", st:"สถานะ กบข.นข."};
+/* จัดข้อความก่อนบันทึก: ไม่มีการขึ้นบรรทัดแต่มีอีโมจิคั่นหลายช่วง → แยกช่วงเว้นบรรทัดให้ · ลดบรรทัดว่างเกิน 1 บรรทัด · ตัดช่องว่างท้ายบรรทัด */
+const nwTidy = t => { t = String(t == null ? "" : t).replace(/\r\n?/g, "\n").split("\n").map(z => z.replace(/\s+$/, "")).join("\n").trim();
+  if(t.indexOf("\n") < 0) t = t.replace(/\s+(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/gu, "\n\n");
+  return t.replace(/\n{3,}/g, "\n\n"); };
 const NW_NT = {title:"", body:"", go:"rc"};
 const nwNtMemN = () => NW.people().filter(x => String(x.join || "") > nwMemBase()).length;
 function nwNtAdd(o){
   const id = "N" + Date.now().toString(36), t = new Date().toTimeString().slice(0, 5);
-  nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:String(o.body || "").trim().slice(0, 240), go:o.go || ""}].concat(P.nt || []).slice(0, 30); });
+  nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:nwTidy(o.body).slice(0, 300), go:o.go || ""}].concat(P.nt || []).slice(0, 30); });
 }
 function nwNtHTML(){
   const L = nwNtList(), v = NW_NT, lp = nwLastPaidP() || nwCurP();
   return `<div class="card" style="border-left:4px solid #C8323C"><div class="ds-ttl">📨 แจ้งเตือนถึงสมาชิก <span class="hint" style="font-weight:400">(ขึ้นที่เมนู «แจ้งเตือน» ในแอปสมาชิก + เด้งในมือถือคนที่เปิดรับ)</span></div>
     <div class="bar" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost sm" id="nt_q_rc">🧾 ใบเสร็จ ${esc(nwPFull(lp))} ออกแล้ว</button><button class="ghost sm" id="nt_q_dv">🎁 ปันผลประกาศแล้ว</button><button class="ghost sm" id="nt_q_an">📣 มีประกาศใหม่</button>${nwNtMemN() ? `<button class="ghost sm" id="nt_q_mem">👥 สมาชิกเพิ่ม +${nwNtMemN()} คน</button>` : ""}</div>
     <label class="hint" style="display:block">หัวข้อ (สั้น ๆ)<input id="nt_t" maxlength="80" value="${esc(v.title)}" style="width:100%" placeholder="เช่น ใบเสร็จเดือนนี้ออกแล้ว"></label>
-    <label class="hint" style="display:block;margin-top:6px">ข้อความ (ไม่ต้องใส่ก็ได้)<textarea id="nt_b" rows="2" maxlength="240" style="width:100%" placeholder="เช่น เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู ใบเสร็จ">${esc(v.body)}</textarea></label>
+    <label class="hint" style="display:block;margin-top:6px">ข้อความ (ไม่ต้องใส่ก็ได้)<textarea id="nt_b" rows="2" maxlength="300" style="width:100%" placeholder="เช่น เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู ใบเสร็จ">${esc(v.body)}</textarea></label>
     <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><label class="hint" style="margin:0">ปุ่มพาไปที่ <select id="nt_g" style="width:auto">${Object.keys(NW_NTGO).map(k => `<option value="${k}" ${v.go === k ? "selected" : ""}>${NW_NTGO[k]}</option>`).join("")}</select></label>
       <button class="cta" id="nt_send" style="margin-left:auto">🔔 แจ้งเตือนทุกคน</button></div>
     <p class="hint" style="margin:6px 0 0">ก่อนกดส่ง ควรอนุมัติใบเสร็จ/ประกาศที่เกี่ยวข้องให้เสร็จก่อน · กดแล้วระบบส่งข้อมูลขึ้นแอปสมาชิกให้เองทันที</p>
@@ -17071,7 +17076,8 @@ function drawNWPr(){
       <p class="hint" style="margin:8px 0 0">① สร้างหรือเลือกรายการ ② กด «📨 ส่งไปศูนย์ควบคุม» ③ ที่ศูนย์ควบคุม ดูตัวอย่างหน้าสมาชิก เลือกที่โชว์ แล้วกด ✅ อนุมัติ — ยังไม่อนุมัติ สมาชิกไม่เห็นอะไรเลย</p></div>
     ${e ? `<div class="card" id="pr_ed"><div class="eyebrow">${e.isNew ? "รายการใหม่" : "แก้ไขรายการ"}</div>
       <label class="hint" style="display:block">หัวข้อ<input id="pr_t" value="${esc(e.title)}" style="width:100%"></label>
-      <label class="hint" style="display:block;margin-top:8px">ข้อความสั้นๆ ใต้รูป<textarea id="pr_n" rows="3" style="width:100%">${esc(e.note)}</textarea></label>
+      <label class="hint" style="display:block;margin-top:8px">ข้อความสั้นๆ ใต้รูป<textarea id="pr_n" rows="6" style="width:100%">${esc(e.note)}</textarea></label>
+      <p class="hint" style="margin:3px 0 0">จัดบรรทัด: กด Enter = ขึ้นบรรทัดใหม่ · เว้น 1 บรรทัด = ขึ้นย่อหน้าใหม่ · ขึ้นต้นบรรทัดด้วย - = หัวข้อย่อย · ใส่ **ข้อความ** = ตัวหนา · ตอนกดบันทึกโปรแกรมจัดให้อัตโนมัติ</p>
       <div class="hint" style="margin-top:8px">รูปโปสเตอร์</div>
       <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0 0"><button class="cta sm" id="pr_up">📷 เลือกรูปจากเครื่อง</button><input type="file" id="pr_f" accept="image/jpeg,image/png,image/webp" style="display:none"><span class="hint" id="pr_un" style="margin:0">${/^data:/.test(e.img) ? "เลือกรูปแล้ว — กด «บันทึก» เพื่ออัปโหลดขึ้นระบบ" : "ใช้ได้ทั้งไฟล์ภาพ JPG/PNG จากเครื่อง หรือวางลิงก์รูปด้านล่าง"}</span></div>
       <label class="hint" style="display:block;margin-top:8px">หรือวางลิงก์รูป (ถ้ารูปอยู่บนเว็บอยู่แล้ว)<input id="pr_i" value="${/^data:/.test(e.img) ? "" : esc(e.img)}" placeholder="วางลิงก์รูปที่นี่" style="width:100%"></label>
@@ -17108,7 +17114,7 @@ function drawNWPr(){
       S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, dest:$("pr_d").value, img:out, srv:""}); drawNWPr(); const cc = $("pr_ed"); if(cc) cc.scrollIntoView({behavior:"smooth", block:"start"}); };
     im.onerror = () => { URL.revokeObjectURL(u); alert("เปิดไฟล์รูปนี้ไม่ได้ ลองไฟล์อื่น"); }; im.src = u; };
   $("pr_close").onclick = () => { S.prEdit = null; drawNWPr(); };
-  $("pr_save").onclick = async () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:$("pr_n").value.trim(), img:prImg(), dest:$("pr_d").value}); delete x.isNew;
+  $("pr_save").onclick = async () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:nwTidy($("pr_n").value), img:prImg(), dest:$("pr_d").value}); delete x.isNew;
     if(!x.title){ alert("กรุณาใส่หัวข้อ"); return; } if(!x.img){ alert("กรุณาเลือกรูปโปสเตอร์ หรือวางลิงก์รูป"); return; }
     if(/^data:/.test(x.img) && !x.srv){      // รูปจากเครื่อง → เก็บที่เซิร์ฟเวอร์ ข้อมูลสมาชิกอ้างด้วยรหัสสั้น ๆ
       const b = $("pr_save"); b.disabled = true; b.textContent = "กำลังอัปโหลดรูป…";
@@ -17524,7 +17530,7 @@ const NW_ANN_TPL = {title:"แนวทางการบริหารเง�
   "5.1 ค่าตอบแทนอื่นระหว่างผู้ขอถอนทุนกับผู้รับโอน (ถ้ามี) เป็นเรื่องของสองฝ่าย กลุ่มบุคคลไม่เกี่ยวข้องและไม่รับรอง",
   "5.2 สมาชิกที่ได้รับการติดต่อให้รับโอนทุน ขอให้สอบถามกรรมการฝ่ายการเงินก่อนทุกครั้ง และทำตามขั้นตอนในประกาศนี้เท่านั้น",
   "5.3 ประกาศนี้ใช้บังคับตั้งแต่วันประกาศเป็นต้นไป"].join("\n")};
-const NW_ANN_WEB_TPL = {title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", body:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2"};
+const NW_ANN_WEB_TPL = {title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", body:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online\n\nสมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูข้อมูลของตนเอง ได้แก่\n- ยอดหุ้น\n- หนี้คงเหลือ\n- ใบเสร็จ\n- ปันผล\n\nติดตั้งเป็นแอปบนมือถือได้ (เลือก «เพิ่มลงหน้าจอหลัก»)", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2"};
 const NW_ANN_RS_TPL = {title:"แนวทางการปรับโครงสร้างหนี้ และการบริหารเงินของกลุ่มให้หมุนเวียนต่อเนื่อง", body:[
   "เพื่อให้สมาชิกทุกคนเข้าใจตรงกัน และรักษาเงินของสมาชิกทุกคน คณะกรรมการจึงประกาศแนวทางการปรับโครงสร้างหนี้ของ กบข.นข. ดังนี้",
   "ข้อ 1 หลักการบริหารเงินของกลุ่ม",

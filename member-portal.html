@@ -43,6 +43,7 @@ button.go:active{transform:translateY(2px);box-shadow:0 2px 0 #C98F0A}
 button.go:disabled{opacity:.6;cursor:wait}
 button.pri{background:var(--c-navy);color:#fff;font-size:16px;padding:12px 14px;width:auto}
 button.gh{background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-size:16px;padding:11px 14px;width:auto}
+.ftx{font-size:17px;line-height:1.7;color:var(--c-ink,#1B2A4A);overflow-wrap:anywhere}.ftx p{margin:0 0 .75em}.ftx p:last-child,.ftx ul:last-child{margin-bottom:0}.ftx ul{margin:0 0 .75em;padding-left:1.3em}.ftx li{margin:.15em 0}.ftx b{color:var(--c-navy)}
 .hint{font-size:13.5px;color:var(--c-soft);margin:6px 0 0}
 .msg{padding:11px 13px;border-radius:12px;margin:12px 0 0;font-size:15px}
 .msg.e{background:#FDECEE;border:1px solid #F3B4BA;color:#8A1B24}
@@ -640,6 +641,24 @@ letter-spacing:.01em;color:#fff;font-weight:600;border-bottom:2px solid var(--br
 <script>
 var $ = function(id){ return document.getElementById(id); };
 var D = null, idle = null, KEY = "";          // KEY = รหัสเข้า เก็บในหน่วยความจำระหว่างใช้งานเท่านั้น ใช้ยืนยันตอนส่งคำขอกู้
+/* จัดข้อความยาวให้อ่านง่าย: ขึ้นบรรทัดใหม่ตามที่พิมพ์ · เว้นบรรทัด = ย่อหน้าใหม่ · ขึ้นต้นด้วย - หรือ • = หัวข้อย่อย · **ตัวหนา** · ข้อความที่ไม่มีการขึ้นบรรทัดเลย แต่มีอีโมจิคั่นหลายช่วง จะแยกช่วงให้เอง */
+function fmtSplit(t){
+  t = String(t == null ? "" : t).replace(/\r\n?/g, "\n").trim();
+  if(t.indexOf("\n") < 0){ var m = t.match(/\s(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/gu); if(m && m.length >= 1) t = t.replace(/\s+(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/gu, "\n\n"); }
+  return t;
+}
+function fmt(t){
+  var src = fmtSplit(t); if(!src) return "";
+  function inl(x){ return esc(x).replace(/\*\*([^*\n]+?)\*\*/g, "<b>$1</b>"); }
+  return src.split(/\n{2,}/).map(function(par){
+    var ls = par.split("\n").map(function(z){ return z.replace(/\s+$/, ""); }).filter(function(z){ return z.trim(); });
+    if(!ls.length) return "";
+    var out = "", txt = [], lis = [];
+    function flushT(){ if(txt.length){ out += "<p>" + txt.join("<br>") + "</p>"; txt = []; } }
+    function flushL(){ if(lis.length){ out += "<ul>" + lis.join("") + "</ul>"; lis = []; } }
+    ls.forEach(function(z){ if(/^\s*[-•·]\s+/.test(z)){ flushT(); lis.push("<li>" + inl(z.replace(/^\s*[-•·]\s+/, "")) + "</li>"); } else { flushL(); txt.push(inl(z)); } });
+    flushT(); flushL(); return out; }).join("");
+}
 function esc(t){ return String(t == null ? "" : t).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function B(v){ v = Math.round((+v || 0) * 100) / 100; var s = Math.abs(v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ","); return (v < 0 ? "−" : "") + s; }
 function show(id, on){ $(id).classList[on ? "remove" : "add"]("hide"); }
@@ -853,7 +872,7 @@ function drawNt(){
   $("v_nt").innerHTML = '<div class="card"><h2><span class="ico">🔔</span><span>แจ้งเตือนถึงสมาชิก<br><span class="rcn">ข้อความสั้น ๆ จากเหรัญญิก · แตะปุ่มเพื่อไปดูเรื่องนั้น</span></span></h2></div>' + L.map(function(n, i){
     var isNew = seen.indexOf("nt:" + n.id) < 0, go = NT_GO[n.go];
     return '<div class="card"><div class="tt"><b>' + esc(n.title) + (isNew ? '<span class="new">ใหม่</span>' : '') + '</b></div><p class="hint" style="margin:2px 0 6px">' + esc(n.d || "") + '</p>'
-      + (n.body ? '<p style="margin:0 0 8px">' + esc(n.body) + '</p>' : '') + (go ? '<button class="go" data-ntg="' + esc(n.go) + '" style="width:auto;padding:10px 18px;font-size:16px;white-space:nowrap">ไปดู' + esc(go) + '</button>' : '') + '</div>'; }).join("");
+      + (n.body ? '<div class="ftx" style="margin:0 0 10px">' + fmt(n.body) + '</div>' : '') + (go ? '<button class="go" data-ntg="' + esc(n.go) + '" style="width:auto;padding:10px 18px;font-size:16px;white-space:nowrap">ไปดู' + esc(go) + '</button>' : '') + '</div>'; }).join("");
   [].forEach.call(document.querySelectorAll("#v_nt [data-ntg]"), function(x){ x.onclick = function(){ tab(x.dataset.ntg); }; });
 }
 function drawPr(){
@@ -862,7 +881,7 @@ function drawPr(){
   if(!L.length){ $("v_pr").innerHTML = ""; return; }
   $("v_pr").innerHTML = '<div class="card"><h2><span class="ico">📢</span><span>ประชาสัมพันธ์<br><span class="rcn">ข่าวสารจาก กบข.นข. · แตะรูปเพื่อขยายและบันทึก</span></span></h2></div>' + L.map(function(a, i){
     return '<div class="card prc"><h2 style="margin-bottom:6px">' + esc(a.title) + '</h2>' + (a.at ? '<p class="hint" style="margin:0 0 6px">' + esc(a.at) + '</p>' : '')
-      + (a.note ? '<p style="margin:0 0 10px">' + esc(a.note) + '</p>' : '') + '<img class="nwimg" data-pri="' + i + '" alt="' + esc(a.title) + '" src="' + esc(a.img) + '"><p class="hint">🔍 แตะรูปเพื่อขยาย · แตะค้างเพื่อบันทึก</p></div>'; }).join("");
+      + (a.note ? '<div class="ftx" style="margin:0 0 12px">' + fmt(a.note) + '</div>' : '') + '<img class="nwimg" data-pri="' + i + '" alt="' + esc(a.title) + '" src="' + esc(a.img) + '"><p class="hint">🔍 แตะรูปเพื่อขยาย · แตะค้างเพื่อบันทึก</p></div>'; }).join("");
   srvFill("v_pr");
   [].forEach.call(document.querySelectorAll("#v_pr [data-pri]"), function(im){ im.onclick = function(){ if(im.src) showImg(im.src, L[+im.dataset.pri].title); }; });
 }
