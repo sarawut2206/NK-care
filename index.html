@@ -16739,7 +16739,10 @@ function nwPtlCon(x, a, p){
   let c = null, g = null; try{ c = nwCon(x.no, NLP[a.prod]); }catch(e){}
   if(!(c && +c.terms > 0)){ try{ g = nwConGuess(x, a.prod); }catch(e){} }
   const terms = c && +c.terms > 0 ? +c.terms : g && +g.terms > 0 ? +g.terms : 0;
-  const o = nwNo(a, p), n = Math.max(0, Math.min(o.n, terms || o.n));
+  const o = nwNo(a, p);
+  /* สัญญาที่กู้ทับใหม่แต่ยังไม่ถึงงวดแรก ต้องขึ้น 0 งวด — ห้ามเอางวดของสัญญาเดิมมาแสดง · นับจากวันชำระงวดแรกของสัญญานั้นเอง */
+  const f1 = c && c.p1 ? pNum(nwPOfDate(String(c.p1).slice(0, 10))) : 0;
+  const n = f1 && pNum(p) < f1 ? 0 : Math.max(0, Math.min(o.n, terms || o.n));
   const d = String((c && c.d) || (g && g.d) || "").slice(0, 10);
   return {code:String((c && c.code) || "").trim(), terms, n, d, amt:c && +c.amt > 0 ? r2(+c.amt) : (g && +g.amt > 0 ? r2(+g.amt) : 0)};
 }
