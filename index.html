@@ -640,6 +640,7 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .ovp .sg-l{min-width:0}.ovp .sg-t{font-size:15pt;font-weight:700}.ovp .sg-c{font-size:13pt;line-height:1.2}
 .ovp .sg-v{font-size:28pt;font-weight:700;line-height:1.05;text-align:right;white-space:nowrap}.ovp .sg-v small{font-size:14pt;font-weight:600}
 .ovp.st2{font-size:14pt}
+.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:8px;padding-bottom:4px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-box svg{max-height:100px;width:auto;max-width:100%;display:block;margin:0 auto}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
 .ovp .st2-say{border:1.5px solid #1B7F5A;background:#F2FAF5;padding:5px 12px 6px;margin-bottom:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ovp .st2-say b{display:block;font-size:17pt;line-height:1.15;color:#0F5A3E}.ovp .st2-say span{font-size:14pt}
 .ovp .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
@@ -10084,32 +10085,30 @@ function nwStatusDoc(){
       <div><span>หนี้คงเหลือ</span><span>${tM(yeT.dbt)} บาท · ${dl(r2(yeT.dbt - D.dbNow))}</span></div>
       <div><span>ดอกเบี้ยทั้งปี · เงินคืนสมาชิก</span><span>${tM(YE.intY)} · ${tM(yeDiv)} บาท</span></div></div></div>` : "";
   const stP = [{l:"ผู้กู้ ชำระปกติ", v:O.okP, c:"#1F3A68"}, {l:"ผู้กู้ อยู่ระหว่างติดตาม", v:O.arrP, c:"#C4570F"}].concat(O.rsP > 0 ? [{l:"ผู้กู้ ปรับโครงสร้างแล้ว (เฝ้าดู)", v:O.rsP, c:"#B8860B"}] : [], [{l:"ผู้ฝาก", v:O.nSave, c:"#1B7F5A"}]);
-  const okPct = O.nLoan > 0 ? Math.round(O.okP / O.nLoan * 100) : 100, GR = "#1B7F5A", OR = "#C4570F", GD = "#B8860B";
-  const sayA = `${grow ? "ทุนสมาชิกเพิ่มขึ้น" : "ทุนสมาชิกลดลง"} ${tM(Math.abs(O.chgS))} บาท (${pc(O.pctS)}%) จากสิ้นปี 2568`;
-  const sayB = O.nLoan > 0 ? `ผู้กู้ ${O.nLoan} คน ชำระปกติ ${O.okP} คน (${okPct}%)${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม ${O.arrP} คน` : ""}${O.rsP > 0 ? ` · ปรับโครงสร้างหนี้แล้ว ${O.rsP} คน` : ""}` : "ขณะนี้ไม่มีผู้กู้คงค้าง";
-  const c3 = [
-    kpi("ทุนสมาชิก (หุ้นสะสมทั้งหมด)", `${tM(D.shNow)} ${U("บาท")}`, `${tri(O.chgS)} ${sgn(O.chgS)} บาท จากสิ้นปี 2568${ret > 0 ? `<div class="ov-kn">หลังคืนทุนสมาชิก${retN > 0 ? ` ${retN} ราย ` : " "}ประมาณ ${tM(ret)} บาท${showNet ? ` · ทุนสุทธิ ${sgn(dTot)} บาท` : ""}</div>` : ""}`, "#1F3A68"),
-    kpi("เงินให้สมาชิกกู้ (คงเหลือ)", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">เงินหมุนเวียนจากเงินสะสมและรายได้ของกลุ่ม</div>`, OR),
-    kpi("ดอกเบี้ยที่กลุ่มได้รับ (สะสม)", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, GR)].join("");
-  const stQ = [{l:"ชำระปกติ", v:O.okP, c:GR}, {l:"อยู่ระหว่างติดตาม", v:O.arrP, c:OR}].concat(O.rsP > 0 ? [{l:"ปรับโครงสร้างหนี้แล้ว", v:O.rsP, c:GD}] : []);
-  const hb = (rows) => { const W = 300, rh = 54, H = rows.length * rh + 2, mx = Math.max(1, ...rows.map(r => r.v));
-    return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="เปรียบเทียบทุนสมาชิก">${rows.map((r, i) => { const y = 4 + i * rh, w = Math.max(3, (W - 2) * r.v / mx);
-      return `<text x="0" y="${y + 17}" font-size="16.5" font-weight="700" fill="#000">${r.l}</text><text x="${W}" y="${y + 17}" text-anchor="end" font-size="16.5" font-weight="700" fill="#000">${B0(r.v)}</text><rect x="0" y="${y + 24}" width="${w.toFixed(1)}" height="20" fill="${r.c}"/>`; }).join("")}</svg>`; };
-  const trend = D.tot.filter(t => !t.fc && pNum(t.p) <= pNum(D.end)).slice(-12);
-  const fcRow = yeT ? `<div class="ov-box"><div class="ov-h">${YE.isFc ? "ประมาณการสิ้นปี" : "ยอดสิ้นปี"} ${yr} <small>(ธ.ค. ${yr}${YE.isFc ? " · คำนวณจากยอดปัจจุบันและแผน ไม่ใช่ตัวเลขจริง" : ""})</small></div><div class="st-fc">
-      <div><span>ทุนสมาชิก</span><b>${tM(yeT.sh)}</b><small>บาท</small></div><div><span>เงินให้กู้คงเหลือ</span><b>${tM(yeT.dbt)}</b><small>บาท</small></div><div><span>เงินคืนสมาชิก (ปันผล+เฉลี่ยคืน)</span><b>${tM(yeDiv)}</b><small>บาท</small></div></div></div>` : "";
-  return `<div class="ovp st2">
+  const tiles = [
+    kpi(grow ? "ทุนสมาชิกเติบโตต่อเนื่อง" : "ทุนสมาชิก", `${tM(D.shNow)} ${U("บาท")}`,
+      `${tri(O.chgS)} ${sgn(O.chgS)} บาท (${O.chgS >= 0 ? "+" : "−"}${pc(O.pctS)}%) จากสิ้นปี 2568${ret > 0 ? `<div class="ov-kn">หลังคืนทุนสมาชิก${retN > 0 ? ` จำนวน ${retN} ราย ` : ""}ประมาณ ${tM(ret)} บาท${showNet ? ` · ทุนสุทธิหลังคืนทุน ${sgn(dTot)} บาท` : ""}</div>` : ""}`, "#1F3A68"),
+    kpi("เงินให้สมาชิกกู้หมุนเวียน", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F"),
+    kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A"),
+    kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b> · อยู่ระหว่างติดตาม <b>${O.arrP}</b>${O.rsP > 0 ? ` · ปรับโครงสร้างหนี้แล้ว <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0")].join("");
+  const intBox = lfl
+    ? `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ย เทียบช่วงเดียวกันของปีก่อน</div>${ovCmp(lfl.a, lfl.b, ["ปี " + (yr - 1), `${mm(lfl.from)}–${mm(lfl.to)}`], ["ปี " + yr, `${mm(lfl.from)}–${mm(lfl.to)}`], "#8CC9AE", "#1B7F5A")}
+        <div class="ov-dl">${ovDelta(r2(lfl.b - lfl.a), lflPct || 0)}</div></div>`
+    : `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยสะสม เทียบปี</div>${ovCmp(O.int68, O.int69, ["ปี 2568", O.n68 ? `${mm(O.f68)}–${mm(O.l68)}` : "—"], ["ปี " + yr, O.n69 ? `${mm(O.f69)}–${mm(O.l69)}` : "—"], "#8CC9AE", "#1B7F5A")}
+        <div class="ov-dl">${ovDelta(O.chgI, O.pctI)}</div></div>`;
+  return `<div class="ovp stfit">
     <div class="ov-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="ov-hd"><div class="ov-org">${ORGF} (กบข.นข.)</div>
       <div class="ov-title">สรุปสถานะความมั่นคง กบข.นข.</div><div class="ov-t2">ประจำเดือน${pl} พ.ศ. ${yr} · สมาชิก ${O.n} คน</div></div></div>
-    <div class="st2-say"><b>✓ ${sayA}</b><span>${sayB}</span></div>
-    <div class="st3">${c3}</div>
+    <div class="ov-kpis ov-k2">${tiles}</div>
     <div class="ov-row">
-      <div class="ov-box"><div class="ov-h">ทุนสมาชิกเพิ่มขึ้นแค่ไหน <small>(บาท)</small></div>${hb([{l:"ต้นปี (31 ธ.ค. 2568)", v:D.open.sh, c:"#9FB2D2"}, {l:"ปัจจุบัน (" + pl + " " + yr + ")", v:D.shNow, c:"#1F3A68"}])}
-        <div class="ov-dl"><b>${ovDelta(O.chgS, O.pctS)}</b></div></div>
-      <div class="ov-box"><div class="ov-h">ผู้กู้ชำระเงินเป็นอย่างไร</div><div class="ov-pie">${ovDonut(stQ, okPct + "%", "ชำระปกติ")}</div>${ovLeg(stQ, v => v + " คน")}</div></div>
-    <div class="ov-box"><div class="ov-h">ดอกเบี้ยที่กลุ่มได้รับแต่ละเดือน <small>(12 เดือนล่าสุด · หน่วยพันบาท)</small></div>${ovBars(trend)}</div>
-    ${fcRow}
-    <div class="ov-foot">ตัวเลขจากทะเบียนของกลุ่ม${yeT && YE.isFc ? " · ประมาณการสิ้นปีเป็นการคำนวณ ไม่ใช่ตัวเลขจริง" : ""}${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
+      <div class="ov-box"><div class="ov-h">ทุนสมาชิก เทียบต้นปี</div>${ovCmp(D.open.sh, D.shNow, ["ปี 2568", "ณ 31 ธ.ค."], ["ปี " + yr, "ณ " + pl], "#8FA3C7", "#1F3A68")}
+        <div class="ov-dl">${ovDelta(O.chgS, O.pctS)}</div></div>
+      ${intBox}</div>
+    ${yeBox ? `<div class="ov-row">${monthBox}${yeBox}</div>` : ""}
+    <div class="ov-row3">
+      <div class="ov-box"><div class="ov-h">สถานะสมาชิก</div><div class="ov-pie">${ovDonut(stP, O.n, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div>
+      <div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยรายเดือน ปี ${yr} (พันบาท)</div>${ovBars(bars)}</div></div>
+    <div class="ov-foot">ตัวเลขจากทะเบียน · รายได้ดอกเบี้ยเทียบช่วงเดียวกันได้ตั้งแต่ พ.ค. (ข้อมูลเริ่ม พ.ค. 2568)${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
     <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
 }
