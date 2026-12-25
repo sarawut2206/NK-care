@@ -640,7 +640,7 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .ovp .sg-l{min-width:0}.ovp .sg-t{font-size:15pt;font-weight:700}.ovp .sg-c{font-size:13pt;line-height:1.2}
 .ovp .sg-v{font-size:28pt;font-weight:700;line-height:1.05;text-align:right;white-space:nowrap}.ovp .sg-v small{font-size:14pt;font-weight:600}
 .ovp.st2{font-size:14pt}
-.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:8px;padding-bottom:4px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-box svg{max-height:100px;width:auto;max-width:100%;display:block;margin:0 auto}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
+.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:6px;padding-bottom:3px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-leg>div{font-size:12.5pt}.ovp.stfit .ov-box svg{max-height:84px;width:auto;max-width:100%;display:block;margin:0 auto}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
 .ovp .st2-say{border:1.5px solid #1B7F5A;background:#F2FAF5;padding:5px 12px 6px;margin-bottom:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ovp .st2-say b{display:block;font-size:17pt;line-height:1.15;color:#0F5A3E}.ovp .st2-say span{font-size:14pt}
 .ovp .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
@@ -9928,16 +9928,19 @@ function nwLoanSrcHTML(LC){
       <tr class="tot"><td class="l" colspan="2"><b>รวม</b></td><td class="amt"><b>${B(LC.amt)}</b></td><td class="amt"><b>${B(LC.bal)}</b></td><td class="amt"><b>${B(LC.paid)}</b></td><td colspan="2"></td></tr></tbody></table></div></details>`;
 }
 const nwCumAt = (LC, p, end) => r2(LC.items.reduce((u, it) => u + (it.per && Math.min(pNum(it.per), pNum(end || p)) <= pNum(p) ? it.amt : 0), 0));
-/* ผู้กู้ที่ปรับโครงสร้างหนี้แล้ว (ลงนามแล้ว) = เฝ้าดูผลการผ่อนใหม่ 6 งวดแรก · ถ้าผิดนัดอีกหลังลงทะเบียนสัญญาใหม่ → กลับเป็น «อยู่ระหว่างติดตาม» */
+/* ผู้กู้ที่อยู่ระหว่างปรับโครงสร้างหนี้ = มีรายการปรับโครงสร้าง (รอลงนาม หรือ ลงนามแล้ว) · ลงนามแล้วเฝ้าดูผลการผ่อนใหม่ 6 งวดแรก
+   รายงานเรียก «อยู่ระหว่างปรับโครงสร้างหนี้» ไม่นับเป็น «อยู่ระหว่างติดตาม» · ถ้าหลังลงทะเบียนสัญญาใหม่ผิดนัดตั้งแต่ 2 งวดขึ้นไป → กลับเป็น «อยู่ระหว่างติดตาม» */
 const NW_RS_WATCH = 6;
-function nwRsWatch(no, hasArr){
-  const c = nwRsCases().find(q => q.no === no && q.status === "ลงนามแล้ว"); if(!c) return false;
-  if(!c.reg) return true;                                   // ลงนามแล้ว ยังไม่ได้ลงทะเบียน: ค้างที่เห็นคือยอดเดิมที่ปรับโครงสร้างแล้ว
-  return !hasArr && pNum(nwCurP()) < pNum(c.p1) + NW_RS_WATCH;
+function nwRsWatch(no, arrP){
+  const c = nwRsCases().find(q => q.no === no && (q.status === "ลงนามแล้ว" || q.status === "รอลงนาม")); if(!c) return false;
+  if(c.status !== "ลงนามแล้ว" || !c.reg) return true;       // ยังไม่ลงนาม/ยังไม่ลงทะเบียน: ค้างที่เห็นคือยอดเดิมที่กำลังปรับโครงสร้าง
+  const miss = (arrP || []).filter(q => pNum(q) >= pNum(c.p1)).length;                  // นับเฉพาะงวดที่ค้างหลังเริ่มสัญญาใหม่ (ยอดค้างเดิมก่อนปรับโครงสร้างไม่นับ)
+  return !(miss >= 2) && pNum(nwCurP()) < pNum(c.p1) + NW_RS_WATCH;
 }
 function ovData(){
   const D = nwDashData(), people = NW.people(), R = nwArrears(), yr = D.end.split("-")[0];
-  const loanP = people.filter(x => nwState(x).debt > 0.005), arrNo = new Set(R.map(o => o.x.no)), rsNo = new Set(loanP.filter(x => nwRsWatch(x.no, arrNo.has(x.no))).map(x => x.no));
+  const loanP = people.filter(x => nwState(x).debt > 0.005), arrNo = new Set(R.map(o => o.x.no)), arrPs = {}; R.forEach(o => { arrPs[o.x.no] = (arrPs[o.x.no] || []).concat(o.rows.map(w => w.p)); });
+  const rsNo = new Set(loanP.filter(x => nwRsWatch(x.no, arrPs[x.no])).map(x => x.no));
   const arrP = loanP.filter(x => arrNo.has(x.no) && !rsNo.has(x.no)).length, rsP = rsNo.size;
   const sh = people.map(x => nwState(x).shares), chgS = r2(D.shNow - D.open.sh), pctS = D.open.sh > 0 ? chgS / D.open.sh * 100 : 0;
   const mo = y => D.tot.filter(t => t.p.startsWith(y)), m68 = mo("2568"), m69 = mo(yr), int68 = r2(m68.reduce((u, t) => u + t.int, 0)), int69 = r2(m69.reduce((u, t) => u + t.int, 0));
@@ -10084,13 +10087,13 @@ function nwStatusDoc(){
       <div><span>ทุนสมาชิก</span><b>${tM(yeT.sh)} บาท</b></div>
       <div><span>หนี้คงเหลือ</span><span>${tM(yeT.dbt)} บาท · ${dl(r2(yeT.dbt - D.dbNow))}</span></div>
       <div><span>ดอกเบี้ยทั้งปี · เงินคืนสมาชิก</span><span>${tM(YE.intY)} · ${tM(yeDiv)} บาท</span></div></div></div>` : "";
-  const stP = [{l:"ผู้กู้ ชำระปกติ", v:O.okP, c:"#1F3A68"}, {l:"ผู้กู้ อยู่ระหว่างติดตาม", v:O.arrP, c:"#C4570F"}].concat(O.rsP > 0 ? [{l:"ผู้กู้ ปรับโครงสร้างแล้ว (เฝ้าดู)", v:O.rsP, c:"#B8860B"}] : [], [{l:"ผู้ฝาก", v:O.nSave, c:"#1B7F5A"}]);
+  const stP = [{l:"ผู้กู้ ชำระปกติ", v:O.okP, c:"#1F3A68"}].concat(O.arrP > 0 ? [{l:"ผู้กู้ อยู่ระหว่างติดตาม", v:O.arrP, c:"#C4570F"}] : [], O.rsP > 0 ? [{l:"อยู่ระหว่างปรับโครงสร้างหนี้", v:O.rsP, c:"#B8860B"}] : [], [{l:"ผู้ฝาก", v:O.nSave, c:"#1B7F5A"}]);
   const tiles = [
     kpi(grow ? "ทุนสมาชิกเติบโตต่อเนื่อง" : "ทุนสมาชิก", `${tM(D.shNow)} ${U("บาท")}`,
       `${tri(O.chgS)} ${sgn(O.chgS)} บาท (${O.chgS >= 0 ? "+" : "−"}${pc(O.pctS)}%) จากสิ้นปี 2568${ret > 0 ? `<div class="ov-kn">หลังคืนทุนสมาชิก${retN > 0 ? ` จำนวน ${retN} ราย ` : ""}ประมาณ ${tM(ret)} บาท${showNet ? ` · ทุนสุทธิหลังคืนทุน ${sgn(dTot)} บาท` : ""}</div>` : ""}`, "#1F3A68"),
     kpi("เงินให้สมาชิกกู้หมุนเวียน", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F"),
     kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A"),
-    kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b> · อยู่ระหว่างติดตาม <b>${O.arrP}</b>${O.rsP > 0 ? ` · ปรับโครงสร้างหนี้แล้ว <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0")].join("");
+    kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b>${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม <b>${O.arrP}</b>` : ""}${O.rsP > 0 ? ` · อยู่ระหว่างปรับโครงสร้างหนี้ <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0")].join("");
   const intBox = lfl
     ? `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ย เทียบช่วงเดียวกันของปีก่อน</div>${ovCmp(lfl.a, lfl.b, ["ปี " + (yr - 1), `${mm(lfl.from)}–${mm(lfl.to)}`], ["ปี " + yr, `${mm(lfl.from)}–${mm(lfl.to)}`], "#8CC9AE", "#1B7F5A")}
         <div class="ov-dl">${ovDelta(r2(lfl.b - lfl.a), lflPct || 0)}</div></div>`
@@ -10134,7 +10137,7 @@ function nwBookDoc(blank){
       <tr><td>ทุนสมาชิก (ทุนเรือนหุ้นสะสมรวม)</td><td class="n"><b>${N0(D.shNow)}</b> บาท</td></tr>
       <tr><td>เงินให้สมาชิกกู้คงเหลือ (ผู้กู้ ${NC(O.nLoan)} คน)</td><td class="n"><b>${N0(D.dbNow)}</b> บาท</td></tr>
       <tr><td>รายได้ดอกเบี้ยสะสม ปี ${blank ? "……." : O.yr}${O.n69 ? ` (${thPer(O.f69)} – ${thPer(O.l69)})` : ""}</td><td class="n"><b>${N0(O.int69)}</b> บาท</td></tr>
-      <tr><td>ผู้กู้ที่ชำระปกติ / อยู่ระหว่างติดตามหนี้${O.rsP > 0 ? " / ปรับโครงสร้างหนี้แล้ว (เฝ้าดูผลการผ่อน)" : ""}</td><td class="n"><b>${NC(O.okP)}</b> / <b>${NC(O.arrP)}</b>${O.rsP > 0 ? ` / <b>${NC(O.rsP)}</b>` : ""} คน</td></tr>
+      <tr><td>ผู้กู้ที่ชำระปกติ${O.arrP > 0 ? " / อยู่ระหว่างติดตามหนี้" : ""}${O.rsP > 0 ? " / อยู่ระหว่างปรับโครงสร้างหนี้" : ""}</td><td class="n"><b>${NC(O.okP)}</b>${O.arrP > 0 ? ` / <b>${NC(O.arrP)}</b>` : ""}${O.rsP > 0 ? ` / <b>${NC(O.rsP)}</b>` : ""} คน</td></tr>
       <tr><td>ประมาณเงินคืนสมาชิกสิ้นปี (ปันผลหุ้น + เฉลี่ยคืนดอกเบี้ย)</td><td class="n"><b>${N0(r2(D.divS + D.divI))}</b> บาท</td></tr>
     </tbody></table>
     ${head("สารบัญ")}
