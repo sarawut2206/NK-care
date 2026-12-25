@@ -16718,7 +16718,8 @@ function drawNWPtl(){
    รายการโปสเตอร์/ข่าวถึงสมาชิก · สร้างแล้ว «ส่งไปศูนย์ควบคุม» · สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุมเท่านั้น
    ปลายทาง: pr = แท็บ «ประชาสัมพันธ์» ในแอป · an = ประกาศ (ป๊อปอัป) */
 const NW_PR1 = {id:"PR1", title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", note:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2", dest:"pr", sent:true, ok:false};
-const nwPrList = () => (S.nw && Array.isArray(S.nw.pr)) ? S.nw.pr : [NW_PR1];
+const nwPrKey = a => { const m = /^PR([0-9a-z]{7,})$/.exec(String((a && a.id) || "")); return m ? parseInt(m[1], 36) : 0; };
+const nwPrList = () => ((S.nw && Array.isArray(S.nw.pr)) ? S.nw.pr : [NW_PR1]).map((a, i) => [a, i]).sort((u, v) => (nwPrKey(v[0]) - nwPrKey(u[0])) || (u[1] - v[1])).map(q => q[0]);
 const nwPrSave = arr => { S.nw.pr = arr.map(a => Object.assign({}, a)); save(); };
 const nwPrShow = () => nwPrList().filter(a => a.ok && a.dest !== "an");
 const NW_PRD = {pr:"แท็บ «ประชาสัมพันธ์» ในแอป", an:"ประกาศ (เด้งป๊อปอัป)"};
