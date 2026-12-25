@@ -771,11 +771,11 @@ var NB_TABS = ["pr", "rc", "dv", "nt"];
 function nbKey(){ return "nkNb1_" + ((D && D.me && D.me.no) || ""); }
 function nbKeys(){
   var m = (D && D.me) || {};
-  return {nt:(m.nt || []).map(function(a){ return "nt:" + a.id; }), pr:(m.pr || []).map(function(a){ return "pr:" + a.id; }), rc:(m.rc || []).map(function(a){ return "rc:" + a.p; }), dv:(m.dv || []).map(function(a){ return "dv:" + a.id; })};
+  return {nt:(m.nt || []).map(function(a){ return "nt:" + a.id; }), pr:(m.pr || []).map(function(a){ return "pr:" + a.id; }), rc:(m.rc || []).map(function(a){ return "rc:" + a.p + (a.at ? "@" + a.at : ""); }), dv:(m.dv || []).map(function(a){ return "dv:" + a.id + (a.at ? "@" + a.at : ""); })};
 }
 function nbSeen(){
   var s = null; try{ s = JSON.parse(localStorage.getItem(nbKey()) || "null"); }catch(e){}
-  if(!s){ var k = nbKeys(), m = (D && D.me) || {}, old = function(pre, L, f){ return L.filter(function(a){ return !(a.at && Date.now() - a.at < 12096e5); }).map(function(a){ return pre + f(a); }); }; s = {pr:[], nt:[], rc:old("rc:", m.rc || [], function(a){ return a.p; }), dv:old("dv:", m.dv || [], function(a){ return a.id; })}; try{ localStorage.setItem(nbKey(), JSON.stringify(s)); }catch(e){} }
+  if(!s){ var k = nbKeys(), m = (D && D.me) || {}, old = function(pre, L, f){ return L.filter(function(a){ return !(a.at && Date.now() - a.at < 12096e5); }).map(function(a){ return pre + f(a); }); }; s = {pr:[], nt:[], rc:old("rc:", m.rc || [], function(a){ return a.p + (a.at ? "@" + a.at : ""); }), dv:old("dv:", m.dv || [], function(a){ return a.id + (a.at ? "@" + a.at : ""); })}; try{ localStorage.setItem(nbKey(), JSON.stringify(s)); }catch(e){} }
   return s;
 }
 function nbCount(t){
@@ -1041,15 +1041,16 @@ function start(){
   newsStart(); nbBadge(); pushBar();
 }
 /* กลับมาเปิดแอปแล้วโหลดข้อมูลใหม่เงียบ ๆ — ใบเสร็จ/ประกาศที่เหรัญญิกเพิ่งอนุมัติจะขึ้นเลขที่เมนูเลย ไม่ต้องออกแล้วเข้าใหม่ */
-function refreshData(){
-  if(!D || !KEY || document.hidden || Date.now() - RFAT < 90000) return; RFAT = Date.now();
+function refreshData(gap){
+  if(!D || !KEY || document.hidden || Date.now() - RFAT < (gap === 50000 ? 50000 : 20000)) return; RFAT = Date.now();
   google.script.run.withSuccessHandler(function(r){
     if(!D || r === RAWJ) return; var j; try{ j = JSON.parse(r); }catch(x){ return; } if(!j || j.error || !j.me) return;
     RAWJ = r; D = j; drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); nbBadge();
   }).withFailureHandler(function(){}).portalLogin(D.me.no, KEY);
 }
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshData(); });
-window.addEventListener("focus", refreshData);
+window.addEventListener("focus", function(){ refreshData(); });
+setInterval(function(){ refreshData(50000); }, 60000);        /* เปิดค้างไว้ก็ดึงข้อมูลใหม่ทุก ~1 นาที — อนุมัติใบเสร็จแล้วเลขขึ้นเอง */
 function lnTab(){ document.querySelector('.tabs [data-t="ln"]').classList[D ? "remove" : "add"]("hide"); drawLn(); }
 function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "nt", "an", "pr", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); if(t === "an" && D) anSeen(); if(D && NB_TABS.indexOf(t) >= 0){ if(t === "nt") drawNt(); nbMark(t); } document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit();  if(t === "me") setTimeout(cdFit, 30); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });

@@ -16518,7 +16518,7 @@ const nwPtlSeen = (no, p, C) => C.rcOk.includes(p) || (C.rcOne[p] || []).include
 function nwPtlSetRcNos(p, nos, on){
   nwPtlMig(); nwPtlPut(P => {
     const all = (P.rcOk || []).includes(p); P.rcOne = P.rcOne || {};
-    if(on){ if(all) return; P.rcOne[p] = [...new Set((P.rcOne[p] || []).concat(nos))].sort(); (P.rcAt = P.rcAt || {})[p] = Date.now(); }
+    if(on){ if(all) return; const had = new Set(P.rcOne[p] || []); P.rcOne[p] = [...new Set((P.rcOne[p] || []).concat(nos))].sort(); const pa = ((P.rcPAt = P.rcPAt || {})[p] = P.rcPAt[p] || {}); nos.forEach(n => { if(!had.has(n)) pa[n] = Date.now(); }); }
     else {
       const base = all ? NW.people().map(x => x.no) : (P.rcOne[p] || []);
       if(all) P.rcOk = P.rcOk.filter(q => q !== p);
@@ -16592,7 +16592,7 @@ function nwPtlCon(x, a, p){
 }
 const nwAnnItem = a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:nwAnnDay(a.pd || a.d || nwToday()), title:a.title, at:a.pub, html:nwPtlMin(nwAnnDoc(a, true))});
 function nwPtlMember(x, C){
-  const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, html:nwPtlMin(nwRcDoc(x, p))}); });
+  const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:Math.max(+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, +(((((S.nw.portal || {}).rcPAt) || {})[p] || {})[x.no]) || 0), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, at:+d.okAt || 0, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;

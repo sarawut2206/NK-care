@@ -739,8 +739,8 @@ function ptlKeys_(json){
   (o.an || []).forEach(function(a){ if(a && a.k) k.push("an:" + a.k); });
   (o.nt || []).forEach(function(a){ if(a && a.id) k.push("nt:" + a.id); });
   (o.pr || []).forEach(function(a){ if(a && a.id) k.push("pr:" + a.id); });
-  (o.rc || []).forEach(function(a){ if(a && a.p) k.push("rc:" + a.p); });
-  (o.dv || []).forEach(function(a){ if(a && a.id) k.push("dv:" + a.id); });
+  (o.rc || []).forEach(function(a){ if(a && a.p) k.push("rc:" + a.p + (a.at ? "@" + a.at : "")); });
+  (o.dv || []).forEach(function(a){ if(a && a.id) k.push("dv:" + a.id + (a.at ? "@" + a.at : "")); });
   return k;
 }
 function portalPushInfo(){ return JSON.stringify({ok:true, on:pushReady_(), key:VAPID_PUB}); }
