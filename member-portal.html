@@ -708,7 +708,7 @@ function login(){
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
     if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; if(AUTO) remClear(); AUTO = false; return; }
     AUTO = false; try{ if($("rem").checked) localStorage.setItem(REM_KEY, JSON.stringify({no:no, pin:pin, at:Date.now()})); else localStorage.removeItem(REM_KEY); }catch(x){}
-    $("pin").value = ""; D = j; RAWJ = r; RFAT = Date.now(); KEY = pin; start(); if(window.spOpen) spOpen();
+    $("pin").value = ""; D = schedApply(j); RAWJ = r; RFAT = Date.now(); KEY = pin; start(); if(window.spOpen) spOpen();
   }).withFailureHandler(function(x){ bootOff(); b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
 }
 $("go").onclick = login;
@@ -767,6 +767,10 @@ function anSeen(){ var s = anSeenList(); anList().forEach(function(a){ if(s.inde
 /* ---------- ตัวเลขแจ้งเตือนบนเมนู: ประชาสัมพันธ์ · ประชุม · ใบเสร็จ · ปันผล (ประกาศใช้ชุดเดิมด้านบน) ----------
    นับสิ่งที่ยังไม่เคยเปิดดูบนเครื่องนี้ · เปิดเมนูนั้นแล้วตัวเลขหาย · สรุปการประชุมนับจนกว่าจะกดรับทราบ
    เครื่องที่เปิดครั้งแรก: ใบเสร็จและปันผลที่มีอยู่แล้วถือว่าเห็นแล้ว (ไม่ให้ขึ้นเป็นสิบ) */
+/* ประกาศ/แจ้งเตือนที่เหรัญญิกตั้งเวลาไว้ (from = เวลาเริ่มเห็น) — ซ่อนจนถึงเวลา แล้วขึ้นเองโดยไม่ต้องโหลดใหม่ */
+function schedDue(a){ return !a.from || a.from <= Date.now(); }
+function schedApply(j){ var m = j && j.me; if(!m) return j; if(!m.prAll) m.prAll = m.pr || []; if(!m.ntAll) m.ntAll = m.nt || []; m.pr = m.prAll.filter(schedDue); m.nt = m.ntAll.filter(schedDue); return j; }
+setInterval(function(){ if(!D || !D.me || !D.me.prAll) return; var a = D.me.pr.length, b = D.me.nt.length; schedApply(D); if(D.me.pr.length !== a || D.me.nt.length !== b){ drawPr(); drawNt(); nbBadge(); } }, 30000);
 var NB_TABS = ["pr", "rc", "dv", "nt"];
 function nbKey(){ return "nkNb1_" + ((D && D.me && D.me.no) || ""); }
 function nbKeys(){
@@ -1045,7 +1049,7 @@ function refreshData(gap){
   if(!D || !KEY || document.hidden || Date.now() - RFAT < (gap === 50000 ? 50000 : 20000)) return; RFAT = Date.now();
   google.script.run.withSuccessHandler(function(r){
     if(!D || r === RAWJ) return; var j; try{ j = JSON.parse(r); }catch(x){ return; } if(!j || j.error || !j.me) return;
-    RAWJ = r; D = j; drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); nbBadge();
+    RAWJ = r; D = schedApply(j); drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); nbBadge();
   }).withFailureHandler(function(){}).portalLogin(D.me.no, KEY);
 }
 document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshData(); });

@@ -737,8 +737,9 @@ function ptlKeys_(json){
   var o; try{ o = JSON.parse(json); }catch(err){ return []; }
   var k = [];
   (o.an || []).forEach(function(a){ if(a && a.k) k.push("an:" + a.k); });
-  (o.nt || []).forEach(function(a){ if(a && a.id) k.push("nt:" + a.id); });
-  (o.pr || []).forEach(function(a){ if(a && a.id) k.push("pr:" + a.id); });
+  var nowMs = new Date().getTime();
+  (o.nt || []).forEach(function(a){ if(a && a.id && !(a.from && a.from > nowMs)) k.push("nt:" + a.id); });       // ตั้งเวลาไว้ ยังไม่ถึง → ยังไม่เด้งมือถือ
+  (o.pr || []).forEach(function(a){ if(a && a.id && !(a.from && a.from > nowMs)) k.push("pr:" + a.id); });
   (o.rc || []).forEach(function(a){ if(a && a.p) k.push("rc:" + a.p + (a.at ? "@" + a.at : "")); });
   (o.dv || []).forEach(function(a){ if(a && a.id) k.push("dv:" + a.id + (a.at ? "@" + a.at : "")); });
   return k;

@@ -16621,7 +16621,7 @@ function nwPtlMember(x, C){
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || ""})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || "", from:n.from || 0})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || "", from:a.from || 0})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 const nwMemBase = () => String(((S.nw && S.nw.portal) || {}).memBase || "2026-12-10");
 function nwPtlGroup(C){
@@ -16926,6 +16926,15 @@ function drawNWPtl(){
    รายการโปสเตอร์/ข่าวถึงสมาชิก · สร้างแล้ว «ส่งไปศูนย์ควบคุม» · สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุมเท่านั้น
    ปลายทาง: pr = แท็บ «ประชาสัมพันธ์» ในแอป · an = ประกาศ (ป๊อปอัป) */
 const NW_PR1 = {id:"PR1", title:"เว็บไซต์ของกลุ่มเปิดให้บริการแล้ว — nk-care.online", note:"กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online\n\nสมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูข้อมูลของตนเอง ได้แก่\n- ยอดหุ้น\n- หนี้คงเหลือ\n- ใบเสร็จ\n- ปันผล\n\nติดตั้งเป็นแอปบนมือถือได้ (เลือก «เพิ่มลงหน้าจอหลัก»)", img:"https:\/\/nk-care.online/assets/poster-members.jpg?v=2", dest:"pr", sent:true, ok:false};
+/* ตั้งเวลาประกาศ: from = เวลา (มิลลิวินาที) ที่สมาชิกจะเริ่มเห็น · ว่าง/0 = เห็นทันทีที่อนุมัติ/ส่ง */
+const nwLocIso = ms => { const d = new Date(ms), z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + "T" + z(d.getHours()) + ":" + z(d.getMinutes()); };
+const nwSchedFmt = ms => thDay(nwLocIso(ms).slice(0, 10)) + " เวลา " + nwLocIso(ms).slice(11) + " น.";
+const nwSchedMs = v => { const t = v ? new Date(v).getTime() : 0; return t > 0 ? t : 0; };
+const nwSchedWait = a => !!(a && a.from && a.from > Date.now());
+const nwSchedInput = (id, ms) => `<input type="datetime-local" id="${id}" value="${ms ? nwLocIso(ms) : ""}" min="${nwLocIso(Date.now())}" style="width:auto">`;
+const nwSchedBox = (id, ms, what) => `<div style="margin-top:8px;padding:8px 10px;border:1px dashed var(--rule);border-radius:10px;background:#FBFCFE"><label class="hint" style="display:block;margin:0">⏰ ตั้งเวลา${what}ให้สมาชิกเห็น (เว้นว่าง = เห็นทันที)</label>
+  <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0 0">${nwSchedInput(id, ms)}<button type="button" class="ghost sm" data-schedclr="${id}">ล้างเวลา</button><span class="hint" style="margin:0">${ms ? (ms > Date.now() ? "จะขึ้นให้สมาชิกเห็น " + nwSchedFmt(ms) : "เวลานี้ผ่านไปแล้ว — จะเห็นทันที") : "ตอนนี้ตั้งเป็น: เห็นทันที"}</span></div>
+  <div class="hint" style="margin:4px 0 0">ไม่ต้องกดซ้ำตอนถึงเวลา — แอปสมาชิกจะแสดงให้เองเมื่อถึงเวลา (ไม่ต้องเปิดโปรแกรมนี้ค้างไว้)</div></div>`;
 const nwPrKey = a => { const m = /^PR([0-9a-z]{7,})$/.exec(String((a && a.id) || "")); return m ? parseInt(m[1], 36) : 0; };
 const NW_PR1_OLD = "กบข.นข. มีเว็บไซต์ของกลุ่มเองแล้วที่ nk-care.online สมาชิกกด «เข้าสู่ระบบสมาชิก» ใช้เลขทะเบียนและรหัส 6 หลัก เพื่อดูยอดหุ้น หนี้คงเหลือ ใบเสร็จ และปันผลของตนเอง หรือติดตั้งเป็นแอปบนมือถือได้";
 const nwPrList = () => ((S.nw && Array.isArray(S.nw.pr)) ? S.nw.pr : [NW_PR1]).map(a => (a && a.id === "PR1" && a.note === NW_PR1_OLD) ? Object.assign({}, a, {note:NW_PR1.note}) : a).map((a, i) => [a, i]).sort((u, v) => (nwPrKey(v[0]) - nwPrKey(u[0])) || (u[1] - v[1])).map(q => q[0]);
@@ -16970,11 +16979,11 @@ const NW_NTGO = {"":"ไม่ต้องมีปุ่ม", rc:"ใบเส�
 const nwTidy = t => { t = String(t == null ? "" : t).replace(/\r\n?/g, "\n").split("\n").map(z => z.replace(/\s+$/, "")).join("\n").trim();
   if(t.indexOf("\n") < 0) t = t.replace(/\s+(?=[\u{1F300}-\u{1FAFF}\u2600-\u27BF])/gu, "\n\n");
   return t.replace(/\n{3,}/g, "\n\n"); };
-const NW_NT = {title:"", body:"", go:"rc"};
+const NW_NT = {title:"", body:"", go:"rc", from:0};
 const nwNtMemN = () => NW.people().filter(x => String(x.join || "") > nwMemBase()).length;
 function nwNtAdd(o){
   const id = "N" + Date.now().toString(36), t = new Date().toTimeString().slice(0, 5);
-  nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:nwTidy(o.body).slice(0, 300), go:o.go || ""}].concat(P.nt || []).slice(0, 30); });
+  nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:nwTidy(o.body).slice(0, 300), go:o.go || "", from:+o.from > Date.now() ? +o.from : 0}].concat(P.nt || []).slice(0, 30); });
 }
 function nwNtHTML(){
   const L = nwNtList(), v = NW_NT, lp = nwLastPaidP() || nwCurP();
@@ -16983,14 +16992,17 @@ function nwNtHTML(){
     <label class="hint" style="display:block">หัวข้อ (สั้น ๆ)<input id="nt_t" maxlength="80" value="${esc(v.title)}" style="width:100%" placeholder="เช่น ใบเสร็จเดือนนี้ออกแล้ว"></label>
     <label class="hint" style="display:block;margin-top:6px">ข้อความ (ไม่ต้องใส่ก็ได้)<textarea id="nt_b" rows="2" maxlength="300" style="width:100%" placeholder="เช่น เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู ใบเสร็จ">${esc(v.body)}</textarea></label>
     <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><label class="hint" style="margin:0">ปุ่มพาไปที่ <select id="nt_g" style="width:auto">${Object.keys(NW_NTGO).map(k => `<option value="${k}" ${v.go === k ? "selected" : ""}>${NW_NTGO[k]}</option>`).join("")}</select></label>
-      <button class="cta" id="nt_send" style="margin-left:auto">🔔 แจ้งเตือนทุกคน</button></div>
+      <button class="cta" id="nt_send" style="margin-left:auto">${v.from > Date.now() ? "⏰ ตั้งเวลาแจ้งเตือน" : "🔔 แจ้งเตือนทุกคน"}</button></div>
+    ${nwSchedBox("nt_at", v.from || 0, "แจ้งเตือน")}
     <p class="hint" style="margin:6px 0 0">ก่อนกดส่ง ควรอนุมัติใบเสร็จ/ประกาศที่เกี่ยวข้องให้เสร็จก่อน · กดแล้วระบบส่งข้อมูลขึ้นแอปสมาชิกให้เองทันที</p>
-    ${L.length ? `<div class="ctl-h" style="margin-top:10px">ที่ส่งไปล่าสุด</div>` + L.slice(0, 6).map(n => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:6px 0"><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="hint" style="margin:0">${thDay(n.at)} ${esc(n.t || "")}${n.body ? " · " + esc(n.body) : ""}</div></div><button class="ghost sm" data-ntdel="${esc(n.id)}">ถอน</button></div>`).join("") : ""}</div>`;
+    ${L.length ? `<div class="ctl-h" style="margin-top:10px">ที่ส่งไปล่าสุด</div>` + L.slice(0, 6).map(n => `<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--rule);padding:6px 0"><div style="flex:1;min-width:0"><b>${esc(n.title)}</b><div class="hint" style="margin:0">${n.from > Date.now() ? "⏰ ตั้งเวลา · สมาชิกจะเห็น " + esc(nwSchedFmt(n.from)) : thDay(n.at) + " " + esc(n.t || "")}${n.body ? " · " + esc(n.body) : ""}</div></div><button class="ghost sm" data-ntdel="${esc(n.id)}">ถอน</button></div>`).join("") : ""}</div>`;
 }
 function nwNtBind(){
   const g = id => $(id); if(!g("nt_send")) return;
-  const keep = () => { NW_NT.title = g("nt_t").value; NW_NT.body = g("nt_b").value; NW_NT.go = g("nt_g").value; };
+  const keep = () => { NW_NT.title = g("nt_t").value; NW_NT.body = g("nt_b").value; NW_NT.go = g("nt_g").value; NW_NT.from = nwSchedMs(g("nt_at").value); };
   ["nt_t", "nt_b", "nt_g"].forEach(id => g(id).oninput = g(id).onchange = keep);
+  g("nt_at").onchange = () => { keep(); drawNWCtl(); };
+  document.querySelectorAll("[data-schedclr]").forEach(b => b.onclick = () => { const i = $(b.dataset.schedclr); if(i){ i.value = ""; i.onchange(); } });
   const lp = nwLastPaidP() || nwCurP();
   const q = (k, t, b, go) => { g("nt_q_" + k).onclick = () => { Object.assign(NW_NT, {title:t, body:b, go}); drawNWCtl(); }; };
   q("rc", `ใบเสร็จ ${nwPFull(lp)} ออกแล้ว`, "เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู «ใบเสร็จ»", "rc");
@@ -16998,8 +17010,9 @@ function nwNtBind(){
   q("an", "มีประกาศใหม่จากคณะกรรมการ", "เปิดอ่านได้ที่เมนู «ประกาศ»", "an");
   if(g("nt_q_mem")) q("mem", `สมาชิกกลุ่มเพิ่มขึ้น +${nwNtMemN()} คน (รวม ${NW.people().length} คน)`, "ดูตัวเลขสมาชิกที่เพิ่มขึ้นได้ที่เมนู «สถานะ»", "st");
   g("nt_send").onclick = () => { keep(); if(!NW_NT.title.trim()){ alert("กรุณาใส่หัวข้อแจ้งเตือน"); return; }
-    if(!confirm(`ส่งแจ้งเตือนถึงสมาชิกทุกคน?\n\n«${NW_NT.title.trim()}»\n\nระบบจะส่งข้อมูลขึ้นแอปสมาชิกทันที และเด้งเตือนมือถือคนที่เปิดรับไว้`)) return;
-    nwNtAdd(NW_NT); NW_NT.title = ""; NW_NT.body = ""; setTimeout(() => nwPtlPublish(true), 150); toast("ส่งแจ้งเตือนถึงสมาชิกทุกคนแล้ว กำลังส่งขึ้นแอป…"); drawNWCtl(); };
+    const wait = NW_NT.from > Date.now();
+    if(!confirm(wait ? `ตั้งเวลาแจ้งเตือนถึงสมาชิกทุกคน?\n\n«${NW_NT.title.trim()}»\n\nสมาชิกจะเห็น ${nwSchedFmt(NW_NT.from)}\n(ไม่ต้องกดซ้ำ — แอปสมาชิกแสดงให้เองเมื่อถึงเวลา)` : `ส่งแจ้งเตือนถึงสมาชิกทุกคน?\n\n«${NW_NT.title.trim()}»\n\nระบบจะส่งข้อมูลขึ้นแอปสมาชิกทันที และเด้งเตือนมือถือคนที่เปิดรับไว้`)) return;
+    nwNtAdd(NW_NT); NW_NT.title = ""; NW_NT.body = ""; NW_NT.from = 0; setTimeout(() => nwPtlPublish(true), 150); toast("ส่งแจ้งเตือนถึงสมาชิกทุกคนแล้ว กำลังส่งขึ้นแอป…"); drawNWCtl(); };
   document.querySelectorAll("[data-ntdel]").forEach(b => b.onclick = () => { if(!confirm("ถอนข้อความแจ้งเตือนนี้ออกจากแอปสมาชิก?")) return; const id = b.dataset.ntdel;
     nwPtlPut(P => { P.nt = (P.nt || []).filter(n => n.id !== id); }); setTimeout(() => nwPtlPublish(true), 150); drawNWCtl(); });
 }
@@ -17063,7 +17076,7 @@ function nwCtlDo(k, id, on){
     if(!confirm(on ? "อนุมัติให้ใส่ลายเซ็นประธานในเอกสารพิมพ์ทุกฉบับ (สัญญา ใบยินยอม เอกสารแนบ ชุดโอน)?\nปิดได้ทุกเมื่อที่ศูนย์ควบคุม" : "ยกเลิกการใส่ลายเซ็นในเอกสารพิมพ์ — กลับไปเว้นช่องให้เซ็นสด?")) return;
     S.nw.sgUse = Object.assign({}, S.nw.sgUse, {print:on}); save(); drawNWCtl(); toast(on ? "เปิดการใส่ลายเซ็นในเอกสารพิมพ์แล้ว" : "ปิดแล้ว — เอกสารพิมพ์เว้นช่องให้เซ็นสด"); return; }
   if(k === "pr"){ const a = nwPrList().find(q => q.id === id); if(!a) return;
-    if(!confirm(on ? `อนุมัติ «${a.title}»\nโชว์ที่: ${NW_PRD[a.dest || "pr"]}\nสมาชิกทุกคนจะเห็นทันที${a.dest === "an" ? " และเด้งป๊อปอัปแจ้งเตือน" : ""}?` : `ถอน «${a.title}» ไม่ให้สมาชิกเห็น?`)) return;
+    if(!confirm(on ? `อนุมัติ «${a.title}»\nโชว์ที่: ${NW_PRD[a.dest || "pr"]}\n${nwSchedWait(a) ? "สมาชิกจะเริ่มเห็น " + nwSchedFmt(a.from) + "\n(ไม่ต้องกดซ้ำ แอปสมาชิกแสดงให้เองเมื่อถึงเวลา)" : "สมาชิกทุกคนจะเห็นทันที" + (a.dest === "an" ? " และเด้งป๊อปอัปแจ้งเตือน" : "")}?` : `ถอน «${a.title}» ไม่ให้สมาชิกเห็น?`)) return;
     nwPrSet(id, on); toast(on ? "อนุมัติแล้ว กำลังส่งไปยังแอปสมาชิก…" : "ถอนแล้ว กำลังส่งไปยังแอปสมาชิก…"); return; }
   if(k === "rc"){ if(!confirm(on ? `อนุมัติใบเสร็จ ${nwPFull(id)} ให้สมาชิกทุกคนเห็นในแอป?` : `ถอนใบเสร็จ ${nwPFull(id)} ไม่ให้สมาชิกเห็น?`)) return;
     if(on && confirm(`ส่งแจ้งเตือนถึงสมาชิกทุกคนด้วยไหม?
@@ -17149,7 +17162,7 @@ function drawNWPr(){
   if(!NW.on()){ el.innerHTML = nwStartHTML("ประชาสัมพันธ์"); bindNwImport(); return; }
   const L = nwPrList(), e = S.prEdit, nOn = L.filter(a => a.ok).length, nWait = L.filter(a => a.sent && !a.ok).length, nDraft = L.filter(a => !a.sent && !a.ok).length;
   const kpi = (t, n, c) => `<div style="flex:1;min-width:120px;border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:#fff"><div class="hint" style="margin:0">${t}</div><b style="font-size:24px;color:${c}">${n}</b></div>`;
-  const pill = a => a.ok ? `<span class="pill grn">โชว์อยู่ · ${esc(NW_PRD[a.dest || "pr"])}</span>` : a.sent ? `<span class="pill amb">รออนุมัติที่ศูนย์ควบคุม</span>` : `<span class="pill">ร่าง</span>`;
+  const pill = a => a.ok && nwSchedWait(a) ? `<span class="pill amb">⏰ ตั้งเวลา · สมาชิกจะเห็น ${esc(nwSchedFmt(a.from))}</span>` : a.ok ? `<span class="pill grn">โชว์อยู่ · ${esc(NW_PRD[a.dest || "pr"])}</span>` : a.sent ? `<span class="pill amb">รออนุมัติที่ศูนย์ควบคุม</span>` : `<span class="pill">ร่าง</span>`;
   el.innerHTML = `<div class="nwscreen"><div class="pg-hd"><span class="pg-t"><img src="https://sarawut2206.github.io/NK-care/portal-ic/pi-pr.webp" alt="" width="34" height="34" style="vertical-align:middle;margin-right:6px" onerror="this.replaceWith(document.createTextNode('📢 '))">ประชาสัมพันธ์</span><span class="pg-n">โปสเตอร์ข่าวสารถึงสมาชิก — โชว์เมื่อคุณกดอนุมัติที่ศูนย์ควบคุมเท่านั้น</span></div>
     <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px">${kpi("ทั้งหมด", L.length, "var(--ink)")}${kpi("โชว์ให้สมาชิกแล้ว", nOn, "#0F6B4A")}${kpi("รออนุมัติ", nWait, "#B7791F")}${kpi("ร่าง", nDraft, "#6b7280")}</div>
       <div class="bar" style="gap:8px;flex-wrap:wrap;margin:0"><button id="pr_new">＋ เพิ่มรายการประชาสัมพันธ์</button><button class="ghost" id="pr_ctl">🎛️ ไปศูนย์ควบคุม (อนุมัติ)</button></div>
@@ -17163,6 +17176,7 @@ function drawNWPr(){
       <label class="hint" style="display:block;margin-top:8px">หรือวางลิงก์รูป (ถ้ารูปอยู่บนเว็บอยู่แล้ว)<input id="pr_i" value="${/^data:/.test(e.img) ? "" : esc(e.img)}" placeholder="วางลิงก์รูปที่นี่" style="width:100%"></label>
       ${e.img ? `<img src="${esc(e.img)}" alt="" style="max-width:200px;border:1px solid var(--rule);border-radius:8px;margin-top:6px">` : ""}
       <label class="hint" style="display:block;margin-top:8px">โชว์ที่ (เปลี่ยนได้ตอนอนุมัติ)<select id="pr_d" style="width:auto"><option value="pr" ${e.dest !== "an" ? "selected" : ""}>${NW_PRD.pr}</option><option value="an" ${e.dest === "an" ? "selected" : ""}>${NW_PRD.an}</option></select></label>
+      ${e.dest === "an" ? "" : nwSchedBox("pr_at", e.from || 0, "ประกาศ")}
       <div class="bar" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button id="pr_save">✓ บันทึก</button><button class="ghost" id="pr_close">ปิด</button></div></div>` : ""}
     <div class="card"><div class="eyebrow">รายการประชาสัมพันธ์</div>${L.map(a => `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;border-top:1px solid var(--rule);padding:12px 0">
         <img src="${esc(a.img)}" alt="" data-prz="${esc(a.id)}" style="width:110px;border:1px solid var(--rule);border-radius:8px;cursor:zoom-in;flex:none;background:#EAF1FD;min-height:60px">
@@ -17182,7 +17196,8 @@ function drawNWPr(){
   el.querySelectorAll("[data-prz]").forEach(i => i.onclick = () => window.open(i.src, "_blank"));
   if(!e) return;
   const prImg = () => { const u = $("pr_i").value.trim(); return u || (/^data:/.test(S.prEdit.img || "") ? S.prEdit.img : ""); };
-  ["pr_t", "pr_n", "pr_i", "pr_d"].forEach(id => $(id).oninput = $(id).onchange = () => { const typed = $("pr_i").value.trim(); S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, img:prImg(), dest:$("pr_d").value}, id === "pr_i" && typed ? {srv:""} : {}); });
+  ["pr_t", "pr_n", "pr_i", "pr_d", "pr_at"].forEach(id => { if(!$(id)) return; $(id).oninput = $(id).onchange = () => { const typed = $("pr_i").value.trim(); S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, img:prImg(), dest:$("pr_d").value, from:$("pr_at") ? nwSchedMs($("pr_at").value) : 0}, id === "pr_i" && typed ? {srv:""} : {}); if(id === "pr_d" || id === "pr_at"){ drawNWPr(); const c = $("pr_ed"); if(c) c.scrollIntoView({block:"nearest"}); } }; });
+  el.querySelectorAll("[data-schedclr]").forEach(b => b.onclick = () => { const i = $(b.dataset.schedclr); if(i){ i.value = ""; i.onchange(); } });
   $("pr_up").onclick = () => $("pr_f").click();
   $("pr_f").onchange = () => { const f = $("pr_f").files[0]; if(!f) return;
     if(String(f.type).indexOf("image") !== 0){ alert("เลือกไฟล์รูปภาพเท่านั้น (JPG หรือ PNG)"); return; }
@@ -17191,10 +17206,10 @@ function drawNWPr(){
       const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
       let q = 0.86, out = c.toDataURL("image/jpeg", q); while(out.length > 700000 && q > 0.4){ q -= 0.08; out = c.toDataURL("image/jpeg", q); }
       if(out.length > 850000){ alert("รูปใหญ่เกินไป ลองย่อรูปก่อนแล้วเลือกใหม่"); return; }
-      S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, dest:$("pr_d").value, img:out, srv:""}); drawNWPr(); const cc = $("pr_ed"); if(cc) cc.scrollIntoView({behavior:"smooth", block:"start"}); };
+      S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, dest:$("pr_d").value, img:out, srv:"", from:$("pr_at") ? nwSchedMs($("pr_at").value) : 0}); drawNWPr(); const cc = $("pr_ed"); if(cc) cc.scrollIntoView({behavior:"smooth", block:"start"}); };
     im.onerror = () => { URL.revokeObjectURL(u); alert("เปิดไฟล์รูปนี้ไม่ได้ ลองไฟล์อื่น"); }; im.src = u; };
   $("pr_close").onclick = () => { S.prEdit = null; drawNWPr(); };
-  $("pr_save").onclick = async () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:nwTidy($("pr_n").value), img:prImg(), dest:$("pr_d").value}); delete x.isNew;
+  $("pr_save").onclick = async () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:nwTidy($("pr_n").value), img:prImg(), dest:$("pr_d").value, from:$("pr_at") && $("pr_d").value !== "an" ? nwSchedMs($("pr_at").value) : 0}); delete x.isNew; x.fp = 0;
     if(!x.title){ alert("กรุณาใส่หัวข้อ"); return; } if(!x.img){ alert("กรุณาเลือกรูปโปสเตอร์ หรือวางลิงก์รูป"); return; }
     if(/^data:/.test(x.img) && !x.srv){      // รูปจากเครื่อง → เก็บที่เซิร์ฟเวอร์ ข้อมูลสมาชิกอ้างด้วยรหัสสั้น ๆ
       const b = $("pr_save"); b.disabled = true; b.textContent = "กำลังอัปโหลดรูป…";
@@ -17806,6 +17821,16 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
 }catch(e){} })();
 boot();
+function nwSchedTick(){
+  try{ if(!S.nw) return; const now = Date.now();
+    const pr = nwPrList().filter(a => a.ok && a.from && a.from <= now && !a.fp), nt = nwNtList().filter(n => n.from && n.from <= now && !n.fp);
+    if(!pr.length && !nt.length) return;
+    if(pr.length) nwPrSave(nwPrList().map(a => pr.some(q => q.id === a.id) ? Object.assign({}, a, {fp:1}) : a));
+    if(nt.length) nwPtlPut(P => { P.nt = (P.nt || []).map(n => nt.some(q => q.id === n.id) ? Object.assign({}, n, {fp:1}) : n); });
+    nwPtlPublish(true); toast("ถึงเวลาที่ตั้งไว้ — ประกาศขึ้นให้สมาชิกแล้ว");
+  }catch(e){}
+}
+setInterval(nwSchedTick, 60000); setTimeout(nwSchedTick, 12000);          // ถึงเวลาตั้งไว้ → ส่งซ้ำ 1 ครั้งให้เด้งเตือนมือถือ (ถ้าเปิดโปรแกรมค้างไว้)
 setTimeout(() => apPoll(false), 7000); setInterval(() => apPoll(false), 120000);          // เด้งเตือนผู้สมัครออนไลน์ใหม่ (ใบสมัครผ่านลิงก์ + ผู้สนใจจากเว็บไซต์)
 setTimeout(() => olPoll(false), 9000); setInterval(() => olPoll(false), 180000);          // เด้งเตือนคำขอกู้ใหม่จากมือถือ
 
