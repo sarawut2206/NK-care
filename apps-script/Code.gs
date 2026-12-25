@@ -147,6 +147,8 @@ function doPost(e){
       case "portalSetPins": out = portalSetPins_(req.payload);   break;
       case "portalRevoke":  out = portalRevoke_(req.payload);    break;
       case "portalPublish": out = portalPublish_(req.payload);   break;
+      case "pushStatus":    out = pushStatus_();                 break;
+      case "pushBroadcast": out = pushBroadcast_();              break;
       case "newsSet":     out = newsSet_(req.payload);           break;
       case "newsAdmin":   out = newsAdmin_();                    break;
       case "newsRemove":  out = newsRemove_();                   break;
@@ -173,6 +175,9 @@ function rpc_(fn, args){
       case "portalLoan":       r = portalLoan(a[0], a[1], a[2]);     break;
       case "portalSurvey":     r = portalSurvey(a[0], a[1], a[2]);   break;
       case "portalSurveyOpen": r = portalSurveyOpen(a[0], a[1]);     break;
+      case "portalPushInfo":   r = portalPushInfo();                 break;
+      case "portalPushSub":    r = portalPushSub(a[0], a[1], a[2]);  break;
+      case "portalPushOff":    r = portalPushOff(a[0], a[1], a[2]);  break;
       case "memberFormInfo":   r = memberFormInfo();                 break;
       case "memberSubmit":     r = memberSubmit(a[0]);               break;
       default: throw new Error("ไม่รู้จักคำสั่ง");
@@ -570,8 +575,12 @@ function portalPublish_(payload){
     }
     list.forEach(function(m){ var no = fClean_(m.no, 20); if(no && no !== "_group") put(no, m.json); });
     if(o.group) put("_group", o.group, true);
-    SpreadsheetApp.flush(); return {ok:true, n:n, big:big, at:t};
-  } finally { lock.releaseLock(); }
+    SpreadsheetApp.flush();
+    var res = {ok:true, n:n, big:big, at:t};
+    lock.releaseLock(); lock = null;
+    res.push = pushNotify_(list);              // เด้งเตือนมือถือเฉพาะคนที่มีของใหม่ (ล้มเหลวไม่กระทบการส่งข้อมูล)
+    return res;
+  } finally { if(lock) lock.releaseLock(); }
 }
 
 /* ตรวจรหัสเข้าของสมาชิก (ใช้ทั้งตอนเข้าดูข้อมูลและตอนส่งคำขอกู้) · ผ่าน = คืนค่าว่าง */
@@ -693,6 +702,158 @@ function portalAck(no, pin, id){
     return {ok:true, at:ts};
   });
 }
+
+/* ============ แจ้งเตือนมือถือ (Web Push) ============
+   • สมาชิกที่ติดตั้งแอปและกด «เปิดแจ้งเตือน» จะถูกจดไว้ในชีท «แจ้งเตือนมือถือ» (เก็บเฉพาะเลขสมาชิกกับที่อยู่ปลายทางของเครื่อง ไม่มีชื่อหรือรหัส)
+   • เมื่อเหรัญญิกกดอนุมัติ/ส่งข้อมูลขึ้นแอป ระบบเทียบกับสิ่งที่สมาชิกคนนั้นเคยเห็น ถ้ามีประกาศ ข่าว ใบเสร็จ หรือปันผลใหม่ จะเด้งเตือนเฉพาะคนนั้น
+   • ข้อความที่เด้งเป็นข้อความกลาง ๆ (ไม่ส่งตัวเลขหรือรายละเอียดผ่านบริการแจ้งเตือนของ Google/Apple) · แตะแล้วเปิดแอปอ่านรายละเอียด
+   • ต้องมีกุญแจส่วนตัว VAPID_PRIV_DEFAULT (อยู่ในไฟล์ส่วนตัวที่วางใน Apps Script เท่านั้น ห้ามใส่ในไฟล์ที่ขึ้น GitHub) */
+var SHEET_PUSH = "แจ้งเตือนมือถือ";
+var VAPID_PUB = "BFZ14_-39IDHwnbya8aKv6JV24pgBxtgYk34vxT9RXmpoBy9EPIJhdHqGO3WH1zIlEonvUX08yCllgiAbmn1jMc";
+var VAPID_PRIV_DEFAULT = "";
+var PUSH_SUBJ = "https://nk-care.online";
+var PUSH_MAXSEND = 80;
+function vapidPriv_(){ return VAPID_PRIV_DEFAULT || prop_("VAPID_PRIV"); }
+function pushReady_(){ return typeof BigInt !== "undefined" && !!vapidPriv_() && !!VAPID_PUB; }
+function pushSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_PUSH);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_PUSH);
+    sh.getRange(1, 1, sh.getMaxRows(), 6).setNumberFormat("@");
+    sh.getRange(1, 1, 1, 6).setValues([["เวลาที่เปิดรับ", "เลขสมาชิก", "ปลายทางเครื่อง", "รายการที่เห็นแล้ว", "ส่งล่าสุด", "หมายเหตุ"]]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function pushOkHost_(u){ return /^https:\/\/([a-z0-9\-]+\.)*(googleapis\.com|mozilla\.com|push\.apple\.com|notify\.windows\.com)\//i.test(String(u || "")) && String(u).length < 700; }
+/* รายการที่สมาชิกคนหนึ่ง "มี" ในแอป — ต้องตรงกับที่หน้าสมาชิกใช้นับตัวเลข */
+function ptlKeys_(json){
+  var o; try{ o = JSON.parse(json); }catch(err){ return []; }
+  var k = [];
+  (o.an || []).forEach(function(a){ if(a && a.k) k.push("an:" + a.k); });
+  (o.pr || []).forEach(function(a){ if(a && a.id) k.push("pr:" + a.id); });
+  (o.rc || []).forEach(function(a){ if(a && a.p) k.push("rc:" + a.p); });
+  (o.dv || []).forEach(function(a){ if(a && a.id) k.push("dv:" + a.id); });
+  return k;
+}
+function portalPushInfo(){ return JSON.stringify({ok:true, on:pushReady_(), key:VAPID_PUB}); }
+function portalPushSub(no, pin, sub){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var o; try{ o = (typeof sub === "string") ? JSON.parse(sub) : sub; }catch(err){ o = null; }
+  var ep = o && String(o.endpoint || "");
+  var sh = ptlSheet_(false);
+  if(!pushReady_()) return JSON.stringify({error:"ระบบแจ้งเตือนยังไม่เปิดใช้งาน"});
+  if(!ep || !pushOkHost_(ep) || !sh || !no || no === "_group" || pin.length !== 6) return JSON.stringify({error:"ข้อมูลไม่ครบ ลองเข้าสู่ระบบใหม่"});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) return JSON.stringify({error:"ระบบกำลังยุ่ง ลองใหม่อีกครั้ง"});
+  try{
+    var map = ptlRows_(sh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก ลองเข้าสู่ระบบใหม่"});
+    var row = sh.getRange(r, 1, 1, PTL_FIX + PTL_CH).getValues()[0];
+    var bad = ptlCheck_(sh, r, row, no, pin); if(bad) return JSON.stringify({error:bad});
+    var ps = pushSheet_(true), last = ps.getLastRow(), mine = [], hit = 0;
+    if(last > 1){ var v = ps.getRange(2, 1, last - 1, 3).getValues(); for(var i = 0; i < v.length; i++){ if(String(v[i][1]) === no){ mine.push(i + 2); if(String(v[i][2]) === ep) hit = i + 2; } } }
+    if(hit){ ps.getRange(hit, 1).setValue(now_()); return JSON.stringify({ok:true, n:mine.length}); }
+    if(mine.length >= 5){ ps.deleteRow(mine[0]); }
+    var keys = ptlKeys_(row.slice(PTL_FIX).join(""));          // เริ่มนับจาก ณ ตอนที่เปิดรับ — ของเก่าไม่เด้งซ้ำ
+    var rg = ps.getRange(ps.getLastRow() + 1, 1, 1, 6); rg.setNumberFormat("@"); rg.setValues([[now_(), no, ep, JSON.stringify(keys), "", ""]]);
+    SpreadsheetApp.flush();
+    return JSON.stringify({ok:true, n:Math.min(5, mine.length + 1)});
+  } finally { lock.releaseLock(); }
+}
+function portalPushOff(no, pin, endpoint){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, ""); var ep = String(endpoint || "");
+  var sh = ptlSheet_(false), ps = pushSheet_(false);
+  if(!sh || !ps || !no || pin.length !== 6) return JSON.stringify({ok:true});
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) return JSON.stringify({error:"ระบบกำลังยุ่ง ลองใหม่อีกครั้ง"});
+  try{
+    var map = ptlRows_(sh), r = map[no]; if(!r) return JSON.stringify({ok:true});
+    var bad = ptlCheck_(sh, r, sh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
+    var last = ps.getLastRow(); if(last > 1){ var v = ps.getRange(2, 1, last - 1, 3).getValues(); for(var i = v.length - 1; i >= 0; i--){ if(String(v[i][1]) === no && (!ep || String(v[i][2]) === ep)) ps.deleteRow(i + 2); } }
+    return JSON.stringify({ok:true});
+  } finally { lock.releaseLock(); }
+}
+/* --- ลายเซ็น VAPID (ES256 / P-256) เขียนเองด้วย BigInt เพราะ Apps Script ไม่มีฟังก์ชันเซ็นแบบ ECDSA --- */
+var P256_ = null;
+function p256_(){
+  if(P256_) return P256_;
+  var B = BigInt, Z = B(0), p = B("0xffffffff00000001000000000000000000000000ffffffffffffffffffffffff"),
+      n = B("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551"),
+      G = [B("0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296"), B("0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5")];
+  function md(a, m){ var r = a % m; return r >= Z ? r : r + m; }
+  function inv(a, m){ var t = Z, nt = B(1), r = m, nr = md(a, m); while(nr !== Z){ var q = r / nr, x = t - q * nt; t = nt; nt = x; x = r - q * nr; r = nr; nr = x; } return md(t, m); }
+  function dbl(P){ if(!P || P[1] === Z) return null; var l = md((B(3) * P[0] * P[0] + p - B(3)) * inv(B(2) * P[1], p), p), x = md(l * l - B(2) * P[0], p); return [x, md(l * (P[0] - x) - P[1], p)]; }
+  function add(P, Q){ if(!P) return Q; if(!Q) return P; if(P[0] === Q[0]){ return P[1] === Q[1] ? dbl(P) : null; } var l = md((Q[1] - P[1]) * inv(Q[0] - P[0], p), p), x = md(l * l - P[0] - Q[0], p); return [x, md(l * (P[0] - x) - P[1], p)]; }
+  function mul(k, P){ var R = null, A = P; while(k > Z){ if(k % B(2) === B(1)) R = add(R, A); A = dbl(A); k = k / B(2); } return R; }
+  P256_ = {B:B, Z:Z, n:n, G:G, md:md, inv:inv, mul:mul};
+  return P256_;
+}
+function bytesBig_(b){ var B = BigInt, v = B(0); for(var i = 0; i < b.length; i++) v = v * B(256) + B(b[i] & 255); return v; }
+function bigBytes_(v, len){ var B = BigInt, out = []; for(var i = 0; i < len; i++){ out.unshift(Number(v % B(256))); v = v / B(256); } return out; }
+function b64u_(bytes){ return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ""); }
+function b64uBytes_(s){ return Utilities.base64DecodeWebSafe(String(s) + "===".slice((String(s).length + 3) % 4)); }
+function es256_(text, privB64u){
+  var c = p256_(), d = bytesBig_(b64uBytes_(privB64u)), hash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8), z = bytesBig_(hash);
+  for(var tries = 0; tries < 8; tries++){
+    var rnd = Utilities.computeHmacSha256Signature(Utilities.getUuid() + Utilities.getUuid() + String(z), b64uBytes_(privB64u));
+    var k = c.md(bytesBig_(rnd), c.n); if(k === c.Z) continue;
+    var R = c.mul(k, c.G), r = c.md(R[0], c.n); if(r === c.Z) continue;
+    var s = c.md(c.inv(k, c.n) * (z + r * d), c.n); if(s === c.Z) continue;
+    return bigBytes_(r, 32).concat(bigBytes_(s, 32));
+  }
+  throw new Error("เซ็นไม่สำเร็จ");
+}
+function vapidJwt_(aud){
+  var h = b64u_(Utilities.newBlob('{"typ":"JWT","alg":"ES256"}').getBytes()),
+      c = b64u_(Utilities.newBlob(JSON.stringify({aud:aud, exp:Math.floor(Date.now() / 1000) + 12 * 3600, sub:PUSH_SUBJ})).getBytes()),
+      sig = es256_(h + "." + c, vapidPriv_());
+  return h + "." + c + "." + b64u_(sig);
+}
+/* ส่งสัญญาณปลุกไปที่เครื่องหนึ่งเครื่อง (ไม่มีข้อความ) → รหัสตอบกลับ · 404/410 = เครื่องนั้นยกเลิกแล้ว */
+function pushSend_(endpoint, jwts){
+  var m = /^(https:\/\/[^\/]+)/.exec(endpoint); if(!m) return 400;
+  var jwt = jwts[m[1]] || (jwts[m[1]] = vapidJwt_(m[1]));
+  var res = UrlFetchApp.fetch(endpoint, {method:"post", muteHttpExceptions:true, payload:"", headers:{Authorization:"vapid t=" + jwt + ", k=" + VAPID_PUB, TTL:"86400", Urgency:"high"}});
+  return res.getResponseCode();
+}
+/* หลังเหรัญญิกส่งข้อมูลขึ้นแอป: เทียบกับที่สมาชิกแต่ละคนเคยเห็น แล้วเด้งเตือนเฉพาะคนที่มีของใหม่ */
+function pushNotify_(members){
+  var out = {sent:0, fail:0};
+  try{
+    if(!pushReady_()) return out;
+    var ps = pushSheet_(false); if(!ps || ps.getLastRow() < 2) return out;
+    var by = {}; (members || []).forEach(function(m){ var no = fClean_(m.no, 20); if(no) by[no] = ptlKeys_(m.json); });
+    var v = ps.getRange(2, 1, ps.getLastRow() - 1, 6).getValues(), jwts = {}, drop = [], now = now_();
+    for(var i = 0; i < v.length && out.sent < PUSH_MAXSEND; i++){
+      var no = String(v[i][1]), keys = by[no]; if(!keys) continue;
+      var old; try{ old = JSON.parse(v[i][3] || "[]"); }catch(err){ old = []; }
+      var fresh = keys.filter(function(k){ return old.indexOf(k) < 0; }); if(!fresh.length) continue;
+      var code; try{ code = pushSend_(String(v[i][2]), jwts); }catch(err){ code = 0; }
+      if(code === 404 || code === 410){ drop.push(i + 2); continue; }
+      if(code >= 200 && code < 300){ out.sent++; ps.getRange(i + 2, 4, 1, 2).setValues([[JSON.stringify(keys), now]]); } else out.fail++;
+    }
+    drop.reverse().forEach(function(r){ ps.deleteRow(r); });
+  }catch(err){ out.err = String((err && err.message) || err).slice(0, 120); }
+  return out;
+}
+function pushStatus_(){
+  var ps = pushSheet_(false), n = 0, who = {};
+  if(ps && ps.getLastRow() > 1){ ps.getRange(2, 2, ps.getLastRow() - 1, 1).getValues().forEach(function(r){ n++; who[String(r[0])] = 1; }); }
+  return {ok:true, on:pushReady_(), devices:n, members:Object.keys(who).length};
+}
+/* ส่งแจ้งเตือนด่วนถึงทุกเครื่องที่เปิดรับ (เหรัญญิกกดเอง) */
+function pushBroadcast_(){
+  if(!pushReady_()) throw new Error("ระบบแจ้งเตือนยังไม่เปิดใช้งาน — วางโค้ด Apps Script ฉบับใหม่ที่มีกุญแจแจ้งเตือน แล้ว Deploy เวอร์ชันใหม่");
+  var ps = pushSheet_(false); if(!ps || ps.getLastRow() < 2) return {ok:true, sent:0, fail:0, removed:0};
+  var v = ps.getRange(2, 1, ps.getLastRow() - 1, 6).getValues(), jwts = {}, drop = [], sent = 0, fail = 0, now = now_();
+  for(var i = 0; i < v.length && sent < PUSH_MAXSEND; i++){
+    var code; try{ code = pushSend_(String(v[i][2]), jwts); }catch(err){ code = 0; }
+    if(code === 404 || code === 410) drop.push(i + 2);
+    else if(code >= 200 && code < 300){ sent++; ps.getRange(i + 2, 5).setValue(now); } else fail++;
+  }
+  drop.reverse().forEach(function(r){ ps.deleteRow(r); });
+  return {ok:true, sent:sent, fail:fail, removed:drop.length, more:v.length > PUSH_MAXSEND};
+}
+function pushStatus(payload, tok){ auth_(tok); return JSON.stringify(pushStatus_()); }
+function pushBroadcast(payload, tok){ auth_(tok); return JSON.stringify(pushBroadcast_()); }
 
 /* ============ คำขอกู้ออนไลน์จากหน้าสมาชิก ============
    • เป็นเพียงคำขอ — คณะกรรมการเป็นผู้อนุมัติ · เก็บในชีท «คำขอกู้ออนไลน์» และสำรองเป็นไฟล์ลง Google Drive

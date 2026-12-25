@@ -16489,7 +16489,7 @@ async function nwPtlPublish(silent){
     const pay = {members}; if(!C.pubAt && !C.stat) pay.group = JSON.stringify({at:"", text:"", items:[], doc:"", logo:NW_LOGO, perf:[]});
     const r = bkJson(await gas("portalPublish", JSON.stringify(pay))); if(r && r.error) throw new Error(r.error);
     nwPtlPut(P => { P.pubAt = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"}); P.pubN = members.length; P.fmt = 2; });
-    _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : ""));
+    _ptlSt.err = ""; toast(`ส่งข้อมูลให้สมาชิกแล้ว ${r.n || members.length} รายการ` + ((r.big || []).length ? ` · ใหญ่เกิน ส่งไม่ได้ ${r.big.join(", ")}` : "") + (r.push && r.push.sent ? ` · เด้งเตือนมือถือ ${r.push.sent} เครื่อง` : ""));
   }catch(e){ _ptlSt.err = "ส่งข้อมูลไม่สำเร็จ: " + String((e && e.message) || e) + " — ตรวจว่า Deploy Code.gs เวอร์ชันใหม่แล้ว"; if(silent) toast(_ptlSt.err); }
   _ptlSt.busy = ""; nwPtlRedraw();
 }
@@ -16744,6 +16744,38 @@ function nwCtlItems(){
   C.dv.forEach(d => out.dv.push({id:d.id, t:nwRangeLbl(d), s:`หุ้น ${d.rs}% · ดอกเบี้ย ${d.ri}%`, on:d.ok !== false}));
   return out;
 }
+/* แจ้งเตือนมือถือของสมาชิก (Web Push) — สถานะ · ส่งแจ้งเตือนด่วนถึงทุกเครื่อง */
+const NW_PUSH = {st:null, err:"", busy:false, msg:""};
+async function nwPushLoad(){
+  if(NW_PUSH.busy) return; NW_PUSH.busy = true;
+  try{ const r = bkJson(await gas("pushStatus", "")); if(r && r.error) throw new Error(r.error); NW_PUSH.st = r; NW_PUSH.err = ""; }
+  catch(e){ NW_PUSH.err = String((e && e.message) || e); }
+  NW_PUSH.busy = false; if(tab === 60) drawNWCtl();
+}
+function nwPushHTML(){
+  const st = NW_PUSH.st; if(!st && !NW_PUSH.err && !NW_PUSH.busy) setTimeout(nwPushLoad, 50);
+  let top;
+  if(NW_PUSH.err) top = `<span class="pill amb">ยังไม่พร้อม</span> <span class="hint">ดึงสถานะไม่ได้: ${esc(NW_PUSH.err)} — วาง Code.gs ฉบับใหม่แล้ว Deploy เวอร์ชันใหม่</span>`;
+  else if(!st) top = '<span class="hint">กำลังตรวจสถานะ…</span>';
+  else if(!st.on) top = '<span class="pill amb">ยังไม่เปิดใช้</span> <span class="hint">Code.gs ฉบับใหม่ต้องมีกุญแจแจ้งเตือน (อยู่ในไฟล์ส่วนตัว) แล้ว Deploy เวอร์ชันใหม่ จึงจะเปิดให้สมาชิกกดรับแจ้งเตือนได้</span>';
+  else top = `<span class="pill grn">พร้อมใช้งาน</span> <span class="hint">สมาชิกเปิดรับแล้ว <b>${st.members}</b> คน (${st.devices} เครื่อง)</span>`;
+  return `<div class="card" style="border-left:4px solid #E4A11B"><div class="ds-ttl">🔔 แจ้งเตือนเด้งในมือถือสมาชิก</div>
+    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0">${top}</div>
+    <p class="hint" style="margin:4px 0">สมาชิกที่ติดตั้งแอปและกด «เปิดแจ้งเตือน» จะได้รับแจ้งเมื่อมีประกาศ ข่าว ใบเสร็จ หรือปันผลใหม่ — ระบบส่งให้เองหลังกด «ส่งข้อมูลให้สมาชิก» เฉพาะคนที่มีของใหม่ · ข้อความที่เด้งเป็นข้อความกลาง ๆ แล้วแตะเพื่อเปิดอ่านในแอป · เมนูที่ยังไม่ได้อ่านมีตัวเลขสีแดงเสมอ แม้ไม่ได้เปิดแจ้งเตือน</p>
+    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:6px 0 0"><button class="ghost sm" id="pu_re">🔄 ตรวจสถานะ</button>
+      <button class="cta sm" id="pu_all" ${st && st.on && st.devices ? "" : "disabled"}>🚨 แจ้งเตือนด่วนทุกเครื่อง</button>${NW_PUSH.msg ? `<span class="hint">${esc(NW_PUSH.msg)}</span>` : ""}</div></div>`;
+}
+function nwPushBind(){
+  const re = $("pu_re"), all = $("pu_all"); if(!re) return;
+  re.onclick = () => { NW_PUSH.st = null; NW_PUSH.err = ""; NW_PUSH.msg = ""; nwPushLoad(); };
+  all.onclick = async () => {
+    const st = NW_PUSH.st; if(!st || !confirm(`ส่งแจ้งเตือนด่วนถึงทุกเครื่องที่เปิดรับ (${st.devices} เครื่อง ${st.members} คน)?\n\nข้อความที่เด้งเป็นข้อความกลาง ๆ ว่ามีเรื่องใหม่ ให้เปิดแอปอ่าน — ควรลงประกาศหรือข่าวในแอปให้เสร็จก่อนกดส่ง`)) return;
+    all.disabled = true; NW_PUSH.msg = "กำลังส่ง…"; drawNWCtl();
+    try{ const r = bkJson(await gas("pushBroadcast", "")); if(r && r.error) throw new Error(r.error);
+      NW_PUSH.msg = `ส่งแล้ว ${r.sent} เครื่อง` + (r.fail ? ` · ส่งไม่สำเร็จ ${r.fail}` : "") + (r.removed ? ` · เครื่องที่ยกเลิกแล้วลบออก ${r.removed}` : "") + (r.more ? " · เครื่องที่เหลือกดส่งซ้ำอีกครั้ง" : ""); NW_PUSH.st = null; NW_PUSH.busy = false; nwPushLoad(); }
+    catch(e){ NW_PUSH.msg = "ส่งไม่สำเร็จ: " + String((e && e.message) || e); drawNWCtl(); }
+  };
+}
 function nwCtlPv(){
   const f = $("ctl_pv"); if(!f) return; const v = NW_CTL.pv, n = $("ctl_pvn"), ppl = NW.people();
   if(!v){ f.srcdoc = '<meta charset="utf-8"><p style="font-family:sans-serif;padding:16px;color:#555">แตะรายการด้านซ้าย เพื่อดูตัวอย่างหน้าสมาชิก</p>'; n.textContent = ""; return; }
@@ -16822,6 +16854,7 @@ function drawNWCtl(){
       <button class="cta" id="ctl_pub" style="margin-left:auto" ${busy ? "disabled" : ""}>${busy === "pub" ? "กำลังส่ง…" : "📤 ส่งข้อมูลให้สมาชิก"}</button></div>
       ${_ptlSt.err ? `<p class="hint" style="color:#C0202E;margin:6px 0 0"><b>${esc(_ptlSt.err)}</b></p>` : ""}
       <p class="hint" style="margin:6px 0 0">วิธีใช้ ① แตะรายการ ดูตัวอย่างด้านขวา ② ถูกต้องแล้วกด ✅ อนุมัติ — สมาชิกเห็นทันที (ส่งให้เอง) ③ ผิดพลาดกด ↩ ถอนได้ทุกเมื่อ · ปุ่ม «ส่งข้อมูลให้สมาชิก» ใช้เมื่อแก้ตัวเลขรับชำระ/เงินกู้แล้วอยากให้ยอดของสมาชิกอัปเดต</p></div>
+    ${nwPushHTML()}
     <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
       <div class="card" style="flex:1 1 440px;min-width:0;margin:0">
         ${sec("✍ ลายเซ็นประธาน — จะใส่ที่ไหน", "ปกติไม่ใส่เลย (เซ็นสด) · ใส่เมื่อคุณอนุมัติเท่านั้น · ประกาศแต่ละฉบับเลือกที่ปุ่ม «✍» ในแถวประกาศ", sgR)}
@@ -16844,6 +16877,7 @@ function drawNWCtl(){
   el.querySelectorAll("[data-csg]").forEach(b => b.onclick = () => nwSgAnn(b.dataset.csg));
   $("ctl_who").onchange = e => { S.ctlWho = e.target.value; nwCtlPv(); };
   $("ctl_pub").onclick = () => nwPtlPublish(false);
+  nwPushBind();
   $("ctl_news").onclick = () => goTab(51);
   $("ctl_pin").onclick = () => { S.ptlSec = "pin"; goTab(48); };
   $("ctl_dvadd").onclick = () => { S.ptlSec = "ok"; goTab(48); };
@@ -17053,7 +17087,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
