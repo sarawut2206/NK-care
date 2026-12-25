@@ -3423,8 +3423,8 @@ function nwAllTable(x, editable){
 
 /* สรุปแยกประเภท + รวม (กดแถวเพื่อไปที่แท็บประเภทนั้น) */
 /* หุ้นรายสัญญาที่ติดลบ = ถูกหักไปชำระสัญญานั้นมากกว่าที่ฝากเข้า (ทุนเรือนหุ้นของสมาชิกเป็นกองเดียว ดูยอดรวม) — แสดงเป็นข้อความที่เข้าใจง่ายแทนเลขติดลบ */
-const nwShShow = v => v < -0.005 ? `<span class="shneg" title="หักจากหุ้นไปชำระสัญญานี้มากกว่าที่ฝากเข้าสัญญานี้ — หุ้นของสมาชิกเป็นกองเดียวกันทุกสัญญา ให้ดูยอดรวมที่แถวรวมทุกสัญญา">หักไปชำระ ${B(-v)}</span>` : B(v);
-const nwShHint = (k, v) => v < -0.005 ? `${NW_ACCS[k]} (หักไปชำระ ${B0(-v)})` : `${NW_ACCS[k]} ${B0(v)}`;
+const nwShShow = v => v < -0.005 ? `<span class="shneg" title="ช่องนี้ติดลบ เพราะเงินที่หักจากหุ้นมาจ่ายงวดของสัญญานี้ มากกว่าหุ้นที่ฝากเข้าสัญญานี้ — หุ้นของสมาชิกเป็นกองเดียวกันทุกสัญญา ให้ดูยอดหุ้นจริงที่แถว «รวม»">−${B(-v)}<span class="hint" style="display:block;font-weight:400">ใช้หุ้นรวมจ่ายแทน</span></span>` : B(v);
+const nwShHint = (k, v) => v < -0.005 ? `${NW_ACCS[k]} (ติดลบ −${B0(-v)} ใช้หุ้นรวมจ่ายแทน)` : `${NW_ACCS[k]} ${B0(v)}`;
 function nwBreakHTML(x, editable){
   const accs = nwAccts(x).map(a => ({a, st:nwStateA(a), T: a.prod === "free" ? null : nwTimeline(a, true)})), cl = editable ? "amt" : "n";
   const sum = f => r2(accs.reduce((t, o) => t + f(o), 0));
