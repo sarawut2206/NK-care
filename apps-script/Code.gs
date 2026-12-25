@@ -147,6 +147,7 @@ function doPost(e){
       case "portalSetPins": out = portalSetPins_(req.payload);   break;
       case "portalRevoke":  out = portalRevoke_(req.payload);    break;
       case "portalPublish": out = portalPublish_(req.payload);   break;
+      case "prImgPut":      out = prImgPut_(req.payload);        break;
       case "pushStatus":    out = pushStatus_();                 break;
       case "pushBroadcast": out = pushBroadcast_();              break;
       case "newsSet":     out = newsSet_(req.payload);           break;
@@ -175,6 +176,7 @@ function rpc_(fn, args){
       case "portalLoan":       r = portalLoan(a[0], a[1], a[2]);     break;
       case "portalSurvey":     r = portalSurvey(a[0], a[1], a[2]);   break;
       case "portalSurveyOpen": r = portalSurveyOpen(a[0], a[1]);     break;
+      case "portalPrImg":      r = portalPrImg(a[0], a[1], a[2]);    break;
       case "portalPushInfo":   r = portalPushInfo();                 break;
       case "portalPushSub":    r = portalPushSub(a[0], a[1], a[2]);  break;
       case "portalPushOff":    r = portalPushOff(a[0], a[1], a[2]);  break;
@@ -854,6 +856,51 @@ function pushBroadcast_(){
 }
 function pushStatus(payload, tok){ auth_(tok); return JSON.stringify(pushStatus_()); }
 function pushBroadcast(payload, tok){ auth_(tok); return JSON.stringify(pushBroadcast_()); }
+
+/* ============ รูปประชาสัมพันธ์ (โปสเตอร์) ============
+   • เหรัญญิกอัปโหลดรูปจากโปรแกรม เก็บในชีท «_รูปประชาสัมพันธ์» ท่อนละไม่เกิน CHUNK ตัวอักษร (แถวละท่อน: รหัสรูป · ลำดับ · ข้อมูล)
+   • ข้อมูลของสมาชิกแต่ละคนอ้างรูปด้วยรหัส srv:... เท่านั้น (ไม่ฝังรูปซ้ำทุกคน) · สมาชิกที่เข้าสู่ระบบแล้วจึงดึงรูปไปแสดง */
+var SHEET_PRIMG = "_รูปประชาสัมพันธ์", PRIMG_MAX = 900000;
+function prImgSheet_(create){
+  var sh = ss_().getSheetByName(SHEET_PRIMG);
+  if(!sh && create){
+    sh = ss_().insertSheet(SHEET_PRIMG);
+    sh.getRange(1, 1, sh.getMaxRows(), 3).setNumberFormat("@");
+    sh.getRange(1, 1, 1, 3).setValues([["รหัสรูป", "ลำดับท่อน", "ข้อมูลรูป (ห้ามแก้)"]]).setFontWeight("bold");
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+function prImgPut_(payload){
+  var o = (typeof payload === "string") ? JSON.parse(payload) : payload;
+  var id = String((o && o.id) || ""), img = String((o && o.img) || "");
+  if(!/^[A-Za-z0-9]{3,24}$/.test(id)) throw new Error("รหัสรูปไม่ถูกต้อง");
+  if(!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(img)) throw new Error("ไฟล์รูปไม่ถูกต้อง");
+  if(img.length > PRIMG_MAX) throw new Error("รูปใหญ่เกินไป");
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(30000)) throw new Error("ระบบกำลังทำงานอยู่ ลองใหม่อีกครั้ง");
+  try{
+    var sh = prImgSheet_(true), last = sh.getLastRow(), i;
+    if(last > 1){ var ids = sh.getRange(2, 1, last - 1, 1).getValues(); for(i = ids.length - 1; i >= 0; i--) if(String(ids[i][0]) === id) sh.deleteRow(i + 2); }
+    var rows = [], k = 0; for(i = 0; i < img.length; i += CHUNK) rows.push([id, String(k++), "|" + img.substr(i, CHUNK)]);
+    var rg = sh.getRange(sh.getLastRow() + 1, 1, rows.length, 3); rg.setNumberFormat("@"); rg.setValues(rows);
+    SpreadsheetApp.flush();
+    return {ok:true, id:id, n:rows.length};
+  } finally { lock.releaseLock(); }
+}
+function prImgGet_(id){
+  var sh = prImgSheet_(false); id = String(id || ""); if(!sh || sh.getLastRow() < 2 || !/^[A-Za-z0-9]{3,24}$/.test(id)) return "";
+  var v = sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues(), parts = [];
+  v.forEach(function(r){ if(String(r[0]) === id) parts[+r[1]] = String(r[2]).slice(1); });
+  return parts.join("");
+}
+function prImgPut(payload, tok){ auth_(tok); return JSON.stringify(prImgPut_(payload)); }
+function portalPrImg(no, pin, id){
+  no = fClean_(no, 20); pin = String(pin || "").replace(/\D/g, "");
+  var sh = ptlSheet_(false); if(!sh || !no || no === "_group" || pin.length !== 6) return JSON.stringify({error:"ข้อมูลไม่ครบ ลองเข้าสู่ระบบใหม่"});
+  var map = ptlRows_(sh), r = map[no]; if(!r) return JSON.stringify({error:"ไม่พบสมาชิก"});
+  var bad = ptlCheck_(sh, r, sh.getRange(r, 1, 1, PTL_FIX).getValues()[0], no, pin); if(bad) return JSON.stringify({error:bad});
+  return JSON.stringify({ok:true, img:prImgGet_(id)});
+}
 
 /* ============ คำขอกู้ออนไลน์จากหน้าสมาชิก ============
    • เป็นเพียงคำขอ — คณะกรรมการเป็นผู้อนุมัติ · เก็บในชีท «คำขอกู้ออนไลน์» และสำรองเป็นไฟล์ลง Google Drive

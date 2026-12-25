@@ -651,7 +651,7 @@ function fatal(t){ $("fatal").textContent = t; show("fatal", true); show("login"
 /* เปิดจาก nk-care.online (ไม่ใช่หน้า /exec): ทำให้ google.script.run ใช้งานได้ โดยส่งคำสั่งไปที่เซิร์ฟเวอร์ Apps Script ด้วย POST — ถ้าเซิร์ฟเวอร์ยังไม่ได้อัปเดตหรือเชื่อมไม่ได้ พาไปหน้าเดิมให้เอง */
 var GAS_EXEC = "https:\/\/script.google.com\/a\/macros\/nk.ac.th\/s\/AKfycbznwpyTNOCbL1srUObf_8_HMHNYxSpKpF0ZvUQ6ShmhvGda-GeD-ithjJHFshcdX9hB2A\/exec";
 if(typeof google === "undefined" || !google.script || !google.script.run){
-  var RPC_OK = {portalLogin:1, portalNewsOpen:1, portalNews:1, portalAck:1, portalLoan:1, portalSurvey:1, portalSurveyOpen:1, memberFormInfo:1, memberSubmit:1, portalPushInfo:1, portalPushSub:1, portalPushOff:1};
+  var RPC_OK = {portalLogin:1, portalNewsOpen:1, portalNews:1, portalAck:1, portalLoan:1, portalSurvey:1, portalSurveyOpen:1, memberFormInfo:1, memberSubmit:1, portalPushInfo:1, portalPushSub:1, portalPushOff:1, portalPrImg:1};
   var rpcCall = function(fn, args){
     return fetch(GAS_EXEC, {method:"POST", body:JSON.stringify({action:"rpc", fn:fn, args:args}), credentials:"omit", referrerPolicy:"no-referrer"})
       .then(function(r){ return r.json(); })
@@ -821,6 +821,19 @@ function pushBar(){
       sub.unsubscribe().then(function(){ pushFlag(false); pushBar(); }, function(){ pushBar(); }); };
   }
 }
+/* รูปที่เก็บไว้ที่เซิร์ฟเวอร์ (อ้างด้วย srv:รหัส) — ดึงมาแสดงหลังเข้าสู่ระบบ */
+var SRVIMG = {};
+function srvFill(root){
+  if(!D || !KEY) return;
+  [].forEach.call(document.querySelectorAll("#" + root + ' img[src^="srv:"]'), function(im){
+    var id = im.getAttribute("src").slice(4), no = D.me.no;
+    function put(u){ if(u && im.isConnected) im.src = u; }
+    if(SRVIMG[id]) return put(SRVIMG[id]);
+    im.removeAttribute("src"); im.style.minHeight = "120px"; im.style.background = "#EAF1FD";
+    google.script.run.withSuccessHandler(function(r){ var j; try{ j = JSON.parse(r); }catch(x){ return; } if(j && j.img){ SRVIMG[id] = j.img; im.style.minHeight = ""; put(j.img); } })
+      .withFailureHandler(function(){}).portalPrImg(no, KEY, id);
+  });
+}
 function drawAn(){
   var L = anList(), nw = anNew().map(function(a){ return a.k; });
   anBadge();
@@ -829,7 +842,7 @@ function drawAn(){
     return '<div class="ab" id="ab' + i + '"><div class="card anc"><img class="aic" alt="" src="' + AN_IC + '"><span class="tt"><b>' + esc(a.lbl) + (nw.indexOf(a.k) >= 0 ? '<span class="new">ใหม่</span>' : '') + '</b>' + esc(a.title) + '<span class="m" style="display:block">ประกาศ ณ วันที่ ' + esc(a.d) + '</span></span></div>'
       + '<div class="bar noprint"><button class="pri" data-img="d_an' + i + '" data-np="1" data-nm="' + esc(a.lbl) + '">🔍 อ่านเต็มจอ / บันทึกเป็นรูป</button><button class="gh" data-pa="' + i + '">🖨 พิมพ์ / PDF</button></div>'
       + wrapDoc(a.html, "d_an" + i) + '</div>'; }).join("");
-  bindImg("v_an");
+  srvFill("v_an"); bindImg("v_an");
   [].forEach.call(document.querySelectorAll("#v_an [data-pa]"), function(b){ b.onclick = function(){ var ab = $("ab" + b.dataset.pa); ab.classList.add("pas"); document.body.classList.add("pa"); window.print(); document.body.classList.remove("pa"); ab.classList.remove("pas"); }; });
   [].forEach.call(document.querySelectorAll("#v_an .dwrap"), function(w){ w.onclick = function(){ var bt = w.parentNode.querySelector("[data-img]"); if(bt) bt.click(); }; });
   fit();
@@ -841,7 +854,8 @@ function drawPr(){
   $("v_pr").innerHTML = '<div class="card"><h2><span class="ico">📢</span><span>ประชาสัมพันธ์<br><span class="rcn">ข่าวสารจาก กบข.นข. · แตะรูปเพื่อขยายและบันทึก</span></span></h2></div>' + L.map(function(a, i){
     return '<div class="card prc"><h2 style="margin-bottom:6px">' + esc(a.title) + '</h2>' + (a.at ? '<p class="hint" style="margin:0 0 6px">' + esc(a.at) + '</p>' : '')
       + (a.note ? '<p style="margin:0 0 10px">' + esc(a.note) + '</p>' : '') + '<img class="nwimg" data-pri="' + i + '" alt="' + esc(a.title) + '" src="' + esc(a.img) + '"><p class="hint">🔍 แตะรูปเพื่อขยาย · แตะค้างเพื่อบันทึก</p></div>'; }).join("");
-  [].forEach.call(document.querySelectorAll("#v_pr [data-pri]"), function(im){ im.onclick = function(){ showImg(im.src, L[+im.dataset.pri].title); }; });
+  srvFill("v_pr");
+  [].forEach.call(document.querySelectorAll("#v_pr [data-pri]"), function(im){ im.onclick = function(){ if(im.src) showImg(im.src, L[+im.dataset.pri].title); }; });
 }
 function anPopClose(){ var o = $("anpop"); if(o) o.remove(); }
 function anAuto(){

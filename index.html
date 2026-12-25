@@ -16484,7 +16484,8 @@ async function nwPtlPublish(silent){
   if(!silent && !confirm("ส่งข้อมูลให้สมาชิกทุกคนเห็นตอนนี้? (ใบเสร็จที่อนุมัติแล้ว " + C.rcOk.length + " เดือน · ปันผลที่อนุมัติแล้ว " + C.dvOk.length + " รอบ)")) return;
   _ptlSt.busy = "pub"; if(!silent) nwPtlRedraw();
   try{
-    const members = NW.people().map(x => ({no:x.no, json:JSON.stringify(nwPtlMember(x, C))}));
+    const srvMap = nwPrList().filter(a => a.srv && /^data:/.test(a.img || "")).map(a => [a.img, "srv:" + a.srv]);
+    const members = NW.people().map(x => { let j = JSON.stringify(nwPtlMember(x, C)); srvMap.forEach(m => { j = j.split(m[0]).join(m[1]); }); return {no:x.no, json:j}; });
     /* ตัวเลขกลุ่มไม่ส่งตามไปเอง — สมาชิกเห็นชุดที่อนุมัติล่าสุด · ครั้งแรกสุดส่งแค่โลโก้ให้ใบเสร็จ */
     const pay = {members}; if(!C.pubAt && !C.stat) pay.group = JSON.stringify({at:"", text:"", items:[], doc:"", logo:NW_LOGO, perf:[]});
     const r = bkJson(await gas("portalPublish", JSON.stringify(pay))); if(r && r.error) throw new Error(r.error);
@@ -16898,7 +16899,9 @@ function drawNWPr(){
     ${e ? `<div class="card" id="pr_ed"><div class="eyebrow">${e.isNew ? "รายการใหม่" : "แก้ไขรายการ"}</div>
       <label class="hint" style="display:block">หัวข้อ<input id="pr_t" value="${esc(e.title)}" style="width:100%"></label>
       <label class="hint" style="display:block;margin-top:8px">ข้อความสั้นๆ ใต้รูป<textarea id="pr_n" rows="3" style="width:100%">${esc(e.note)}</textarea></label>
-      <label class="hint" style="display:block;margin-top:8px">ลิงก์รูปโปสเตอร์ (รูปที่อยู่บนเว็บไซต์ของกลุ่ม)<input id="pr_i" value="${esc(e.img)}" style="width:100%"></label>
+      <div class="hint" style="margin-top:8px">รูปโปสเตอร์</div>
+      <div class="bar" style="gap:8px;flex-wrap:wrap;margin:4px 0 0"><button class="cta sm" id="pr_up">📷 เลือกรูปจากเครื่อง</button><input type="file" id="pr_f" accept="image/jpeg,image/png,image/webp" style="display:none"><span class="hint" id="pr_un" style="margin:0">${/^data:/.test(e.img) ? "เลือกรูปแล้ว — กด «บันทึก» เพื่ออัปโหลดขึ้นระบบ" : "ใช้ได้ทั้งไฟล์ภาพ JPG/PNG จากเครื่อง หรือวางลิงก์รูปด้านล่าง"}</span></div>
+      <label class="hint" style="display:block;margin-top:8px">หรือวางลิงก์รูป (ถ้ารูปอยู่บนเว็บอยู่แล้ว)<input id="pr_i" value="${/^data:/.test(e.img) ? "" : esc(e.img)}" placeholder="วางลิงก์รูปที่นี่" style="width:100%"></label>
       ${e.img ? `<img src="${esc(e.img)}" alt="" style="max-width:200px;border:1px solid var(--rule);border-radius:8px;margin-top:6px">` : ""}
       <label class="hint" style="display:block;margin-top:8px">โชว์ที่ (เปลี่ยนได้ตอนอนุมัติ)<select id="pr_d" style="width:auto"><option value="pr" ${e.dest !== "an" ? "selected" : ""}>${NW_PRD.pr}</option><option value="an" ${e.dest === "an" ? "selected" : ""}>${NW_PRD.an}</option></select></label>
       <div class="bar" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button id="pr_save">✓ บันทึก</button><button class="ghost" id="pr_close">ปิด</button></div></div>` : ""}
@@ -16919,10 +16922,26 @@ function drawNWPr(){
   el.querySelectorAll("[data-prdel]").forEach(b => b.onclick = () => { const a = nwPrList().find(q => q.id === b.dataset.prdel); if(!confirm(`ลบรายการ «${a.title}» ?`)) return; nwPrSave(nwPrList().filter(q => q.id !== a.id)); drawNWPr(); });
   el.querySelectorAll("[data-prz]").forEach(i => i.onclick = () => window.open(i.src, "_blank"));
   if(!e) return;
-  ["pr_t", "pr_n", "pr_i", "pr_d"].forEach(id => $(id).oninput = $(id).onchange = () => { S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, img:$("pr_i").value.trim(), dest:$("pr_d").value}); });
+  const prImg = () => { const u = $("pr_i").value.trim(); return u || (/^data:/.test(S.prEdit.img || "") ? S.prEdit.img : ""); };
+  ["pr_t", "pr_n", "pr_i", "pr_d"].forEach(id => $(id).oninput = $(id).onchange = () => { const typed = $("pr_i").value.trim(); S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, img:prImg(), dest:$("pr_d").value}, id === "pr_i" && typed ? {srv:""} : {}); });
+  $("pr_up").onclick = () => $("pr_f").click();
+  $("pr_f").onchange = () => { const f = $("pr_f").files[0]; if(!f) return;
+    if(String(f.type).indexOf("image") !== 0){ alert("เลือกไฟล์รูปภาพเท่านั้น (JPG หรือ PNG)"); return; }
+    const im = new Image(), u = URL.createObjectURL(f);
+    im.onload = () => { URL.revokeObjectURL(u); const W = 1400, k = Math.min(1, W / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      let q = 0.86, out = c.toDataURL("image/jpeg", q); while(out.length > 700000 && q > 0.4){ q -= 0.08; out = c.toDataURL("image/jpeg", q); }
+      if(out.length > 850000){ alert("รูปใหญ่เกินไป ลองย่อรูปก่อนแล้วเลือกใหม่"); return; }
+      S.prEdit = Object.assign({}, S.prEdit, {title:$("pr_t").value, note:$("pr_n").value, dest:$("pr_d").value, img:out, srv:""}); drawNWPr(); const cc = $("pr_ed"); if(cc) cc.scrollIntoView({behavior:"smooth", block:"start"}); };
+    im.onerror = () => { URL.revokeObjectURL(u); alert("เปิดไฟล์รูปนี้ไม่ได้ ลองไฟล์อื่น"); }; im.src = u; };
   $("pr_close").onclick = () => { S.prEdit = null; drawNWPr(); };
-  $("pr_save").onclick = () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:$("pr_n").value.trim(), img:$("pr_i").value.trim(), dest:$("pr_d").value}); delete x.isNew;
-    if(!x.title){ alert("กรุณาใส่หัวข้อ"); return; } if(!x.img){ alert("กรุณาใส่ลิงก์รูปโปสเตอร์"); return; }
+  $("pr_save").onclick = async () => { const x = Object.assign({}, S.prEdit, {title:$("pr_t").value.trim(), note:$("pr_n").value.trim(), img:prImg(), dest:$("pr_d").value}); delete x.isNew;
+    if(!x.title){ alert("กรุณาใส่หัวข้อ"); return; } if(!x.img){ alert("กรุณาเลือกรูปโปสเตอร์ หรือวางลิงก์รูป"); return; }
+    if(/^data:/.test(x.img) && !x.srv){      // รูปจากเครื่อง → เก็บที่เซิร์ฟเวอร์ ข้อมูลสมาชิกอ้างด้วยรหัสสั้น ๆ
+      const b = $("pr_save"); b.disabled = true; b.textContent = "กำลังอัปโหลดรูป…";
+      try{ const id = "I" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), r = bkJson(await gas("prImgPut", JSON.stringify({id, img:x.img}))); if(r && r.error) throw new Error(r.error); x.srv = id; }
+      catch(e){ b.disabled = false; b.textContent = "✓ บันทึก"; alert("อัปโหลดรูปขึ้นระบบไม่สำเร็จ: " + String((e && e.message) || e) + "\n\nถ้าเพิ่งอัปเดตโปรแกรม ต้องวาง Code.gs ฉบับใหม่ใน Apps Script แล้ว Deploy เวอร์ชันใหม่ก่อน"); return; }
+    }
     nwPrSave(nwPrList().filter(a => a.id !== x.id).concat([x])); S.prEdit = null; drawNWPr(); };
 }
 
@@ -17087,7 +17106,7 @@ function getTok(force){
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "prImgPut", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
