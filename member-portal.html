@@ -665,7 +665,7 @@ if(typeof google === "undefined" || !google.script || !google.script.run){
 }
 if(typeof google === "undefined" || !google.script || !google.script.run) fatal("หน้านี้ต้องเปิดจากลิงก์ที่เหรัญญิกส่งให้เท่านั้น");
 
-var REM_KEY = "nkRem1", AUTO = false;
+var REM_KEY = "nkRem1", AUTO = false, RAWJ = "", RFAT = 0;
 function remGet(){ try{ var c = JSON.parse(localStorage.getItem(REM_KEY) || "null"); if(c && c.no && c.pin && Date.now() - c.at < 60 * 864e5) return c; }catch(x){} return null; }
 function bootOff(){ var b = $("boot"); if(b) b.className = "hide"; }
 setTimeout(bootOff, 9000);
@@ -680,7 +680,7 @@ function login(){
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
     if(j.error){ e.textContent = j.error; show("err", true); $("pin").value = ""; if(AUTO) remClear(); AUTO = false; return; }
     AUTO = false; try{ if($("rem").checked) localStorage.setItem(REM_KEY, JSON.stringify({no:no, pin:pin, at:Date.now()})); else localStorage.removeItem(REM_KEY); }catch(x){}
-    $("pin").value = ""; D = j; KEY = pin; start(); if(window.spOpen) spOpen();
+    $("pin").value = ""; D = j; RAWJ = r; RFAT = Date.now(); KEY = pin; start(); if(window.spOpen) spOpen();
   }).withFailureHandler(function(x){ bootOff(); b.disabled = false; b.textContent = "เข้าสู่ระบบ ›"; e.textContent = "เชื่อมต่อไม่สำเร็จ: " + ((x && x.message) || x); show("err", true); }).portalLogin(no, pin);
 }
 $("go").onclick = login;
@@ -747,7 +747,7 @@ function nbKeys(){
 }
 function nbSeen(){
   var s = null; try{ s = JSON.parse(localStorage.getItem(nbKey()) || "null"); }catch(e){}
-  if(!s){ var k = nbKeys(); s = {pr:[], nt:[], rc:k.rc, dv:k.dv}; try{ localStorage.setItem(nbKey(), JSON.stringify(s)); }catch(e){} }
+  if(!s){ var k = nbKeys(), m = (D && D.me) || {}, old = function(pre, L, f){ return L.filter(function(a){ return !(a.at && Date.now() - a.at < 12096e5); }).map(function(a){ return pre + f(a); }); }; s = {pr:[], nt:[], rc:old("rc:", m.rc || [], function(a){ return a.p; }), dv:old("dv:", m.dv || [], function(a){ return a.id; })}; try{ localStorage.setItem(nbKey(), JSON.stringify(s)); }catch(e){} }
   return s;
 }
 function nbCount(t){
@@ -1012,6 +1012,16 @@ function start(){
   svpClose(); show("login", false); show("app", true); document.body.classList.add("in"); touch(); tab("me"); drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); drawMe(); lnTab(); svTab();
   newsStart(); nbBadge(); pushBar();
 }
+/* กลับมาเปิดแอปแล้วโหลดข้อมูลใหม่เงียบ ๆ — ใบเสร็จ/ประกาศที่เหรัญญิกเพิ่งอนุมัติจะขึ้นเลขที่เมนูเลย ไม่ต้องออกแล้วเข้าใหม่ */
+function refreshData(){
+  if(!D || !KEY || document.hidden || Date.now() - RFAT < 90000) return; RFAT = Date.now();
+  google.script.run.withSuccessHandler(function(r){
+    if(!D || r === RAWJ) return; var j; try{ j = JSON.parse(r); }catch(x){ return; } if(!j || j.error || !j.me) return;
+    RAWJ = r; D = j; drawSt(); drawAn(); drawPr(); drawNt(); drawRc(); drawDv(); nbBadge();
+  }).withFailureHandler(function(){}).portalLogin(D.me.no, KEY);
+}
+document.addEventListener("visibilitychange", function(){ if(!document.hidden) refreshData(); });
+window.addEventListener("focus", refreshData);
 function lnTab(){ document.querySelector('.tabs [data-t="ln"]').classList[D ? "remove" : "add"]("hide"); drawLn(); }
 function tab(t){ CUR = t; if(D){ newsBar(); if(t === "ag" && D.news){ drawAg(); if(!D.news.img) newsNeed(function(x){ var e = $("agwait"); if(e) e.textContent = x; }); } } ["st", "nt", "an", "pr", "ag", "rc", "dv", "me", "ln", "sv"].forEach(function(k){ show("v_" + k, k === t); }); if(t === "an" && D) anSeen(); if(D && NB_TABS.indexOf(t) >= 0){ if(t === "nt") drawNt(); nbMark(t); } document.querySelectorAll(".tabs button").forEach(function(b){ b.classList[b.dataset.t === t ? "add" : "remove"]("on"); }); window.scrollTo(0, 0); fit(); }
 document.querySelectorAll(".tabs button").forEach(function(b){ b.onclick = function(){ tab(b.dataset.t); }; });

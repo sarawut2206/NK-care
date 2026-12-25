@@ -16359,13 +16359,13 @@ const nwPtlPut = fn => { if(!S.nw) return; S.nw.portal = S.nw.portal || {}; fn(S
 function nwPtlMig(){ const P = (S.nw && S.nw.portal) || {}; if(!S.nw || Array.isArray(P.rcOk)) return;
   const a = [], lp = nwLastPaidP(); if(P.pubAt && lp){ let up = P.upto && pNum(P.upto) <= pNum(nwCurP()) ? P.upto : nwCurP(); if(pNum(up) > pNum(lp)) up = lp; for(let n = pNum(P_ANCHOR); n <= pNum(up); n++) a.push(pFrom(n)); }
   nwPtlPut(Q => { Q.rcOk = a; }); }
-function nwPtlSetRc(p, on){ nwPtlMig(); nwPtlPut(P => { const m = new Set(P.rcOk || []); if(on) m.add(p); else { m.delete(p); if(P.rcOne) delete P.rcOne[p]; } P.rcOk = [...m].sort(); }); setTimeout(() => nwPtlPublish(true), 200); }
+function nwPtlSetRc(p, on){ nwPtlMig(); nwPtlPut(P => { const m = new Set(P.rcOk || []); if(on){ m.add(p); (P.rcAt = P.rcAt || {})[p] = Date.now(); } else { m.delete(p); if(P.rcOne) delete P.rcOne[p]; } P.rcOk = [...m].sort(); }); setTimeout(() => nwPtlPublish(true), 200); }
 /* อนุมัติใบเสร็จรายคน: rcOk = เดือนที่อนุมัติให้ทุกคน · rcOne[เดือน] = เลขสมาชิกที่อนุมัติรายคน */
 const nwPtlSeen = (no, p, C) => C.rcOk.includes(p) || (C.rcOne[p] || []).includes(no);
 function nwPtlSetRcNos(p, nos, on){
   nwPtlMig(); nwPtlPut(P => {
     const all = (P.rcOk || []).includes(p); P.rcOne = P.rcOne || {};
-    if(on){ if(all) return; P.rcOne[p] = [...new Set((P.rcOne[p] || []).concat(nos))].sort(); }
+    if(on){ if(all) return; P.rcOne[p] = [...new Set((P.rcOne[p] || []).concat(nos))].sort(); (P.rcAt = P.rcAt || {})[p] = Date.now(); }
     else {
       const base = all ? NW.people().map(x => x.no) : (P.rcOne[p] || []);
       if(all) P.rcOk = P.rcOk.filter(q => q !== p);
@@ -16388,7 +16388,7 @@ function nwPtlMonSnap(p, C){
   return {p, t:nwPFull(p), at:thDay(nwToday()), rows:NW_PTL_MON.filter(([k]) => C.mon[k] !== false).map(([k, l]) => [l, B0(d[k])])};
 }
 const nwPtlPerfList = o => Object.keys(o || {}).sort((a, b) => pNum(b) - pNum(a)).map(k => o[k]);
-function nwPtlSetDv(id, on){ nwPtlPut(P => { P.dv = nwPtlCfg().dv.map(d => d.id === id ? Object.assign({}, d, {ok:on}) : d); }); setTimeout(() => nwPtlPublish(true), 200); }
+function nwPtlSetDv(id, on){ nwPtlPut(P => { P.dv = nwPtlCfg().dv.map(d => d.id === id ? Object.assign({}, d, on ? {ok:on, okAt:Date.now()} : {ok:on}) : d); }); setTimeout(() => nwPtlPublish(true), 200); }
 let _ptlFmtTried = false, _ptlSt = {rows:{}, at:"", err:"", busy:""}, _ptlAutoT = 0;
 /* รหัสเข้าที่ออกแล้วเก็บไว้ในข้อมูลของโปรแกรม แสดงได้ตลอดจนกว่าจะออกรหัสใหม่หรือยกเลิก (เซิร์ฟเวอร์เก็บเฉพาะแบบแฮช) */
 const nwPtlPins = () => (S.nw && S.nw.portal && S.nw.portal.pins) || {};
@@ -16438,8 +16438,8 @@ function nwPtlCon(x, a, p){
 }
 const nwAnnItem = a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:nwAnnDay(a.pd || a.d || nwToday()), title:a.title, at:a.pub, html:nwPtlMin(nwAnnDoc(a, true))});
 function nwPtlMember(x, C){
-  const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), html:nwPtlMin(nwRcDoc(x, p))}); });
-  const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, html:nwPtlMin(nwSumDoc(x, D))}; });
+  const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, html:nwPtlMin(nwRcDoc(x, p))}); });
+  const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, at:+d.okAt || 0, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
