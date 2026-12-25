@@ -9386,6 +9386,27 @@ function nwNmParse(r){
   const nm = String(r.name || "").replace("(ไม่ระบุชื่อ)", "").trim(), t0 = nm.split(" ")[0], hasPre = NW_PRE.includes(t0) && nm.indexOf(" ") > 0;
   return {id:r.id, ts:r.ts, pre:hasPre ? t0 : "", name:hasPre ? nm.slice(t0.length).trim() : nm, refNo:sp > 0 ? rf.slice(0, sp) : rf, refName:sp > 0 ? rf.slice(sp + 1) : "", f, note:m ? nt.slice(m[0].length) : nt};
 }
+/* เด้งเตือนผู้สมัครออนไลน์ใหม่เองโดยไม่ต้องกดดึง: ตรวจทุก 2 นาที → ป้ายตัวเลขที่เมนู + ป้ายเด้งมุมจอ + ตัวเลขบนชื่อแท็บ */
+const apSeen = () => { try{ return JSON.parse(localStorage.getItem("kbk_ap_seen") || "[]"); }catch(e){ return []; } };
+const apIds = () => (NW_AP.nm || []).map(q => "n:" + q.id).concat((NW_AP.list || []).filter(q => q.st !== "ติดต่อแล้ว").map(q => "w:" + q.id));
+function apSetSeen(){ try{ localStorage.setItem("kbk_ap_seen", JSON.stringify(apIds().concat(apSeen()).slice(0, 200))); }catch(e){} }
+function apOpen(){ const p = $("ap_pop"); if(p) p.remove(); apSetSeen(); goTab(38); }
+function apBadge(){
+  const ids = apIds(), n = ids.length;
+  [document.querySelector('#navtop .ng[data-g="mb"] .grp-ic'), document.querySelector('nav b[data-t="38"] .grp-ic')].forEach(el => { if(!el) return;
+    let d = el.querySelector(".ap-dot"); if(!n){ if(d) d.remove(); return; }
+    if(!d){ d = document.createElement("i"); d.className = "ap-dot"; d.style.cssText = "position:absolute;margin:-9px 0 0 -2px;min-width:17px;height:17px;border-radius:9px;background:#C8323C;color:#fff;font:700 11px/17px sans-serif;text-align:center;font-style:normal;padding:0 3px"; el.appendChild(d); }
+    d.textContent = n; });
+  if(tab === 38) apSetSeen();
+  const seen = apSeen(), fresh = ids.filter(k => seen.indexOf(k) < 0), nn = (NW_AP.nm || []).filter(q => fresh.indexOf("n:" + q.id) >= 0), ww = (NW_AP.list || []).filter(q => fresh.indexOf("w:" + q.id) >= 0);
+  document.title = document.title.replace(/^\(\d+\) /, ""); if(fresh.length) document.title = "(" + fresh.length + ") " + document.title;
+  let p = $("ap_pop"); if(!fresh.length){ if(p) p.remove(); return; }
+  if(!p){ p = document.createElement("div"); p.id = "ap_pop"; p.className = "noprint"; p.style.cssText = "position:fixed;right:14px;bottom:" + ($("ol_pop") ? "150px" : "14px") + ";z-index:998;max-width:min(360px,calc(100vw - 28px));background:#fff;color:#0B2C6B;border:2px solid #0F6B4A;border-radius:14px;padding:12px 16px;box-shadow:0 8px 30px rgba(11,44,107,.28);display:flex;flex-direction:column;gap:4px"; document.body.appendChild(p); }
+  const nm = q => esc(((q.pre || "") + " " + (q.name || "")).trim() || "ยังไม่ระบุชื่อ");
+  p.innerHTML = `<b style="font-size:16px">🆕 มีผู้สมัครออนไลน์เข้ามาใหม่ ${fresh.length} ราย</b>${nn.slice(0, 3).map(q => `<div style="font-size:13px">ใบสมัครสมาชิก · ${nm(q)}</div>`).concat(ww.slice(0, 3 - Math.min(3, nn.length)).map(q => `<div style="font-size:13px">สนใจสมัครจากเว็บไซต์ · ${esc(((q.pre && q.pre !== "อื่น ๆ" ? q.pre : "") + q.name).trim())}</div>`)).join("")}
+    <div style="display:flex;gap:8px;margin-top:8px"><button id="ap_go">ดูผู้สมัคร</button><button class="ghost" id="ap_later">ภายหลัง</button></div>`;
+  $("ap_go").onclick = apOpen; $("ap_later").onclick = () => { apSetSeen(); p.remove(); document.title = document.title.replace(/^\(\d+\) /, ""); };
+}
 function nmHTML(){
   const L = NW_AP.nm || [];
   return `<div class="card" style="border-left:4px solid #0F6B4A"><div class="ds-ttl">🆕 ให้ผู้สมัครกรอกใบสมัครเองผ่านลิงก์${L.length ? ` · รอตรวจ ${L.length} ราย` : ""}</div>
@@ -9407,11 +9428,13 @@ async function apPoll(manual){
   try{ const m = bkJson(await gas("memberInbox", "")); NW_AP.nm = ((m && m.list) || []).filter(r => r.no === "ใหม่").map(nwNmParse); NW_AP.nmErr = ""; }
   catch(e){ NW_AP.nmErr = String((e && e.message) || e); }
   NW_AP.busy = false;
-  if(tab === 38){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); }
+  const sig = apIds().join("|"), changed = sig !== NW_AP.sig; NW_AP.sig = sig; apBadge();
+  const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !(ae.id === "ap_re" || ae.id === "nm_re");
+  if(tab === 38 && (manual || (changed && !typing))){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); }
   if(manual && !NW_AP.err) toast(NW_AP.list.length || (NW_AP.nm || []).length ? `มีผู้สนใจสมัคร ${NW_AP.list.length} ราย` : "ยังไม่มีผู้สมัครใหม่จากเว็บไซต์");
 }
 async function apMark(ids, status){
-  try{ await gas("applyMark", JSON.stringify({ids, status})); NW_AP.list = NW_AP.list.filter(q => !ids.includes(q.id) || status === "ติดต่อแล้ว").map(q => ids.includes(q.id) ? Object.assign({}, q, {st:status}) : q); }
+  try{ await gas("applyMark", JSON.stringify({ids, status})); NW_AP.list = NW_AP.list.filter(q => !ids.includes(q.id) || status === "ติดต่อแล้ว").map(q => ids.includes(q.id) ? Object.assign({}, q, {st:status}) : q); apBadge(); }
   catch(e){ alert("บันทึกสถานะไม่ได้: " + String((e && e.message) || e)); }
   if(tab === 38){ const y = window.scrollY; drawNWJoin(); window.scrollTo(0, y); }
 }
@@ -9470,7 +9493,7 @@ function drawNWJoin(){
       benName:F["ben.name"] || "", benRel:F["ben.rel"] || "", benTel:F["ben.tel"] || "", ecName:F["ec.name"] || "", ecTel:F["ec.tel"] || "", note:q.note || "", ref:NW.person(q.refNo) ? q.refNo : "", mfid:q.id});
     drawNWJoin(); window.scrollTo(0, 0); toast("ใส่ข้อมูลผู้สมัครในฟอร์มแล้ว ตรวจและกรอกหุ้นแรกเข้าต่อได้เลย"); });
   el.querySelectorAll("[data-nmskip]").forEach(b => b.onclick = async () => { if(!confirm("ข้ามใบสมัครนี้ (ซ่อนจากรายการ ข้อมูลยังอยู่ในชีท)?")) return; const id = b.dataset.nmskip;
-    try{ await gas("memberMark", {ids:[id], status:"ข้าม"}); NW_AP.nm = (NW_AP.nm || []).filter(q => q.id !== id); }catch(e){ alert("บันทึกสถานะไม่ได้: " + String((e && e.message) || e)); } drawNWJoin(); });
+    try{ await gas("memberMark", {ids:[id], status:"ข้าม"}); NW_AP.nm = (NW_AP.nm || []).filter(q => q.id !== id); apBadge(); }catch(e){ alert("บันทึกสถานะไม่ได้: " + String((e && e.message) || e)); } drawNWJoin(); });
   el.querySelectorAll("[data-apuse]").forEach(b => b.onclick = () => { const q = NW_AP.list.find(z => z.id === b.dataset.apuse); if(!q) return;
     S.njoin = Object.assign(nwJoinDef(), {pre:NW_PRE.includes(q.pre) ? q.pre : "นาย", name:q.name, tel:q.tel, line:q.line, apid:q.id}); drawNWJoin(); window.scrollTo(0, 0); toast("ใส่ข้อมูลในฟอร์มแล้ว กรอกส่วนที่เหลือต่อได้เลย"); });
   el.querySelectorAll("[data-apok]").forEach(b => b.onclick = () => apMark([b.dataset.apok], "ติดต่อแล้ว"));
@@ -9500,7 +9523,7 @@ function drawNWJoin(){
     if(typeof DB !== "undefined" && DB.members && !DB.members.some(m => m.no === no)) DB.members.push({no, name, share:0});
     if(d0 > 0) NW.set(no, nwPOfDate(jd), "free", {sh:d0, m:d0, d:jd, note:"หุ้นแรกเข้า (สมัครสมาชิก)"});
     if(f.apid){ const aid = f.apid; apMark([aid], "นำเข้าแล้ว"); }
-    if(f.mfid){ const mid = f.mfid; NW_AP.nm = (NW_AP.nm || []).filter(q => q.id !== mid); gas("memberMark", {ids:[mid], status:"นำเข้าแล้ว"}).catch(() => toast("บันทึกสมาชิกแล้ว แต่ทำเครื่องหมายใบสมัครในชีทไม่สำเร็จ")); }
+    if(f.mfid){ const mid = f.mfid; NW_AP.nm = (NW_AP.nm || []).filter(q => q.id !== mid); apBadge(); gas("memberMark", {ids:[mid], status:"นำเข้าแล้ว"}).catch(() => toast("บันทึกสมาชิกแล้ว แต่ทำเครื่องหมายใบสมัครในชีทไม่สำเร็จ")); }
     S.njoin = nwJoinDef(); save(); drawNWJoin(); toast(`เพิ่มสมาชิก ${no} ${name} แล้ว — ไปกรอกข้อมูลที่เหลือได้ที่ «ฐานข้อมูลสมาชิก»`);
   };
 }
@@ -17783,6 +17806,7 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
 }catch(e){} })();
 boot();
+setTimeout(() => apPoll(false), 7000); setInterval(() => apPoll(false), 120000);          // เด้งเตือนผู้สมัครออนไลน์ใหม่ (ใบสมัครผ่านลิงก์ + ผู้สนใจจากเว็บไซต์)
 setTimeout(() => olPoll(false), 9000); setInterval(() => olPoll(false), 180000);          // เด้งเตือนคำขอกู้ใหม่จากมือถือ
 
 </script>
