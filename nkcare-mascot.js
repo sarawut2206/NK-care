@@ -14,14 +14,16 @@
     "#nkc *{box-sizing:border-box}",
     "#nkc[hidden]{display:none}",
     "#nkc .nkc-row{display:flex;align-items:flex-end;gap:6px;position:relative}",
-    "#nkc .nkc-owl{position:relative;display:block;width:84px;height:90px;padding:0;border:0;background:none;cursor:pointer;border-radius:18px}",
-    "#nkc .nkc-hop{display:block;width:100%;height:100%}",
+    "#nkc .nkc-owl{position:relative;display:flex;flex-direction:column;align-items:center;width:132px;padding:0;border:0;background:none;cursor:pointer;border-radius:18px}",
+    "#nkc .nkc-hop{width:132px;height:142px}",
+    "#nkc .nkc-name{position:relative;margin-top:-12px;padding:3px 12px;border-radius:999px;background:var(--nkc-navy);color:#fff;font-weight:700;font-size:13.5px;line-height:1.4;white-space:nowrap;box-shadow:0 3px 8px rgba(11,44,107,.3);border:2px solid #fff}",
+    "#nkc .nkc-hop{display:block}",
     "#nkc .nkc-hop img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(11,44,107,.28));animation:nkcBob 3.2s ease-in-out infinite;transform-origin:50% 100%}",
-    "#nkc .nkc-chat{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--nkc-chat);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(4,112,47,.35);margin-bottom:6px}",
+    "#nkc .nkc-chat{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:var(--nkc-chat);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(4,112,47,.35);margin-bottom:34px}",
     "#nkc .nkc-chat svg{width:22px;height:22px;display:block}",
     "#nkc .nkc-chat .x{display:none}#nkc.open .nkc-chat .c{display:none}#nkc.open .nkc-chat .x{display:block}",
     "#nkc button:focus-visible,#nkc a:focus-visible{outline:3px solid var(--nkc-focus);outline-offset:2px}",
-    "#nkc .nkc-tip{position:absolute;right:50px;bottom:78px;width:max-content;max-width:min(230px,calc(100vw - 140px));background:var(--nkc-paper);color:var(--nkc-ink);border:1px solid var(--nkc-line);border-radius:14px 14px 4px 14px;padding:8px 12px;box-shadow:0 8px 22px rgba(11,44,107,.16);font-weight:500;font-size:14px;line-height:1.4;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .25s}",
+    "#nkc .nkc-tip{position:absolute;right:56px;bottom:172px;width:max-content;max-width:min(240px,calc(100vw - 150px));background:var(--nkc-paper);color:var(--nkc-ink);border:1px solid var(--nkc-line);border-radius:14px 14px 4px 14px;padding:8px 12px;box-shadow:0 8px 22px rgba(11,44,107,.16);font-weight:500;font-size:14px;line-height:1.4;opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .25s}",
     "#nkc .nkc-tip.on{opacity:1;transform:none;pointer-events:auto}",
     "#nkc .nkc-p{width:min(320px,calc(100vw - 20px));background:var(--nkc-paper);border:1px solid var(--nkc-line);border-radius:18px;box-shadow:0 16px 40px rgba(11,44,107,.22);overflow:hidden}",
     "#nkc .nkc-p[hidden]{display:none}",
@@ -38,7 +40,7 @@
     "#nkc .nkc-qr span{font-size:13px;color:var(--nkc-soft);line-height:1.45}",
     "#nkc .nkc-v{margin:12px 0 0!important;text-align:center;font-weight:700;font-size:13px;letter-spacing:.02em;color:var(--nkc-navy)}",
     "@keyframes nkcBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}",
-    "@media (max-width:420px){#nkc .nkc-owl{width:72px;height:78px}#nkc .nkc-tip{bottom:68px}}",
+    "@media (max-width:420px){#nkc .nkc-owl,#nkc .nkc-hop{width:108px}#nkc .nkc-hop{height:116px}#nkc .nkc-tip{bottom:146px;right:50px}#nkc .nkc-chat{margin-bottom:30px}}",
     "@media (prefers-reduced-motion:reduce){#nkc .nkc-hop img{animation:none}#nkc .nkc-tip{transition:none}}",
     "@media print{#nkc{display:none!important}}"
   ].join("\n");
@@ -58,8 +60,8 @@
         '<div class="nkc-qr"><img src="' + base + 'nkcare-line-qr.png" alt="คิวอาร์โค้ดแอดไลน์ กบข.นข." width="92" height="92" loading="lazy"><span>เปิดหน้านี้ในคอมพิวเตอร์ ให้สแกนคิวอาร์ด้วยแอปไลน์ในมือถือ</span></div>' +
         '<p class="nkc-v">ช่วยเหลือ · ดูแล · มั่นคง</p></div></div>' +
     '<div class="nkc-row">' +
-      '<div class="nkc-tip" id="nkc_tip" role="status">สวัสดี มีอะไรให้ช่วยไหม</div>' +
-      '<button type="button" class="nkc-owl" id="nkc_o" aria-label="น้องฮูกแคร์ ผู้ช่วย กบข.นข. แตะเพื่อดูช่องทางติดต่อ" aria-expanded="false" aria-controls="nkc_p"><span class="nkc-hop" id="nkc_hop"><img src="' + base + 'nkcare-owl.webp" alt="" width="84" height="90"></span></button>' +
+      '<div class="nkc-tip" id="nkc_tip" role="status">สวัสดี ฉันชื่อน้องฮูกแคร์ ผู้ช่วยของ กบข.นข. มีอะไรให้ช่วยไหม</div>' +
+      '<button type="button" class="nkc-owl" id="nkc_o" aria-label="น้องฮูกแคร์ ผู้ช่วย กบข.นข. แตะเพื่อดูช่องทางติดต่อ" aria-expanded="false" aria-controls="nkc_p"><span class="nkc-hop" id="nkc_hop"><img src="' + base + 'nkcare-owl.webp" alt="" width="132" height="142"></span><span class="nkc-name">น้องฮูกแคร์</span></button>' +
       '<button type="button" class="nkc-chat" id="nkc_c" aria-label="ติดต่อ กบข.นข. ทางไลน์" aria-expanded="false" aria-controls="nkc_p">' +
         '<svg class="c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>' +
         '<svg class="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
@@ -90,7 +92,7 @@
   function run(){
     if(still || running || !panel.hidden || document.hidden || !owl.animate) return schedule();
     running = true; hideTip();
-    var d = Math.max(60, Math.min(260, window.innerWidth - 190)), t = Math.round(d * 13);
+    var d = Math.max(60, Math.min(260, window.innerWidth - 230)), t = Math.round(d * 13);
     var go = owl.animate([{transform:"translateX(0)"}, {transform:"translateX(" + (-d) + "px)"}], {duration:t, easing:"linear", fill:"forwards"});
     var h1 = hop.animate([{transform:"translateY(0)"}, {transform:"translateY(-9px)"}, {transform:"translateY(0)"}], {duration:380, iterations:Math.ceil(t / 380)});
     anims = [go, h1];
@@ -105,7 +107,7 @@
   function schedule(){ clearTimeout(timer); timer = setTimeout(run, 40000 + Math.random() * 20000); }
 
   var seen = false; try{ seen = !!sessionStorage.getItem("nkcSeen"); }catch(e){}
-  if(!seen){ setTimeout(function(){ if(panel.hidden) showTip(); }, 2500); }
+  if(!seen){ setTimeout(function(){ if(panel.hidden) showTip(); }, 1800); }
   timer = setTimeout(run, seen ? 20000 : 9000);
   document.addEventListener("visibilitychange", function(){ if(document.hidden) stopRun(); });
 })();
