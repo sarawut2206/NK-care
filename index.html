@@ -16446,9 +16446,13 @@ function nwPtlMember(x, C){
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
   return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || ""})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || ""})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
+const nwMemBase = () => String(((S.nw && S.nw.portal) || {}).memBase || "2026-12-10");
 function nwPtlGroup(C){
   const Dd = nwDashData(), items = [], o = C.on;
-  if(o.mem) items.push({l:"สมาชิก", v:String(NW.people().length), u:"คน"});
+  if(o.mem){ const mb = nwMemBase(), ppl = NW.people(), nw = ppl.filter(x => String(x.join || "") > mb), by = {}; nw.forEach(x => { by[x.join] = (by[x.join] || 0) + 1; });
+    const it = {l:"สมาชิก", v:String(ppl.length), u:"คน"};
+    if(nw.length){ it.up = String(nw.length); it.sb = [`จากยอดเดิม ${ppl.length - nw.length} คน (ณ ${thDay(mb)})`].concat(Object.keys(by).sort().map(d => `สมัครเข้าใหม่ ${thDay(d)} · ${by[d]} คน`)); }
+    items.push(it); }
   if(o.shares) items.push({l:"ทุนเรือนหุ้นรวม", v:B0(Dd.shNow), u:"บาท"});
   if(o.debt) items.push({l:"หนี้เงินกู้คงเหลือรวม", v:B0(Dd.dbNow), u:"บาท"});
   if(o.loaners) items.push({l:"ผู้กู้ปัจจุบัน", v:String(NW.people().filter(x => nwState(x).debt > 0.005).length), u:"คน"});
@@ -16768,6 +16772,7 @@ async function nwPushLoad(){
 const nwNtList = () => ((S.nw && S.nw.portal && S.nw.portal.nt) || []);
 const NW_NTGO = {"":"ไม่ต้องมีปุ่ม", rc:"ใบเสร็จ", an:"ประกาศ", pr:"ข่าวประชาสัมพันธ์", dv:"ปันผล", ag:"สรุปการประชุม", st:"สถานะ กบข.นข."};
 const NW_NT = {title:"", body:"", go:"rc"};
+const nwNtMemN = () => NW.people().filter(x => String(x.join || "") > nwMemBase()).length;
 function nwNtAdd(o){
   const id = "N" + Date.now().toString(36), t = new Date().toTimeString().slice(0, 5);
   nwPtlPut(P => { P.nt = [{id, at:nwToday(), t, title:String(o.title || "").trim().slice(0, 80), body:String(o.body || "").trim().slice(0, 240), go:o.go || ""}].concat(P.nt || []).slice(0, 30); });
@@ -16775,7 +16780,7 @@ function nwNtAdd(o){
 function nwNtHTML(){
   const L = nwNtList(), v = NW_NT, lp = nwLastPaidP() || nwCurP();
   return `<div class="card" style="border-left:4px solid #C8323C"><div class="ds-ttl">📨 แจ้งเตือนถึงสมาชิก <span class="hint" style="font-weight:400">(ขึ้นที่เมนู «แจ้งเตือน» ในแอปสมาชิก + เด้งในมือถือคนที่เปิดรับ)</span></div>
-    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost sm" id="nt_q_rc">🧾 ใบเสร็จ ${esc(nwPFull(lp))} ออกแล้ว</button><button class="ghost sm" id="nt_q_dv">🎁 ปันผลประกาศแล้ว</button><button class="ghost sm" id="nt_q_an">📣 มีประกาศใหม่</button></div>
+    <div class="bar" style="gap:8px;flex-wrap:wrap;margin:6px 0"><button class="ghost sm" id="nt_q_rc">🧾 ใบเสร็จ ${esc(nwPFull(lp))} ออกแล้ว</button><button class="ghost sm" id="nt_q_dv">🎁 ปันผลประกาศแล้ว</button><button class="ghost sm" id="nt_q_an">📣 มีประกาศใหม่</button>${nwNtMemN() ? `<button class="ghost sm" id="nt_q_mem">👥 สมาชิกเพิ่ม +${nwNtMemN()} คน</button>` : ""}</div>
     <label class="hint" style="display:block">หัวข้อ (สั้น ๆ)<input id="nt_t" maxlength="80" value="${esc(v.title)}" style="width:100%" placeholder="เช่น ใบเสร็จเดือนนี้ออกแล้ว"></label>
     <label class="hint" style="display:block;margin-top:6px">ข้อความ (ไม่ต้องใส่ก็ได้)<textarea id="nt_b" rows="2" maxlength="240" style="width:100%" placeholder="เช่น เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู ใบเสร็จ">${esc(v.body)}</textarea></label>
     <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><label class="hint" style="margin:0">ปุ่มพาไปที่ <select id="nt_g" style="width:auto">${Object.keys(NW_NTGO).map(k => `<option value="${k}" ${v.go === k ? "selected" : ""}>${NW_NTGO[k]}</option>`).join("")}</select></label>
@@ -16792,6 +16797,7 @@ function nwNtBind(){
   q("rc", `ใบเสร็จ ${nwPFull(lp)} ออกแล้ว`, "เปิดดูและบันทึกใบเสร็จของท่านได้ที่เมนู «ใบเสร็จ»", "rc");
   q("dv", "ประกาศผลปันผลแล้ว", "ดูรายละเอียดปันผลของท่านได้ที่เมนู «ปันผล»", "dv");
   q("an", "มีประกาศใหม่จากคณะกรรมการ", "เปิดอ่านได้ที่เมนู «ประกาศ»", "an");
+  if(g("nt_q_mem")) q("mem", `สมาชิกกลุ่มเพิ่มขึ้น +${nwNtMemN()} คน (รวม ${NW.people().length} คน)`, "ดูตัวเลขสมาชิกที่เพิ่มขึ้นได้ที่เมนู «สถานะ»", "st");
   g("nt_send").onclick = () => { keep(); if(!NW_NT.title.trim()){ alert("กรุณาใส่หัวข้อแจ้งเตือน"); return; }
     if(!confirm(`ส่งแจ้งเตือนถึงสมาชิกทุกคน?\n\n«${NW_NT.title.trim()}»\n\nระบบจะส่งข้อมูลขึ้นแอปสมาชิกทันที และเด้งเตือนมือถือคนที่เปิดรับไว้`)) return;
     nwNtAdd(NW_NT); NW_NT.title = ""; NW_NT.body = ""; setTimeout(() => nwPtlPublish(true), 150); toast("ส่งแจ้งเตือนถึงสมาชิกทุกคนแล้ว กำลังส่งขึ้นแอป…"); drawNWCtl(); };

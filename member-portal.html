@@ -168,6 +168,7 @@ body.in .hd,body.in .who{display:none}
 .tile{background:linear-gradient(180deg,#F7FAFF,#EEF4FF);border:1px solid var(--c-line);border-radius:14px;padding:11px 12px;min-width:0}
 .tile .l{font-size:13.5px;color:var(--c-soft);display:flex;gap:6px;align-items:center}.tile .l i{font-style:normal;font-size:18px}
 .tile .v{font-size:23px;font-weight:600;color:var(--c-navy);margin-top:2px;overflow-wrap:anywhere;line-height:1.25}.tile .u{font-size:13.5px;color:var(--c-soft);font-weight:400}
+.tile.wide{grid-column:1/-1}.tile .up{display:inline-block;margin:6px 0 2px;padding:4px 12px;border-radius:999px;background:#E3F4EA;color:#0F6B4A;font-weight:700;font-size:16px}.tile .sb{font-size:14px;color:var(--c-soft);margin-top:3px;line-height:1.45}
 .note{display:flex;gap:10px;background:#FFF8E5;border:1px solid #F0D58C;border-radius:14px;padding:11px 13px;white-space:pre-wrap;margin-top:10px}
 .note>span{font-size:22px;line-height:1.3}
 .pf{margin-top:10px}
@@ -1429,7 +1430,7 @@ function drawSt(){
   if(!g || (!(g.items || []).length && !g.text && !g.doc && !(g.perf || []).length)){ $("v_st").innerHTML = empty("📊", "ยังไม่มีข้อมูลสถานะ", "เหรัญญิกยังไม่ได้เผยแพร่ข้อมูลสถานะ"); return; }
   if(g.text || (g.items || []).length){
     h += '<div class="card"><h2><span class="ico">📊</span><span>สถานะ กบข.นข.' + (g.at ? '<br><span class="rcn">ข้อมูล ณ ' + esc(g.at) + '</span>' : '') + '</span></h2>';
-    if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile"><div class="l"><i>' + tic(i.l) + '</i>' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div></div>'; }).join("") + '</div>';
+    if((g.items || []).length) h += '<div class="tiles">' + g.items.map(function(i){ return '<div class="tile' + (i.up ? ' wide' : '') + '"><div class="l"><i>' + tic(i.l) + '</i>' + esc(i.l) + '</div><div class="v">' + esc(i.v) + (i.u ? ' <span class="u">' + esc(i.u) + '</span>' : '') + '</div>' + (i.up ? '<div class="up">▲ เพิ่มขึ้น +' + esc(i.up) + ' คน</div>' : '') + (i.sb || []).map(function(t){ return '<div class="sb">' + esc(t) + '</div>'; }).join("") + '</div>'; }).join("") + '</div>';
     if(g.text) h += '<div class="note"><span>📢</span><div>' + esc(g.text) + '</div></div>';
     h += '</div>';
   }
