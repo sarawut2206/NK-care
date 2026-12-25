@@ -359,8 +359,7 @@ function memberSubmit(payload){
   var isNew = o.isNew === true, refTxt = "", no, who;
   if(isNew){                                                     // ผู้สมัครสมาชิกใหม่ — ยังไม่มีเลขสมาชิก เก็บเป็น «ใหม่» + ชื่อที่พิมพ์เอง
     var pre = fClean_(o.pre, 12), nm = fClean_(o.newName, 80);
-    if(nm.split(" ").length < 2) throw new Error("กรอกชื่อและนามสกุลของผู้สมัคร");
-    no = "ใหม่"; who = {no:no, name:(pre ? pre + " " : "") + nm};
+    no = "ใหม่"; who = {no:no, name:nm ? (pre ? pre + " " : "") + nm : "(ไม่ระบุชื่อ)"};          // สมัครใหม่: ขอแค่เลขบัตร 13 หลัก ชื่อไม่บังคับ
     var rf = fClean_(o.ref, 20);
     if(rf){ var rm = formMembers_().filter(function(m){ return m.no === rf; })[0]; if(!rm) throw new Error("ไม่พบผู้แนะนำเลขที่นี้ — เลือกใหม่อีกครั้ง"); refTxt = rm.no + " " + rm.name; }
   } else {
@@ -369,9 +368,14 @@ function memberSubmit(payload){
   }
   var v = {};
   FORM_COLS.forEach(function(c){ v[c[0]] = fClean_(o[c[0]], (c[0] === "addr" || c[0] === "addr2") ? 400 : 120); });
-  if(!fCidOK_(v.cid)) throw new Error("เลขบัตรประชาชนไม่ถูกต้อง");
-  v.cid = v.cid.replace(/\D/g, "");
-  if(v["ben.cid"]){ if(!fCidOK_(v["ben.cid"])) throw new Error("เลขบัตรผู้รับผลประโยชน์ไม่ถูกต้อง"); v["ben.cid"] = v["ben.cid"].replace(/\D/g, ""); }
+  if(isNew){
+    v.cid = v.cid.replace(/\D/g, ""); if(v.cid.length !== 13) throw new Error("กรอกเลขบัตรประชาชนให้ครบ 13 หลัก");
+    if(v["ben.cid"]) v["ben.cid"] = v["ben.cid"].replace(/\D/g, "").slice(0, 13);
+  } else {
+    if(!fCidOK_(v.cid)) throw new Error("เลขบัตรประชาชนไม่ถูกต้อง");
+    v.cid = v.cid.replace(/\D/g, "");
+    if(v["ben.cid"]){ if(!fCidOK_(v["ben.cid"])) throw new Error("เลขบัตรผู้รับผลประโยชน์ไม่ถูกต้อง"); v["ben.cid"] = v["ben.cid"].replace(/\D/g, ""); }
+  }
   if(v.dob && !/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) v.dob = "";
   ["svc", "sal"].forEach(function(k){ if(v[k] !== "" && !(isFinite(+v[k]) && +v[k] >= 0)) v[k] = ""; });
   ["tel", "ben.tel", "ec.tel"].forEach(function(k){ v[k] = v[k].replace(/[^0-9+\-() ]/g, ""); });
@@ -381,7 +385,7 @@ function memberSubmit(payload){
   if(!lock.tryLock(20000)) throw new Error("ระบบกำลังรับข้อมูลคนอื่นอยู่ กดส่งอีกครั้ง");
   try{
     var sh = formSheet_(true), last = sh.getLastRow(), n = 0, today = now_().slice(0, 10);
-    if(last > 1){ sh.getRange(2, 2, last - 1, 3).getValues().forEach(function(r){ if(String(r[1]) === no && String(r[0]).slice(0, 10) === today && (!isNew || String(r[2]) === who.name)) n++; }); }
+    if(last > 1){ sh.getRange(2, 2, last - 1, 4).getValues().forEach(function(r){ if(String(r[1]) === no && String(r[0]).slice(0, 10) === today && (!isNew || String(r[3]) === v.cid)) n++; }); }
     if(n >= 10) throw new Error("ส่งข้อมูลซ้ำหลายครั้งในวันนี้แล้ว ถ้าต้องการแก้ไขอีก แจ้งเหรัญญิกกลุ่ม");
     var id = Utilities.getUuid().slice(0, 8), em = "";
     try{ em = Session.getActiveUser().getEmail() || ""; }catch(err){}

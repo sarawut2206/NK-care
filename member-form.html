@@ -69,6 +69,7 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
           <input id="nname" placeholder="ชื่อ และ นามสกุล"></div>
         <label for="nref">ผู้แนะนำ <span class="o">สมาชิก กบข.นข. ที่ชวนท่านมาสมัคร</span></label>
         <select id="nref"><option value="">— เลือกผู้แนะนำ —</option><option value="-">ไม่มีผู้แนะนำ (สมัครด้วยตนเอง)</option></select>
+        <div class="hint" style="font-weight:700;color:#0B2C6B">ขอแค่เลขบัตรประชาชน 13 หลักก็ส่งใบสมัครได้ — ชื่อและข้อมูลอื่นกรอกเท่าที่สะดวก</div>
         <div class="hint">การส่งแบบฟอร์มนี้ยังไม่ใช่การอนุมัติเป็นสมาชิก เหรัญญิกจะตรวจสอบและติดต่อกลับ</div>
       </div>
     </div>
@@ -249,16 +250,17 @@ function val(id){ return String($(id).value || "").trim(); }
 $("f").addEventListener("submit", function(ev){
   ev.preventDefault(); show("err", false);
   var isNew = MODE === "new";
-  if(isNew){ if(val("nname").split(" ").filter(Boolean).length < 2) return problem("กรุณากรอกชื่อและนามสกุลของท่าน", "nname");
-    if(!val("nref")) return problem("กรุณาเลือกผู้แนะนำ (หรือเลือก «ไม่มีผู้แนะนำ»)", "nref"); }
-  else if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
-  if(!cidOK(val("cid"))) return problem("เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)", "cid");
   var pos = val("pos") === "__other" ? val("pos2") : val("pos");
+  if(isNew){ if(digits(val("cid")).length !== 13) return problem("กรอกเลขบัตรประชาชนให้ครบ 13 หลัก", "cid"); }      // สมัครใหม่: ขอแค่เลขบัตรครบ 13 หลัก
+  else {
+  if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
+  if(!cidOK(val("cid"))) return problem("เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)", "cid");
   if(!pos) return problem("กรุณาเลือกตำแหน่ง", val("pos") === "__other" ? "pos2" : "pos");
   var m1 = addrMiss("a1"); if(m1) return problem("กรุณากรอกที่อยู่ตามทะเบียนบ้านให้ครบ: " + m1[1], m1[0]);
   if(!$("same").checked){ var m2 = addrMiss("a2"); if(m2) return problem("กรุณากรอกที่อยู่ปัจจุบันให้ครบ: " + m2[1], m2[0]); }
   if(digits(val("tel")).length < 9) return problem("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", "tel");
   if(val("bc") && !cidOK(val("bc"))) return problem("เลขบัตรประชาชนของผู้รับผลประโยชน์ไม่ถูกต้อง (หรือเว้นว่างไว้)", "bc");
+  }
   if(!$("ok").checked) return problem("กรุณาติ๊กยินยอมการใช้ข้อมูลก่อนส่ง", "ok");
   var p = {no: isNew ? "" : val("no"), isNew: isNew, pre: isNew ? val("npre") : "", newName: isNew ? val("nname") : "", ref: isNew && val("nref") !== "-" ? val("nref") : "", cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: pos, sal: val("sal"),
     addr: addrStr("a1"), addr2: $("same").checked ? "" : addrStr("a2"), tel: val("tel"), line: val("line"), email: val("email"),

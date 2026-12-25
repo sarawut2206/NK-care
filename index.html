@@ -9232,7 +9232,7 @@ const NW_AP = {list:[], err:"", loaded:false, busy:false, nm:[], nmErr:""};
 /* ใบสมัครที่ผู้สมัครกรอกเองในแบบฟอร์ม (?form=1&new=1) — เก็บในชีทเดียวกับข้อมูลสมาชิกกรอกเอง เลขสมาชิก «ใหม่» · ผู้แนะนำฝังไว้หน้าช่องหมายเหตุ */
 function nwNmParse(r){
   const f = r.f || {}, nt = String(f.note || ""), m = /^\[ผู้สมัครใหม่ · (?:ผู้แนะนำ ([^\]]*)|ไม่มีผู้แนะนำ)\]\s*/.exec(nt), rf = m && m[1] ? m[1].trim() : "", sp = rf.indexOf(" ");
-  const nm = String(r.name || "").trim(), t0 = nm.split(" ")[0], hasPre = NW_PRE.includes(t0) && nm.indexOf(" ") > 0;
+  const nm = String(r.name || "").replace("(ไม่ระบุชื่อ)", "").trim(), t0 = nm.split(" ")[0], hasPre = NW_PRE.includes(t0) && nm.indexOf(" ") > 0;
   return {id:r.id, ts:r.ts, pre:hasPre ? t0 : "", name:hasPre ? nm.slice(t0.length).trim() : nm, refNo:sp > 0 ? rf.slice(0, sp) : rf, refName:sp > 0 ? rf.slice(sp + 1) : "", f, note:m ? nt.slice(m[0].length) : nt};
 }
 function nmHTML(){
@@ -9243,7 +9243,7 @@ function nmHTML(){
       <button class="cta sm" id="nm_copy">📋 คัดลอกลิงก์</button><button class="ghost sm" id="nm_msg">💬 คัดลอกเป็นข้อความพร้อมส่ง</button><button class="ghost sm" id="nm_open">👁 ลองเปิดดู</button><button class="ghost sm" id="nm_re">🔄 ดึงใบสมัคร</button></div>
     ${NW_AP.nmErr ? `<div class="hint" style="color:#C8323C">ดึงใบสมัครไม่ได้: ${esc(NW_AP.nmErr)} — ตรวจว่าวางโค้ด Apps Script ฉบับใหม่และ Deploy เวอร์ชันใหม่แล้ว</div>` : ""}
     ${L.length ? `<div class="tbl"><table><thead><tr><th class="l">ส่งเมื่อ</th><th class="l">ชื่อ</th><th class="l">ผู้แนะนำ</th><th class="l">โทรศัพท์</th><th></th></tr></thead><tbody>
-      ${L.map(q => `<tr><td class="l">${thDay(String(q.ts).slice(0, 10))} ${esc(String(q.ts).slice(11, 16))}</td><td class="l"><b>${esc((q.pre + " " + q.name).trim())}</b></td><td class="l">${q.refNo ? `<span class="no">${esc(q.refNo)}</span>${esc(q.refName)}` : '<span class="hint">ไม่มี</span>'}</td><td class="l">${esc(q.f.tel || "")}</td>
+      ${L.map(q => `<tr><td class="l">${thDay(String(q.ts).slice(0, 10))} ${esc(String(q.ts).slice(11, 16))}</td><td class="l"><b>${esc((q.pre + " " + q.name).trim()) || '<span class="hint">ยังไม่ระบุชื่อ</span>'}</b><div class="hint" style="margin:0">บัตร ${esc(q.f.cid || "")}</div></td><td class="l">${q.refNo ? `<span class="no">${esc(q.refNo)}</span>${esc(q.refName)}` : '<span class="hint">ไม่มี</span>'}</td><td class="l">${esc(q.f.tel || "")}</td>
         <td style="white-space:nowrap"><button class="cta sm" data-nmuse="${esc(q.id)}">ใช้ข้อมูลนี้</button> <button class="ghost sm" data-nmskip="${esc(q.id)}">ข้าม</button></td></tr>`).join("")}</tbody></table></div>`
       : `<div class="hint">${NW_AP.busy ? "กำลังดึง…" : "ยังไม่มีใบสมัครที่รอตรวจ"}</div>`}</div>`;
 }
