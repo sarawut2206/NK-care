@@ -6767,7 +6767,7 @@ function nwBindOcr(root, no){
 const mcMaskId = v => { const d = String(v || "").replace(/\D/g, ""); return d.length === 13 ? `${d[0]}-${d.slice(1, 5)}-XXXXX-XX-${d[12]}` : (v ? "XXXXXXXXX" : ""); };
 const mcMaskAcc = v => { const d = String(v || ""); return d.replace(/\d(?=(?:\D*\d){4})/g, "X"); };
 const NW_GH = "https:\/\/sarawut2206.github.io/NK-care/";
-const nwCardBg = () => "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:\/\/www.w3.org/2000/svg" viewBox="0 0 856 540" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A2760"/><stop offset="1" stop-color="#14449A"/></linearGradient><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B7791F"/><stop offset=".5" stop-color="#F6D27A"/><stop offset="1" stop-color="#C98E2B"/></linearGradient></defs><rect width="856" height="540" fill="url(#a)"/><path d="M470 540C590 400 720 330 856 190L856 330C770 400 700 470 640 540Z" fill="url(#g)" opacity=".95"/><path d="M380 540C520 380 690 300 856 120" fill="none" stroke="#F6D27A" stroke-width="3" opacity=".55"/><path d="M330 540C480 360 670 270 856 70" fill="none" stroke="#F6D27A" stroke-width="2" opacity=".35"/><path d="M0 0L300 0C220 70 110 100 0 90Z" fill="#fff" opacity=".05"/></svg>') + "')";
+const nwCardBg = () => "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:\/\/www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540" preserveAspectRatio="none"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A2760"/><stop offset="1" stop-color="#14449A"/></linearGradient><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B7791F"/><stop offset=".5" stop-color="#F6D27A"/><stop offset="1" stop-color="#C98E2B"/></linearGradient></defs><rect width="856" height="540" fill="url(#a)"/><path d="M470 540C590 400 720 330 856 190L856 330C770 400 700 470 640 540Z" fill="url(#g)" opacity=".95"/><path d="M380 540C520 380 690 300 856 120" fill="none" stroke="#F6D27A" stroke-width="3" opacity=".55"/><path d="M330 540C480 360 670 270 856 70" fill="none" stroke="#F6D27A" stroke-width="2" opacity=".35"/><path d="M0 0L300 0C220 70 110 100 0 90Z" fill="#fff" opacity=".05"/></svg>') + "')";
 const mcTel = t => { const d = String(t || "").replace(/\D/g, ""); return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : (String(t || "").trim() || "—"); };
 function nwCardFront(no){
   const x = NW.person(no); if(!x) return ""; const p = prof(no), ph = nkPhoto(no);
@@ -6781,6 +6781,25 @@ const nwCardBack = () => `<div class="nwcd bk"><div class="hdb" style="backgroun
   <div class="qr"><img src="${NW_GH}nkcare-line-qr.png" alt="" onerror="this.style.display='none'">LINE กลุ่ม</div><div class="ft">ช่วยเหลือ · ดูแล · มั่นคง</div></div>`;
 const nwCardDoc = no => `<div class="receipt nwr nwcards"><div class="cut"><p class="cap">ด้านหน้า</p>${nwCardFront(no)}</div><div class="cut"><p class="cap">ด้านหลัง</p>${nwCardBack()}</div><p class="cap">ขนาดจริง 85.6 × 54 มม. (ขนาดบัตร ATM) · ตัดตามเส้นประ</p></div>`;
 const nwCardsAll = () => `<div class="receipt nwr nwcards all">${NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})).map(x => nwCardFront(x.no)).join("")}</div>`;
+/* บันทึกบัตร/ใบข้อมูลเป็นรูป PNG (ความคมสูง พร้อมพิมพ์/ส่งไลน์) — list = [{name, html, card}] · หลายรูป = ไฟล์ ZIP */
+async function nwImgSave(list, zipName){
+  await nwxLoad("h2c"); await (document.fonts && document.fonts.ready);
+  const blobs = [];
+  for(let i = 0; i < list.length; i++){
+    const q = list[i], st = document.createElement("div"); st.style.cssText = "position:fixed;left:-12000px;top:0;" + (q.card ? "background:transparent" : "width:210mm;background:#fff"); st.innerHTML = q.html; document.body.appendChild(st);
+    try{ const cv = await html2canvas(st.firstElementChild, {scale:q.card ? 4 : 2.5, backgroundColor:q.card ? null : "#ffffff", logging:false, useCORS:true});
+      blobs.push(await new Promise(r => cv.toBlob(r, "image/png"))); } finally { st.remove(); }
+    if(list.length > 3) toast(`กำลังสร้างรูป ${i + 1}/${list.length} …`);
+  }
+  if(blobs.length === 1){ nwxSave(blobs[0], nwxName(list[0].name) + ".png"); return 1; }
+  await nwxLoad("jz"); const z = new JSZip(), used = {};
+  blobs.forEach((b, i) => { let n = nwxName(list[i].name); used[n] = (used[n] || 0) + 1; if(used[n] > 1) n += "-" + used[n]; z.file(n + ".png", b); });
+  nwxSave(await z.generateAsync({type:"blob"}), nwxName(zipName || "รูปภาพ") + ".zip"); return blobs.length;
+}
+const nwImgFront = no => nwxRun("รูปบัตร", () => nkLoad().then(() => nwImgSave([{name:"บัตรสมาชิก " + no + " ด้านหน้า", html:nwCardFront(no), card:1}])));
+const nwImgBack = no => nwxRun("รูปบัตร", () => nwImgSave([{name:"บัตรสมาชิก " + no + " ด้านหลัง", html:nwCardBack(), card:1}]));
+const nwImgDoc = (no, full) => nwxRun("รูปใบข้อมูล", () => nkLoad().then(() => nwImgSave([{name:"ใบข้อมูลสมาชิก " + no, html:nwMcDoc(no, !!full)}])));
+const nwImgAll = () => nwxRun("รูปบัตรทุกคน", () => nkLoad().then(() => nwImgSave(NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true})).map(x => ({name:"บัตรสมาชิก " + x.no + " " + x.name, html:nwCardFront(x.no), card:1})), "บัตรสมาชิกทั้งหมด")));
 function nwMcDoc(no, full){
   const x = NW.person(no); if(!x) return ""; const p = prof(no), st = nwState(x), today = nwToday(), ph = nkPhoto(no);
   const v = t => String(t || "").trim() ? esc(String(t).trim()) : "—", ben = p.ben || {}, ec = p.ec || {};
@@ -6814,6 +6833,7 @@ function nwMcHTML(no){
   return `<details class="card" id="mc_box" style="margin:8px 0;padding:8px 12px" ${S.mcOpen ? "open" : ""}><summary style="cursor:pointer;font-weight:700">🪪 บัตรสมาชิก / ใบข้อมูลสมาชิก (ดูตัวอย่าง · พิมพ์ · บันทึก PDF)</summary>
     <div class="seg2" style="margin:8px 0">${seg("card", "🪪 บัตรประจำตัวสมาชิก")}${seg("doc", "📄 ใบข้อมูลสมาชิก (ละเอียด)")}</div>
     <div class="bar" style="margin:0 0 8px;gap:10px;flex-wrap:wrap"><button class="cta sm" id="mc_pr">🖨 พิมพ์ / บันทึก PDF</button>
+      ${k === "doc" ? '<button class="ghost sm" id="mc_id">🖼 บันทึกเป็นรูป</button>' : '<button class="ghost sm" id="mc_ig">🖼 รูปด้านหน้า</button><button class="ghost sm" id="mc_ib">🖼 รูปด้านหลัง</button>'}
       ${k === "doc" ? `<label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="mc_full" style="width:auto" ${S.mcFull ? "checked" : ""}> ฉบับเต็ม (แสดงเลขบัตร เลขบัญชี เงินเดือนครบ)</label>`
         : `<button class="ghost sm" id="mc_all" title="พิมพ์ด้านหน้าของบัตรสมาชิกทุกคน เรียงต่อกันหลายใบต่อหน้า">🖨 พิมพ์บัตรทุกคน</button>`}</div>
     <p class="hint" style="margin:0 0 6px">${k === "doc" ? "ค่าเริ่มต้นซ่อนเลขบัตร/เลขบัญชีบางส่วน และไม่แสดงเงินเดือน เพื่อความปลอดภัยเมื่อส่งต่อ · รูปมาจากรูปสมาชิกที่นำเข้าไว้" : "บัตรแสดงเฉพาะ รหัสสมาชิก ชื่อ–สกุล และเบอร์โทร พร้อมรูปและน้องฮูกแคร์ · พิมพ์แล้วตัดตามเส้นประ ใส่ซองบัตรได้เลย"}</p>
@@ -6829,6 +6849,7 @@ function nwMcBind(el, no){
   el.querySelectorAll("[data-mck]").forEach(b => b.onclick = () => { S.mcKind = b.dataset.mck; S.mcOpen = true; drawNWMdb(); const e = $("mc_box"); if(e) e.scrollIntoView({block:"nearest"}); });
   if($("mc_full")) $("mc_full").onchange = e => { S.mcFull = e.target.checked; draw(); };
   if($("mc_all")) $("mc_all").onclick = () => nkLoad().then(() => nwPrint(nwCardsAll(), "บัตรประจำตัวสมาชิกทั้งหมด"));
+  if($("mc_id")) $("mc_id").onclick = () => nwImgDoc(no, S.mcFull); if($("mc_ig")) $("mc_ig").onclick = () => nwImgFront(no); if($("mc_ib")) $("mc_ib").onclick = () => nwImgBack(no);
   $("mc_pr").onclick = () => nwPrint(S.mcKind === "doc" ? nwMcDoc(no, !!S.mcFull) : nwCardDoc(no), (S.mcKind === "doc" ? "ใบข้อมูลสมาชิก " : "บัตรสมาชิก ") + no);
   window.addEventListener("resize", fit, {once:true});
 }
@@ -6950,7 +6971,7 @@ function drawNWCrd(){
         <button class="ghost sm" id="crd_pv" ${idx > 0 ? "" : "disabled"} title="คนก่อนหน้า">◀</button>
         <select id="crd_s" style="flex:2 1 220px;min-width:0">${list.map(x => `<option value="${esc(x.no)}" ${x.no === sel ? "selected" : ""}>${esc(x.no)} · ${esc(x.name)}</option>`).join("") || "<option>ไม่พบ</option>"}</select>
         <button class="ghost sm" id="crd_nx" ${idx >= 0 && idx < list.length - 1 ? "" : "disabled"} title="คนถัดไป">▶</button></div>
-      <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><button class="cta sm" id="crd_pc">🖨 พิมพ์บัตร</button><button class="ghost sm" id="crd_pd">🖨 พิมพ์ใบข้อมูล</button><button class="ghost sm" id="crd_pa" title="พิมพ์ด้านหน้าของบัตรสมาชิกทุกคน เรียงหลายใบต่อหน้า">🖨 พิมพ์บัตรทุกคน (${all.length})</button>
+      <div class="bar" style="gap:8px;flex-wrap:wrap;margin:8px 0 0"><button class="cta sm" id="crd_pc">🖨 พิมพ์บัตร</button><button class="ghost sm" id="crd_pd">🖨 พิมพ์ใบข้อมูล</button><button class="ghost sm" id="crd_ig" title="บันทึกบัตรด้านหน้าเป็นรูป PNG">🖼 รูปบัตรหน้า</button><button class="ghost sm" id="crd_ib" title="บันทึกบัตรด้านหลังเป็นรูป PNG">🖼 รูปบัตรหลัง</button><button class="ghost sm" id="crd_id" title="บันทึกใบข้อมูลสมาชิกเป็นรูป PNG">🖼 รูปใบข้อมูล</button><button class="ghost sm" id="crd_iz" title="บันทึกบัตรด้านหน้าของทุกคนเป็นรูป PNG ในไฟล์ ZIP">🖼 รูปบัตรทุกคน (ZIP)</button><button class="ghost sm" id="crd_pa" title="พิมพ์ด้านหน้าของบัตรสมาชิกทุกคน เรียงหลายใบต่อหน้า">🖨 พิมพ์บัตรทุกคน (${all.length})</button>
         <label class="hint" style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto"><input type="checkbox" id="crd_full" style="width:auto" ${S.mcFull ? "checked" : ""}> ใบข้อมูลฉบับเต็ม (เลขบัตร เลขบัญชี เงินเดือนครบ)</label></div></div>
     <div class="card"><div class="eyebrow">บัตรประจำตัวสมาชิก <span class="hint" style="margin-left:8px">ด้านหน้า · ด้านหลัง · ขนาดจริง 85.6 × 54 มม.</span></div><div class="crdbox" id="crd_c" style="display:flex;flex-wrap:wrap;gap:14px;justify-content:center;padding:6px 0"></div></div>
     <div class="card"><div class="eyebrow">ใบข้อมูลสมาชิก <span class="hint" style="margin-left:8px">ฉบับละเอียด · รูปอยู่ด้านขวา</span></div><div class="mcprev" id="crd_dp"><div id="crd_d"></div></div></div></div><div class="nwdoc" id="nwdoc"></div>`;
@@ -6967,6 +6988,7 @@ function drawNWCrd(){
   $("crd_full").onchange = e => { S.mcFull = e.target.checked; draw(); };
   $("crd_pc").onclick = () => nkLoad().then(() => nwPrint(nwCardDoc(sel), "บัตรสมาชิก " + sel));
   $("crd_pd").onclick = () => nkLoad().then(() => nwPrint(nwMcDoc(sel, !!S.mcFull), "ใบข้อมูลสมาชิก " + sel));
+  $("crd_ig").onclick = () => nwImgFront(sel); $("crd_ib").onclick = () => nwImgBack(sel); $("crd_id").onclick = () => nwImgDoc(sel, S.mcFull); $("crd_iz").onclick = () => { if(confirm(`สร้างรูปบัตรของสมาชิกทั้ง ${all.length} คน เป็นไฟล์ ZIP?\n(ใช้เวลาสักครู่ · ต้องต่ออินเทอร์เน็ตครั้งแรก)`)) nwImgAll(); };
   $("crd_pa").onclick = () => nkLoad().then(() => nwPrint(nwCardsAll(), "บัตรประจำตัวสมาชิกทั้งหมด"));
   window.addEventListener("resize", fit, {once:true});
 }
