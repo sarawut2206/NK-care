@@ -16562,10 +16562,19 @@ function drawNWPtl(){
     left = `<div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap">เดือน <select id="ptl_rp" style="width:auto">${rcMonths.map(q => `<option value="${q}" ${q === rp ? "selected" : ""}>${nwPFull(q)}</option>`).join("")}</select>
         <span class="pill grn">สมาชิกเห็นแล้ว ${seen}/${L.length}</span> ${wait ? `<span class="pill amb">ชำระแล้ว รอคุณอนุมัติ ${wait}</span>` : ""}</div>
       <div class="bar" style="margin:0 0 6px;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="ptl_spaid">☑ เลือกคนที่ชำระแล้วและรออนุมัติ</button><button class="ghost sm" id="ptl_sall">เลือกทั้งหมด</button><button class="ghost sm" id="ptl_snone">ล้าง</button></div>
-      <div class="tbl" style="max-height:420px;overflow:auto"><table class="ctb"><tbody>${L.map(({x, c}) => `<tr data-ptlw="${esc(x.no)}" style="cursor:pointer${x.no === who ? ";background:#E9F0FB" : ""}">
+      <div class="tbl" style="max-height:330px;overflow:auto"><table class="ctb"><tbody>${(() => {
+        const paidL = L.filter(a => nwRcPaid(a.x, rp)), unpL = L.filter(a => !nwRcPaid(a.x, rp));
+        const row = ({x, c}, paid) => `<tr data-ptlw="${esc(x.no)}" style="cursor:pointer;box-shadow:inset 5px 0 0 ${paid ? "#0F6B4A" : "#C0202E"}${x.no === who ? ";background:#E9F0FB" : ""}">
           <td style="width:30px"><input type="checkbox" data-ptlck="${esc(x.no)}" style="width:auto" ${_ptlSel.set.has(x.no) ? "checked" : ""}></td>
-          <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b><div class="hint">${nwRcPaid(x, rp) ? `ชำระแล้ว ${B(c.t.m)} บาท` : "ใบสรุปสถานะ (ไม่มีรายการชำระ)"}</div></td>
-          <td class="l">${nwPtlSeen(x.no, rp, C) ? '<span class="pill grn">เห็นแล้ว</span>' : '<span class="pill amb">ยังไม่โชว์</span>'}</td></tr>`).join("") || '<tr><td class="hint">ยังไม่มีใบเสร็จของเดือนนี้ — เดือนที่ยังไม่มีเงินเข้าจริงจะไม่ออกใบเสร็จให้สมาชิก</td></tr>'}</tbody></table></div>
+          <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b><div style="font-weight:600;color:${paid ? "#0F6B4A" : "#C0202E"}">${paid ? `🟢 ชำระแล้ว ${B(c.t.m)} บาท` : "🔴 ยังไม่ชำระ (ยังไม่ลงรายการ)"}</div></td>
+          <td class="l">${nwPtlSeen(x.no, rp, C) ? '<span class="pill grn">เห็นแล้ว</span>' : paid ? '<span class="pill amb">รออนุมัติ</span>' : '<span class="pill">ยังไม่โชว์</span>'}</td></tr>`;
+        const head = (cls, t, extra) => `<tr><td colspan="3" class="l" style="background:${cls};font-weight:700;padding:8px 10px">${t}${extra || ""}</td></tr>`;
+        return (L.length ? head("#E6F4EC", `🟢 ชำระแล้ว ${paidL.length} คน <span class="hint" style="font-weight:400">— ติ๊กแล้วกด «อนุมัติให้โชว์» ด้านล่าง</span>`, ` <button class="ghost sm" id="ptl_gpaid" style="margin-left:8px">☑ เลือกทั้งกลุ่มนี้</button>`)
+            + (paidL.map(a => row(a, true)).join("") || '<tr><td colspan="3" class="hint">ยังไม่มีใครชำระในเดือนนี้</td></tr>')
+            + '</tbody></table></div><div class="tbl" style="max-height:230px;overflow:auto;margin-top:10px"><table class="ctb"><tbody>' + head("#FDECEE", `🔴 ยังไม่ชำระ ${unpL.length} คน <span class="hint" style="font-weight:400">— ไม่ต้องอนุมัติ (ยังไม่โชว์ใบเสร็จ)</span>`)
+            + (unpL.map(a => row(a, false)).join("") || '<tr><td colspan="3" class="hint">ชำระครบทุกคนแล้ว</td></tr>') : "")
+          || '<tr><td class="hint">ยังไม่มีใบเสร็จของเดือนนี้ — เดือนที่ยังไม่มีเงินเข้าจริงจะไม่ออกใบเสร็จให้สมาชิก</td></tr>';
+      })()}</tbody></table></div>
       <div class="bar" style="margin:8px 0 0;gap:8px;flex-wrap:wrap"><button class="cta" id="ptl_ok">✅ อนุมัติให้โชว์ (<span class="ptl_n">${_ptlSel.set.size}</span> คน)</button><button class="ghost" id="ptl_no">🚫 ถอน ไม่ให้โชว์</button></div>`;
   }
   /* ── ผลประกอบการรายเดือน + ตัวเลขสถานะกลุ่ม ── */
@@ -16660,7 +16669,8 @@ function drawNWPtl(){
   el.querySelectorAll("[data-ptlck]").forEach(i => i.onchange = () => { if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); nSel(); });
   el.querySelectorAll("[data-ptlw]").forEach(tr => tr.onclick = e => { if(e.target.matches("input")) return; S.ptlWho = tr.dataset.ptlw; el.querySelectorAll("[data-ptlw]").forEach(q => { q.style.background = q === tr ? "#E9F0FB" : ""; }); if($("ptl_who")) $("ptl_who").value = S.ptlWho; pv(); });
   const pick = f => { el.querySelectorAll("[data-ptlck]").forEach(i => { i.checked = f(i.dataset.ptlck); if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); }); nSel(); };
-  if($("ptl_spaid")) $("ptl_spaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRc(x, rp).has && !nwPtlSeen(no, rp, nwPtlCfg()); });
+  if($("ptl_spaid")) $("ptl_spaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRcPaid(x, rp) && !nwPtlSeen(no, rp, nwPtlCfg()); });
+  if($("ptl_gpaid")) $("ptl_gpaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRcPaid(x, rp); });
   if($("ptl_sall")) $("ptl_sall").onclick = () => pick(() => true);
   if($("ptl_snone")) $("ptl_snone").onclick = () => pick(() => false);
   const setSel = on => { const nos = [..._ptlSel.set]; if(!nos.length){ toast("ติ๊กเลือกสมาชิกก่อน"); return; }
