@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>แบบฟอร์มข้อมูลสมาชิก กบข.นข.</title>
+<title>แบบฟอร์มสมาชิก · สมัครสมาชิกใหม่ กบข.นข.</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#F1F5FB;color:#12264F;font-family:"Sarabun","TH Sarabun New","IBM Plex Sans Thai",system-ui,sans-serif;font-size:17px;line-height:1.5}
@@ -31,11 +31,16 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
 .msg.i{background:#EAF3FF;border:1px solid #BCD3F5;color:#0B2C6B}
 .done{text-align:center;padding:30px 16px}.done .big{font-size:56px}
 .hide{display:none}
+.seg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:0 0 4px}
+.seg button{background:#fff;color:#0B2C6B;border:2px solid #B9C7E2;padding:12px 8px;font-size:16px;line-height:1.3}
+.seg button.on{background:#0B2C6B;color:#fff;border-color:#0B2C6B}
+.pre-name{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr);gap:10px}
+@media(max-width:420px){.pre-name{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="hd"><h1>แบบฟอร์มข้อมูลสมาชิก กบข.นข.</h1><p>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p></div>
+  <div class="hd"><h1 id="h1">แบบฟอร์มสมาชิก กบข.นข.</h1><p>กลุ่มบุคคลเพื่อบริหารจัดการเงินของข้าราชการครูและบุคลากร โรงเรียนมัธยมวัดหนองแขม</p></div>
 
   <div id="boot" class="msg i">กำลังโหลดแบบฟอร์ม…</div>
   <div id="fatal" class="msg e hide"></div>
@@ -43,15 +48,29 @@ button.go{background:#F4B31D;color:#0B2C6B}button.go:disabled{opacity:.55;cursor
   <div id="done" class="card done hide">
     <div class="big">✅</div>
     <h2 style="justify-content:center">ส่งข้อมูลเรียบร้อยแล้ว ขอบคุณครับ/ค่ะ</h2>
-    <p>เหรัญญิกจะตรวจสอบและบันทึกเข้าฐานข้อมูลสมาชิกต่อไป<br>ถ้ากรอกผิดหรืออยากแก้ไข เปิดลิงก์นี้ส่งใหม่ได้เลย (ระบบใช้ข้อมูลที่ส่งล่าสุด)</p>
+    <p id="donep">เหรัญญิกจะตรวจสอบและบันทึกเข้าฐานข้อมูลสมาชิกต่อไป<br>ถ้ากรอกผิดหรืออยากแก้ไข เปิดลิงก์นี้ส่งใหม่ได้เลย (ระบบใช้ข้อมูลที่ส่งล่าสุด)</p>
     <button type="button" class="go" id="again" style="max-width:320px;margin:10px auto 0">ส่งอีกครั้ง / แก้ไขข้อมูล</button>
   </div>
 
   <form id="f" class="hide" autocomplete="off" novalidate>
-    <div class="card"><h2><span class="n">1</span>เลือกชื่อของท่าน</h2>
-      <label for="no">ชื่อ – สกุล</label>
-      <select id="no"><option value="">— เลือกชื่อของท่าน —</option></select>
-      <div class="hint">ไม่พบชื่อของท่าน? แจ้งเหรัญญิกกลุ่มก่อน แล้วค่อยกรอก</div>
+    <div class="card"><h2><span class="n">1</span><span id="c1t">ท่านคือใคร</span></h2>
+      <div class="seg" role="group" aria-label="ประเภทผู้กรอก">
+        <button type="button" id="m_old" class="on">สมาชิกเดิม<br><small style="font-weight:400">อัปเดตข้อมูลของตัวเอง</small></button>
+        <button type="button" id="m_new">🆕 สมัครสมาชิกใหม่<br><small style="font-weight:400">ยังไม่เคยเป็นสมาชิก</small></button>
+      </div>
+      <div id="w_old">
+        <label for="no">ชื่อ – สกุล</label>
+        <select id="no"><option value="">— เลือกชื่อของท่าน —</option></select>
+        <div class="hint">ไม่พบชื่อของท่าน? ถ้ายังไม่เป็นสมาชิก กดปุ่ม «สมัครสมาชิกใหม่» ด้านบน</div>
+      </div>
+      <div id="w_new" class="hide">
+        <label for="npre">ชื่อ – สกุล ผู้สมัคร</label>
+        <div class="pre-name"><select id="npre"><option>นาย</option><option>นาง</option><option>นางสาว</option><option>ว่าที่ ร.ต.</option><option value="">ไม่ใส่คำนำหน้า</option></select>
+          <input id="nname" placeholder="ชื่อ และ นามสกุล"></div>
+        <label for="nref">ผู้แนะนำ <span class="o">สมาชิก กบข.นข. ที่ชวนท่านมาสมัคร</span></label>
+        <select id="nref"><option value="">— เลือกผู้แนะนำ —</option><option value="-">ไม่มีผู้แนะนำ (สมัครด้วยตนเอง)</option></select>
+        <div class="hint">การส่งแบบฟอร์มนี้ยังไม่ใช่การอนุมัติเป็นสมาชิก เหรัญญิกจะตรวจสอบและติดต่อกลับ</div>
+      </div>
     </div>
 
     <div class="card"><h2><span class="n">2</span>ข้อมูลส่วนตัว</h2>
@@ -191,15 +210,31 @@ function init(res){
   var info; try{ info = typeof res === "string" ? JSON.parse(res) : res; }catch(e){ info = null; }
   if(!info || !info.members){ fatal("โหลดรายชื่อไม่สำเร็จ ลองเปิดลิงก์ใหม่อีกครั้ง"); return; }
   var sel = $("no");
-  info.members.forEach(function(m){ var o = document.createElement("option"); o.value = m.no; o.textContent = m.name; sel.appendChild(o); });
+  var rs = $("nref");
+  info.members.forEach(function(m){ var o = document.createElement("option"); o.value = m.no; o.textContent = m.name; sel.appendChild(o);
+    var o2 = document.createElement("option"); o2.value = m.no; o2.textContent = m.name; rs.appendChild(o2); });
   show("boot", false); show("f", true);
 }
+var MODE = "old";
+function setMode(m){
+  MODE = m; var nw = m === "new";
+  $("m_old").classList[nw ? "remove" : "add"]("on"); $("m_new").classList[nw ? "add" : "remove"]("on");
+  show("w_old", !nw); show("w_new", nw);
+  $("c1t").textContent = nw ? "ข้อมูลผู้สมัครใหม่" : "เลือกชื่อของท่าน";
+  $("h1").textContent = nw ? "สมัครสมาชิกใหม่ กบข.นข." : "แบบฟอร์มสมาชิก กบข.นข.";
+  $("send").textContent = nw ? "ส่งใบสมัคร" : "ส่งข้อมูล";
+  show("err", false);
+}
+$("m_old").addEventListener("click", function(){ setMode("old"); });
+$("m_new").addEventListener("click", function(){ setMode("new"); });
+try{ if(window.google && google.script && google.script.url) google.script.url.getLocation(function(loc){ var q = loc && loc.parameter || {}; if(q["new"] === "1" || (q["new"] && q["new"][0] === "1")) setMode("new"); }); }catch(e){}
 if(typeof google === "undefined" || !google.script || !google.script.run){
   fatal("เปิดแบบฟอร์มนี้ไม่ได้จากหน้านี้ — กรุณาเปิดจากลิงก์ที่เหรัญญิกส่งให้ (ลิงก์ที่ลงท้ายด้วย ?form=1)");
 } else {
   google.script.run.withSuccessHandler(init).withFailureHandler(function(e){ fatal("โหลดไม่สำเร็จ: " + ((e && e.message) || e)); }).memberFormInfo();
 }
 
+$("nname").addEventListener("change", function(){ if(!$("bname").value) $("bname").value = $("nname").value.trim(); });
 $("no").addEventListener("change", function(){ var o = this.options[this.selectedIndex]; if(this.value && o && !$("bname").value) $("bname").value = o.textContent; });
 $("cid").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("cidm")); });
 $("bc").addEventListener("input", function(){ this.value = cidFmt(this.value); cidNote(this, $("bcm"), true); });
@@ -213,7 +248,10 @@ function val(id){ return String($(id).value || "").trim(); }
 
 $("f").addEventListener("submit", function(ev){
   ev.preventDefault(); show("err", false);
-  if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
+  var isNew = MODE === "new";
+  if(isNew){ if(val("nname").split(" ").filter(Boolean).length < 2) return problem("กรุณากรอกชื่อและนามสกุลของท่าน", "nname");
+    if(!val("nref")) return problem("กรุณาเลือกผู้แนะนำ (หรือเลือก «ไม่มีผู้แนะนำ»)", "nref"); }
+  else if(!val("no")) return problem("กรุณาเลือกชื่อของท่านก่อน", "no");
   if(!cidOK(val("cid"))) return problem("เลขบัตรประชาชนไม่ถูกต้อง (ต้องเป็นตัวเลข 13 หลักที่ถูกต้อง)", "cid");
   var pos = val("pos") === "__other" ? val("pos2") : val("pos");
   if(!pos) return problem("กรุณาเลือกตำแหน่ง", val("pos") === "__other" ? "pos2" : "pos");
@@ -222,14 +260,14 @@ $("f").addEventListener("submit", function(ev){
   if(digits(val("tel")).length < 9) return problem("กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง", "tel");
   if(val("bc") && !cidOK(val("bc"))) return problem("เลขบัตรประชาชนของผู้รับผลประโยชน์ไม่ถูกต้อง (หรือเว้นว่างไว้)", "bc");
   if(!$("ok").checked) return problem("กรุณาติ๊กยินยอมการใช้ข้อมูลก่อนส่ง", "ok");
-  var p = {no: val("no"), cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: pos, sal: val("sal"),
+  var p = {no: isNew ? "" : val("no"), isNew: isNew, pre: isNew ? val("npre") : "", newName: isNew ? val("nname") : "", ref: isNew && val("nref") !== "-" ? val("nref") : "", cid: digits(val("cid")), dob: val("dob"), svc: val("svc"), pos: pos, sal: val("sal"),
     addr: addrStr("a1"), addr2: $("same").checked ? "" : addrStr("a2"), tel: val("tel"), line: val("line"), email: val("email"),
     bank: val("bank"), bno: digits(val("bno")), bname: val("bname"),
     "ben.name": val("bn"), "ben.rel": val("br"), "ben.cid": digits(val("bc")), "ben.tel": val("bt"),
     "ec.name": val("en"), "ec.tel": val("et"), note: val("note")};
   var b = $("send"); b.disabled = true; b.textContent = "กำลังส่ง…";
-  google.script.run.withSuccessHandler(function(){ b.disabled = false; b.textContent = "ส่งข้อมูล"; show("f", false); show("done", true); window.scrollTo(0, 0); })
-    .withFailureHandler(function(e){ b.disabled = false; b.textContent = "ส่งข้อมูล"; problem("ส่งไม่สำเร็จ: " + ((e && e.message) || e) + " — ลองกดส่งอีกครั้ง"); })
+  google.script.run.withSuccessHandler(function(){ b.disabled = false; b.textContent = isNew ? "ส่งใบสมัคร" : "ส่งข้อมูล"; $("donep").innerHTML = isNew ? "เหรัญญิกจะตรวจสอบใบสมัครและติดต่อกลับทางโทรศัพท์/LINE<br>" : "เหรัญญิกจะตรวจสอบและบันทึกเข้าฐานข้อมูลสมาชิกต่อไป<br>"; show("f", false); show("done", true); window.scrollTo(0, 0); })
+    .withFailureHandler(function(e){ b.disabled = false; b.textContent = isNew ? "ส่งใบสมัคร" : "ส่งข้อมูล"; problem("ส่งไม่สำเร็จ: " + ((e && e.message) || e) + " — ลองกดส่งอีกครั้ง"); })
     .memberSubmit(JSON.stringify(p));
 });
 </script>

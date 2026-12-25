@@ -349,8 +349,17 @@ function fCidOK_(c){
 function memberSubmit(payload){
   var o = (typeof payload === "string") ? JSON.parse(payload) : payload;
   if(!o || typeof o !== "object") throw new Error("ข้อมูลที่ส่งมาไม่ถูกรูปแบบ");
-  var no = fClean_(o.no, 20), who = formMembers_().filter(function(m){ return m.no === no; })[0];
-  if(!who) throw new Error("ไม่พบสมาชิกเลขที่นี้ — เลือกชื่อใหม่อีกครั้ง");
+  var isNew = o.isNew === true, refTxt = "", no, who;
+  if(isNew){                                                     // ผู้สมัครสมาชิกใหม่ — ยังไม่มีเลขสมาชิก เก็บเป็น «ใหม่» + ชื่อที่พิมพ์เอง
+    var pre = fClean_(o.pre, 12), nm = fClean_(o.newName, 80);
+    if(nm.split(" ").length < 2) throw new Error("กรอกชื่อและนามสกุลของผู้สมัคร");
+    no = "ใหม่"; who = {no:no, name:(pre ? pre + " " : "") + nm};
+    var rf = fClean_(o.ref, 20);
+    if(rf){ var rm = formMembers_().filter(function(m){ return m.no === rf; })[0]; if(!rm) throw new Error("ไม่พบผู้แนะนำเลขที่นี้ — เลือกใหม่อีกครั้ง"); refTxt = rm.no + " " + rm.name; }
+  } else {
+    no = fClean_(o.no, 20); who = formMembers_().filter(function(m){ return m.no === no; })[0];
+    if(!who) throw new Error("ไม่พบสมาชิกเลขที่นี้ — เลือกชื่อใหม่อีกครั้ง");
+  }
   var v = {};
   FORM_COLS.forEach(function(c){ v[c[0]] = fClean_(o[c[0]], (c[0] === "addr" || c[0] === "addr2") ? 400 : 120); });
   if(!fCidOK_(v.cid)) throw new Error("เลขบัตรประชาชนไม่ถูกต้อง");
@@ -360,11 +369,12 @@ function memberSubmit(payload){
   ["svc", "sal"].forEach(function(k){ if(v[k] !== "" && !(isFinite(+v[k]) && +v[k] >= 0)) v[k] = ""; });
   ["tel", "ben.tel", "ec.tel"].forEach(function(k){ v[k] = v[k].replace(/[^0-9+\-() ]/g, ""); });
   v.bno = v.bno.replace(/[^0-9\-]/g, "");
+  if(isNew) v.note = "[ผู้สมัครใหม่" + (refTxt ? " · ผู้แนะนำ " + refTxt : " · ไม่มีผู้แนะนำ") + "]" + (v.note ? " " + v.note : "");
   var lock = LockService.getScriptLock();
   if(!lock.tryLock(20000)) throw new Error("ระบบกำลังรับข้อมูลคนอื่นอยู่ กดส่งอีกครั้ง");
   try{
     var sh = formSheet_(true), last = sh.getLastRow(), n = 0, today = now_().slice(0, 10);
-    if(last > 1){ sh.getRange(2, 2, last - 1, 2).getValues().forEach(function(r){ if(String(r[1]) === no && String(r[0]).slice(0, 10) === today) n++; }); }
+    if(last > 1){ sh.getRange(2, 2, last - 1, 3).getValues().forEach(function(r){ if(String(r[1]) === no && String(r[0]).slice(0, 10) === today && (!isNew || String(r[2]) === who.name)) n++; }); }
     if(n >= 10) throw new Error("ส่งข้อมูลซ้ำหลายครั้งในวันนี้แล้ว ถ้าต้องการแก้ไขอีก แจ้งเหรัญญิกกลุ่ม");
     var id = Utilities.getUuid().slice(0, 8), em = "";
     try{ em = Session.getActiveUser().getEmail() || ""; }catch(err){}
