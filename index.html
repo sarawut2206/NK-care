@@ -3088,7 +3088,11 @@ const nwHz = a => Math.max(NW_MAXR, +a.hz || NW_MAXR);
 /* สะสมหุ้นสมัครใจแบบฝากประจำ: ยอด svM ต่อเดือน เริ่มนับตั้งแต่งวด svFrom เป็นต้นไป (ไม่ใส่งวด = นับทุกงวด) */
 const nwSvAt = (a, p) => { const v = +(a && a.svM) || 0; return v && !(a.svFrom && pNum(p) < pNum(a.svFrom)) ? v : 0; };
 function nwPlan(a, withFut){
-  const rs = (withFut ? NW.rowsAll(a) : NW.rowsA(a)).filter(r => !r.relief), L0 = rs[rs.length - 1], L = L0 && L0.full ? L0.full : L0;   // แถวชำระบางส่วน ใช้ยอดเต็มของงวด
+  const rs = (withFut ? NW.rowsAll(a) : NW.rowsA(a)).filter(r => !r.relief);
+  let L0 = rs[rs.length - 1];
+  // งวดสุดท้ายของตารางที่ลงล่วงหน้าไว้มักเป็นยอดปรับเศษไม่กี่สตางค์ — อย่าเอามาเป็นงวดละของเดือนถัดไป ให้ใช้งวดก่อนหน้าที่เป็นยอดปกติ
+  if(withFut && L0 && L0.exp && rs.length > 1 && Math.abs(num(L0.m) - num(rs[rs.length - 2].m)) > 0.005 && Math.abs(num(L0.m) - num(rs[rs.length - 2].m)) < 1) L0 = rs[rs.length - 2];
+  const L = L0 && L0.full ? L0.full : L0;   // แถวชำระบางส่วน ใช้ยอดเต็มของงวด
   // หุ้นประจำ/หุ้นเพิ่ม: ถ้ายังไม่ได้ตั้ง «หุ้นเพิ่มเดือนละ» (shxM) ใช้ตามแถวล่าสุดที่บันทึก ทั้งสองช่องคู่กัน
   // (ใบสรุปให้หุ้นเป็นยอดรวมช่องเดียว ถ้าเอามาบวกกับหุ้นเพิ่มของแถวล่าสุดจะนับซ้ำ)
   let sh = +a.shM || 0, shx = has(a.shxM) ? +a.shxM : 0;
