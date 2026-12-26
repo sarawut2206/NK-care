@@ -6663,6 +6663,64 @@ function nwConCheck(c){
   const last = st.last; if(!last) return null; const n = pNum(last) - pNum(per) + 1; if(n < 1) return null;
   return {at:thPer(last), sched:(s.rows[n - 1] ? s.rows[n - 1].bal : 0), reg:st.debt};
 }
+/* ใบนำทางลงนาม (แผ่นปะหน้าชุดสัญญา): อ่านช่องลงชื่อจากเอกสารจริง ติดป้ายรหัสจุดเซ็น (ก1 ข1 …) และให้ท้ายทุกแผ่นบอกชุด + ผู้ลงชื่อกำกับ
+   ใช้รหัสจุดแทนเลขหน้า เพราะจำนวนแผ่นตอนพิมพ์เปลี่ยนตามความยาวเนื้อหา */
+function nwSignGuide(c, html){
+  const box = document.createElement("div"); box.innerHTML = html;
+  const pages = [...box.querySelectorAll(".kpage")]; const docs = []; let cur = null;
+  pages.forEach(p => { if(!cur || p.classList.contains("k1")){ cur = {pages:[], spots:[]}; docs.push(cur); } cur.pages.push(p); if(p.classList.contains("kend")) cur = null; });
+  if(docs.length < 2) return html;
+  const sq = t => String(t || "").replace(/\s+/g, ""), clean = t => String(t || "").replace(/["\\<>]/g, "");
+  const nm = {b:nwNmOf(c.no), g1:c.g1 ? nwNmOf(c.g1) : "", g2:c.g2 ? nwNmOf(c.g2) : "", w1:c.w1 || "", w2:c.w2 || "", chair:CHAIR()};
+  const bd = re => ((BOARD.list.find(q => re.test(q.r)) || {}).n) || "";
+  nm.vice = bd(/รองประธาน/); nm.fin = bd(/การเงิน/); nm.debt = bd(/ติดตามหนี้/);
+  const TT = {b:"ผู้กู้", g1:"ผู้ค้ำคนที่ 1", g2:"ผู้ค้ำคนที่ 2", w1:"พยานคนที่ 1", w2:"พยานคนที่ 2", w:"พยาน", debt:"กรรมการฝ่ายติดตามหนี้", fin:"กรรมการฝ่ายการเงิน", vice:"รองประธาน", chair:"ประธาน"};
+  const who = (role, all) => { const r = sq(role);
+    if(/^ผู้กู้|^ผู้ขอกู้/.test(r)) return "b";
+    if(/^ผู้ค้ำ/.test(r)){ const m = r.match(/ที่([12])/); if(m) return "g" + m[1]; return nm.g2 && sq(all).includes(sq(nm.g2)) ? "g2" : "g1"; }
+    if(/^พยาน/.test(r)) return /1/.test(r) ? "w1" : /2/.test(r) ? "w2" : "w";
+    if(/^รองประธาน/.test(r)) return "vice";
+    if(/^ประธาน|^ผู้ให้กู้|^ผู้รับความยินยอม/.test(r)) return "chair";
+    if(/การเงิน/.test(r)) return "fin";
+    if(/ติดตามหนี้/.test(r)) return "debt";
+    return "x:" + clean(role).trim().slice(0, 40); };
+  const LT = "กขคงจฉชซญดตถทนบปผพ";
+  docs.forEach((d, i) => { d.k = LT[i] || String(i + 1);
+    d.pages.forEach(p => p.querySelectorAll("tr, .ksig").forEach(el => {
+      let role = "", cell = null, before = null;
+      if(el.tagName === "TR"){ const td = [...el.children].filter(x => x.tagName === "TD"); if(td.length < 2) return;
+        cell = td[td.length - 1]; if(!/ลงชื่อ/.test(cell.textContent)) return; role = td[0].textContent; before = cell.firstChild; }
+      else{ const rl = el.querySelector(".rl"); if(!rl || !/ลงชื่อ/.test(el.textContent)) return; role = rl.textContent; cell = el; before = el.querySelector(".ln"); }
+      const sp = {w:who(role, el.textContent), code:d.k + (d.spots.length + 1)}; d.spots.push(sp);
+      const fl = document.createElement("b"); fl.className = "sgf"; fl.textContent = "✍ " + sp.code; cell.insertBefore(fl, before);
+    }));
+    const t = d.pages[0].querySelector(".kt1") || d.pages[0].querySelector(".kt2, .h"), tx = t ? t.textContent : "";
+    d.t = /ตารางการชำระ/.test(tx) ? "ตารางชำระหนี้" : /หักเงินสะสม/.test(tx) ? "ใบยินยอมหักเงินสะสม" : /ยินยอม/.test(tx) ? "หนังสือยินยอมค้ำ" : /ค้ำประกัน/.test(tx) ? "สัญญาค้ำประกัน" : /สัญญา/.test(tx) ? "สัญญาเงินกู้" : clean(tx).trim().slice(0, 30);
+    const sg = (d.pages[0].querySelector(".pgsig") || {}).textContent || "";
+    d.own = /ผู้กู้/.test(sg) ? "b" : /ผู้ค้ำ/.test(sg) ? ((d.spots.find(q => q.w === "g1" || q.w === "g2") || {}).w || "g1") : "";
+    if(d.own === "g1" || d.own === "g2") d.t += " (" + TT[d.own] + ")";
+  });
+  const order = ["b", "g1", "g2", "w1", "w2", "w", "debt", "fin", "vice", "chair"], all = [].concat(...docs.map(d => d.spots));
+  all.forEach(q => { if(!order.includes(q.w)) order.push(q.w); });
+  const rows = order.map(k => ({k, list:all.filter(q => q.w === k), ini:docs.filter(d => d.own === k).map(d => d.k)})).filter(r => r.list.length || r.ini.length);
+  const id = "sg" + String(c.id || c.no).replace(/[^A-Za-z0-9]/g, "");
+  const font = 'font-family:"TH Sarabun New","Sarabun",sans-serif;color:#000';
+  const css = `<style>.sgf{display:inline-block;border:1.5px solid #000;border-radius:4px;padding:0 5px;margin-right:5px;font-weight:700;background:#FFE58A;-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}
+    .sg-t{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.15}.sg-t th,.sg-t td{border:1px solid #777;padding:1px 5px;vertical-align:middle;text-align:left}.sg-t th{background:#eee}.sg-box{display:inline-block;margin:0 8px 0 0;white-space:nowrap;font-weight:700}
+    @media print{@page ${id}c{size:A4 portrait;margin:10mm 16mm}.nwdoc .kpage.kc.${id}c{page:${id}c}
+    ${docs.map((d, i) => `@page ${id}p${i}{size:A4 portrait;margin:15mm 20mm 20mm 20mm;@top-center{content:counter(page);${font};font-size:16pt}@bottom-left{content:"ชุด ${d.k} · ${clean(c.no)}";${font};font-size:12pt}@bottom-right{content:"${d.own ? TT[d.own] + " " : ""}ลงชื่อกำกับ ....................";${font};font-size:14pt}}.nwdoc .kpage.kc.${id}p${i}{page:${id}p${i}}`).join("")}}</style>`;
+  docs.forEach((d, i) => d.pages.forEach(p => p.classList.add(id + "p" + i)));
+  const body = `<div class="kt1" style="margin:0 0 2px">ใบนำทางลงนาม</div>
+    <div class="kt2" style="margin:0 0 4px">${esc(c.prod)} · ${esc(c.code || "")} · ผู้กู้ ${esc(c.no)} ${esc(nm.b)} · วงเงิน ${B(c.amt)} บาท · ${c.terms} งวด</div>
+    <p style="margin:0 0 5px">หาป้ายเหลือง <b class="sgf">✍ ก1</b> ในเอกสาร → ลงชื่อ → ติ๊ก ☐ รหัสเดียวกันในตารางนี้ · ตัวอักษรคือชุดเอกสาร (ดูมุมล่างซ้ายของทุกแผ่น)</p>
+    <table class="sg-t"><thead><tr><th style="width:38%">ใครเซ็น</th><th>จุดที่ต้องเซ็น</th><th style="width:17%">กำกับทุกแผ่น</th><th style="width:28px">ครบ</th></tr></thead><tbody>
+      ${rows.map((r, i) => `<tr><td><b>${i + 1}. ${esc(TT[r.k] || r.k.slice(2))}</b><br>${esc(nm[r.k] || "ชื่อ ..........................")}</td><td>${r.list.map(q => `<span class="sg-box">☐ ${q.code}</span>`).join("") || "—"}</td><td>${r.ini.length ? "☐ " + r.ini.join(", ") : "—"}</td><td>☐</td></tr>`).join("")}
+    </tbody></table>
+    <p style="margin:6px 0 0"><b>ชุดเอกสารเรียงตามลำดับในปึก:</b> ${docs.map(d => `<span style="white-space:nowrap"><b>${d.k}</b> ${esc(d.t)}</span>`).join(" · ")}</p>
+    <p style="margin:10px 0 0">ผู้ตรวจว่าเซ็นครบ ................................. วันที่ ......../......../.......... <span class="kh">(ใบตรวจ ไม่ใช่ส่วนหนึ่งของสัญญา)</span></p>`;
+  return `<div class="kpage k1 kend ks kc ${id}c">${css}${body}</div>` + box.innerHTML;
+}
+
 function nwConDocs(c0, pick, mode){
   const c = Object.assign({}, c0, {ben: (c0.ben && Object.values(c0.ben).some(Boolean)) ? c0.ben : (prof(c0.no).ben || {})});   // ผู้รับผลประโยชน์: ของสัญญานี้ ถ้าไม่ระบุใช้ตามฐานข้อมูลสมาชิก
   const gN = PROD[c.prod].guar === 2 ? 2 : 1;
@@ -6671,7 +6729,7 @@ function nwConDocs(c0, pick, mode){
   if(pick.guar) for(let i = 1; i <= gN; i++) out += docGuar(c, i);
   if(pick.consent) for(let i = 1; i <= gN; i++) out += docConsent(c, i);
   if(pick.guar || pick.consent) out += g50Pages(c);
-  if(pick.sched) out += docSched(c); return out;
+  if(pick.sched) out += docSched(c); return pick.guide === 0 ? out : nwSignGuide(c, out);
 }
 function nwRetroHTML(){
   const people = NW.people(), cons = nwCons(), f = S.nrf || "all", D = S.ncd || (S.ncd = {loan:1, guar:1, consent:1, sched:1, mode:"full"});
@@ -6700,7 +6758,7 @@ function nwRetroHTML(){
           <td style="white-space:nowrap"><button class="ghost sm" data-nrd="${c.id}" title="กรอกข้อมูลบุคคลของผู้กู้/ผู้ค้ำ พยาน ผู้รับผลประโยชน์">รายละเอียด</button> <button class="ghost sm" data-nrp="${c.id}">พิมพ์</button> <button class="ghost sm" data-nrw="${c.id}" title="บันทึกเป็นไฟล์ Word (.docx)">Word</button> <button class="ghost sm" data-ncr="${c.id}" title="ถอดวงเงิน/งวดจากทะเบียนใหม่อีกครั้ง">⟲</button> <button class="del" data-ncd="${c.id}" title="ลบร่างนี้">×</button></td></tr>`; }).join("")}
       </tbody></table></div>
       <div class="bar" style="margin-top:8px;flex-wrap:wrap"><span class="hint">เอกสารที่จะพิมพ์:</span>
-        ${[["loan", "สัญญาเงินกู้"], ["guar", "สัญญาค้ำประกัน"], ["consent", "หนังสือยินยอมค้ำ"], ["sched", "ตารางชำระหนี้"]].map(([k, t]) => `<label class="rlf" style="margin:0"><input type="checkbox" data-ndk="${k}" ${D[k] ? "checked" : ""}> ${t}</label>`).join("")}
+        ${[["guide", "ใบนำทางลงนาม (ปะหน้า)"], ["loan", "สัญญาเงินกู้"], ["guar", "สัญญาค้ำประกัน"], ["consent", "หนังสือยินยอมค้ำ"], ["sched", "ตารางชำระหนี้"]].map(([k, t]) => `<label class="rlf" style="margin:0"><input type="checkbox" data-ndk="${k}" ${(k === "guide" ? D[k] !== 0 : D[k]) ? "checked" : ""}> ${t}</label>`).join("")}
         <select id="nr_mode" style="width:auto"><option value="full" ${D.mode === "full" ? "selected" : ""}>ข้อความครบตามต้นฉบับ</option><option value="short" ${D.mode === "short" ? "selected" : ""}>ฉบับย่อ</option></select>
         <select id="nr_ver" style="width:auto" title="สัญญาที่ลงนามแล้วให้ใช้แบบเดิม"><option value="">แบบสัญญา: ตามวันที่สัญญา</option><option value="new" ${D.ver === "new" ? "selected" : ""}>แบบใหม่ (ยังไม่ได้ลงนาม)</option><option value="old" ${D.ver === "old" ? "selected" : ""}>แบบเดิม (ลงนามแล้ว)</option></select>
         <span style="margin-left:auto;display:flex;gap:6px"><button id="nr_print" ${sel.length ? "" : "disabled"}>พิมพ์ชุดสัญญาที่เลือก (${sel.length} คน)</button><button class="ghost" id="nr_word" ${sel.length ? "" : "disabled"} title="บันทึกชุดที่เลือกเป็นไฟล์ Word (.docx) ไฟล์เดียว">Word</button></span></div>
@@ -10233,7 +10291,7 @@ function nwBookDoc(blank){
     ${head("๔ ขั้นตอนการดำเนินงานประจำ")}
     <table class="kt kw"><thead><tr><th style="width:36px">ที่</th><th class="l">ขั้นตอน</th><th class="l">เอกสาร / แท็บในโปรแกรม</th></tr></thead><tbody>
       <tr><td class="c">1</td><td>ขอกู้: คำนวณวงเงิน ตรวจผู้ค้ำ บันทึกคำขอ (ออกเลขที่สัญญาต่อจากสัญญาประเภทเดียวกันล่าสุด)</td><td>กู้ยืม + ติดตามหนี้ › แบบคำขอกู้ + หนังสือยินยอมผู้ค้ำ</td></tr>
-      <tr><td class="c">2</td><td>อนุมัติและทำสัญญา: พิมพ์สัญญาฉบับเต็มและบันทึกสัญญา แล้วลงทะเบียนการกู้</td><td>สัญญาเงินกู้ · สัญญาค้ำ · ตารางชำระหนี้</td></tr>
+      <tr><td class="c">2</td><td>อนุมัติและทำสัญญา: พิมพ์สัญญาฉบับเต็มและบันทึกสัญญา แล้วลงทะเบียนการกู้</td><td>ใบนำทางลงนาม · สัญญาเงินกู้ · สัญญาค้ำ · ตารางชำระหนี้</td></tr>
       <tr><td class="c">3</td><td>จ่ายเงินกู้และบันทึกในทะเบียน (กู้เพิ่ม / กู้ทับ) · ลงตารางผ่อนล่วงหน้าได้</td><td>ทะเบียนผู้กู้</td></tr>
       <tr><td class="c">4</td><td>รับชำระรายเดือน: บันทึกรายคนหรือ «บันทึกการชำระทุกคนครั้งเดียว» แล้วออกใบเสร็จ</td><td>ทะเบียนผู้กู้ · ทะเบียนผู้ฝาก · ใบเสร็จรายเดือน</td></tr>
       <tr><td class="c">5</td><td>สรุปและรายงาน: ใบสรุปรายคน ปันผลสิ้นปี แดชบอร์ด สรุปภาพรวม ๑ หน้า</td><td>ใบสรุป + ปันผล · แดชบอร์ด · สรุปภาพรวม</td></tr>
