@@ -3960,7 +3960,7 @@ const nwxGuessName = html => { const a = html.indexOf('class="kt1">'); if(a < 0)
 function nwPrint(html, name){
   const d = document.querySelector("section.on #nwdoc") || $("nwdoc"); if(!d) return;
   { const sec = d.closest("section"); if(sec && d.closest(".nwscreen")) sec.appendChild(d); }          // nwdoc ที่อยู่ในกรอบหน้าจอ (.nwscreen) จะถูกซ่อนตอนพิมพ์ = หน้าเปล่า → ย้ายออกมาไว้ระดับแท็บ          // หลายแท็บมี #nwdoc — ใช้ของแท็บที่เปิดอยู่ (ไม่งั้นพิมพ์ลงแท็บที่ซ่อนอยู่ = หน้าว่าง)
-  html = nwxFit(html); d.innerHTML = html; NWX_LAST = {html, name:name || nwxGuessName(html)};
+  html = nwSignOffset(nwxFit(html)); d.innerHTML = html; NWX_LAST = {html, name:name || nwxGuessName(html)};
   document.body.classList.add("nwprint"); const t0 = document.title; document.title = nwxName(NWX_LAST.name);          // ชื่อไฟล์เริ่มต้นเมื่อเลือก «บันทึกเป็น PDF»
   const land = html.indexOf("kpage kl") >= 0 && !/class="kpage(?![^"]*kl)/.test(html);            // ทะเบียนตารางกว้างล้วน → A4 แนวนอน (เบราว์เซอร์รุ่นเก่าที่ไม่รู้จักหน้าแบบมีชื่อ)
   let sty = null; if(land){ sty = document.createElement("style"); sty.textContent = "@page{size:A4 landscape;margin:15mm 20mm 20mm 20mm}"; document.head.appendChild(sty); }
@@ -4010,7 +4010,7 @@ function nwxStage(html, png){
       .nwstage>.receipt{padding:0 6mm 0 16mm!important}.nwstage>.ovp{padding-left:16mm;padding-right:6mm}
       .nwstage>.receipt.nwrc,.nwstage>.ovp{min-height:297mm}
       .nwstage .ovp .ov-stack span{color:#fff!important}`; document.head.appendChild(st); }
-  const d = document.createElement("div"); d.className = "nwdoc nwstage" + (png ? " nwpngst" : ""); d.innerHTML = nwxFit(html); document.body.appendChild(d); return d;
+  const d = document.createElement("div"); d.className = "nwdoc nwstage" + (png ? " nwpngst" : ""); d.innerHTML = nwxFit(html); d.querySelectorAll(".sgp").forEach(e => e.remove()); document.body.appendChild(d); return d;   /* เลขหน้าใช้กับการพิมพ์เท่านั้น */
 }
 
 /* ---------- รูปภาพ ---------- */
@@ -6663,10 +6663,62 @@ function nwConCheck(c){
   const last = st.last; if(!last) return null; const n = pNum(last) - pNum(per) + 1; if(n < 1) return null;
   return {at:thPer(last), sched:(s.rows[n - 1] ? s.rows[n - 1].bal : 0), reg:st.debt};
 }
-/* ใบนำทางลงนาม (แผ่นปะหน้าชุดสัญญา): อ่านช่องลงชื่อจากเอกสารจริง ติดป้ายรหัสจุดเซ็น (ก1 ข1 …) และให้ท้ายทุกแผ่นบอกชุด + ผู้ลงชื่อกำกับ
-   ใช้รหัสจุดแทนเลขหน้า เพราะจำนวนแผ่นตอนพิมพ์เปลี่ยนตามความยาวเนื้อหา */
-function nwSignGuide(c, html){
+/* เลขหน้าในใบนำทาง: ให้โปรแกรมกำหนดจุดขึ้นแผ่นใหม่เอง (เหลือที่ว่างท้ายแผ่นเล็กน้อย) เลขหน้าจึงตรงกับตอนพิมพ์
+   วัดด้วยกติกาการพิมพ์จริง (สลับ @media print เป็นใช้งานชั่วคราวแล้วคืนค่าทันที) */
+try{ ["TH Sarabun New", "Sarabun"].forEach(n => { document.fonts.load(`16px "${n}"`, "ก"); document.fonts.load(`bold 16px "${n}"`, "ก"); }); }catch(e){}
+function nwSignPaginate(docs, css){
+  const printR = [], other = [];
+  [...document.styleSheets].forEach(sh => { let rs; try{ rs = sh.cssRules; }catch(e){ return; } [...rs].forEach(r => { if(r.type === 4) (/print/.test(r.media.mediaText) ? printR : other).push(r); }); });
+  const saved = printR.concat(other).map(r => [r, r.media.mediaText]);
+  const had = document.body.classList.contains("nwprint"), y0 = window.scrollY;
+  const stage = document.createElement("div"); stage.className = "nwdoc"; stage.style.cssText = "position:absolute;left:-10000px;top:0;width:170mm;visibility:hidden";
+  try{
+    printR.forEach(r => r.media.mediaText = "all"); other.forEach(r => r.media.mediaText = "not all");
+    document.body.classList.add("nwprint"); document.body.appendChild(stage);
+    docs.forEach(d => {
+      stage.innerHTML = css + '<i style="display:block;height:262mm"></i>';
+      const full = stage.querySelector("i").getBoundingClientRect().height, H = full * 0.985; stage.querySelector("i").remove();
+      const clones = d.pages.map(p => p.cloneNode(true)); clones.forEach(p => stage.appendChild(p));
+      const units = [];
+      const walk = (el, pi) => [...el.children].forEach(c => {
+        if(/^(STYLE|SCRIPT)$/.test(c.tagName)) return; const cs = getComputedStyle(c), r = c.getBoundingClientRect();
+        if(cs.display === "none" || cs.position === "absolute" || !r.height) return;
+        if(c.tagName === "TABLE"){ const hd = c.tHead ? c.tHead.getBoundingClientRect().height : 0;
+          [...c.rows].filter(tr => tr.parentElement.tagName !== "THEAD").forEach((tr, i) => { const q = tr.getBoundingClientRect();
+            units.push({el:i ? tr : c, hold:tr, top:i ? q.top : r.top, bottom:q.bottom, head:i ? hd : 0, pi}); }); }
+        else if(r.height > H * 0.12 && cs.display === "block" && c.firstElementChild && ![...c.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) && [...c.children].every(x => /block|table|list-item/.test(getComputedStyle(x).display))) walk(c, pi);
+        else units.push({el:c, hold:c, top:r.top, bottom:r.bottom, head:0, pi});
+      });
+      clones.forEach((p, pi) => walk(p, pi));
+      let sheet = 0, top = units.length ? units[0].top : 0, extra = 0, start = 0; const brk = [];
+      const keep = (a, b) => a.el.matches(".kt1,.kt2,.ksec,.h,.kh2") || b.el.matches(".ksigs");
+      for(let i = 0; i < units.length; i++){ const u = units[i];
+        if(i > start && u.bottom - top + extra > H){ let j = i; while(j - 1 > start && keep(units[j - 1], units[j])) j--;
+          brk.push(units[j]); sheet++; top = units[j].top; extra = units[j].head; start = j; i = j - 1; continue; }
+        if(u.bottom - top + extra > full){ const n = Math.floor((u.bottom - top + extra - 1) / full); u.sheet = sheet; sheet += n; top += n * full; continue; }
+        u.sheet = sheet; }
+      d.sheets = sheet + 1;
+      d.spots.forEach(sp => { const u = units.find(q => q.hold.contains(clones[sp.pi].querySelectorAll("*")[sp.ix])); sp.sheet = u ? u.sheet : sheet; });
+      brk.forEach(u => { const ix = [...clones[u.pi].querySelectorAll("*")].indexOf(u.el); if(ix >= 0) d.pages[u.pi].querySelectorAll("*")[ix].style.breakBefore = "page"; });
+    });
+  } finally { saved.forEach(([r, m]) => r.media.mediaText = m); if(!had) document.body.classList.remove("nwprint"); stage.remove(); window.scrollTo(0, y0); }
+}
+/* พิมพ์หลายสัญญาพร้อมกัน: เลขหน้าเดินต่อจากชุดก่อนหน้า · ถ้ามีเอกสารอื่นอยู่ก่อนชุดสัญญา ไม่แสดงเลขหน้า (นับแทนไม่ได้) */
+function nwSignOffset(html){
+  if(html.indexOf("data-sgn=") < 0) return html;
   const box = document.createElement("div"); box.innerHTML = html;
+  const first = [...box.children].find(x => x.tagName !== "STYLE");
+  if(!first || !first.dataset.sgn){ box.querySelectorAll(".sgp").forEach(e => e.remove()); return box.innerHTML; }
+  let off = 0; box.querySelectorAll(":scope > [data-sgn]").forEach(cv => {
+    cv.querySelectorAll(".sgp").forEach(e => e.textContent = "หน้า " + (+e.dataset.n + off) + (e.dataset.m ? "–" + (+e.dataset.m + off) : ""));
+    off += +cv.dataset.sgn; });
+  return box.innerHTML;
+}
+
+/* ใบนำทางลงนาม (แผ่นปะหน้าชุดสัญญา): อ่านช่องลงชื่อจากเอกสารจริง ติดป้ายรหัสจุดเซ็น (ก1 ข1 …) และให้ท้ายทุกแผ่นบอกชุด + ผู้ลงชื่อกำกับ
+   แต่ละรหัสมีเลขหน้าที่พิมพ์อยู่หัวแผ่นกำกับ */
+function nwSignGuide(c, html){
+  const box = document.createElement("div"); box.innerHTML = nwxFit(html);
   const pages = [...box.querySelectorAll(".kpage")]; const docs = []; let cur = null;
   pages.forEach(p => { if(!cur || p.classList.contains("k1")){ cur = {pages:[], spots:[]}; docs.push(cur); } cur.pages.push(p); if(p.classList.contains("kend")) cur = null; });
   if(docs.length < 2) return html;
@@ -6692,8 +6744,9 @@ function nwSignGuide(c, html){
         cell = td[td.length - 1]; if(!/ลงชื่อ/.test(cell.textContent)) return; role = td[0].textContent; before = cell.firstChild; }
       else{ const rl = el.querySelector(".rl"); if(!rl || !/ลงชื่อ/.test(el.textContent)) return; role = rl.textContent; cell = el; before = el.querySelector(".ln"); }
       const sp = {w:who(role, el.textContent), code:d.k + (d.spots.length + 1)}; d.spots.push(sp);
-      const fl = document.createElement("b"); fl.className = "sgf"; fl.textContent = "✍ " + sp.code; cell.insertBefore(fl, before);
+      const fl = document.createElement("b"); fl.className = "sgf"; fl.textContent = "✍ " + sp.code; cell.insertBefore(fl, before); sp.el = fl;
     }));
+    d.spots.forEach(sp => { sp.pi = d.pages.findIndex(p => p.contains(sp.el)); sp.ix = [...d.pages[sp.pi].querySelectorAll("*")].indexOf(sp.el); });
     const t = d.pages[0].querySelector(".kt1") || d.pages[0].querySelector(".kt2, .h"), tx = t ? t.textContent : "";
     d.t = /ตารางการชำระ/.test(tx) ? "ตารางชำระหนี้" : /หักเงินสะสม/.test(tx) ? "ใบยินยอมหักเงินสะสม" : /ยินยอม/.test(tx) ? "หนังสือยินยอมค้ำ" : /ค้ำประกัน/.test(tx) ? "สัญญาค้ำประกัน" : /สัญญา/.test(tx) ? "สัญญาเงินกู้" : clean(tx).trim().slice(0, 30);
     const sg = (d.pages[0].querySelector(".pgsig") || {}).textContent || "";
@@ -6706,19 +6759,22 @@ function nwSignGuide(c, html){
   const id = "sg" + String(c.id || c.no).replace(/[^A-Za-z0-9]/g, "");
   const font = 'font-family:"TH Sarabun New","Sarabun",sans-serif;color:#000';
   const css = `<style>.sgf{display:inline-block;border:1.5px solid #000;border-radius:4px;padding:0 5px;margin-right:5px;font-weight:700;background:#FFE58A;-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}
-    .sg-t{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.15}.sg-t th,.sg-t td{border:1px solid #777;padding:1px 5px;vertical-align:middle;text-align:left}.sg-t th{background:#eee}.sg-box{display:inline-block;margin:0 8px 0 0;white-space:nowrap;font-weight:700}
+    .sg-t{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.15}.sg-t th,.sg-t td{border:1px solid #777;padding:1px 5px;vertical-align:middle;text-align:left}.sg-t th{background:#eee}.sg-box{display:inline-block;margin:0 8px 0 0;white-space:nowrap;font-weight:700}.sgp{font-style:normal;font-weight:400;font-size:.85em;color:#333}
     @media print{@page ${id}c{size:A4 portrait;margin:10mm 16mm}.nwdoc .kpage.kc.${id}c{page:${id}c}
     ${docs.map((d, i) => `@page ${id}p${i}{size:A4 portrait;margin:15mm 20mm 20mm 20mm;@top-center{content:counter(page);${font};font-size:16pt}@bottom-left{content:"ชุด ${d.k} · ${clean(c.no)}";${font};font-size:12pt}@bottom-right{content:"${d.own ? TT[d.own] + " " : ""}ลงชื่อกำกับ ....................";${font};font-size:14pt}}.nwdoc .kpage.kc.${id}p${i}{page:${id}p${i}}`).join("")}}</style>`;
   docs.forEach((d, i) => d.pages.forEach(p => p.classList.add(id + "p" + i)));
+  nwSignPaginate(docs, css);
+  let nsh = 1; docs.forEach(d => { d.from = nsh + 1; nsh += d.sheets; d.to = nsh; d.spots.forEach(sp => sp.page = d.from + sp.sheet); });
+  const pgn = (n, m) => `<i class="sgp" data-n="${n}"${m && m !== n ? ` data-m="${m}"` : ""}>หน้า ${n}${m && m !== n ? "–" + m : ""}</i>`;
   const body = `<div class="kt1" style="margin:0 0 2px">ใบนำทางลงนาม</div>
     <div class="kt2" style="margin:0 0 4px">${esc(c.prod)} · ${esc(c.code || "")} · ผู้กู้ ${esc(c.no)} ${esc(nm.b)} · วงเงิน ${B(c.amt)} บาท · ${c.terms} งวด</div>
-    <p style="margin:0 0 5px">หาป้ายเหลือง <b class="sgf">✍ ก1</b> ในเอกสาร → ลงชื่อ → ติ๊ก ☐ รหัสเดียวกันในตารางนี้ · ตัวอักษรคือชุดเอกสาร (ดูมุมล่างซ้ายของทุกแผ่น)</p>
+    <p style="margin:0 0 5px">เปิดไปหน้าตามเลข (เลขหัวแผ่น) → ลงชื่อที่ป้ายเหลือง <b class="sgf">✍ ก1</b> → ติ๊ก ☐ รหัสเดียวกันในตารางนี้</p>
     <table class="sg-t"><thead><tr><th style="width:38%">ใครเซ็น</th><th>จุดที่ต้องเซ็น</th><th style="width:17%">กำกับทุกแผ่น</th><th style="width:28px">ครบ</th></tr></thead><tbody>
-      ${rows.map((r, i) => `<tr><td><b>${i + 1}. ${esc(TT[r.k] || r.k.slice(2))}</b><br>${esc(nm[r.k] || "ชื่อ ..........................")}</td><td>${r.list.map(q => `<span class="sg-box">☐ ${q.code}</span>`).join("") || "—"}</td><td>${r.ini.length ? "☐ " + r.ini.join(", ") : "—"}</td><td>☐</td></tr>`).join("")}
+      ${rows.map((r, i) => `<tr><td><b>${i + 1}. ${esc(TT[r.k] || r.k.slice(2))}</b><br>${esc(nm[r.k] || "ชื่อ ..........................")}</td><td>${r.list.map(q => `<span class="sg-box">☐ ${q.code} ${pgn(q.page)}</span>`).join("") || "—"}</td><td>${r.ini.length ? "☐ " + r.ini.join(", ") : "—"}</td><td>☐</td></tr>`).join("")}
     </tbody></table>
-    <p style="margin:6px 0 0"><b>ชุดเอกสารเรียงตามลำดับในปึก:</b> ${docs.map(d => `<span style="white-space:nowrap"><b>${d.k}</b> ${esc(d.t)}</span>`).join(" · ")}</p>
+    <p style="margin:6px 0 0"><b>ชุดเอกสารเรียงตามลำดับในปึก:</b> ${docs.map(d => `<span style="white-space:nowrap"><b>${d.k}</b> ${esc(d.t)} ${pgn(d.from, d.to)}</span>`).join(" · ")}</p>
     <p style="margin:10px 0 0">ผู้ตรวจว่าเซ็นครบ ................................. วันที่ ......../......../.......... <span class="kh">(ใบตรวจ ไม่ใช่ส่วนหนึ่งของสัญญา)</span></p>`;
-  return `<div class="kpage k1 kend ks kc ${id}c">${css}${body}</div>` + box.innerHTML;
+  return `<div class="kpage k1 kend ks kc ${id}c" data-sgn="${nsh}">${css}${body}</div>` + box.innerHTML;
 }
 
 function nwConDocs(c0, pick, mode){
