@@ -1167,7 +1167,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <b class="ng on" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
   <div class="ngs" data-g="ov"><b data-t="23" class="on"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
   <b class="ng" data-g="ctl" title="ควบคุมเว็บไซต์ · แอปพลิเคชัน — อนุมัติทุกอย่างที่สมาชิกเห็น"><span class="grp-ic">🎛️</span><span class="nl">ควบคุมเว็บไซต์·แอป<small>ดูตัวอย่าง · อนุมัติ · ถอน</small></span></b>
-  <div class="ngs" data-g="ctl" hidden><b data-t="60"><span class="grp-ic">🎛️</span>ศูนย์ควบคุม</b><b data-t="48"><span class="grp-ic">📲</span>ลิงก์ · รหัสสมาชิก</b></div>
+  <div class="ngs" data-g="ctl" hidden><b data-t="60"><span class="grp-ic">🎛️</span>ศูนย์ควบคุม</b><b data-t="48"><span class="grp-ic">📲</span>ลิงก์ · รหัสสมาชิก</b><b data-t="63"><span class="grp-ic">👁</span>หน้าจอสมาชิก (ตัวอย่าง)</b></div>
   <b class="ng" data-g="pr" title="ประชาสัมพันธ์ — โปสเตอร์ข่าวสารถึงสมาชิก (สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุม)"><span class="grp-ic"><img src="https://sarawut2206.github.io/NK-care/portal-ic/pi-pr.webp" alt="" width="30" height="30" onerror="this.replaceWith(document.createTextNode('📢'))"></span><span class="nl">ประชาสัมพันธ์<small>โปสเตอร์ · ส่งไปอนุมัติ</small></span></b>
   <div class="ngs" data-g="pr" hidden><b data-t="61"><span class="grp-ic">📢</span>ประชาสัมพันธ์</b></div>
   <b class="ng" data-g="mo" title="ทะเบียนผู้กู้ · ผู้ฝาก · ใบเสร็จรายเดือน"><span class="grp-ic">📒</span><span class="nl">รับชำระรายเดือน<small>ทะเบียน · ใบเสร็จ · สเตทเมนท์</small></span></b>
@@ -1241,6 +1241,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <section id="tab60"></section>
 <section id="tab61"></section>
 <section id="tab62"></section>
+<section id="tab63"></section>
 <section id="tab52"></section>
 <section id="tab38"></section>
 <section id="tab10"></section>
@@ -17244,6 +17245,82 @@ function nwCtlPv(){
     note = a.pub ? "✅ ประกาศนี้ สมาชิกเห็นแล้ว" : "⏳ ตัวอย่าง — ยังไม่โชว์ให้สมาชิก จนกว่าจะกดอนุมัติ" + (a.sgOk !== false ? (S.nw.sig ? " · ✍ ใส่ลายเซ็น" : " · ⚠ ติ๊กใส่ลายเซ็นไว้ แต่ยังไม่ได้เลือกไฟล์ลายเซ็น") : " · เซ็นสด (ไม่ใส่ลายเซ็น)"); }
   n.textContent = note; nwPtlPreview({me, group:g}, kind, pick, "ctl_pv");
 }
+/* ============ หน้าจอสมาชิก (แท็บ 63) — เลือกชื่อสมาชิก (ผู้กู้/ผู้ฝาก) แล้วดูหน้าแอปที่เขาจะเห็นหลังกด «ส่งข้อมูลให้สมาชิก» ============ */
+const NW_MV_T = [["me", "👤", "ข้อมูลฉัน"], ["st", "📊", "สถานะกลุ่ม"], ["rc", "🧾", "ใบเสร็จ"], ["dv", "🎁", "ปันผล"], ["an", "📜", "ประกาศ"], ["pr", "📣", "ประชาสัมพันธ์"], ["nt", "🔔", "แจ้งเตือน"], ["ln", "🧮", "คำนวณ · ขอกู้"]];
+const nwMvIsLoan = x => nwState(x).debt > 0.005;
+function nwMvData(x){
+  const c = nwPtlCfg(), g = Object.assign({at:"", text:"", items:[], doc:""}, c.stat || {}, {logo:NW_LOGO, perf:nwPtlPerfList(c.perf)});
+  return {me:nwPtlMember(x, c), group:g};
+}
+function nwMvInfo(x, d){
+  const me = d.me, g = d.group, pin = nwPtlPins()[x.no], live = _ptlSt.at ? _ptlSt.rows[x.no] : null, warn = [], ok = [];
+  if(!pin) warn.push("ยังไม่ได้ออกรหัสเข้าแอป — สมาชิกคนนี้ยังเข้าไม่ได้ (ไปที่ ลิงก์ · รหัสสมาชิก)");
+  if(!me.rc.length) warn.push("ยังไม่มีใบเสร็จที่อนุมัติ — ตัวเลขสรุปในหน้าแรกจะไม่โชว์");
+  if(me.sm) me.sm.by.forEach(b => { if(b.k === "free" || !(b.debt > 0.005)) return;
+    if(!b.cn || !b.cn.code) warn.push(`${b.n}: ยังไม่มีเลขที่สัญญาในทะเบียนสัญญา`); else if(!(b.cn.terms > 0)) warn.push(`${b.n}: ยังไม่มีจำนวนงวด`); });
+  if(!me.ph) ok.push("ไม่มีรูปสมาชิก (แสดงรูปแทน)");
+  const rows = [["🧾 ใบเสร็จรายเดือน", me.rc.length + " เดือน" + (me.rc.length ? " · ล่าสุด " + me.rc[me.rc.length - 1].full : ""), live && live.fmt === 2 ? live.rcN : null, me.rc.length],
+    ["🎁 ปันผลประจำปี", me.dv.length + " รอบ", live && live.fmt === 2 ? live.dvN : null, me.dv.length],
+    ["📜 ประกาศคณะกรรมการ", me.an.length + " ฉบับ"], ["📣 ประชาสัมพันธ์", (me.pr || []).length + " เรื่อง"], ["🔔 แจ้งเตือน", (me.nt || []).length + " เรื่อง"],
+    ["📊 ตัวเลขกลุ่ม", g.items && g.items.length ? g.items.length + " รายการ" + (g.at ? " · อนุมัติ " + g.at : "") : "ยังไม่อนุมัติให้โชว์"]];
+  return {pin, live, warn, ok, rows};
+}
+function drawNWMv(){
+  const el = $("tab63"); if(!el) return;
+  if(tab !== 63){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = nwStartHTML("หน้าจอสมาชิก"); bindNwImport(); return; }
+  const ppl = NW.people().slice().sort((a, b) => String(a.no).localeCompare(String(b.no), "th", {numeric:true}));
+  if(!ppl.length){ el.innerHTML = '<div class="nwscreen"><div class="card"><p class="hint">ยังไม่มีสมาชิกในทะเบียน</p></div></div>'; return; }
+  const who = ppl.some(x => x.no === S.mvWho) ? S.mvWho : ppl[0].no, x = NW.person(who), isL = nwMvIsLoan(x);
+  const fl = ["all", "loan", "save"].includes(S.mvF) ? S.mvF : "all", vw = S.mvV === "desk" ? "desk" : "phone", kd = NW_MV_T.some(t => t[0] === S.mvT) ? S.mvT : "me";
+  const nL = ppl.filter(nwMvIsLoan).length, pins = nwPtlPins(), C = nwPtlCfg();
+  const d = nwMvData(x), I = nwMvInfo(x, d), sm = d.me.sm;
+  const rowH = q => { const l = nwMvIsLoan(q); return `<div class="mv-row${q.no === who ? " on" : ""}" data-mvw="${esc(q.no)}" data-mvk="${l ? "loan" : "save"}" data-mvt="${esc((q.no + " " + q.name).toLowerCase())}"><span class="no">${esc(q.no)}</span><b>${esc(q.name)}</b><span class="pill ${l ? "amb" : "grn"}">${l ? "ผู้กู้" : "ผู้ฝาก"}</span>${pins[q.no] ? "" : '<span class="pill red" title="ยังไม่มีรหัสเข้าแอป">ไม่มีรหัส</span>'}</div>`; };
+  const money = v => B(v);
+  const sumH = sm ? `<div class="mv-sum"><div><span>ทุนเรือนหุ้นสะสม</span><b>${money(sm.sh)}</b></div><div><span>หนี้เงินกู้คงเหลือ</span><b>${money(sm.debt)}</b></div><div><span>ตามใบเสร็จ</span><b>${esc(sm.p)}</b></div></div>
+      ${sm.by.filter(b => b.sh > 0.005 || b.debt > 0.005).map(b => `<div class="mv-acc"><b>${esc(b.n)}</b> · หุ้น ${money(b.sh)}${b.k !== "free" ? ` · หนี้ ${money(b.debt)}${b.inst ? ` · งวดละ ${money(b.inst)}` : ""}${b.cn && b.cn.code ? ` · ${esc(b.cn.code)} · ผ่อนแล้ว ${b.cn.n}/${b.cn.terms || "?"} งวด` : ""}` : ""}</div>`).join("")}${sm.vs ? `<div class="mv-acc">สะสมสมัครใจประจำ <b>${money(sm.vs.amt)}</b> บาท/เดือน${sm.vs.from ? " ตั้งแต่ " + esc(sm.vs.from) : ""}</div>` : ""}`
+    : '<p class="hint" style="margin:4px 0">ยังไม่มีใบเสร็จที่อนุมัติ จึงยังไม่มีตัวเลขสรุปในหน้าแรกของสมาชิก</p>';
+  const cmp = ([a, v, lv, nv]) => `<tr><td class="l">${a}</td><td class="l">${esc(v)}</td><td class="l">${lv === null || lv === undefined ? '<span class="hint">—</span>' : lv === nv ? '<span class="pill grn">ตรงกับที่ส่งไว้</span>' : `<span class="pill amb">ที่ส่งไว้ ${lv} → ${nv}</span>`}</td></tr>`;
+  const tabsH = NW_MV_T.map(t => `<button class="${t[0] === kd ? "" : "ghost"} sm" data-mvtab="${t[0]}">${t[1]} ${t[2]}</button>`).join("");
+  el.innerHTML = `<style>
+    .mv-grid{display:grid;grid-template-columns:290px minmax(0,1fr);gap:12px;align-items:start}
+    @media(max-width:900px){.mv-grid{grid-template-columns:1fr}}
+    .mv-list{max-height:620px;overflow:auto;border:1px solid var(--rule);border-radius:8px}
+    .mv-row{display:flex;gap:6px;align-items:center;padding:7px 9px;cursor:pointer;border-bottom:1px solid var(--rule)} .mv-row:hover{background:#F3F6FB} .mv-row.on{background:#E9F0FB;box-shadow:inset 4px 0 0 #1F5FBF}
+    .mv-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+    .mv-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0} .mv-sum div{background:#F6F8FB;border-radius:8px;padding:7px 10px} .mv-sum span{display:block;font-size:12px;color:#556} .mv-sum b{font-size:17px}
+    .mv-acc{padding:3px 0;font-size:14px;border-top:1px dashed var(--rule)}
+    .mv-frame{display:flex;justify-content:center;background:#E8ECF2;border-radius:12px;padding:12px}
+    .mv-frame iframe{border:0;background:#fff;height:760px;border-radius:${vw === "phone" ? "22px" : "8px"};box-shadow:0 2px 12px rgba(0,0,0,.2);width:${vw === "phone" ? "390px" : "100%"};max-width:100%}
+  </style>
+  <div class="nwscreen"><div class="pg-hd"><span class="pg-t">👁 หน้าจอสมาชิก (ตัวอย่าง)</span><span class="pg-n">คลิกชื่อสมาชิก แล้วดูหน้าแอปของเขาตามข้อมูลที่จะส่งไปตอนกด «ส่งข้อมูลให้สมาชิก» — ไม่ต้องเปิดแอป · ไม่มีการส่งอะไรออกไปจากหน้านี้</span></div>
+  <div class="mv-grid">
+    <div class="card" style="margin:0"><div class="bar" style="gap:6px;flex-wrap:wrap;margin:0 0 6px">
+        <button class="${fl === "all" ? "" : "ghost"} sm" data-mvf="all">ทั้งหมด ${ppl.length}</button><button class="${fl === "loan" ? "" : "ghost"} sm" data-mvf="loan">ผู้กู้ ${nL}</button><button class="${fl === "save" ? "" : "ghost"} sm" data-mvf="save">ผู้ฝาก ${ppl.length - nL}</button></div>
+      <input id="mv_q" type="search" placeholder="ค้นหาชื่อ หรือเลขสมาชิก" style="width:100%;margin:0 0 6px">
+      <div class="mv-list" id="mv_list">${ppl.map(rowH).join("")}</div></div>
+    <div style="min-width:0">
+      <div class="card" style="margin:0 0 12px"><div class="bar" style="gap:8px;flex-wrap:wrap;margin:0 0 4px"><b style="font-size:17px"><span class="no">${esc(x.no)}</span>${esc(x.name)}</b><span class="pill ${isL ? "amb" : "grn"}">${isL ? "ผู้กู้" : "ผู้ฝาก"}</span>
+          ${I.pin ? '<span class="pill grn">มีรหัสเข้าแอปแล้ว</span>' : '<span class="pill red">ยังไม่มีรหัสเข้าแอป</span>'}${I.live && I.live.last ? `<span class="hint">เข้าแอปล่าสุด ${esc(String(I.live.last).slice(0, 16))}</span>` : ""}
+          <span style="margin-left:auto"><button class="ghost sm" id="mv_st" title="ดึงสถานะที่ส่งไปจริงจากเซิร์ฟเวอร์ เพื่อเทียบกับที่จะส่งตอนนี้">🔄 เทียบกับที่ส่งไว้จริง${_ptlSt.at ? " (ล่าสุด " + _ptlSt.at + ")" : ""}</button></span></div>
+        ${sumH}
+        <table class="ctb" style="margin-top:8px"><thead><tr><th class="l">สิ่งที่สมาชิกจะเห็น</th><th class="l">หลังกดอัปเดต</th><th class="l">เทียบกับที่ส่งไว้</th></tr></thead><tbody>${I.rows.map(cmp).join("")}</tbody></table>
+        ${I.warn.length ? `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#FFF4E5;border:1px solid #F0C27A"><b>⚠ ควรตรวจก่อนกดอัปเดต</b>${I.warn.map(w => `<div>• ${esc(w)}</div>`).join("")}</div>` : '<div style="margin-top:8px"><span class="pill grn">✅ ไม่พบสิ่งที่ผิดปกติของคนนี้</span></div>'}
+        ${I.ok.length ? `<p class="hint" style="margin:6px 0 0">${I.ok.map(esc).join(" · ")}</p>` : ""}
+        <p class="hint" style="margin:8px 0 0">${C.pubAt ? "ส่งข้อมูลครั้งล่าสุด " + esc(C.pubAt) : "ยังไม่เคยกดส่งข้อมูลให้สมาชิก"} · ตัวอย่างด้านล่างคือข้อมูลชุดที่จะส่งตอนนี้ (ใบเสร็จ/ปันผลที่อนุมัติแล้ว ประกาศที่เผยแพร่แล้ว ข่าวประชาสัมพันธ์ แจ้งเตือน)</p></div>
+      <div class="card" style="margin:0"><div class="bar" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">${tabsH}<span style="margin-left:auto;display:flex;gap:6px"><button class="${vw === "phone" ? "" : "ghost"} sm" data-mvv="phone">📱 มือถือ</button><button class="${vw === "desk" ? "" : "ghost"} sm" data-mvv="desk">💻 คอมพิวเตอร์</button></span></div>
+        <div class="mv-frame"><iframe id="mv_pv" title="ตัวอย่างหน้าแอปสมาชิก"></iframe></div></div>
+    </div></div></div>`;
+  const applyF = () => { const q = String(($("mv_q") || {}).value || "").trim().toLowerCase(); el.querySelectorAll(".mv-row").forEach(r => { r.style.display = (fl === "all" || r.dataset.mvk === fl) && (!q || r.dataset.mvt.includes(q)) ? "" : "none"; }); };
+  applyF(); $("mv_q").oninput = applyF;
+  const on = el.querySelector(".mv-row.on"); if(on && on.scrollIntoView){ const L = $("mv_list"); L.scrollTop = Math.max(0, on.offsetTop - 120); }
+  el.querySelectorAll("[data-mvw]").forEach(r => r.onclick = () => { S.mvWho = r.dataset.mvw; const y = window.scrollY; drawNWMv(); window.scrollTo(0, y); });
+  el.querySelectorAll("[data-mvf]").forEach(b => b.onclick = () => { S.mvF = b.dataset.mvf; const y = window.scrollY; drawNWMv(); window.scrollTo(0, y); });
+  el.querySelectorAll("[data-mvv]").forEach(b => b.onclick = () => { S.mvV = b.dataset.mvv; const y = window.scrollY; drawNWMv(); window.scrollTo(0, y); });
+  el.querySelectorAll("[data-mvtab]").forEach(b => b.onclick = () => { S.mvT = b.dataset.mvtab; const y = window.scrollY; drawNWMv(); window.scrollTo(0, y); });
+  $("mv_st").onclick = async () => { $("mv_st").disabled = true; await nwPtlRefresh(); if(tab === 63) drawNWMv(); };
+  nwPtlPreview(d, kd, "", "mv_pv");
+}
 function nwSgAnn(id){
   const a = nwAnnList().find(q => q.id === id); if(!a) return; const on = a.sgOk === false;
   if(on && !S.nw.sig){ alert("ยังไม่ได้เลือกไฟล์ลายเซ็น — ไปที่ «ทะเบียนประกาศ» เลือกไฟล์ลายเซ็นก่อน (ทำครั้งเดียว)"); goTab(50); return; }
@@ -17720,7 +17797,7 @@ async function boot(){
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -17965,7 +18042,7 @@ function drawNWDoc(){
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
