@@ -16795,6 +16795,16 @@ function nwPtlCon(x, a, p){
   return {code:String((c && c.code) || "").trim(), terms, n, d, amt:c && +c.amt > 0 ? r2(+c.amt) : (g && +g.amt > 0 ? r2(+g.amt) : 0)};
 }
 const nwAnnItem = a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:nwAnnDay(a.pd || a.d || nwToday()), title:a.title, at:a.pub, html:nwPtlMin(nwAnnDoc(a, true))});
+/* ภาระค้ำประกันของสมาชิกคนนี้ (เฉพาะสัญญาที่ยังมีหนี้) — แสดงในแอปสมาชิก: ค้ำใคร · สัญญาอะไร · วงเงินกู้ · หนี้คงเหลือ */
+let _nwGuAt = 0, _nwGuD = null;
+function nwPtlGu(x){
+  const t = Date.now(); if(!_nwGuD || t - _nwGuAt > 4000){ _nwGuD = nwGuarData(); _nwGuAt = t; }
+  const g = _nwGuD.guars.find(q => q.no === x.no); if(!g) return null;
+  const items = g.list.filter(e => e.r.c && e.r.st.debt > 0.005).map(e => ({nm:e.r.x.name, pk:e.pk, code:String(e.r.c.code || ""), gc:nwGCode(e.r.c, e.i), amt:r2(+e.r.c.amt || 0), debt:r2(e.r.st.debt), d:String(e.r.c.d || "").slice(0, 10)}));
+  if(!items.length) return null;
+  return {n:items.length, max:_nwGuarMaxN(), amt:r2(items.reduce((u, q) => u + q.amt, 0)), debt:r2(items.reduce((u, q) => u + q.debt, 0)), items};
+}
+const _nwGuarMaxN = () => nwGMax();
 function nwPtlMember(x, C){
   nwConSettle();
   const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:Math.max(+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, +(((((S.nw.portal || {}).rcPAt) || {})[p] || {})[x.no]) || 0), html:nwPtlMin(nwRcDoc(x, p))}); });
@@ -16803,7 +16813,7 @@ function nwPtlMember(x, C){
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || "", from:n.from || 0})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || "", from:a.from || 0})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, gu:nwPtlGu(x), an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || "", from:n.from || 0})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || "", from:a.from || 0})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 const nwMemBase = () => String(((S.nw && S.nw.portal) || {}).memBase || "2026-12-10");
 function nwPtlGroup(C){
@@ -17261,6 +17271,7 @@ function nwMvInfo(x, d){
   if(!me.ph) ok.push("ไม่มีรูปสมาชิก (แสดงรูปแทน)");
   const rows = [["🧾 ใบเสร็จรายเดือน", me.rc.length + " เดือน" + (me.rc.length ? " · ล่าสุด " + me.rc[me.rc.length - 1].full : ""), live && live.fmt === 2 ? live.rcN : null, me.rc.length],
     ["🎁 ปันผลประจำปี", me.dv.length + " รอบ", live && live.fmt === 2 ? live.dvN : null, me.dv.length],
+    ["🛡 ภาระค้ำประกัน", me.gu ? "ค้ำ " + me.gu.n + " สัญญา · วงเงินกู้รวม " + B(me.gu.amt) + " · หนี้คงเหลือ " + B(me.gu.debt) : "ไม่มี"],
     ["📜 ประกาศคณะกรรมการ", me.an.length + " ฉบับ"], ["📣 ประชาสัมพันธ์", (me.pr || []).length + " เรื่อง"], ["🔔 แจ้งเตือน", (me.nt || []).length + " เรื่อง"],
     ["📊 ตัวเลขกลุ่ม", g.items && g.items.length ? g.items.length + " รายการ" + (g.at ? " · อนุมัติ " + g.at : "") : "ยังไม่อนุมัติให้โชว์"]];
   return {pin, live, warn, ok, rows};

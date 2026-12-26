@@ -1200,6 +1200,17 @@ function smHTML(sm){
     + '</div><div class="smc">' + hd("pi-ln", "หนี้เงินกู้คงเหลือ (บาท)", sm.debt > 0.005 ? B(sm.debt) : "ไม่มีหนี้") + lnR
     + '<p class="hint">ตัวเลข ณ ' + esc(sm.p) + ' ตามใบเสร็จล่าสุดที่อนุมัติแล้ว</p></div></div>';
 }
+/* ภาระค้ำประกัน: โชว์เฉพาะสมาชิกที่ค้ำประกันสัญญาของผู้อื่นอยู่ (ยังมีหนี้) */
+function guHTML(gu){
+  if(!gu || !gu.items || !gu.items.length) return "";
+  var rows = gu.items.map(function(e){
+    return '<div class="lnc ' + (e.pk === "ดูแลกัน" ? "dk" : "sam") + '"><div class="lnc-h"><img alt="" src="' + ICB + 'pi-gu.webp"><div><b>ค้ำประกันให้ ' + esc(/^(คุณ|นาย|นาง|น\.ส\.|ว่าที่)/.test(String(e.nm || "").trim()) ? String(e.nm).trim() : "คุณ" + String(e.nm || "").trim()) + '</b><small>สินเชื่อ' + esc(e.pk) + (e.code ? ' · เลขที่สัญญา ' + esc(e.code) : '') + '</small></div></div>'
+      + '<div class="lnc-b" style="grid-template-columns:minmax(0,1fr)"><dl><div><dt>วงเงินกู้ที่ค้ำประกัน</dt><dd>' + B(e.amt) + ' บาท</dd></div><div><dt>หนี้คงเหลือ ณ ปัจจุบัน</dt><dd class="big">' + B(e.debt) + ' บาท</dd></div>'
+      + (e.d ? '<div><dt>วันที่ทำสัญญา</dt><dd>' + esc(thS(e.d)) + '</dd></div>' : '') + (e.gc ? '<div><dt>เลขที่สัญญาค้ำ</dt><dd>' + esc(e.gc) + '</dd></div>' : '') + '</dl></div></div>'; }).join("");
+  return '<div class="sms"><div class="smc"><div class="smc-h"><img alt="" src="' + ICB + 'pi-gu.webp"><div><span>ภาระค้ำประกัน</span><b>ค้ำอยู่ ' + gu.n + ' สัญญา</b></div></div>' + rows
+    + '<div class="smr free"><i>∑</i><div><span>รวมวงเงินกู้ที่ค้ำ</span><small>หนี้คงเหลือรวม ' + B(gu.debt) + ' บาท' + (gu.max ? ' · ค้ำได้สูงสุด ' + gu.max + ' สัญญา' : '') + '</small></div><b>' + B(gu.amt) + '</b></div>'
+    + '<p class="hint">ผู้ค้ำประกันมีหน้าที่ตามหนังสือค้ำประกันที่ลงนามไว้ · ตัวเลขตามทะเบียนล่าสุดของ กบข.นข.</p></div></div>';
+}
 /* บัตรประจำตัวสมาชิก (ด้านหน้า) — แสดงรหัส ชื่อ–สกุล เบอร์โทร รูป · ย่อขยายตามความกว้างจอ */
 function cdBg(){ return "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http:\/\/www.w3.org/2000/svg" width="856" height="540" viewBox="0 0 856 540" preserveAspectRatio="none"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A2760"/><stop offset="1" stop-color="#14449A"/></linearGradient><linearGradient id="g" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#B7791F"/><stop offset=".5" stop-color="#F6D27A"/><stop offset="1" stop-color="#C98E2B"/></linearGradient></defs><rect width="856" height="540" fill="url(#a)"/><path d="M470 540C590 400 720 330 856 190L856 330C770 400 700 470 640 540Z" fill="url(#g)" opacity=".95"/><path d="M380 540C520 380 690 300 856 120" fill="none" stroke="#F6D27A" stroke-width="3" opacity=".55"/><path d="M330 540C480 360 670 270 856 70" fill="none" stroke="#F6D27A" stroke-width="2" opacity=".35"/></svg>') + "')"; }
 function cdTel(t){ var d = String(t || "").replace(/\D/g, ""); return d.length === 10 ? d.slice(0, 3) + "-" + d.slice(3, 6) + "-" + d.slice(6) : (String(t || "").trim() || "—"); }
@@ -1221,7 +1232,7 @@ function prHTML(){
   function t4(go, ic, lb, val){ return '<button type="button" class="t4" data-go="' + go + '"><span class="t4i"><img alt="" src="' + ICB + ic + '.webp"></span><span class="t4b"><span>' + lb + '</span><b>' + esc(val) + '</b></span></button>'; }
   var tl = "";
   tl += t4("rc", "pi-rc", "ใบเสร็จรายเดือน", rcN ? rcN + " เดือน" : "ยังไม่มี") + t4("dv", "pi-dv", "ปันผล", dvN ? dvN + " รอบ" : "ยังไม่มี");
-  return smHTML(sm) + '<div class="card cdw"><div class="cdbox">' + cdHTML() + '</div></div><div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
+  return smHTML(sm) + guHTML(me.gu) + '<div class="card cdw"><div class="cdbox">' + cdHTML() + '</div></div><div class="card"><div class="pr-h">คุณ ' + esc(me.name || "") + '</div><div class="pr"><div><div class="pav">👤</div></div><div class="ptb">' + tb + '</div></div></div>'
     + '<div class="t4s">' + tl + '</div>';
 }
 function drawMe(sent){
