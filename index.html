@@ -4443,7 +4443,7 @@ function drawNW(kind){
   $("nw_p1").onclick = () => nwPrint(nwDocHTML(x, kind));
   $("nw_p2").onclick = () => nwPrint(nwSumDoc(x, nwDivCfg()));
   el.querySelectorAll("[data-vt]").forEach(b => b.onclick = () => { S.npv[x.no] = b.dataset.vt; S.nf = null; drawNW(kind); });
-  if($("vs_rep")) $("vs_rep").onchange = e => { const on = e.target.checked; $("vs_al").textContent = on ? "ยอดฝากต่อเดือน (บาท)" : "ยอดรวมที่สะสมเพิ่ม (บาท)"; $("vs_nw").style.display = $("vs_dw").style.display = on ? "none" : ""; $("vs_go").textContent = on ? "บันทึกการฝากประจำ" : "บันทึกสะสมหุ้นสมัครใจ"; $("vs_hint").textContent = on ? "ขึ้นยอดนี้ในรายการรับชำระทุกเดือนตั้งแต่เดือนที่เลือก · เปลี่ยนยอด/ยกเลิกได้ทุกเมื่อ" : "เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด"; };
+  if($("vs_rep")) $("vs_rep").onchange = e => { const on = e.target.checked; $("vs_al").textContent = on ? "ยอดฝากต่อเดือน (บาท)" : "ยอดรวมที่สะสมเพิ่ม (บาท)"; $("vs_nw").style.display = $("vs_dw").style.display = on ? "none" : ""; $("vs_go").textContent = on ? "บันทึกการฝากประจำ" : "บันทึกสะสมหุ้นสมัครใจ"; $("vs_hint").textContent = on ? "ขึ้นยอดนี้ทุกเดือนตั้งแต่เดือนที่เลือก (เดือนที่ผ่านมาแล้วลงรายการย้อนหลังให้) · เปลี่ยนยอด/ยกเลิกได้ทุกเมื่อ" : "เดือนที่ยังไม่ถึงจะเป็นรายการล่วงหน้า รอยืนยันเมื่อถึงงวด"; };
   if($("vs_stop")) $("vs_stop").onclick = () => { if(!confirm(`ยกเลิกการฝากสมัครใจประจำของ ${x.no} ${x.name}?\nรายการที่ลงไว้แล้วไม่ถูกลบ · เดือนถัดไปจะไม่ขึ้นยอดนี้`)) return; const A = nwAccRef(x, "free"); A.svM = 0; A.svFrom = ""; save(); drawNW(kind); toast("ยกเลิกการฝากสมัครใจประจำแล้ว"); };
   if($("svf_go")) $("svf_go").onclick = () => { const k = $("svf_go").dataset.k, a2 = nwAcct(x, k), amt = r2(+$("svf_a").value || 0), p0 = $("svf_p").value;
     if(!nwUnlockAsk(p0)) return; const t = nwSvRepair(a2, amt, p0, true);
@@ -4453,8 +4453,13 @@ function drawNW(kind){
     save(); drawNW(kind); toast(`ปรับสะสมสมัครใจ ${t.n} เดือนแล้ว`); };
   if($("vs_go")) $("vs_go").onclick = () => { if($("vs_rep") && $("vs_rep").checked){ const amt = r2(+$("vs_a").value || 0), p0 = $("vs_p").value;
       if(!(amt > 0.004)){ alert("ใส่ยอดฝากต่อเดือนก่อน"); return; }
-      if(!confirm(`${x.no} ${x.name}\nสะสมหุ้นสมัครใจประจำ ${B(amt)} บาท / เดือน\nตั้งแต่ ${thPer(p0)} เป็นต้นไป จนกว่าจะยกเลิก\n\nขึ้นในรายการรับชำระและใบเสร็จของแต่ละเดือนเอง`)) return;
-      const A = nwAccRef(x, "free"); A.svM = amt; A.svFrom = p0; save(); drawNW(kind); toast(`ตั้งฝากสมัครใจประจำ ${B(amt)} บาท/เดือน ตั้งแต่ ${thPer(p0)} แล้ว`); return; }
+      /* เดือนที่ผ่านมาแล้วตั้งแต่เดือนเริ่ม จนถึงงวดล่าสุดที่บันทึกของสมาชิก: ลงรายการ «สะสมเพิ่ม (สมัครใจ)» ย้อนหลังให้ (เดือนที่มียอดสมัครใจอยู่แล้วไม่ถูกทับ) · ไม่แตะรายการอื่น */
+      const st0 = nwState(x), cur0 = pNum(nwCurP()), back = []; for(let n = pNum(p0); st0.last && n <= Math.min(pNum(st0.last), cur0); n++){ const q = pFrom(n), r = NW.row(x.no, q, "free"); if(!(r && num(r.sv) > 0.004)) back.push(q); }
+      const left0 = r2(Math.max(0, SHARE_CAP - st0.shares)); if(back.length && r2(back.length * amt) > left0 + 0.005){ alert(`ยอดย้อนหลัง ${back.length} เดือน รวม ${B(r2(back.length * amt))} บาท ทำให้ทุนเรือนหุ้นเกินเพดาน ${B0(SHARE_CAP)} บาท\nฝากเพิ่มได้อีกไม่เกิน ${B(left0)} บาท`); return; }
+      if(!confirm(`${x.no} ${x.name}\nสะสมหุ้นสมัครใจประจำ ${B(amt)} บาท / เดือน\nตั้งแต่ ${thPer(p0)} เป็นต้นไป จนกว่าจะยกเลิก${back.length ? `\n\nลงรายการย้อนหลังให้ ${back.length} เดือน (${thPer(back[0])}${back.length > 1 ? " – " + thPer(back[back.length - 1]) : ""}) รวม ${B(r2(back.length * amt))} บาท` : ""}\n\nเดือนถัดไปขึ้นในรายการรับชำระและใบเสร็จเอง`)) return;
+      if(back.length && !nwUnlockAsk(back[0])) return;
+      back.forEach(q => { const r = NW.row(x.no, q, "free"), shx = num(r && r.shx), sh = num(r && r.sh); NW.set(x.no, q, "free", {d:(r && r.d) || nwDate5(q), sv:amt, m:r2(amt + shx + sh), note:(r && r.note) || "สะสมหุ้นสมัครใจประจำ (ลงย้อนหลัง)"}); });
+      const A = nwAccRef(x, "free"); A.svM = amt; A.svFrom = p0; save(); drawNW(kind); toast(`ตั้งฝากสมัครใจประจำ ${B(amt)} บาท/เดือน ตั้งแต่ ${thPer(p0)} แล้ว${back.length ? " · ลงย้อนหลัง " + back.length + " เดือน" : ""}`); return; }
     const amt = r2(+$("vs_a").value || 0), n = Math.max(1, Math.min(12, Math.round(+$("vs_n").value || 1))), p0 = $("vs_p").value, d = $("vs_d").value || "", st = nwState(x), left = r2(Math.max(0, SHARE_CAP - st.shares));
     if(!(amt > 0.004)){ alert("ใส่ยอดที่สะสมเพิ่มก่อน"); return; }
     if(amt > left + 0.005){ alert(`ยอดนี้ทำให้ทุนเรือนหุ้นเกินเพดาน ${B0(SHARE_CAP)} บาท\nฝากเพิ่มได้อีกไม่เกิน ${B(left)} บาท`); return; }
