@@ -6259,7 +6259,15 @@ function nwConSync(c, g){
 const nwConDSrc = r => !r.c ? "auto" : r.c.dUser ? "user" : nwConAutoD(r.c) ? "auto" : r.c.fromNW ? "app" : "old";
 /* ยึดยอดใบเสร็จรับเงิน (ทะเบียนผู้กู้) เป็นหลัก: ร่างสัญญาที่ระบบสร้างเอง (ไม่ได้มาจากคำขอกู้/ผู้ใช้ไม่ได้แก้วงเงิน) ถอดค่า วงเงิน·งวดละ·หุ้น·จำนวนงวด ตามทะเบียนใหม่ทุกครั้งที่ทะเบียนเปลี่ยน
    สัญญาที่ผู้ใช้กรอก/มาจากคำขอกู้ ไม่แก้เอง — แค่ติดป้ายว่าตรงหรือไม่ตรงใบเสร็จ (ปุ่ม «ปรับวงเงิน…» แก้ให้เมื่อสั่ง) */
+/* สัญญาที่ตรวจแล้วว่าตรงใบเสร็จและเริ่มผ่อนแล้ว: «งวดละ» ในทะเบียนผู้กู้ต้องเท่าสัญญา (ไม่งั้นพอร์ทัล/การ์ดสมาชิกจะขึ้นงวดละของสัญญาเก่า) — ตามสัญญาให้เอง */
 function nwConFitSync(r){
+  nwConFitSync0(r); const c = r.c;
+  if(c && c.fitSt === "ok" && +c.inst > 0 && nwConStarted(c) && r.x && r.k){ const A = nwAccRef(r.x, r.k);
+    if(Math.abs((+A.inst || 0) - (+c.inst)) > 0.005 && !(A.pend && pNum(nwCurP()) < pNum(A.pend.p))) A.inst = +c.inst; }
+}
+let _nwSettleAt = 0;
+function nwConSettle(){ const t = Date.now(); if(t - _nwSettleAt < 4000) return; _nwSettleAt = t; try{ nwConRows(); }catch(e){} }          // ให้ทะเบียนสัญญาปรับค่าให้เสร็จก่อนสร้างข้อมูลที่ส่งให้สมาชิก
+function nwConFitSync0(r){
   const c = r.c; if(!c || lockedRows(c)) return;
   const real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok")), f = nwConAmtFit(r);
   if(f && f.good && !real){
@@ -16785,6 +16793,7 @@ function nwPtlCon(x, a, p){
 }
 const nwAnnItem = a => ({k:a.id + "@" + a.pub, lbl:"ประกาศที่ " + a.no + "/" + a.yr, d:nwAnnDay(a.pd || a.d || nwToday()), title:a.title, at:a.pub, html:nwPtlMin(nwAnnDoc(a, true))});
 function nwPtlMember(x, C){
+  nwConSettle();
   const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:Math.max(+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, +(((((S.nw.portal || {}).rcPAt) || {})[p] || {})[x.no]) || 0), html:nwPtlMin(nwRcDoc(x, p))}); });
   const dv = C.dvOk.map(d => { const D = {from:d.from, to:d.to, rs:+d.rs, ri:+d.ri}; return {id:d.id, lbl:nwRangeLbl(D), to:d.to, at:+d.okAt || 0, html:nwPtlMin(nwSumDoc(x, D))}; });
   const lp = rc.length ? rc[rc.length - 1] : null, lc = lp ? nwRc(x, lp.p) : null;                  // ตัวเลขสรุปตามใบเสร็จล่าสุดที่อนุมัติแล้ว ไม่เปิดเผยเกินที่อนุมัติ
