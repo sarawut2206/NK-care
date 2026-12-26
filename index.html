@@ -10029,6 +10029,16 @@ function ovCmp(v1, v2, l1, l2, c1, c2){
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="14" x2="${W - 14}" y1="${H - Bt}" y2="${H - Bt}" stroke="#000" stroke-width="1"/>${bar(v1, 36, c1, l1)}${bar(v2, 172, c2, l2)}</svg>`;
 }
 const ovDelta = (d, p) => `${d >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${B0(Math.abs(d))} บาท (ร้อยละ ${Math.abs(p).toFixed(1)})`;
+/* กราฟแท่งรายเดือนแบบแคบ (ใช้ในใบสรุปสถานะ ๑ หน้า) — แท่งเดือนล่าสุดสีเข้ม เดือนก่อนหน้าสีอ่อน ตัวเลขเป็นบาทบนแท่ง */
+function ovMonthBars(list, c1, c2, partial){
+  const W = 300, H = 150, T = 24, Bt = 24, L = 6, n = list.length; if(!n) return "";
+  const mx = Math.max(...list.map(t => t.int), 1), bw = (W - L * 2) / n;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="กราฟรายได้ดอกเบี้ยรายเดือน"><line x1="${L}" x2="${W - L}" y1="${H - Bt}" y2="${H - Bt}" stroke="#000" stroke-width="1"/>
+    ${list.map((t, i) => { const on = i === n - 1, h = (H - T - Bt) * t.int / mx, w = bw * 0.7, x = L + bw * i + bw * 0.15, y = H - Bt - h, part = on && partial;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${part ? "#fff" : on ? c2 : c1}"${part ? ` stroke="${c2}" stroke-width="1.5" stroke-dasharray="4 3"` : ""}/>
+        <text x="${(x + w / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="${on ? 700 : 400}" fill="#000">${B0(t.int)}</text>
+        <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" font-weight="${on ? 700 : 400}" fill="#000">${thMS(t.p)}</text>`; }).join("")}</svg>`;
+}
 /* ---------- สรุปรายเดือน ๑ หน้า A4 — เลือกเดือนแล้วพิมพ์ ---------- */
 function ovMonthAgg(D, p){
   const A = {pay:0, int:0, sh:0, pri:0, loan:0, loanPay:0, loanNone:0, savDep:0, savNone:0, sharesEnd:0, debtEnd:0}, pn = pNum(p);
@@ -10123,6 +10133,7 @@ function nwStatusDoc(){
   const mm = q => thMS(q).slice(0, -2), tri = v => v >= 0 ? "▲" : "▼", pc = v => Math.abs(v).toFixed(1), sgn = v => (v >= 0 ? "+" : "−") + tM(Math.abs(v)), U = t => `<small>${t}</small>`;
   const avg69 = O.n69 ? O.int69 / O.n69 : 0, grow = O.chgS >= 0, lflPct = lfl && lfl.a > 0 ? (lfl.b - lfl.a) / lfl.a * 100 : null;
   const bars = D.tot.filter(t => t.p.startsWith(yr)).slice(-12);
+  const payTr = D.tot.filter(t => pNum(t.p) <= pNum(D.end)).slice(-12).map(t => ({p:t.p, v:ovMonthAgg(D, t.p).pay}));
   const MA = ovMonthAgg(D, D.end), YE = nwDashData({fc:true, from:`${yr}-01`, to:`${yr}-12`, fcEnd:true, fcTo:`${yr}-12`}), yeT = YE.tot.find(t => t.p === `${yr}-12`), yeDiv = r2(YE.divS + YE.divI);
   const dl = (v, unit) => `<span style="white-space:nowrap">${v >= 0 ? "▲ +" : "▼ −"}${tM(Math.abs(v))}${unit || ""}</span>`;
   const monthBox = `<div class="ov-box"><div class="ov-h">ยอดเงินเดือนปัจจุบัน <small>(${pl} ${yr})</small></div><div class="ov-mini">
@@ -10140,11 +10151,11 @@ function nwStatusDoc(){
     kpi("เงินให้สมาชิกกู้หมุนเวียน", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F"),
     kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A"),
     kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b>${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม <b>${O.arrP}</b>` : ""}${O.rsP > 0 ? ` · อยู่ระหว่างปรับโครงสร้างหนี้ <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0")].join("");
-  const intBox = lfl
-    ? `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ย เทียบช่วงเดียวกันของปีก่อน</div>${ovCmp(lfl.a, lfl.b, ["ปี " + (yr - 1), `${mm(lfl.from)}–${mm(lfl.to)}`], ["ปี " + yr, `${mm(lfl.from)}–${mm(lfl.to)}`], "#8CC9AE", "#1B7F5A")}
-        <div class="ov-dl">${ovDelta(r2(lfl.b - lfl.a), lflPct || 0)}</div></div>`
-    : `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยสะสม เทียบปี</div>${ovCmp(O.int68, O.int69, ["ปี 2568", O.n68 ? `${mm(O.f68)}–${mm(O.l68)}` : "—"], ["ปี " + yr, O.n69 ? `${mm(O.f69)}–${mm(O.l69)}` : "—"], "#8CC9AE", "#1B7F5A")}
-        <div class="ov-dl">${ovDelta(O.chgI, O.pctI)}</div></div>`;
+  const mInt = D.tot.filter(t => pNum(t.p) <= pNum(D.end)).slice(-6), mCur = mInt[mInt.length - 1], mPrev = mInt.length > 1 ? mInt[mInt.length - 2] : null;
+  const mD = mCur && mPrev ? r2(mCur.int - mPrev.int) : 0, mP = mPrev && mPrev.int > 0 ? mD / mPrev.int * 100 : 0;
+  const mPart = MA.loanNone > 0, nB = MA.loanPay + MA.loanNone;   // เดือนล่าสุดยังมีผู้กู้ที่ยังไม่ชำระ = ยังไม่ครบเดือน
+  const intBox = `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยรายเดือน (บาท)</div>${ovMonthBars(mInt, "#8CC9AE", "#1B7F5A", mPart)}
+        <div class="ov-dl">${mPart ? `${mm(mCur.p)} นับเฉพาะที่ชำระแล้ว (ผู้กู้ ${MA.loanPay}/${nB} คน) · ยังไม่ครบเดือน` : mPrev ? `${mm(mCur.p)}${mD >= 0 ? " เพิ่มขึ้น " : " ลดลง "}${B0(Math.abs(mD))} บาท (ร้อยละ ${Math.abs(mP).toFixed(1)}) จาก${mm(mPrev.p)}` : ""}</div></div>`;
   return `<div class="ovp stfit">
     <div class="ov-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="ov-hd"><div class="ov-org">${ORGF} (กบข.นข.)</div>
       <div class="ov-title">สรุปสถานะความมั่นคง กบข.นข.</div><div class="ov-t2">ประจำเดือน${pl} พ.ศ. ${yr} · สมาชิก ${O.n} คน</div></div></div>
@@ -10156,8 +10167,8 @@ function nwStatusDoc(){
     ${yeBox ? `<div class="ov-row">${monthBox}${yeBox}</div>` : ""}
     <div class="ov-row3">
       <div class="ov-box"><div class="ov-h">สถานะสมาชิก</div><div class="ov-pie">${ovDonut(stP, O.n, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div>
-      <div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยรายเดือน ปี ${yr} (พันบาท)</div>${ovBars(bars)}</div></div>
-    <div class="ov-foot">ตัวเลขจากทะเบียน · รายได้ดอกเบี้ยเทียบช่วงเดียวกันได้ตั้งแต่ พ.ค. (ข้อมูลเริ่ม พ.ค. 2568)${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
+      <div class="ov-box"><div class="ov-h">รับชำระรวมรายเดือน (พันบาท) · เดือนล่าสุดแถบสีเข้ม</div>${ovBarsV(payTr, D.end)}</div></div>
+    <div class="ov-foot">ตัวเลขจากทะเบียน · แท่งประ = เดือนล่าสุดที่ผู้กู้ยังชำระไม่ครบ (นับเฉพาะที่ชำระแล้ว)${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
     <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
 }
