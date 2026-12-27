@@ -1,0 +1,17 @@
+{
+  "name": "กบข.นข. ผู้ดูแล",
+  "short_name": "กบข.ผู้ดูแล",
+  "description": "ระบบหลังบ้าน กบข.นข. สำหรับผู้ดูแล",
+  "id": "./index.html?app",
+  "start_url": "./index.html?app",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F4F7FC",
+  "theme_color": "#0B2C6B",
+  "lang": "th",
+  "icons": [
+    {"src": "app-icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "app-icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

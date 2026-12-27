@@ -16,6 +16,7 @@
   window.addEventListener("unhandledrejection", function(e){ var r = e && e.reason; show((r && (r.message || r)) || "ไม่ทราบสาเหตุ"); });
 })();
 </script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>กบข.นข. — ระบบทะเบียนสัญญาและรับชำระ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -999,6 +1000,31 @@ h1{font-size:19px}
   .topbar .wrap{padding-left:58px}
 }
 @media print{body{padding-left:0!important}nav,#menubtn{display:none!important}}
+/* มือถือ: หัวจอเตี้ยลง · แถบปุ่มลัดด้านล่าง · ไม่ให้ล้นด้านข้าง */
+#dock{display:none}
+@media(max-width:999px){
+  body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  #dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:47;background:#fff;border-top:1px solid #D3DEEF;box-shadow:0 -4px 16px rgba(11,44,107,.12);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  #dock button{background:none;border:0;box-shadow:none;color:#5F6670;font-size:11.5px;font-weight:600;padding:4px 0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;border-radius:10px}
+  #dock button span{font-size:21px;line-height:1.2}
+  #dock button,#dock button:hover{transition:none;transform:none}#dock button.on,#dock button.on:hover{background:#EAF1FE;color:#0B2C6B}
+}
+@media(max-width:700px){
+  .topbar .mast small{display:none}
+  .topbar{padding:7px 0 6px}
+  .topbar .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 7px;min-height:44px}
+  .topbar h1{font-size:0;margin:0}.topbar h1::after{content:"กบข.นข.";font-size:18px;line-height:1.4}
+  .topbar .tools{display:contents}
+  .topbar .saved{grid-column:1/-1;order:9;font-size:11px;font-family:inherit;color:#42517A;background:#fff;border-radius:6px;padding:1px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .saved:empty{display:none}
+  .nwscreen>.pg-hd:first-child,#tab64 .pg-hd{padding-top:10px}
+  #saveNow{font-size:0}#saveNow::after{content:"☁ บันทึก";font-size:13px}
+  .stp-bar{flex-wrap:wrap}.stp-bar .stp-t{flex:1 1 auto!important}.stp-bar input{max-width:none!important;margin-left:0!important;flex:1 1 120px}
+  label.hint{flex-wrap:wrap;max-width:100%;white-space:normal}label.hint select{max-width:100%;min-width:0}
+  .bar>label.hint{min-width:0;white-space:normal!important}.pf>div[style*="span"]{grid-column:1/-1!important}
+  #nt_doc{overflow-x:auto}
+}
+@media print{#dock{display:none!important}}
 /* ทะเบียน: ตัวเลขสรุปด้านบนเป็นแถบเม็ดยาเล็กๆ แถวเดียว — รายชื่อและตารางขึ้นมาอยู่ใกล้ตา ไม่ต้องเลื่อนผ่านการ์ดใหญ่ */
 #tab20>.nwscreen>.stats,#tab21>.nwscreen>.stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #tab20>.nwscreen>.stats .stat,#tab21>.nwscreen>.stats .stat{display:flex;align-items:baseline;gap:8px;padding:5px 13px;border-radius:999px;flex:0 0 auto}
@@ -1061,7 +1087,7 @@ tr.gr-over td{background:#FFF8F8}
 .rc-pvb{overflow:auto;max-height:calc(100vh - 170px);background:#F4F6FA;border-radius:8px;padding:8px}
 .rc-cta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #C9DAF8;padding-top:10px;margin-top:6px}
 .rc-cta .cta{padding:11px 22px;font-size:15.5px}
-@media(max-width:1100px){.rc-grid{grid-template-columns:1fr}.rc-pv{position:static}}
+@media(max-width:1100px){.rc-grid{grid-template-columns:minmax(0,1fr)}.rc-pv{position:static}}
 .mh-pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 4px}
 .mp{background:#fff;border:1px solid var(--rule);border-radius:99px;padding:4px 13px;font-size:13.5px;color:var(--ink)}
 .mp b{font:700 16px "Bai Jamjuree",sans-serif;margin-left:3px}
@@ -1271,7 +1297,9 @@ const RATE = 0.01;                                   // 1.00%/เดือน �
 const P_START  = "2568-01";
 const P_ANCHOR = "2569-01";
 const MTH_TH = ["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
-const pNum  = p => { const a = String(p||"").split("-"); return (+a[0]||0)*12 + (+a[1]||1) - 1; };
+const _pn = new Map();                                    // จำผลแปลงงวดไว้ — ถูกเรียกเป็นล้านครั้งต่อหน้า (มือถือช้า)
+const pNum  = p => { let v = _pn.get(p); if(v !== undefined) return v;
+  const a = String(p||"").split("-"); v = (+a[0]||0)*12 + (+a[1]||1) - 1; if(typeof p === "string") _pn.set(p, v); return v; };
 const pFrom = n => `${Math.floor(n/12)}-${String(n%12+1).padStart(2,"0")}`;
 const pDiff = (a,b) => pNum(a) - pNum(b);                 // ห่างกันกี่เดือน
 const pLabel = p => { const a = String(p||"").split("-"); return (MTH_TH[(+a[1]||1)-1]||"?") + String(a[0]||"").slice(2); };
@@ -1397,16 +1425,33 @@ function pack(){ nwLockEnforce(); return {members:DB.members, anames:DB.anames, 
   contracts:S.contracts, tx:S.tx, acct:S.acct, assign:S.assign,
   profile:S.profile, per:S.per, rule:S.rule, cut:S.cut, pdfg:S.pdfg, ledger:S.ledger||[], open:S.open||null, nw:S.nw||null,
   board:{list:BOARD.list, year:BOARD.year, meet:BOARD.meet}}; }
+/* กันเขียนทับกัน — เปิดคอมกับมือถือพร้อมกันได้: ก่อนบันทึกดูว่ามีเครื่องอื่นบันทึกหลังหน้านี้โหลดข้อมูลไหม */
+let _base = null, _stale = false;
+async function lastStamp(){ try{ const r = bkJson(await gas("saveHistory")); return JSON.stringify((r && r.list && r.list[0]) || null); }catch(e){ return null; } }
+async function otherSaved(){ if(_base === null) return false; const now = await lastStamp(); return now !== null && now !== _base; }
+function showStale(){
+  _stale = true; setStatus("⚠ ยังไม่ได้บันทึก — มีการบันทึกจากเครื่องอื่น", "bad");
+  const e = $("bnr"); if(!e) return;
+  e.style.display = "block"; e.style.borderLeft = "4px solid var(--red)"; e.style.background = "#FDF3F3";
+  e.innerHTML = '<b style="color:var(--red)">⚠ มีเครื่องอื่นบันทึกข้อมูลไปแล้ว — หน้านี้จึงไม่บันทึกทับ</b>'
+    + '<p class="hint" style="margin:5px 0 8px">โหลดข้อมูลล่าสุดก่อน แล้วทำรายการที่เพิ่งแก้ในหน้านี้อีกครั้ง</p>'
+    + (inGAS ? '<b>ปิดแท็บนี้แล้วเปิดลิงก์ใหม่</b>' : '<button id="bnrReload">โหลดข้อมูลล่าสุด</button>');
+  const b = $("bnrReload"); if(b) b.onclick = () => location.reload();
+  window.scrollTo(0, 0);
+}
 async function doSave(){
+  if(_stale){ showStale(); return false; }
   if(S && S._loadFailed){ setStatus("⚠ ยังไม่ได้บันทึก — โหลดข้อมูลจาก Sheets ไม่สำเร็จ (กันข้อมูลเดิมถูกทับ) รีเฟรชหน้านี้ก่อน", "bad"); return false; }
   if(_saving){ _again = true; return; }
   _saving = true; setStatus("กำลังบันทึกขึ้น Google Sheets…");
   let ok = false;
   try{
+    if(await otherSaved()){ _saving = false; _again = false; showStale(); return false; }
     const r = await gas("saveState", JSON.stringify(pack()));
     const j = typeof r === "string" ? JSON.parse(r) : r;
     if(j && j.error) throw new Error(j.error);
     ok = true; _lastSaved = Date.now();
+    _base = await lastStamp();
     setStatus("✓ บันทึกลง Google Sheets แล้ว " + new Date().toLocaleTimeString("th-TH"), "ok");
     try{ nwPtlAuto(); }catch(e2){}
   }catch(e){ setStatus("⚠ บันทึกลง Sheets ไม่สำเร็จ: " + (e.message||e) + " — กด «ส่งออก JSON» สำรองไว้ก่อน", "bad"); }
@@ -10519,7 +10564,8 @@ function nwBookDoc(blank){
       "<b>แอปสมาชิก (พอร์ทัล):</b> สมาชิกดูหุ้น หนี้คงเหลือ งวดที่ผ่อน ใบเสร็จ และประกาศ ได้ทางมือถือ — ข้อมูลอัปเดตเมื่อเหรัญญิกกดส่งข้อมูลให้สมาชิก",
       "<b>กู้ยืม + ติดตามหนี้:</b> คำขอกู้ สัญญา ตารางชำระหนี้ หนังสือแจ้งเตือน/ทวงถาม/รับสภาพหนี้",
       "<b>เมนู:</b> แสดงเฉพาะงานที่ใช้ประจำ ส่วนที่ใช้นาน ๆ ครั้งอยู่ในปุ่ม «เมนูอื่น» ของแต่ละกลุ่ม",
-      "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
+      "<b>แอปผู้ดูแลบนมือถือ:</b> ติดตั้งเป็นแอปในมือถือได้ ทำได้ทุกเมนูเหมือนบนคอมพิวเตอร์ ใส่รหัสเชื่อมต่อครั้งเดียวต่อเครื่อง และถ้ามีเครื่องอื่นบันทึกไปก่อน ระบบจะไม่บันทึกทับ",
+    "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
       "<b>ฐานข้อมูลสมาชิก / ทะเบียนคุมผู้ค้ำ / ชุดฟ้องร้อง:</b> ข้อมูลบุคคล OCR บัตร การค้ำ และแฟ้มคดีรายสัญญา",
       "<b>มาตรฐานเอกสาร:</b> A4 ฟอนต์ TH Sarabun New หนังสือ 16 pt สัญญา 14 pt · พิมพ์ได้ทั้งกระดาษ PDF และ Word (ฝังฟอนต์)"])}`;
   const stat = `${head("๖ สถานะการเงินปัจจุบันและคาดการณ์ล่วงหน้า")}
@@ -18014,6 +18060,9 @@ function banner(){
       + n + ' สมาชิก' + (DB.members.length ? ' · ' + S.contracts.length + ' สัญญา · ' + LG.all().length + ' รายการรับชำระ' : '')
       + ' · กรอกหรือแก้อะไร บันทึกลง Sheets ให้เองทุกครั้ง ไม่ต้องนำเข้าอีก</span>');
     setTimeout(()=>{ const x=$("bnr"); if(x) x.style.display="none"; }, 7000);
+  } else if(APP){
+    box("var(--green)", "#F3F8F4", '<b style="color:var(--green)">✓ ต่อกับข้อมูลจริงแล้ว</b><span class="hint"> — ' + n + ' สมาชิก · แก้แล้วบันทึกให้เอง</span>');
+    setTimeout(()=>{ const x=$("bnr"); if(x && !_stale) x.style.display="none"; }, 4000);
   } else if(REMOTE){
     box("var(--gold)", "#FFFBEF",
       '<b style="color:#8A6D1F">⚠ ต่อกับ Google Sheets อยู่ — แต่ผ่านทางลัดที่ไม่ล็อกอิน</b>'
@@ -18062,11 +18111,43 @@ function offerLocalPush(r){
   }catch(e){}
 }
 
+/* โหมดแอปบนมือถือ (ติดตั้งจากหน้า GitHub Pages ?app) — ต่อ Google Sheets ด้วยรหัสเชื่อมต่อ ใส่ครั้งเดียวต่อเครื่อง */
+const APP = !inGAS && /[?&]app\b/.test(location.search);
+if(APP) [["manifest", "app.webmanifest"], ["apple-touch-icon", "app-apple-icon.png"], ["icon", "app-icon-192.png"]].forEach(([rel, href]) => {
+  const l = document.createElement("link"); l.rel = rel; l.href = href; document.head.appendChild(l); });
+if(APP){ const m = document.createElement("meta"); m.name = "theme-color"; m.content = "#0B2C6B"; document.head.appendChild(m); }
+function appConnect(){
+  document.body.innerHTML = '<div style="min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto;padding:24px 20px;color:#0B2C6B">'
+    + '<img src="app-icon-192.png" alt="" style="width:96px;height:96px;margin:0 auto 14px">'
+    + '<h1 style="font-size:22px;text-align:center;margin:0 0 4px;color:#0B2C6B">กบข.นข. ผู้ดูแล</h1>'
+    + '<p style="text-align:center;margin:0 0 20px;color:#5F6670">ใส่รหัสเชื่อมต่อครั้งเดียว เครื่องนี้จะจำไว้</p>'
+    + '<input id="ac_tok" type="password" autocomplete="off" placeholder="รหัสเชื่อมต่อ" style="font-size:17px;padding:13px 14px;border-radius:12px">'
+    + '<button id="ac_go" style="margin-top:10px;font-size:17px;padding:13px;border-radius:12px">เชื่อมต่อ</button>'
+    + '<p id="ac_msg" style="min-height:24px;margin:10px 0;color:#B3261E;text-align:center"></p>'
+    + '<p style="font-size:13px;color:#5F6670;text-align:center">ใช้เฉพาะเครื่องส่วนตัวที่ล็อกหน้าจอ · รหัสอยู่ใน Apps Script → ตั้งค่าโปรเจกต์ → Script properties → REMOTE_TOKEN</p></div>';
+  $("ac_go").onclick = async () => {
+    const t = $("ac_tok").value.trim(); if(!t){ $("ac_msg").textContent = "ยังไม่ได้ใส่รหัส"; return; }
+    $("ac_go").disabled = true; $("ac_msg").textContent = ""; $("ac_go").textContent = "กำลังตรวจรหัส…";
+    try{
+      const r = await (await fetch(GAS_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({token:t, action:"ping"})})).json();
+      if(!r.ok) throw new Error(r.error || "เชื่อมต่อไม่สำเร็จ");
+      localStorage.setItem(REMOTE_KEY, JSON.stringify({url:GAS_URL, token:t})); location.reload();
+    }catch(e){ $("ac_msg").textContent = (e && e.message) || "เชื่อมต่อไม่สำเร็จ"; $("ac_go").disabled = false; $("ac_go").textContent = "เชื่อมต่อ"; }
+  };
+  $("ac_tok").onkeydown = e => { if(e.key === "Enter") $("ac_go").click(); };
+}
+/* กลับเข้าแอปอีกครั้ง: ถ้าเครื่องอื่นบันทึกไว้ และหน้านี้ไม่มีงานค้าง ให้โหลดข้อมูลใหม่เอง */
+document.addEventListener("visibilitychange", async () => {
+  if(document.hidden || !REMOTE || _saving || _stale) return;
+  if(await otherSaved()){ if(_lastSaved && Date.now() - _lastSaved < 5000) return; location.reload(); }
+});
+
 const lsCount = () => { const j = lsLoad(); return j ? Math.max((j.members || []).length, (j.nw && j.nw.people ? j.nw.people.length : 0)) : 0; };
 async function boot(){
   DB = {...EMPTY}; S = freshS();
+  if(APP && !REMOTE){ appConnect(); return; }
   // หน้านี้บันทึกลง Google Sheets ไม่ได้ถ้าไม่ผ่านลิงก์ /exec หรือไม่ได้ต่อด้วยรหัส — ไม่ให้กรอกข้อมูลลงเครื่องเงียบๆ
-  if(!inGAS && !REMOTE && GAS_URL && /github\.io$/.test(location.hostname) && !/[?&]local\b/.test(location.search) && !lsCount()){
+  if(!inGAS && !REMOTE && GAS_URL && /github\.io$/.test(location.hostname) && !APP && !/[?&]local\b/.test(location.search) && !lsCount()){
     document.body.innerHTML = '<div style="font:16px/1.7 sans-serif;max-width:560px;margin:60px auto;padding:0 20px;color:#0B2C6B">'
       + '<b>กำลังไปที่ลิงก์ Apps Script …</b><p>ข้อมูลที่กรอกจะบันทึกลง Google Sheets ให้เองเมื่อเปิดจากลิงก์นั้น</p>'
       + '<p><a href="' + GAS_URL + '">ถ้าไม่ไปเอง กดที่นี่</a></p></div>';
@@ -18076,7 +18157,8 @@ async function boot(){
     setStatus("กำลังโหลดข้อมูลจาก Google Sheets…");
     try{ draw(); }catch(e){}
     try{
-      const r = JSON.parse(await gas("getData"));
+      const [txt, stamp] = await Promise.all([gas("getData"), lastStamp()]);
+      const r = JSON.parse(txt); _base = stamp;
       DB = Object.assign({}, EMPTY, r.db||{});
       S  = Object.assign(freshS(), r.state||{});
       if(r.board && r.board.list && r.board.list.length){
@@ -18459,7 +18541,7 @@ function drawNWRiskPay(){
     .rk-s{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.rk-s .lb{font-weight:700;color:#0F2A5C;min-width:118px}.rk-s .c{background:#F4F7FD;border:1px solid #DCE3F0;border-radius:999px;padding:1px 12px}
     .rk-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:${INK2};margin:2px 0}.rk-key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px}
     .rk-yr{width:100%;max-width:560px;border-collapse:collapse;font-size:15px;margin-top:4px}.rk-yr th,.rk-yr td{padding:3px 10px;text-align:right;border-bottom:1px solid #EEF1F8;font-variant-numeric:tabular-nums}.rk-yr th:first-child,.rk-yr td:first-child{text-align:left}
-    @media(max-width:900px){.rk-ts,.rk-two{grid-template-columns:minmax(0,1fr)}.rk-l{grid-template-columns:28px minmax(0,1fr)}.rk-l .rk-r{grid-column:2;padding:0}.rk-l.hd{display:none}.rk-x{padding-left:12px}.rk-tb{font-size:11.5px}.rk-tb th,.rk-tb td{padding:2px 3px}}</style>`;
+    @media(max-width:900px){.rk-ts,.rk-two{grid-template-columns:minmax(0,1fr)}.rk-l{grid-template-columns:28px minmax(0,1fr)}.rk-l .rk-r{grid-column:2;padding:0}.rk-l.hd{display:none}.rk-x{padding-left:12px}.rk-tb{font-size:13px;table-layout:fixed}.rk-tb th,.rk-tb td{padding:3px 4px;white-space:normal}.rk-tb th:nth-child(2),.rk-tb td:nth-child(2),.rk-tb th:nth-child(5),.rk-tb td:nth-child(5){display:none}}</style>`;
   el.innerHTML = `${css}<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ แต่ละสัญญาต้องผ่อนถึงงวดไหนจึงไม่เสี่ยง</span>
       <details class="bk-help" style="margin:0"><summary>ℹ️ อ่านยังไง</summary><div class="hint" style="max-width:600px"><b>ไม่เสี่ยง = หุ้นสะสมมากกว่าหรือเท่ากับเงินต้นคงเหลือ</b><br>① เฉพาะหุ้นในสัญญา: นับเฉพาะหุ้นและเงินส่งเพิ่มตามตารางของสัญญานั้น เริ่มจาก ๐ ในงวดที่ ๑<br>② รวมหุ้นที่มี: หุ้นที่มีตอนนี้ + หุ้นและเงินส่งเพิ่มของสัญญาในงวดที่เหลือ · คนที่มี ๒ สัญญา แบ่งหุ้นตามสัดส่วนหนี้<br>ข้อมูล ณ ${thPer(R.end)} · ไม่นับผู้ค้ำ</div></details></div>
     <div class="rk-ts">${tile("#0F2A5C", "สัญญาที่กำลังผ่อน", now.length + unit("ฉบับ"), `หนี้คงเหลือรวม ${B0(sum(now, q => q.debt))} บาท`)}
@@ -18511,6 +18593,18 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   const mb = document.createElement("button"); mb.id = "menubtn"; mb.className = "noprint"; mb.title = "เปิดเมนู"; mb.textContent = "☰";
   mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle("navopen"); }; document.body.appendChild(mb);
   document.addEventListener("click", e => { if(document.body.classList.contains("navopen") && !nv.contains(e.target)) document.body.classList.remove("navopen"); });
+  const dock = document.createElement("div"); dock.id = "dock"; dock.className = "noprint";
+  dock.innerHTML = [[23, "📊", "ภาพรวม"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
+    .map(([t, ic, nm]) => `<button type="button" data-d="${t}"><span>${ic}</span>${nm}</button>`).join("");
+  document.body.appendChild(dock);
+  const mark = () => dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.d === tab));
+  dock.onclick = e => { const b = e.target.closest("button"); if(!b) return; e.stopPropagation();
+    if(+b.dataset.d){ goTab(+b.dataset.d); window.scrollTo(0, 0); } else document.body.classList.toggle("navopen"); };
+  document.addEventListener("click", () => setTimeout(mark, 0)); mark();
+  if(!inGAS && REMOTE){ const box = document.querySelector(".tools .pe-more>div");
+    if(box){ const x = document.createElement("button"); x.className = "ghost sm"; x.textContent = "ตัดการเชื่อมต่อเครื่องนี้";
+      x.onclick = () => { if(confirm("เลิกต่อเครื่องนี้กับข้อมูลจริง? (ต้องใส่รหัสใหม่เมื่อใช้อีก)")){ localStorage.removeItem(REMOTE_KEY); localStorage.removeItem(TOK_KEY); location.reload(); } };
+      box.appendChild(x); } }
   const tb = document.createElement("button"); tb.id = "totop"; tb.className = "noprint"; tb.title = "กลับขึ้นบนสุด"; tb.textContent = "↑";
   tb.onclick = () => window.scrollTo({top:0, behavior:"smooth"}); document.body.appendChild(tb);
   window.addEventListener("scroll", () => tb.classList.toggle("on", window.scrollY > 700), {passive:true});
