@@ -640,7 +640,7 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .ovp .sg-l{min-width:0}.ovp .sg-t{font-size:15pt;font-weight:700}.ovp .sg-c{font-size:13pt;line-height:1.2}
 .ovp .sg-v{font-size:28pt;font-weight:700;line-height:1.05;text-align:right;white-space:nowrap}.ovp .sg-v small{font-size:14pt;font-weight:600}
 .ovp.st2{font-size:14pt}
-.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:6px;padding-bottom:3px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-leg>div{font-size:12.5pt}.ovp.stfit .ov-box svg{max-height:84px;width:auto;max-width:100%;display:block;margin:0 auto}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
+.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:6px;padding-bottom:3px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-leg>div{font-size:12.5pt}.ovp.stfit .ov-k2 .ov-kpi{padding:2px 10px 3px}.ovp.stfit .ov-k2 .ov-kv{font-size:25pt}.ovp.stfit .ov-k2 .ov-kc{font-size:13pt;line-height:1.1}.ovp.stfit .ov-h{font-size:14.5pt}.ovp.stfit .ov-sig .ap{margin-top:1mm;padding:2px 6px 3px}.ovp.stfit .ov-sig .ap-k,.ovp.stfit .ov-sig .ap-r{line-height:1.05}.ovp.stfit .ov-dt{font-size:11pt;line-height:1}.ovp.stfit .ov-sig{row-gap:2px}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
 .ovp .st2-say{border:1.5px solid #1B7F5A;background:#F2FAF5;padding:5px 12px 6px;margin-bottom:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ovp .st2-say b{display:block;font-size:17pt;line-height:1.15;color:#0F5A3E}.ovp .st2-say span{font-size:14pt}
 .ovp .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
@@ -10186,15 +10186,38 @@ function ovData(){
     chgI:r2(int69 - int68), pctI:int68 > 0 ? (int69 - int68) / int68 * 100 : 0};
 }
 /* กราฟวงกลม (โดนัท) — ส่วนที่เป็น 0 ไม่วาด */
+/* ---------- ชุดวาดกราฟแบบมีมิติ + ไอคอน (SVG ในหน้า พิมพ์ได้ ใช้ได้ทั้งแอป Word และแอปสมาชิก) — หน้าตรงของแท่งสูงตามค่าจริง ด้านบน/ด้านข้างเป็นเงาเฉย ๆ ---------- */
+const OV3 = {navy:["#1F4591", "#5C82C9", "#112A5E"], blue:["#2F74D0", "#74A9F0", "#1F4F92"], orange:["#E8710A", "#FFAD57", "#A34C00"], green:["#0F8A58", "#45C68F", "#08603C"], slate:["#7484A6", "#A7B5D1", "#4F5D7B"]};
+const OV_FONT = `font-family="'TH Sarabun New','Sarabun',sans-serif"`;
+function ov3Bar(x, y, w, h, d, c, dash){
+  const n = v => v.toFixed(1), st = dash ? ` stroke="${c[2]}" stroke-width="1.6" stroke-dasharray="4 3"` : "", F = dash ? ["#E4F5EC", "#F4FBF7", "#C9E9D8"] : c;
+  return `<polygon points="${n(x)},${n(y)} ${n(x + d)},${n(y - d)} ${n(x + w + d)},${n(y - d)} ${n(x + w)},${n(y)}" fill="${F[1]}"${st}/><polygon points="${n(x + w)},${n(y)} ${n(x + w + d)},${n(y - d)} ${n(x + w + d)},${n(y + h - d)} ${n(x + w)},${n(y + h)}" fill="${F[2]}"${st}/><rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" fill="${F[0]}"${st}/>`;
+}
+const ov3Floor = (l, r, y, d) => `<polygon points="${l},${y} ${l + d},${y - d} ${r},${y - d} ${r - d},${y}" fill="#E3E8F0"/><line x1="${l}" x2="${r - d}" y1="${y}" y2="${y}" stroke="#333" stroke-width="1.4"/>`;
+const ov3Svg = (W, H, label, body) => `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${label}" ${OV_FONT} style="display:block;width:100%;height:auto;max-height:${H}px;margin:0 auto">${body}</svg>`;
+const ov3Tx = (x, y, t, size, bold, clr) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${size}" font-weight="${bold ? 700 : 400}" fill="${clr || "#000"}">${t}</text>`;
+const OV_ICO = {
+  coins:'<ellipse cx="9" cy="8" rx="5" ry="2.4"/><path d="M4 8v8c0 1.3 2.2 2.4 5 2.4s5-1.1 5-2.4V8M4 12c0 1.3 2.2 2.4 5 2.4s5-1.1 5-2.4M18 18V6M15.5 8.5 18 6l2.5 2.5"/>',
+  cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 9.5v.1M18 14.5v.1"/>',
+  trend:'<path d="M4 17l5-6 4 3 7-8M15 6h5v5M4 21h16"/>',
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.6 2.7-6 6-6s6 2.4 6 6M17 6.5a2.6 2.6 0 0 1 0 5.2M17 14.5c2.5.4 4 2.4 4 5"/>',
+  bars:'<path d="M4 20h17M7 20v-7M12 20V8M17 20V4"/>',
+  cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 14h3M14 14h2"/>',
+  target:'<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.5"/><path d="M11 13l9-9M16 4h4v4"/>',
+  pie:'<path d="M11 5a8 8 0 1 0 8 8h-8z"/><path d="M14 3a7 7 0 0 1 7 7h-7z"/>'};
+const ovIco = (k, clr, px, css) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" style="display:inline-block;width:${px}px;height:${px}px;max-height:none;vertical-align:middle;${css || "margin:0 6px 2px 0"}"><rect width="24" height="24" rx="6" fill="${clr}"/><g fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(2.4 2.4) scale(.8)">${OV_ICO[k]}</g></svg>`;
 function ovDonut(parts, big, small){
-  const cx = 60, cy = 60, R = 56, r = 33, tot = parts.reduce((u, q) => u + q.v, 0); if(!(tot > 0)) return "";
+  const cx = 60, cy = 58, R = 56, r = 32, deep = 10, tot = parts.reduce((u, q) => u + q.v, 0); if(!(tot > 0)) return "";
+  const shade = c => "#" + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * 0.62).toString(16).padStart(2, "0")).join("");
   let a0 = -Math.PI / 2; const pt = (a, rad) => `${(cx + rad * Math.cos(a)).toFixed(2)} ${(cy + rad * Math.sin(a)).toFixed(2)}`;
   const segs = parts.filter(q => q.v > 0).map(q => { const f = q.v / tot, a1 = a0 + f * 2 * Math.PI;
     let d; if(f > 0.9999) d = `M${cx - R} ${cy} A${R} ${R} 0 1 1 ${cx + R} ${cy} A${R} ${R} 0 1 1 ${cx - R} ${cy} M${cx - r} ${cy} A${r} ${r} 0 1 0 ${cx + r} ${cy} A${r} ${r} 0 1 0 ${cx - r} ${cy}`;
     else d = `M${pt(a0, R)} A${R} ${R} 0 ${f > 0.5 ? 1 : 0} 1 ${pt(a1, R)} L${pt(a1, r)} A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 0 ${pt(a0, r)} Z`;
-    a0 = a1; return `<path d="${d}" fill="${q.c}" fill-rule="evenodd" stroke="#fff" stroke-width="1.5"/>`; });
-  return `<svg viewBox="0 0 120 120" width="100%" role="img">${segs.join("")}
-    <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="19" font-weight="700" fill="#000">${big}</text><text x="${cx}" y="${cy + 17}" text-anchor="middle" font-size="12" fill="#000">${small}</text></svg>`;
+    a0 = a1; return {d, c:q.c}; });
+  /* ความหนา: วาดวงเดิมเลื่อนลงทีละชั้นด้วยสีเข้ม แล้วจึงวาดหน้าบนเป็นวงกลมจริง (สัดส่วนไม่บิด) */
+  let side = ""; for(let k = deep; k > 0; k--) side += segs.map(g => `<path d="${g.d}" transform="translate(0 ${k})" fill="${shade(g.c)}" fill-rule="evenodd"/>`).join("");
+  return `<svg viewBox="0 0 120 128" width="100%" role="img" ${OV_FONT} style="display:block;width:100%;height:auto;max-height:none;margin:0 auto">${side}${segs.map(g => `<path d="${g.d}" fill="${g.c}" fill-rule="evenodd" stroke="#fff" stroke-width="1.5"/>`).join("")}
+    ${ov3Tx(cx, cy + 6, big, 27, true)}${ov3Tx(cx, cy + 22, small, 16, false)}</svg>`;
 }
 const ovLeg = (parts, fmt) => { const tot = parts.reduce((u, q) => u + q.v, 0);
   return `<div class="ov-leg">${parts.map(q => `<div><i style="background:${q.c}"></i><span>${q.l}</span><b>${fmt(q.v)}</b><em>${tot > 0 ? (q.v / tot * 100).toFixed(1) : "0.0"}%</em></div>`).join("")}</div>`; };
@@ -10210,24 +10233,19 @@ function ovBars(list){
         <text x="${cxm.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="14" fill="#000">${thMS(t.p).slice(0, -2)}</text>`; }).join("")}</svg>`;
 }
 /* กราฟแท่ง 2 แท่ง เปรียบเทียบ 2568 กับ 2569 — ตัวเลขบนแท่ง */
-function ovCmp(v1, v2, l1, l2, c1, c2){
-  const W = 300, H = 150, T = 26, Bt = 46, bw = 92, mx = Math.max(v1, v2, 1), hh = H - T - Bt;
-  const bar = (v, x, c, l) => { const h = hh * v / mx, y = H - Bt - h;
-    return `<rect x="${x}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" fill="${c}"/>
-      <text x="${x + bw / 2}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="18" font-weight="700" fill="#000">${B0(v)}</text>
-      <text x="${x + bw / 2}" y="${H - 26}" text-anchor="middle" font-size="16" font-weight="700" fill="#000">${l[0]}</text><text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle" font-size="14" fill="#000">${l[1]}</text>`; };
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="14" x2="${W - 14}" y1="${H - Bt}" y2="${H - Bt}" stroke="#000" stroke-width="1"/>${bar(v1, 36, c1, l1)}${bar(v2, 172, c2, l2)}</svg>`;
+function ovCmp(v1, v2, l1, l2){
+  const W = 320, H = 158, T = 30, Bt = 40, bw = 84, d = 12, mx = Math.max(v1, v2, 1), hh = H - T - Bt, base = H - Bt;
+  const bar = (v, x, c, l) => { const h = hh * v / mx, y = base - h;
+    return `${ov3Bar(x, y, bw, h, d, c)}${ov3Tx(x + bw / 2 + d / 2, y - d - 4, B0(v), 22, true)}${ov3Tx(x + bw / 2, base + 19, l[0], 19, true)}${ov3Tx(x + bw / 2, base + 36, l[1], 16, false)}`; };
+  return ov3Svg(W, H, "กราฟเปรียบเทียบทุนสมาชิก", ov3Floor(10, W - 6, base, d) + bar(v1, 48, OV3.slate, l1) + bar(v2, 186, OV3.navy, l2));
 }
 const ovDelta = (d, p) => `${d >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${B0(Math.abs(d))} บาท (ร้อยละ ${Math.abs(p).toFixed(1)})`;
 /* กราฟแท่งรายเดือนแบบแคบ (ใช้ในใบสรุปสถานะ ๑ หน้า) — แท่งเดือนล่าสุดสีเข้ม เดือนก่อนหน้าสีอ่อน ตัวเลขเป็นบาทบนแท่ง */
-function ovMonthBars(list, c1, c2, partial){
-  const W = 300, H = 150, T = 24, Bt = 24, L = 6, n = list.length; if(!n) return "";
-  const mx = Math.max(...list.map(t => t.int), 1), bw = (W - L * 2) / n;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="กราฟรายได้ดอกเบี้ยรายเดือน"><line x1="${L}" x2="${W - L}" y1="${H - Bt}" y2="${H - Bt}" stroke="#000" stroke-width="1"/>
-    ${list.map((t, i) => { const on = i === n - 1, h = (H - T - Bt) * t.int / mx, w = bw * 0.7, x = L + bw * i + bw * 0.15, y = H - Bt - h, part = on && partial;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${part ? "#fff" : on ? c2 : c1}"${part ? ` stroke="${c2}" stroke-width="1.5" stroke-dasharray="4 3"` : ""}/>
-        <text x="${(x + w / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="${on ? 700 : 400}" fill="#000">${B0(t.int)}</text>
-        <text x="${(x + w / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="12" font-weight="${on ? 700 : 400}" fill="#000">${thMS(t.p)}</text>`; }).join("")}</svg>`;
+function ovMonthBars(list, partial){
+  const W = 320, H = 158, T = 32, Bt = 22, L = 4, d = 8, n = list.length; if(!n) return "";
+  const mx = Math.max(...list.map(t => t.int), 1), bw = (W - L * 2 - d) / n, base = H - Bt;
+  return ov3Svg(W, H, "กราฟรายได้ดอกเบี้ยรายเดือน", ov3Floor(L, W - L, base, d) + list.map((t, i) => { const on = i === n - 1, h = (H - T - Bt) * t.int / mx, w = bw * 0.62, x = L + bw * i + bw * 0.16, y = base - h, part = on && partial;
+    return ov3Bar(x, y, w, h, d, on && !partial ? OV3.orange : OV3.green, part) + ov3Tx(x + w / 2 + d / 2, y - d - 4, B0(t.int), 18, true) + ov3Tx(x + w / 2, H - 4, thMS(t.p), 17, on); }).join(""));
 }
 /* ---------- สรุปรายเดือน ๑ หน้า A4 — เลือกเดือนแล้วพิมพ์ ---------- */
 function ovMonthAgg(D, p){
@@ -10246,14 +10264,11 @@ function ovMonthAgg(D, p){
   ["pay", "int", "sh", "pri", "loan", "sharesEnd", "debtEnd"].forEach(k => A[k] = r2(A[k]));
   return A;
 }
-function ovBarsV(list, hiP){
-  const W = 600, H = 140, L = 8, Rr = 8, T = 22, Bt = 24, n = list.length; if(!n) return "";
-  const mx = Math.max(...list.map(t => t.v), 1), bw = (W - L - Rr) / n;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img"><line x1="${L}" x2="${W - Rr}" y1="${H - Bt}" y2="${H - Bt}" stroke="#000" stroke-width="1"/>
-    ${list.map((t, i) => { const h = (H - T - Bt) * t.v / mx, x = L + bw * i + bw * 0.14, y = H - Bt - h, cxm = x + bw * 0.36, on = t.p === hiP;
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * 0.72).toFixed(1)}" height="${h.toFixed(1)}" fill="${on ? "#1F3A68" : "#9FB2D2"}"/>
-        <text x="${cxm.toFixed(1)}" y="${(y - 5).toFixed(1)}" text-anchor="middle" font-size="16" font-weight="${on ? 700 : 400}" fill="#000">${(t.v / 1000).toFixed(1)}</text>
-        <text x="${cxm.toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="16" fill="#000">${thMS(t.p).slice(0, -2)}</text>`; }).join("")}</svg>`;
+function ovBarsV(list, hiP, W, H){
+  W = W || 640; H = H || 170; const T = 28, Bt = 24, L = 4, d = 7, n = list.length; if(!n) return "";
+  const mx = Math.max(...list.map(t => t.v), 1), bw = (W - L * 2 - d) / n, base = H - Bt;
+  return ov3Svg(W, H, "กราฟรับชำระรวมรายเดือน", ov3Floor(L, W - L, base, d) + list.map((t, i) => { const h = (H - T - Bt) * t.v / mx, w = bw * 0.64, x = L + bw * i + bw * 0.14, y = base - h, on = t.p === hiP;
+    return ov3Bar(x, y, w, h, d, on ? OV3.orange : OV3.blue) + ov3Tx(x + w / 2 + d / 2, y - d - 4, (t.v / 1000).toFixed(1), 17, true) + ov3Tx(x + w / 2, H - 4, thMS(t.p).slice(0, -2), 17, on); }).join(""));
 }
 /* ---------- หน้าสรุปปันผล (ต่อท้ายสรุปรายเดือน) — ตัวเลขชุดเดียวกับแท็บ «ใบสรุป + ปันผล» ใช้ช่วงเดือนและอัตราที่ตั้งไว้ที่แท็บนั้น ไม่แสดงชื่อ ใช้เลขสมาชิก ---------- */
 function nwDivPage(list, D){
@@ -10295,9 +10310,9 @@ function nwMonthlyDoc(p, noDiv){
       ${kpi("หนี้คงเหลือรวม ณ สิ้นเดือน", tM(A.debtEnd), (Pv ? `บาท · ${A.debtEnd <= Pv.debtEnd ? "▼" : "▲"} ${tM(Math.abs(A.debtEnd - Pv.debtEnd))} จากเดือนก่อน${A.loan > 0 ? ` · กู้ใหม่ ${tM(A.loan)}` : ""}` : "บาท") + `<div style="font-size:11.5pt;margin-top:1px">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F")}
       ${kpi("สมาชิกที่มีรายการเดือนนี้", `${nPay} <span style="font-size:15pt;font-weight:600">คน</span>`, `จาก ${nAll} คน · ผู้กู้ชำระแล้ว ${A.loanPay}/${nBor}`, "#6B4FA0")}</div>
     <div class="ov-row">
-      <div class="ov-box"><div class="ov-h">เงินรับชำระเดือนนี้ แยกตามรายการ</div><div class="ov-pie">${ovDonut(compP, (A.pay / 1000).toFixed(1), "พันบาท")}</div>${ovLeg(compP, tM)}</div>
-      <div class="ov-box"><div class="ov-h">สมาชิกเดือนนี้</div><div class="ov-pie">${ovDonut(stP, nAll, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div></div>
-    <div class="ov-box"><div class="ov-h">รับชำระรวมรายเดือน (พันบาท) · เดือนที่เลือกแถบสีเข้ม</div>${ovBarsV(trend, p)}</div>
+      <div class="ov-box"><div class="ov-h">${ovIco("cash", "#1F4591", 22)}เงินรับชำระเดือนนี้ แยกตามรายการ</div><div class="ov-pie" style="width:29mm">${ovDonut(compP, (A.pay / 1000).toFixed(1), "พันบาท")}</div>${ovLeg(compP, tM)}</div>
+      <div class="ov-box"><div class="ov-h">${ovIco("users", "#0F8A58", 22)}สมาชิกเดือนนี้</div><div class="ov-pie" style="width:29mm">${ovDonut(stP, nAll, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div></div>
+    <div class="ov-box"><div class="ov-h">${ovIco("bars", "#2F74D0", 22)}รับชำระรวมรายเดือน (พันบาท) · แท่งสีส้ม = เดือนที่เลือก</div>${ovBarsV(trend, p)}</div>
     <div class="ov-foot">รับชำระรวม = ดอกเบี้ย + เงินต้น + เงินฝากหุ้น (รวมสะสมเพิ่ม)</div>
     <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
@@ -10319,45 +10334,45 @@ function nwStatusData(){
 }
 function nwStatusDoc(){
   const Z = nwStatusData(), {O, D, yr, outs, ret, retN, retOpen, showNet, lfl, dTot} = Z, today = nwToday(), pl = nwPFull(D.end).split(" ")[0];
-  const kpi = (l, val, cap, clr) => `<div class="ov-kpi" style="border-top:4px solid ${clr}"><div class="ov-kl">${l}</div><div class="ov-kv">${val}</div><div class="ov-kc">${cap}</div></div>`;
+  const kpi = (l, val, cap, clr, ic) => `<div class="ov-kpi" style="border-top:4px solid ${clr}">${ovIco(ic, clr, 38, "float:right;margin:3px 0 0 6px")}<div class="ov-kl">${l}</div><div class="ov-kv">${val}</div><div class="ov-kc">${cap}</div></div>`;
   const mm = q => thMS(q).slice(0, -2), tri = v => v >= 0 ? "▲" : "▼", pc = v => Math.abs(v).toFixed(1), sgn = v => (v >= 0 ? "+" : "−") + tM(Math.abs(v)), U = t => `<small>${t}</small>`;
   const avg69 = O.n69 ? O.int69 / O.n69 : 0, grow = O.chgS >= 0, lflPct = lfl && lfl.a > 0 ? (lfl.b - lfl.a) / lfl.a * 100 : null;
   const bars = D.tot.filter(t => t.p.startsWith(yr)).slice(-12);
   const payTr = D.tot.filter(t => pNum(t.p) <= pNum(D.end)).slice(-12).map(t => ({p:t.p, v:ovMonthAgg(D, t.p).pay}));
   const MA = ovMonthAgg(D, D.end), YE = nwDashData({fc:true, from:`${yr}-01`, to:`${yr}-12`, fcEnd:true, fcTo:`${yr}-12`}), yeT = YE.tot.find(t => t.p === `${yr}-12`), yeDiv = r2(YE.divS + YE.divI);
   const dl = (v, unit) => `<span style="white-space:nowrap">${v >= 0 ? "▲ +" : "▼ −"}${tM(Math.abs(v))}${unit || ""}</span>`;
-  const monthBox = `<div class="ov-box"><div class="ov-h">ยอดเงินเดือนปัจจุบัน <small>(${pl} ${yr})</small></div><div class="ov-mini">
+  const monthBox = `<div class="ov-box"><div class="ov-h">${ovIco("cal", "#C4570F", 22)}ยอดเงินเดือนปัจจุบัน <small>(${pl} ${yr})</small></div><div class="ov-mini">
       <div><span>รับชำระรวม</span><b>${tM(MA.pay)} บาท</b></div>
       <div><span>ดอกเบี้ย · เงินต้น</span><span>${tM(MA.int)} · ${tM(MA.pri)} บาท</span></div>
       <div><span>ฝากหุ้น · ผู้กู้ชำระแล้ว</span><span>${tM(MA.sh)} บาท · ${MA.loanPay}/${MA.loanPay + MA.loanNone} คน</span></div></div></div>`;
-  const yeBox = yeT ? `<div class="ov-box"><div class="ov-h">${YE.isFc ? "คาดการณ์สิ้นปี" : "ยอดสิ้นปี"} ${yr} <small>(ธ.ค. ${yr})</small></div><div class="ov-mini">
+  const yeBox = yeT ? `<div class="ov-box"><div class="ov-h">${ovIco("target", "#6B4FA0", 22)}${YE.isFc ? "คาดการณ์สิ้นปี" : "ยอดสิ้นปี"} ${yr} <small>(ธ.ค. ${yr})</small></div><div class="ov-mini">
       <div><span>ทุนสมาชิก</span><b>${tM(yeT.sh)} บาท</b></div>
       <div><span>หนี้คงเหลือ</span><span>${tM(yeT.dbt)} บาท · ${dl(r2(yeT.dbt - D.dbNow))}</span></div>
       <div><span>ดอกเบี้ยทั้งปี · เงินคืนสมาชิก</span><span>${tM(YE.intY)} · ${tM(yeDiv)} บาท</span></div></div></div>` : "";
   const stP = [{l:"ผู้กู้ ชำระปกติ", v:O.okP, c:"#1F3A68"}].concat(O.arrP > 0 ? [{l:"ผู้กู้ อยู่ระหว่างติดตาม", v:O.arrP, c:"#C4570F"}] : [], O.rsP > 0 ? [{l:"อยู่ระหว่างปรับโครงสร้างหนี้", v:O.rsP, c:"#B8860B"}] : [], [{l:"ผู้ฝาก", v:O.nSave, c:"#1B7F5A"}]);
   const tiles = [
     kpi(grow ? "ทุนสมาชิกเติบโตต่อเนื่อง" : "ทุนสมาชิก", `${tM(D.shNow)} ${U("บาท")}`,
-      `${tri(O.chgS)} ${sgn(O.chgS)} บาท (${O.chgS >= 0 ? "+" : "−"}${pc(O.pctS)}%) จากสิ้นปี 2568${ret > 0 ? `<div class="ov-kn">หลังคืนทุนสมาชิก${retN > 0 ? ` จำนวน ${retN} ราย ` : ""}ประมาณ ${tM(ret)} บาท${showNet ? ` · ทุนสุทธิหลังคืนทุน ${sgn(dTot)} บาท` : ""}</div>` : ""}`, "#1F3A68"),
-    kpi("เงินให้สมาชิกกู้หมุนเวียน", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F"),
-    kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A"),
-    kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b>${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม <b>${O.arrP}</b>` : ""}${O.rsP > 0 ? ` · อยู่ระหว่างปรับโครงสร้างหนี้ <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0")].join("");
+      `${tri(O.chgS)} ${sgn(O.chgS)} บาท (${O.chgS >= 0 ? "+" : "−"}${pc(O.pctS)}%) จากสิ้นปี 2568${ret > 0 ? `<div class="ov-kn">หลังคืนทุนสมาชิก${retN > 0 ? ` จำนวน ${retN} ราย ` : ""}ประมาณ ${tM(ret)} บาท${showNet ? ` · ทุนสุทธิหลังคืนทุน ${sgn(dTot)} บาท` : ""}</div>` : ""}`, "#1F3A68", "coins"),
+    kpi("เงินให้สมาชิกกู้หมุนเวียน", `${tM(D.dbNow)} ${U("บาท")}`, `ผู้กู้ ${O.nLoan} คน<div class="ov-kn">(เงินทุนหมุนเวียนจากเงินสะสมและรายได้ของกลุ่มบุคคล)</div>`, "#C4570F", "cash"),
+    kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A", "trend"),
+    kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b>${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม <b>${O.arrP}</b>` : ""}${O.rsP > 0 ? ` · อยู่ระหว่างปรับโครงสร้างหนี้ <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0", "users")].join("");
   const mInt = D.tot.filter(t => pNum(t.p) <= pNum(D.end)).slice(-6), mCur = mInt[mInt.length - 1], mPrev = mInt.length > 1 ? mInt[mInt.length - 2] : null;
   const mD = mCur && mPrev ? r2(mCur.int - mPrev.int) : 0, mP = mPrev && mPrev.int > 0 ? mD / mPrev.int * 100 : 0;
   const mPart = MA.loanNone > 0, nB = MA.loanPay + MA.loanNone;   // เดือนล่าสุดยังมีผู้กู้ที่ยังไม่ชำระ = ยังไม่ครบเดือน
-  const intBox = `<div class="ov-box"><div class="ov-h">รายได้ดอกเบี้ยรายเดือน (บาท)</div>${ovMonthBars(mInt, "#8CC9AE", "#1B7F5A", mPart)}
+  const intBox = `<div class="ov-box"><div class="ov-h">${ovIco("trend", "#0F8A58", 22)}รายได้ดอกเบี้ยรายเดือน (บาท)</div>${ovMonthBars(mInt, mPart)}
         <div class="ov-dl">${mPart ? `${mm(mCur.p)} นับเฉพาะที่ชำระแล้ว (ผู้กู้ ${MA.loanPay}/${nB} คน) · ยังไม่ครบเดือน` : mPrev ? `${mm(mCur.p)}${mD >= 0 ? " เพิ่มขึ้น " : " ลดลง "}${B0(Math.abs(mD))} บาท (ร้อยละ ${Math.abs(mP).toFixed(1)}) จาก${mm(mPrev.p)}` : ""}</div></div>`;
   return `<div class="ovp stfit">
     <div class="ov-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="ov-hd"><div class="ov-org">${ORGF} (กบข.นข.)</div>
       <div class="ov-title">สรุปสถานะความมั่นคง กบข.นข.</div><div class="ov-t2">ประจำเดือน${pl} พ.ศ. ${yr} · สมาชิก ${O.n} คน</div></div></div>
     <div class="ov-kpis ov-k2">${tiles}</div>
     <div class="ov-row">
-      <div class="ov-box"><div class="ov-h">ทุนสมาชิก เทียบต้นปี</div>${ovCmp(D.open.sh, D.shNow, ["ปี 2568", "ณ 31 ธ.ค."], ["ปี " + yr, "ณ " + pl], "#8FA3C7", "#1F3A68")}
+      <div class="ov-box"><div class="ov-h">${ovIco("coins", "#1F4591", 22)}ทุนสมาชิก เทียบต้นปี</div>${ovCmp(D.open.sh, D.shNow, ["ปี 2568", "ณ 31 ธ.ค."], ["ปี " + yr, "ณ " + pl])}
         <div class="ov-dl">${ovDelta(O.chgS, O.pctS)}</div></div>
       ${intBox}</div>
     ${yeBox ? `<div class="ov-row">${monthBox}${yeBox}</div>` : ""}
     <div class="ov-row3">
-      <div class="ov-box"><div class="ov-h">สถานะสมาชิก</div><div class="ov-pie">${ovDonut(stP, O.n, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div>
-      <div class="ov-box"><div class="ov-h">รับชำระรวมรายเดือน (พันบาท) · เดือนล่าสุดแถบสีเข้ม</div>${ovBarsV(payTr, D.end)}</div></div>
+      <div class="ov-box"><div class="ov-h">${ovIco("pie", "#6B4FA0", 22)}สถานะสมาชิก</div><div class="ov-pie">${ovDonut(stP, O.n, "สมาชิก")}</div>${ovLeg(stP, v => v + " คน")}</div>
+      <div class="ov-box"><div class="ov-h">${ovIco("bars", "#2F74D0", 22)}รับชำระรายเดือน (พันบาท) · สีส้ม = ล่าสุด</div>${ovBarsV(payTr, D.end, 370, 218)}</div></div>
     <div class="ov-foot">ตัวเลขจากทะเบียน · แท่งประ = เดือนล่าสุดที่ผู้กู้ยังชำระไม่ครบ (นับเฉพาะที่ชำระแล้ว)${ret > 0 && showNet ? ` · ทุนสุทธิหลังคืนทุน = ทุนปัจจุบัน − (ทุนต้นปีของสมาชิกที่ยังอยู่ + ทุนต้นปีของผู้ที่คืนทุน ${tM(retOpen)} บาท)` : ""}</div>
     <div class="ov-sig"><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(FIN())}</div><div class="ap-r">กรรมการฝ่ายการเงิน</div></div><div class="ap"><div class="ap-k"><i>✓</i>อนุมัติแล้ว</div><div class="ap-n">${esc(CHAIR())}</div><div class="ap-r">ประธานกลุ่มบุคคล</div></div>
       <div class="ov-dt">จัดทำเมื่อ ${thDay(today)}</div></div></div>`;
