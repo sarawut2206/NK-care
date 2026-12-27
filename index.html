@@ -10519,7 +10519,7 @@ function nwBookDoc(blank){
       "<b>แอปสมาชิก (พอร์ทัล):</b> สมาชิกดูหุ้น หนี้คงเหลือ งวดที่ผ่อน ใบเสร็จ และประกาศ ได้ทางมือถือ — ข้อมูลอัปเดตเมื่อเหรัญญิกกดส่งข้อมูลให้สมาชิก",
       "<b>กู้ยืม + ติดตามหนี้:</b> คำขอกู้ สัญญา ตารางชำระหนี้ หนังสือแจ้งเตือน/ทวงถาม/รับสภาพหนี้",
       "<b>เมนู:</b> แสดงเฉพาะงานที่ใช้ประจำ ส่วนที่ใช้นาน ๆ ครั้งอยู่ในปุ่ม «เมนูอื่น» ของแต่ละกลุ่ม",
-      "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> ผู้กู้แต่ละคนผ่อนต้นมาแล้วเท่าไร อยู่งวดที่เท่าไร จะพ้นเสี่ยง (หุ้นสะสมคุ้มหนี้คงเหลือ) งวดที่เท่าไร และส่วนที่หุ้นยังไม่คุ้มของทั้งกลุ่มลดลงเป็นศูนย์เมื่อไร",
+      "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
       "<b>ฐานข้อมูลสมาชิก / ทะเบียนคุมผู้ค้ำ / ชุดฟ้องร้อง:</b> ข้อมูลบุคคล OCR บัตร การค้ำ และแฟ้มคดีรายสัญญา",
       "<b>มาตรฐานเอกสาร:</b> A4 ฟอนต์ TH Sarabun New หนังสือ 16 pt สัญญา 14 pt · พิมพ์ได้ทั้งกระดาษ PDF และ Word (ฝังฟอนต์)"])}`;
   const stat = `${head("๖ สถานะการเงินปัจจุบันและคาดการณ์ล่วงหน้า")}
@@ -18362,111 +18362,117 @@ function drawNWDoc(){
   if($("ann_del")) $("ann_del").onclick = () => { if(!confirm("ลบประกาศ " + e.no + "/" + e.yr + " ออกจากทะเบียน?")) return; store(nwAnnList().filter(a => a.id !== e.id)); S.annEdit = null; drawNWDoc(); };
 }
 
-/* ============ ติดตามความเสี่ยงการผ่อนชำระ (แท็บ 64) ============
-   ดูว่าผู้กู้แต่ละคนผ่อนต้นมาแล้วเท่าไร อยู่งวดที่เท่าไร และหุ้นสะสมคุ้มหนี้คงเหลือแล้วหรือยัง
-   ส่วนที่หุ้นยังไม่คุ้ม = หนี้คงเหลือ − หุ้นสะสมของสมาชิก (หุ้นเป็นกองเดียวทุกสัญญา) · ไปข้างหน้าใช้ตารางผ่อนและหุ้นที่ระบบคาดการณ์ไว้แล้ว
+/* ============ ติดตามความเสี่ยงการผ่อนชำระ (แท็บ 64) — วิเคราะห์ทีละสัญญา ============
+   «ไม่เสี่ยง» = หุ้นสะสม ≥ เงินต้นคงเหลือ · คิด ๒ แบบแยกกัน
+   ① เฉพาะสัญญา: นับเฉพาะหุ้น + เงินส่งเพิ่มตามตารางของสัญญานั้น ตั้งแต่งวดที่ ๑ (เริ่มจาก ๐)
+   ② รวมหุ้นที่มี: หุ้นที่สมาชิกมีตอนนี้ + หุ้น/ส่งเพิ่มของสัญญาในงวดที่เหลือ · คนที่มี ๒ สัญญา แบ่งหุ้นตามสัดส่วนหนี้ (ไม่ให้นับหุ้นซ้ำ)
    ไม่นับผู้ค้ำ และถือว่าหุ้นนำมาหักหนี้ได้จริง */
-function nwRiskPayData(H){
+function nwRiskCons(){
   const all = NW.all(), lastRec = all.reduce((m, r) => (!m || pNum(r.p) > pNum(m)) ? r.p : m, null);
-  const end = lastRec && pNum(lastRec) >= pNum("2568-12") ? lastRec : "2568-12";
-  const months = Array.from({length:H}, (_, i) => pFrom(pNum(end) + 1 + i)), rows = [];
-  const expo = new Array(H + 1).fill(0), debtT = new Array(H + 1).fill(0), okN = new Array(H + 1).fill(0);
+  const end = lastRec && pNum(lastRec) >= pNum("2568-12") ? lastRec : "2568-12", out = [];
   NW.people().forEach(x => {
-    const dbt = new Array(H + 1).fill(0), shr = new Array(H + 1).fill(0);
-    nwAccts(x).forEach(a => {
-      const st = nwStateA(a), T = nwTimeline(a, true), by = {};
-      T.rows.forEach(o => { if(!o.warn && !o.gap) by[o.p] = o; });
-      let d = st.debt, sh = st.shares; dbt[0] += d; shr[0] += sh;
-      months.forEach((p, i) => { const o = by[p]; if(o){ d = o.debt; sh = o.shares; } dbt[i + 1] += d; shr[i + 1] += sh; });
+    const L = [];
+    ["sam", "dk"].forEach(k => {
+      const a = nwAcct(x, k), st = nwStateA(a), fut = !(st.debt > 0.005);
+      if(fut && !NW.futA(a).length) return;
+      const c = nwCon(x.no, NLP[k]), per = c ? nwIsoPer(c.p1) : "";
+      if(fut && !(per && pNum(per) > pNum(end))) return;                 // หนี้หมดแล้ว (ไม่ใช่สัญญาใหม่ที่รอเริ่มผ่อน)
+      const rows = c ? schedule(c).rows : [], N = rows.length;
+      const paid = st.rows.reduce((m, r) => num(r.m) > 0.005 && (!m || pNum(r.p) > pNum(m)) ? r.p : m, "");   // งวดที่ผ่อนแล้ว = นับถึงเดือนล่าสุดที่จ่ายจริง
+      L.push({x, prod:NLP[k], c, per, rows, N, fut, debt:fut ? +((c && c.amt) || 0) : st.debt, nNow:per && paid ? Math.max(0, Math.min(N, pNum(paid) - pNum(per) + 1)) : 0});
     });
-    if(!dbt.some(v => v > 0.005)) return;
-    const gap = dbt.map((d, i) => Math.max(0, r2(d - shr[i])));
-    let cross = gap.findIndex(g => g <= 0.005);
-    if(cross >= 0 && gap.slice(cross).some(g => g > 0.005)) cross = gap.length - 1 - [...gap].reverse().findIndex(g => g > 0.005) + 1;
-    if(cross >= gap.length) cross = -1;
-    const cons = [];
-    ["sam", "dk"].forEach(k => { const a = nwAcct(x, k), st = nwStateA(a); if(!(st.debt > 0.005) && !NW.futA(a).length) return;
-      const c = nwCon(x.no, NLP[k]), per = c ? nwIsoPer(c.p1) : "", N = c ? (+c.terms || schedule(c).rows.length) : 0;
-      const nNow = per ? Math.max(0, Math.min(N, pNum(end) - pNum(per) + 1)) : 0;
-      cons.push({k, prod:NLP[k], c, per, N, nNow, amt:c ? (+c.amt || 0) : 0, debt:st.debt, paidPri:c ? Math.max(0, r2((+c.amt || 0) - st.debt)) : 0, fut:!(st.debt > 0.005)}); });
-    const main = cons.slice().sort((u, v) => v.amt - u.amt)[0];
-    const crossP = cross > 0 ? months[cross - 1] : (cross === 0 ? end : ""), nCross = main && main.per && crossP ? pNum(crossP) - pNum(main.per) + 1 : 0;
-    rows.push({x, gap, dbt0:r2(dbt[0]), sh0:r2(shr[0]), gap0:gap[0], cross, crossP, cons, main, nCross, paidPri:r2(cons.reduce((u, q) => u + q.paidPri, 0)), maxGap:Math.max(...gap)});
-    gap.forEach((g, i) => { expo[i] += g; debtT[i] += dbt[i]; if(g <= 0.005 && dbt[i] > 0.005) okN[i]++; });
+    if(!L.length) return;
+    const shares = nwState(x).shares, D = L.reduce((t, q) => t + (q.fut ? 0 : q.debt), 0);
+    L.forEach(q => { q.have = r2(shares * (q.fut ? (D > 0 ? q.debt / (D + q.debt) : 1 / L.length) : q.debt / D)); out.push(nwRiskOne(q)); });
   });
-  let lastPos = -1; expo.forEach((v, i) => { if(v > 0.005) lastPos = i; });
-  return {end, months, rows, expo:expo.map(r2), debtT:debtT.map(r2), okN, zeroAt:lastPos + 1 <= H ? lastPos + 1 : -1, lastPos, H};
+  return {end, list:out};
+}
+function nwRiskOne(q){
+  const N = q.N, cum = [0], pri = [0];
+  q.rows.forEach((r, i) => { cum[i + 1] = r2(cum[i] + (+r.sh || 0)); pri[i + 1] = r2(pri[i] + (+r.pri || 0)); });
+  const at = t => Math.max(0, Math.min(N, t));
+  q.sh1 = N ? +q.rows[0].sh || 0 : 0;
+  q.balA = t => at(t) === 0 ? +((q.c && q.c.amt) || 0) : +q.rows[at(t) - 1].bal || 0;
+  q.shA = t => cum[at(t)];
+  q.balB = t => !N ? q.debt : at(t) >= N ? 0 : Math.max(0, r2(q.debt - (pri[at(t)] - pri[Math.min(at(t), q.nNow)])));
+  q.shB = t => r2(q.have + (N ? cum[at(t)] - cum[Math.min(at(t), q.nNow)] : 0));
+  const first = (from, bal, sh) => { for(let t = from; t <= N; t++) if(sh(t) >= bal(t) - 0.005) return t; return N; };
+  q.kA = N ? first(1, q.balA, q.shA) : 0; q.kB = N ? first(q.nNow, q.balB, q.shB) : 0;
+  q.okA = !!N && q.kA <= q.nNow; q.okB = N ? q.kB <= q.nNow : q.have >= q.debt;
+  q.gapA = Math.max(0, r2((N ? q.balA(q.nNow) : q.debt) - q.shA(q.nNow)));
+  q.gapB = Math.max(0, r2(q.debt - q.have));
+  return q;
 }
 function drawNWRiskPay(){
   const el = $("tab64"); if(!el) return;
   if(tab !== 64){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("ติดตามความเสี่ยงการผ่อนชำระ"); bindNwImport(); return; }
-  /* อ่านให้จบใน 10 วินาที: ตัวเลข 3 ตัว · ใครเสี่ยงมากสุด (แถบเดียวต่อคน) · จะลดลงปีไหน · รายละเอียดซ่อนไว้ กดชื่อจึงแสดง */
-  const R = nwRiskPayData(72), pl = i => i === 0 ? R.end : R.months[i - 1];
-  const now = R.rows.filter(r => r.dbt0 > 0.005), risk = now.filter(r => r.gap0 > 0.005).sort((u, v) => v.gap0 - u.gap0), okR = now.filter(r => r.gap0 <= 0.005);
-  const exp0 = R.expo[0], debt0 = R.debtT[0], mxG = Math.max(1, ...risk.map(r => r.gap0)), TOP = 5;
-  const topPct = exp0 > 0 ? risk.slice(0, TOP).reduce((t, r) => t + r.gap0, 0) / exp0 * 100 : 0;
-  const zeroTxt = R.zeroAt < 0 ? "เกิน 6 ปี" : R.zeroAt === 0 ? "ตอนนี้" : thPer(pl(R.zeroAt));
-  const zeroSub = R.zeroAt > 0 ? `อีก ${Math.floor(R.zeroAt / 12) ? Math.floor(R.zeroAt / 12) + " ปี " : ""}${R.zeroAt % 12 ? R.zeroAt % 12 + " เดือน" : ""}` : "";
-  const yrs = [0, 12, 24, 36, 48, 60].filter(i => i === 0 || (i < R.expo.length && R.expo[i] > 0.5));
-  const OR = "#F47230", ORD = "#C4570F", INK = "#191919", INK2 = "#5F6670";
-  const tile = (k, v, sub, clr) => `<div class="rk-t"><div class="k">${k}</div><div class="v" style="color:${clr || INK}">${v}</div><div class="s">${sub}</div></div>`;
-  const G = nwGuarData(), RED = "#B3261E", BLUE = "#1F4591", GRN = "#087A1C";
+  const R = nwRiskCons(), G = nwGuarData();
+  const L = R.list.slice().sort((u, v) => (u.fut - v.fut) || (v.gapB - u.gapB) || (v.gapA - u.gapA)), now = L.filter(q => !q.fut);
+  const RED = "#B3261E", BLUE = "#1F4591", GRN = "#087A1C", OR = "#C4570F", INK2 = "#5F6670", CA = "#5B3F99", CB = "#0E6B78";
+  const sum = (A, f) => r2(A.reduce((t, q) => t + f(q), 0));
+  const atM = (q, k) => pFrom(pNum(q.per) + k - 1);
   const dur = m => [Math.floor(m / 12) ? Math.floor(m / 12) + " ปี" : "", m % 12 ? m % 12 + " เดือน" : ""].filter(Boolean).join(" ") || "เดือนนี้";
-  /* งวดที่พ้นเสี่ยง นับตามสัญญาที่ยังผ่อนอยู่ในเดือนนั้น (ถ้ามีหลายสัญญา ใช้สัญญาวงเงินใหญ่ก่อน) */
-  const atN = q => pNum(r2Cur.crossP) - pNum(q.per) + 1;
-  let r2Cur = null;
-  const pick = r => { r2Cur = r; const L = r.cons.filter(q => q.per && q.N).sort((u, v) => v.amt - u.amt);
-    const q = (r.cross >= 0 && L.find(c => atN(c) >= 1 && atN(c) <= c.N)) || L[0]; if(!q) return null;
-    return {q, safe:r.cross < 0 ? 0 : Math.max(1, Math.min(q.N, atN(q)))}; };
-  const bar = P => { if(!P) return '<span class="rk-no">ไม่มีข้อมูลงวดของสัญญา</span>';
-    const N = P.q.N, now = Math.max(0, Math.min(N, P.q.nNow)), safe = P.safe || N, a = now / N * 100, b = Math.max(a, safe / N * 100);
-    return `<div class="rk-tr"><i style="left:0;width:${a.toFixed(1)}%;background:#2F74D0"></i><i style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%;background:#F9B48C"></i>${P.safe ? `<i style="left:${b.toFixed(1)}%;width:${(100 - b).toFixed(1)}%;background:#7FCB90"></i><u style="left:${b.toFixed(1)}%"></u>` : ""}</div>
-      <div class="rk-tl"><span style="color:#1D5FB4">ตอนนี้งวด <b>${now}</b></span><span>จาก ${N} งวด</span></div>`; };
-  const fact = (k, v, clr) => `<div class="rk-f"><span>${k}</span><b style="color:${clr}">${v}</b></div>`;
-  const detail = (r, P) => {
-    const gu = nwGuPerson(r.x.no, G).inn, names = [...new Set(gu.map(g => g.nm))];
-    const steps = []; for(let i = 12; i < r.cross && i < r.gap.length; i += 12) if(r.gap[i] > 0.5) steps.push(i);
-    return `<div class="rk-x"><div class="rk-eq">${fact("หนี้คงเหลือ", B0(r.dbt0), RED)}<em>−</em>${fact("หุ้นสะสม", B0(r.sh0), BLUE)}<em>=</em>${fact("ยังไม่คุ้ม", B0(r.gap0), ORD)}</div>
-      <div class="rk-say">${r.cross < 0 ? `<b style="color:${RED}">ภายใน 6 ปี หุ้นยังไม่มากกว่าหนี้</b>` : `ถ้าผ่อนตามปกติ <b style="color:${GRN}">พ้นเสี่ยง ${thPer(r.crossP)}${P && P.safe ? ` · งวดที่ ${P.safe} จาก ${P.q.N}` : ""}</b> · อีก <b>${dur(r.cross)}</b>`}</div>
-      ${r.cons.map(q => `<div class="rk-c"><b style="color:${BLUE}">${esc(q.prod)}${q.c && q.c.code ? " " + esc(q.c.code) : ""}</b><span>วงเงิน <b>${B0(q.amt)}</b></span><span style="color:#1D5FB4">${q.N ? (q.nNow < 1 ? "ยังไม่ถึงงวดแรก" : `ผ่อนแล้ว <b>${q.nNow}</b> จาก ${q.N} งวด`) : "ไม่มีสัญญา"}</span><span style="color:${RED}">หนี้เหลือ <b>${B0(q.debt)}</b></span></div>`).join("")}
-      ${r.cross > 12 ? `<div class="rk-s"><span class="lb">ยังไม่คุ้มจะลดลง</span><span class="c" style="color:${ORD}">ตอนนี้ <b>${B0(r.gap0)}</b></span>${steps.map(i => `<span class="c" style="color:${ORD}">${thPer(pl(i))} <b>${B0(r.gap[i])}</b></span>`).join("")}<span class="c" style="color:${GRN}">${thPer(r.crossP)} <b>0 ✓</b></span></div>` : ""}
+  const tail = k => Math.max(0, ...now.filter(q => q.N).map(q => q[k] - q.nNow));
+  const zero = k => { const m = tail(k); return m ? `หมดเสี่ยงทั้งกลุ่ม ${thPer(pFrom(pNum(R.end) + m))}` : "ไม่มีสัญญาที่เสี่ยง"; };
+  const riskA = now.filter(q => !q.okA), riskB = now.filter(q => !q.okB);
+  const tile = (clr, k, v, sub) => `<div class="rk-t" style="border-color:${clr}"><div class="k" style="color:${clr}">${k}</div><div class="v" style="color:${clr}">${v}</div><div class="s">${sub}</div></div>`;
+  const unit = t => ` <small style="font-size:17px;font-weight:400">${t}</small>`;
+  const cell = (q, k, ok, none) => {
+    if(!q.N) return `<span class="rk-r"><span class="rk-no">ไม่มีตารางผ่อนของสัญญา</span></span>`;
+    const a = q.nNow / q.N * 100, b = Math.max(a, k / q.N * 100);
+    return `<span class="rk-r"><b class="${ok ? "ok" : ""}">${ok ? "✓ ไม่เสี่ยงแล้ว" : `งวดที่ ${k}<em> / ${q.N}</em>`}</b>
+      <span class="rk-tr"><i style="left:0;width:${a.toFixed(1)}%;background:#2F74D0"></i><i style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%;background:#F9B48C"></i><i style="left:${b.toFixed(1)}%;width:${(100 - b).toFixed(1)}%;background:#7FCB90"></i></span>
+      <small>${ok ? (k ? `พ้นมาตั้งแต่งวด ${k}` : "หุ้นคุ้มหนี้ตั้งแต่เริ่มกู้") : `อีก ${k - q.nNow} งวด · ${thPer(atM(q, k))}`}${none ? ` · <i style="color:${RED};font-style:normal">${none}</i>` : ""}</small></span>`; };
+  const table = q => {
+    const T = []; for(let t = 12; t < q.N; t += 12) T.push(t);
+    const marks = [...new Set(T.concat([q.nNow, q.kA, q.kB, q.N]).filter(t => t >= 1 && t >= q.nNow))].sort((a, b) => a - b);
+    const td = (sh, bal) => `<td class="${sh >= bal - 0.005 ? "y" : "n"}">${B0(sh)}</td>`;
+    return `<table class="rk-tb"><thead><tr><th>งวดที่</th><th>เดือน</th><th>หนี้ตามสัญญา</th><th style="color:${CA}">① หุ้นในสัญญา</th><th>หนี้จากยอดปัจจุบัน</th><th style="color:${CB}">② หุ้นที่มี + ส่งต่อ</th></tr></thead><tbody>
+      ${marks.map(t => `<tr${t === q.kA || t === q.kB ? ' class="hit"' : ""}><td><b>${t}</b>${t === q.nNow ? " (ตอนนี้)" : ""}</td><td>${thPer(atM(q, t))}</td><td>${B0(q.balA(t))}</td>${td(q.shA(t), q.balA(t))}<td>${B0(q.balB(t))}</td>${td(q.shB(t), q.balB(t))}</tr>`).join("")}</tbody></table>`; };
+  const detail = q => {
+    const names = [...new Set(nwGuPerson(q.x.no, G).inn.filter(g => g.pk === q.prod).map(g => g.nm))];
+    const base = +((q.c && q.c.shareM) || 0), extra = Math.max(0, r2(q.sh1 - base));
+    const box = (clr, head, lines) => `<div class="rk-bx" style="border-color:${clr}"><b style="color:${clr}">${head}</b>${lines.map(t => `<div>${t}</div>`).join("")}</div>`;
+    const say = (k, ok, sh, bal) => ok ? `<b style="color:${GRN}">ไม่เสี่ยงแล้ว</b> (${k ? "ตั้งแต่งวด " + k : "ตั้งแต่เริ่มกู้"})` : `ผ่อนถึง <b style="color:${GRN}">งวดที่ ${k}</b> (${thPer(atM(q, k))}) หุ้น <b>${B0(sh(k))}</b> ≥ หนี้ <b>${B0(bal(k))}</b>`;
+    return `<div class="rk-x">${q.N ? `<div class="rk-two">
+        ${box(CA, "① เฉพาะหุ้นในสัญญา", [`ส่งงวดละ <b>${B0(q.sh1)}</b> = หุ้น ${B0(base)} + ส่งเพิ่ม ${B0(extra)}`, say(q.kA, q.okA, q.shA, q.balA)])}
+        ${box(CB, "② รวมหุ้นที่มีตอนนี้", [`หุ้นที่มี <b>${B0(q.have)}</b> · หนี้ <b style="color:${RED}">${B0(q.debt)}</b> · ยังไม่คุ้ม <b style="color:${OR}">${B0(q.gapB)}</b>`, say(q.kB, q.okB, q.shB, q.balB)])}
+      </div>${table(q)}` : `<div>หนี้ ${B0(q.debt)} · หุ้นที่มี ${B0(q.have)} · ไม่พบตารางผ่อนของสัญญานี้</div>`}
       <div class="rk-s"><span class="lb">ผู้ค้ำประกัน</span>${names.length ? names.map(n => `<span class="c">${esc(n)}</span>`).join("") : `<b style="color:${RED}">ยังไม่มีผู้ค้ำในทะเบียน</b>`}</div></div>`; };
-  const row = (r, i) => { const P = pick(r);
-    return `<details class="rk-d" name="rk"><summary class="rk-l"><span class="rk-n${i < TOP ? " top" : ""}">${i + 1}</span>
-      <span class="rk-nm"><b>${esc(r.x.name)}</b><small>เลขที่ ${esc(r.x.no)} · ${r.cons.map(q => esc(q.prod)).join(" + ")}</small></span>
-      <span class="rk-am"><b>${B0(r.gap0)}</b><i style="width:${(r.gap0 / mxG * 100).toFixed(1)}%;background:${i < TOP ? ORD : "#F5A97C"}"></i></span>
-      <span class="rk-pg">${bar(P)}</span>
-      <span class="rk-w">${r.cross < 0 ? `<b style="color:${RED}">เกิน 6 ปี</b>` : `<b>${P && P.safe ? `งวดที่ ${P.safe}<em> / ${P.q.N}</em>` : thPer(r.crossP)}</b><small>${P && P.safe ? thPer(r.crossP) + " · " : ""}อีก ${dur(r.cross)}</small>`}</span></summary>${detail(r, P)}</details>`; };
-  const css = `<style>.rk-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rk-t{background:#fff;border:1px solid #DCE3F0;border-radius:12px;padding:8px 16px}.rk-t .k{font-size:15px;color:${INK2}}.rk-t .v{font-size:40px;font-weight:700;line-height:1.15}.rk-t .s{font-size:14px;color:${INK2}}
-    .rk-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;margin-top:10px;align-items:start}.rk-h{font-size:19px;font-weight:700;color:#0F2A5C}
-    .rk-l{display:grid;grid-template-columns:30px minmax(0,1.15fr) minmax(0,.8fr) minmax(0,1.3fr) minmax(0,.95fr);gap:14px;align-items:center;color:${INK};cursor:pointer;list-style:none;padding:7px 10px;line-height:1.3}.rk-l::-webkit-details-marker{display:none}
-    .rk-l.hd{cursor:default;font-size:13px;font-weight:700;color:#42517A;background:#EDF2FB;border-radius:8px;padding:5px 10px}.rk-d{border-bottom:1px solid #EAEEF6}.rk-d>summary:hover{background:#F5F8FD}.rk-d[open]{border:2px solid #2F74D0;border-radius:12px;margin:4px 0}.rk-d[open]>summary{background:#EDF4FE;border-radius:10px 10px 0 0}
-    .rk-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#FCE3D3;color:#8A3A06;font-weight:700;font-size:14px}.rk-n.top{background:${ORD};color:#fff}
-    .rk-nm b{display:block;font-size:16px;color:#0F2A5C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-nm small,.rk-w small{display:block;font-size:12.5px;color:${INK2};white-space:nowrap}
-    .rk-am{text-align:right}.rk-am b{display:block;font-size:19px;color:${ORD};font-variant-numeric:tabular-nums}.rk-am i{display:block;height:5px;margin-left:auto;border-radius:3px}
-    .rk-tr{position:relative;height:11px;border-radius:6px;background:#E6EAF2}.rk-tr i{position:absolute;top:0;bottom:0}.rk-tr i:first-child{border-radius:6px 0 0 6px}.rk-tr u{position:absolute;top:-4px;width:3px;height:19px;margin-left:-1px;background:${GRN};border-radius:2px}
-    .rk-tl{display:flex;justify-content:space-between;font-size:12.5px;color:${INK2};margin-top:3px;white-space:nowrap}.rk-no{font-size:12.5px;color:${INK2}}
-    .rk-w{text-align:right}.rk-w>b{display:block;font-size:18px;color:${GRN};white-space:nowrap}.rk-w em{font-style:normal;font-size:14px;font-weight:400;color:${INK2}}
-    .rk-x{padding:10px 16px 12px 54px;font-size:15px}.rk-eq{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.rk-eq em{font-style:normal;font-size:24px;font-weight:700;color:${INK2}}.rk-f{border:1px solid #DCE3F0;border-radius:10px;padding:4px 18px;min-width:150px;text-align:center}.rk-f span{display:block;font-size:13px;color:${INK2}}.rk-f b{font-size:26px;font-variant-numeric:tabular-nums}
-    .rk-say{font-size:17px;margin:9px 0 6px}.rk-c{display:flex;flex-wrap:wrap;gap:4px 22px;padding:4px 0;border-top:1px dashed #DCE3F0}.rk-s{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.rk-s .lb{font-weight:700;color:#0F2A5C;min-width:118px}.rk-s .c{background:#F4F7FD;border:1px solid #DCE3F0;border-radius:999px;padding:1px 12px}
-    .rk-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:${INK2};margin:2px 0 6px}.rk-key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px}
-    .rk-y{display:grid;grid-template-columns:58px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:14.5px;margin-top:6px;color:${INK}}.rk-y .tr i{display:block;height:18px;border-radius:0 4px 4px 0;min-width:2px}.rk-y b{text-align:right;font-variant-numeric:tabular-nums}
-    .rk-ok{background:#F1FAF2;border:1px solid #CBE8CF;border-radius:12px;padding:8px 14px;font-size:14.5px;color:${INK}}
-    @media(max-width:900px){.rk-g,.rk-ts{grid-template-columns:minmax(0,1fr)}.rk-l{grid-template-columns:28px minmax(0,1fr) 110px}.rk-l .rk-pg,.rk-l .rk-w{grid-column:2/-1;text-align:left}.rk-l.hd{display:none}.rk-x{padding-left:12px}}</style>`;
-  el.innerHTML = `${css}<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ ถ้าผู้กู้หยุดจ่ายวันนี้ กลุ่มเสี่ยงแค่ไหน</span>
-      <details class="bk-help" style="margin:0"><summary>ℹ️ อ่านยังไง</summary><div class="hint" style="max-width:560px"><b>ยังไม่คุ้ม = หนี้คงเหลือ − หุ้นสะสม</b> คือเงินที่กลุ่มจะเรียกคืนจากหุ้นไม่ได้ถ้าผู้กู้หยุดจ่าย · <b>พ้นเสี่ยง</b> คืองวดที่หุ้นจะมากกว่าหนี้ · ใช้ตารางผ่อนและหุ้นที่ลงไว้ในระบบ ณ ${thPer(R.end)} · ไม่นับผู้ค้ำ และสมมติว่าหุ้นนำมาหักหนี้ได้จริง</div></details></div>
-    <div class="rk-ts">${tile("ตอนนี้เสี่ยงอยู่", B0(exp0) + ' <small style="font-size:17px;font-weight:400">บาท</small>', `จากเงินกู้ค้าง ${B0(debt0)} บาท`, ORD)}${tile("คนที่ยังเสี่ยง", risk.length + ' <small style="font-size:17px;font-weight:400">คน</small>', `จากผู้กู้ ${now.length} คน`)}${tile("หมดความเสี่ยง", zeroTxt, zeroSub || "ทั้งกลุ่ม")}</div>
-    <div class="card" style="margin:10px 0 0"><div class="rk-h">ใครเสี่ยงมากสุด</div>
-      <div style="font-size:14px;color:${INK2}">${risk.length > TOP ? `${TOP} คนแรก (เลขสีเข้ม) รวมเป็น <b style="color:${ORD}">${topPct.toFixed(0)}%</b> ของความเสี่ยงทั้งหมด · ` : ""}กดที่ชื่อเพื่อดูรายละเอียด</div>
-      <div class="rk-key"><span><i style="background:#2F74D0"></i>ผ่อนแล้ว</span><span><i style="background:#F9B48C"></i>ยังเสี่ยง</span><span><i style="background:#7FCB90"></i>พ้นเสี่ยง</span></div>
-      <div class="rk-l hd"><span></span><span>ผู้กู้</span><span style="text-align:right">ยังไม่คุ้ม (บาท)</span><span>งวดของสัญญา</span><span style="text-align:right">พ้นเสี่ยงงวดที่</span></div>
-      ${risk.map(row).join("") || '<p class="hint">ไม่มีผู้กู้ที่ยังเสี่ยง</p>'}</div>
-    <div class="rk-g">
-      <div class="card" style="margin:0"><div class="rk-h">ความเสี่ยงจะลดลง</div>
-        ${yrs.map(i => `<div class="rk-y"><span>${i === 0 ? "ตอนนี้" : thPer(pl(i))}</span><span class="tr"><i style="width:${(R.expo[i] / Math.max(1, exp0) * 100).toFixed(1)}%;background:${i === 0 ? ORD : "#F5A97C"}"></i></span><b>${B0(R.expo[i])}</b></div>`).join("")}
-        ${R.zeroAt > 0 ? `<div class="rk-y"><span>${zeroTxt}</span><span></span><b style="color:${GRN}">0 ✓</b></div>` : ""}</div>
-      <div class="rk-ok"><b style="color:${GRN}">✓ ปลอดภัยแล้ว ${okR.length} คน</b> (หุ้นมากกว่าหนี้)<br>${okR.map(r => esc(r.x.name) + (r.cross > 0 ? " *" : "")).join(" · ") || "—"}${okR.some(r => r.cross > 0) ? '<div style="font-size:12.5px;color:' + INK2 + '">* มีสัญญาใหม่ที่ทำให้เสี่ยงอีกช่วงหนึ่ง</div>' : ""}</div></div></div>`;
+  const row = (q, i) => `<details class="rk-d" name="rk"><summary class="rk-l"><span class="rk-n">${i + 1}</span>
+      <span class="rk-nm"><b>${esc(q.x.name)}</b><small>${esc(q.prod)}${q.c && q.c.code ? " " + esc(q.c.code) : ""}</small><small>${q.fut ? `<span style="color:${OR}">ยังไม่เริ่มผ่อน (งวด ๑ ${thPer(q.per)})</span>` : q.N ? `ผ่อนแล้ว <b>${q.nNow}</b> จาก ${q.N} งวด · หนี้ ${B0(q.debt)}` : `หนี้ ${B0(q.debt)}`}</small></span>
+      ${cell(q, q.kA, q.okA, q.N && !q.sh1 ? "ไม่มีหุ้นในสัญญา" : "")}${cell(q, q.kB, q.okB, "")}</summary>${detail(q)}</details>`;
+  const M = [0, 12, 24, 36, 48, 60], expo = (m, k) => sum(now.filter(q => q.N), q => { const t = q.nNow + m;
+    return !m ? (k === "A" ? q.gapA : q.gapB) : Math.max(0, r2(k === "A" ? q.balA(t) - q.shA(t) : q.balB(t) - q.shB(t))); });
+  const css = `<style>.rk-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rk-t{background:#fff;border:2px solid #DCE3F0;border-radius:12px;padding:8px 16px}.rk-t .k{font-size:15px;font-weight:700}.rk-t .v{font-size:36px;font-weight:700;line-height:1.2}.rk-t .s{font-size:14px;color:${INK2}}
+    .rk-h{font-size:19px;font-weight:700;color:#0F2A5C}
+    .rk-l{display:grid;grid-template-columns:30px minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;color:#191919;cursor:pointer;list-style:none;padding:7px 10px;line-height:1.3}.rk-l::-webkit-details-marker{display:none}
+    .rk-l.hd{cursor:default;align-items:stretch;padding:0 10px;margin-top:6px}.rk-l.hd span{border-radius:8px;padding:5px 10px;font-size:14px;font-weight:700;background:#EDF2FB;color:#42517A}.rk-l.hd span:first-child{background:none;padding:0}
+    .rk-d{border-bottom:1px solid #EAEEF6}.rk-d>summary:hover{background:#F5F8FD}.rk-d[open]{border:2px solid #2F74D0;border-radius:12px;margin:4px 0}.rk-d[open]>summary{background:#EDF4FE;border-radius:10px 10px 0 0}
+    .rk-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#E7EDF9;color:#1F4591;font-weight:700;font-size:14px}
+    .rk-nm>b{display:block;font-size:16px;color:#0F2A5C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-nm small,.rk-r small{display:block;font-size:12.5px;color:${INK2}}
+    .rk-r{display:block;padding:0 10px}.rk-r>b{display:block;font-size:18px;color:#191919;white-space:nowrap}.rk-r>b.ok{color:${GRN};font-size:16px}.rk-r em{font-style:normal;font-size:14px;font-weight:400;color:${INK2}}
+    .rk-tr{display:block;position:relative;height:9px;border-radius:5px;background:#E6EAF2;margin:3px 0;overflow:hidden}.rk-tr i{position:absolute;top:0;bottom:0}.rk-no{font-size:12.5px;color:${INK2}}
+    .rk-x{padding:10px 16px 12px 54px;font-size:14.5px}.rk-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rk-bx{border:1.5px solid;border-radius:10px;padding:6px 14px 8px}.rk-bx>b{font-size:16px}
+    .rk-tb{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px}.rk-tb th{background:#F4F7FD;color:#42517A;padding:3px 8px;text-align:right;font-size:12.5px}.rk-tb td{padding:2px 8px;text-align:right;border-bottom:1px solid #EEF1F8;font-variant-numeric:tabular-nums}.rk-tb th:nth-child(-n+2),.rk-tb td:nth-child(-n+2){text-align:left}.rk-tb td.y{color:${GRN};font-weight:700}.rk-tb td.n{color:${OR};font-weight:700}.rk-tb tr.hit{background:#F1FAF2}
+    .rk-s{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:7px}.rk-s .lb{font-weight:700;color:#0F2A5C;min-width:118px}.rk-s .c{background:#F4F7FD;border:1px solid #DCE3F0;border-radius:999px;padding:1px 12px}
+    .rk-key{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:${INK2};margin:2px 0}.rk-key i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px}
+    .rk-yr{width:100%;max-width:560px;border-collapse:collapse;font-size:15px;margin-top:4px}.rk-yr th,.rk-yr td{padding:3px 10px;text-align:right;border-bottom:1px solid #EEF1F8;font-variant-numeric:tabular-nums}.rk-yr th:first-child,.rk-yr td:first-child{text-align:left}
+    @media(max-width:900px){.rk-ts,.rk-two{grid-template-columns:minmax(0,1fr)}.rk-l{grid-template-columns:28px minmax(0,1fr)}.rk-l .rk-r{grid-column:2;padding:0}.rk-l.hd{display:none}.rk-x{padding-left:12px}.rk-tb{font-size:11.5px}.rk-tb th,.rk-tb td{padding:2px 3px}}</style>`;
+  el.innerHTML = `${css}<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ แต่ละสัญญาต้องผ่อนถึงงวดไหนจึงไม่เสี่ยง</span>
+      <details class="bk-help" style="margin:0"><summary>ℹ️ อ่านยังไง</summary><div class="hint" style="max-width:600px"><b>ไม่เสี่ยง = หุ้นสะสมมากกว่าหรือเท่ากับเงินต้นคงเหลือ</b><br>① เฉพาะหุ้นในสัญญา: นับเฉพาะหุ้นและเงินส่งเพิ่มตามตารางของสัญญานั้น เริ่มจาก ๐ ในงวดที่ ๑<br>② รวมหุ้นที่มี: หุ้นที่มีตอนนี้ + หุ้นและเงินส่งเพิ่มของสัญญาในงวดที่เหลือ · คนที่มี ๒ สัญญา แบ่งหุ้นตามสัดส่วนหนี้<br>ข้อมูล ณ ${thPer(R.end)} · ไม่นับผู้ค้ำ</div></details></div>
+    <div class="rk-ts">${tile("#0F2A5C", "สัญญาที่กำลังผ่อน", now.length + unit("ฉบับ"), `หนี้คงเหลือรวม ${B0(sum(now, q => q.debt))} บาท`)}
+      ${tile(CA, "① เฉพาะหุ้นในสัญญา · ยังเสี่ยง", riskA.length + unit("ฉบับ"), `ยังไม่คุ้ม ${B0(sum(now, q => q.gapA))} บาท · ${zero("kA")}`)}
+      ${tile(CB, "② รวมหุ้นที่มีอยู่ · ยังเสี่ยง", riskB.length + unit("ฉบับ"), `ยังไม่คุ้ม ${B0(sum(now, q => q.gapB))} บาท · ${zero("kB")}`)}</div>
+    <div class="card" style="margin:10px 0 0"><div class="rk-h">วิเคราะห์ทีละสัญญา</div>
+      <div style="font-size:14px;color:${INK2}">เรียงจากยอดที่หุ้นยังไม่คุ้มมากสุด · กดที่สัญญาเพื่อดูรายละเอียด</div>
+      <div class="rk-key"><span><i style="background:#2F74D0"></i>ผ่อนแล้ว</span><span><i style="background:#F9B48C"></i>ยังเสี่ยง</span><span><i style="background:#7FCB90"></i>ไม่เสี่ยง</span></div>
+      <div class="rk-l hd"><span></span><span>ผู้กู้ · สัญญา</span><span style="background:#F1ECFA;color:${CA}">① เฉพาะหุ้นในสัญญา</span><span style="background:#E6F4F6;color:${CB}">② รวมหุ้นที่มีตอนนี้</span></div>
+      ${L.map(row).join("") || '<p class="hint">ไม่มีสัญญาที่กำลังผ่อน</p>'}</div>
+    <div class="card" style="margin:10px 0 0"><div class="rk-h">ยอดที่หุ้นยังไม่คุ้มของทั้งกลุ่มจะลดลง (บาท)</div>
+      <table class="rk-yr"><thead><tr><th>เดือน</th><th style="color:${CA}">① เฉพาะสัญญา</th><th style="color:${CB}">② รวมหุ้นที่มี</th></tr></thead><tbody>
+      ${M.map(m => `<tr><td>${m ? thPer(pFrom(pNum(R.end) + m)) : "ตอนนี้"}</td><td>${B0(expo(m, "A"))}</td><td>${B0(expo(m, "B"))}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
 /* ============ เดินระบบ ============ */
