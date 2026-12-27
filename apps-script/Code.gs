@@ -69,6 +69,7 @@ function doGet(e){
   if(e && e.parameter && e.parameter.form) return formPage_();          // ลิงก์ให้สมาชิกกรอกข้อมูลเอง (?form=1)
   if(e && e.parameter && e.parameter.portal) return portalPage_();      // ลิงก์ให้สมาชิกดูใบเสร็จ/ปันผลของตัวเอง (?portal=1)
   var TITLE = "กบข.นข. — ระบบทะเบียนสัญญาและรับชำระ", why = [];
+  keepSecrets_();
   // 1) ดึงโปรแกรมล่าสุดจาก GitHub Pages — push เมื่อไหร่ ลิงก์ /exec ได้ของใหม่ทันที ไม่ต้องวางไฟล์ index เอง
   try{
     var r = UrlFetchApp.fetch(PAGES_URL + "index.html?t=" + Date.now(), {muteHttpExceptions:true, followRedirects:true});
@@ -1199,42 +1200,50 @@ var BK_KEEP   = 45;
 var SHEET_LOG = "ประวัติการบันทึก";
 var LOG_KEEP  = 1000;
 
-/* โฟลเดอร์สำรอง 2 แห่งที่เชื่อมกัน: ทุกไฟล์สำรองลงทั้งสองที่ และไฟล์ที่มีแห่งเดียวจะถูกคัดลอกไปอีกแห่งให้ครบ
+/* โฟลเดอร์สำรองหลายแห่ง: BK_MIRROR ใส่รหัสโฟลเดอร์ได้หลายแห่ง คั่นด้วยจุลภาค
+   แห่งแรกในรายการ (ที่ 2) เชื่อมสองทางกับโฟลเดอร์หลัก · แห่งถัดไป (ที่ 3 เป็นต้นไป) รับสำเนาทางเดียว ของที่อยู่ในนั้นไม่ย้อนมาโฟลเดอร์หลัก
    รหัสโฟลเดอร์ใส่ในไฟล์ส่วนตัวที่วางใน Apps Script เท่านั้น (หรือในคุณสมบัติสคริปต์ BK_FOLDER / BK_MIRROR) ห้ามใส่ในไฟล์ที่ขึ้น GitHub */
 var BK_FOLDER_DEFAULT = "";
 var BK_MIRROR_DEFAULT = "";
 var BK_SYNC_MAX = 60;
+var BK_SYNC_AUTO = 6;      // สำรองเองตอนบันทึก: คัดลอกไปแห่งที่ 3 ขึ้นไปได้ครั้งละเท่านี้ กันการบันทึกช้า ที่เหลือต่อครั้งถัดไป
 function setupBackup(){
-  var f = bkFolder_(), msg = "พร้อมแล้ว — โฟลเดอร์สำรองใน Drive: " + f.getUrl();
-  if(bkMirrorId_()){ bkMirror_(); var st = bkMirrorSt_(); msg += " · โฟลเดอร์สำรองที่ 2: " + (st && st.ok ? "เชื่อมแล้ว (คัดลอกให้ครบ " + st.copied + " ไฟล์)" : "ยังเชื่อมไม่ได้ — " + (st ? st.msg : "ไม่ทราบสาเหตุ")); }
+  keepSecrets_();
+  var msg = "พร้อมแล้ว — โฟลเดอร์สำรองใน Drive: " + bkFolder_().getUrl();
+  if(bkMirrorIds_().length) msg += " · " + syncBackupFolders();
   return msg;
 }
-function syncBackupFolders(){ bkMirror_(); var st = bkMirrorSt_(); return st ? (st.ok ? "เชื่อมโฟลเดอร์สำรองแล้ว คัดลอกให้ครบ " + st.copied + " ไฟล์" : "เชื่อมไม่ได้: " + st.msg) : "ยังไม่ได้ตั้งโฟลเดอร์สำรองที่ 2"; }
+function syncBackupFolders(){
+  bkMirror_(BK_SYNC_MAX); var l = bkMirrorSt_();
+  if(!l.length) return "ยังไม่ได้ตั้งโฟลเดอร์สำรองที่ 2";
+  return l.map(function(st, i){ return "โฟลเดอร์สำรองที่ " + (i + 2) + ": " + (st.ok ? "เชื่อมแล้ว คัดลอกเพิ่ม " + st.copied + " ไฟล์" + (st.more ? " (ยังไม่ครบ สั่งซ้ำได้)" : "") : "เชื่อมไม่ได้ — " + st.msg); }).join(" · ");
+}
 function bkFolder_(){
   var id = BK_FOLDER_DEFAULT || prop_("BK_FOLDER");
   if(id){ try{ return DriveApp.getFolderById(id); }catch(err){} }
   var it = DriveApp.getFoldersByName(BK_FOLDER);
   return it.hasNext() ? it.next() : DriveApp.createFolder(BK_FOLDER);
 }
-function bkMirrorId_(){ return BK_MIRROR_DEFAULT || prop_("BK_MIRROR"); }
-function bkMirrorSt_(){ try{ return JSON.parse(prop_("BK_MIRROR_ST") || "null"); }catch(err){ return null; } }
+function bkMirrorIds_(){ return String(BK_MIRROR_DEFAULT || prop_("BK_MIRROR")).split(/[\s,]+/).filter(function(x, i, a){ return x && a.indexOf(x) === i; }); }
+function bkMirrorSt_(){ try{ var v = JSON.parse(prop_("BK_MIRROR_ST") || "[]"); return Array.isArray(v) ? v : v ? [v] : []; }catch(err){ return []; } }
 function bkIsBk_(name){ return /^kbk-.*\.json$/.test(name); }
 function bkFilesBy_(folder){ var m = {}, it = folder.getFiles(); while(it.hasNext()){ var x = it.next(); if(!(x.getName() in m)) m[x.getName()] = x; } return m; }
 function bkSubsBy_(folder){ var m = {}, it = folder.getFolders(); while(it.hasNext()){ var x = it.next(); if(!(x.getName() in m)) m[x.getName()] = x; } return m; }
 /* คัดลอกไฟล์ที่ขาดไปมาให้ครบทั้งสองฝั่ง · ไฟล์สำรอง kbk-*.json นับเฉพาะ BK_KEEP ไฟล์ล่าสุด (เรียงตามชื่อซึ่งมีวันเวลา) กันไฟล์เก่าที่ลบแล้วกลับมา */
-function bkSyncDir_(a, b, depth, st, top){
+function bkSyncDir_(a, b, depth, st, top, oneWay){
   var fa = bkFilesBy_(a), fb = bkFilesBy_(b), keep = null, n;
   if(top){ var names = []; for(n in fa) if(bkIsBk_(n)) names.push(n); for(n in fb) if(bkIsBk_(n) && names.indexOf(n) < 0) names.push(n);
     names.sort(); names.reverse(); keep = {}; names.slice(0, BK_KEEP).forEach(function(x){ keep[x] = 1; }); }
   var okName = function(nm){ return !(top && bkIsBk_(nm)) || !!keep[nm]; };
-  [[fa, fb, b], [fb, fa, a]].forEach(function(p){
-    for(n in p[0]){ if(n in p[1] || !okName(n)) continue; if(st.n >= BK_SYNC_MAX){ st.more = true; return; } p[0][n].makeCopy(n, p[2]); st.n++; }
+  (oneWay ? [[fa, fb, b]] : [[fa, fb, b], [fb, fa, a]]).forEach(function(p){
+    var l = Object.keys(p[0]).sort().reverse(), i;                    // ไฟล์สำรองใหม่สุดก่อน
+    for(i = 0; i < l.length; i++){ if(l[i] in p[1] || !okName(l[i])) continue; if(st.n >= st.max){ st.more = true; return; } p[0][l[i]].makeCopy(l[i], p[2]); st.n++; }
   });
   if(depth < 2){
     var sa = bkSubsBy_(a), sb = bkSubsBy_(b), nm2;
     for(nm2 in sa) if(!(nm2 in sb)) sb[nm2] = b.createFolder(nm2);
-    for(nm2 in sb) if(!(nm2 in sa)) sa[nm2] = a.createFolder(nm2);
-    for(nm2 in sa) bkSyncDir_(sa[nm2], sb[nm2], depth + 1, st, false);
+    if(!oneWay) for(nm2 in sb) if(!(nm2 in sa)) sa[nm2] = a.createFolder(nm2);
+    for(nm2 in sa) bkSyncDir_(sa[nm2], sb[nm2], depth + 1, st, false, oneWay);
   }
 }
 function bkPrune_(f){
@@ -1243,29 +1252,37 @@ function bkPrune_(f){
   all.sort(function(a, b){ return a.getName() < b.getName() ? 1 : a.getName() > b.getName() ? -1 : 0; });
   for(var i = BK_KEEP; i < all.length; i++) all[i].setTrashed(true);
 }
-function bkMirror_(){
-  var id = bkMirrorId_(); if(!id) return;
-  var st = {n:0, more:false};
+function bkMirror_(max){
+  var ids = bkMirrorIds_(); if(!ids.length) return;
+  var out = ids.map(function(id, i){
+    var st = {n:0, more:false, max:i === 0 ? BK_SYNC_MAX : (max || BK_SYNC_AUTO)};
+    try{
+      var m = DriveApp.getFolderById(id), p = bkFolder_();
+      if(m.getId() === p.getId()) throw new Error("เป็นโฟลเดอร์เดียวกับโฟลเดอร์หลัก");
+      bkSyncDir_(p, m, 0, st, true, i > 0); if(i === 0) bkPrune_(p); bkPrune_(m);
+      return {ok:true, at:now_(), copied:st.n, more:st.more, url:m.getUrl()};
+    }catch(err){ return {ok:false, at:now_(), msg:String((err && err.message) || err).slice(0, 220)}; }
+  });
+  setProp_("BK_MIRROR_ST", JSON.stringify(out));
+}
+/* จำค่าส่วนตัวที่ใส่ไว้ในไฟล์ลงคุณสมบัติสคริปต์ให้เอง — วางไฟล์ฉบับที่เว้นว่างทับทีหลัง ค่าจะไม่หาย */
+function keepSecrets_(){
   try{
-    var m = DriveApp.getFolderById(id), p = bkFolder_();
-    if(m.getId() === p.getId()) throw new Error("โฟลเดอร์ที่ 2 เป็นโฟลเดอร์เดียวกับโฟลเดอร์หลัก");
-    bkSyncDir_(p, m, 0, st, true); bkPrune_(p); bkPrune_(m);
-    setProp_("BK_MIRROR_ST", JSON.stringify({ok:true, at:now_(), copied:st.n, more:st.more, url:m.getUrl()}));
-  }catch(err){
-    setProp_("BK_MIRROR_ST", JSON.stringify({ok:false, at:now_(), msg:String((err && err.message) || err).slice(0, 220)}));
-  }
+    var v = {REMOTE_TOKEN:REMOTE_TOKEN_DEFAULT, VAPID_PRIV:VAPID_PRIV_DEFAULT, LOAN_FOLDER:LOAN_FOLDER_DEFAULT, BK_FOLDER:BK_FOLDER_DEFAULT, BK_MIRROR:BK_MIRROR_DEFAULT};
+    Object.keys(v).forEach(function(k){ if(v[k] && prop_(k) !== v[k]) setProp_(k, v[k]); });
+  }catch(err){}
 }
 function counts_(o){
   var nw = (o && o.nw) || {};
   return {mem:((o && o.members) || []).length, nwp:(nw.people || []).length, rows:(nw.rows || []).length, cons:(nw.cons || []).length,
           tx:((o && o.tx) || []).length, apps:(nw.apps || []).length, fines:(nw.fines || []).length};
 }
-function bkSave_(txt, tag){
+function bkSave_(txt, tag, max){
   var f = bkFolder_();
   var name = "kbk-" + Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd-HHmm") + (tag ? "-" + tag : "") + ".json";
   f.createFile(name, txt, MimeType.PLAIN_TEXT);
   bkPrune_(f);
-  bkMirror_();                       // สำเนาลงโฟลเดอร์ที่ 2 ทุกครั้งที่สำรอง (ถ้าตั้งไว้) · ล้มเหลวไม่ทำให้การสำรองหลักล้ม
+  bkMirror_(max);                    // สำเนาลงโฟลเดอร์สำรองทุกแห่งทุกครั้งที่สำรอง (ถ้าตั้งไว้) · ล้มเหลวไม่ทำให้การสำรองหลักล้ม
   return name;
 }
 function bkAuto_(oldTxt, old, nu){
@@ -1280,15 +1297,15 @@ function bkAuto_(oldTxt, old, nu){
 function bkNow_(tag){
   var txt = readText_();
   if(!txt) throw new Error("ยังไม่มีข้อมูลให้สำรอง");
-  return {ok:true, name:bkSave_(txt, String(tag || "กดเอง").replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, "").slice(0, 20))};
+  return {ok:true, name:bkSave_(txt, String(tag || "กดเอง").replace(/[^\u0E00-\u0E7Fa-zA-Z0-9_-]/g, "").slice(0, 20), BK_SYNC_MAX)};
 }
 function bkList_(){
   var f = bkFolder_(), out = [], it = f.getFiles();
   while(it.hasNext()){ var x = it.next(), t = /^kbk-(\d{4})-(\d\d)-(\d\d)-(\d\d)(\d\d)/.exec(x.getName());
     out.push({id:x.getId(), name:x.getName(), time:t ? t[1] + "-" + t[2] + "-" + t[3] + " " + t[4] + ":" + t[5] : Utilities.formatDate(x.getDateCreated(), TZ, "yyyy-MM-dd HH:mm"), ts:t ? Date.UTC(+t[1], +t[2] - 1, +t[3], +t[4], +t[5]) : x.getDateCreated().getTime(), size:x.getSize()}); }
   out.sort(function(a, b){ return b.ts - a.ts; });
-  var mid = bkMirrorId_(), ms = mid ? (bkMirrorSt_() || {ok:false, msg:"ยังไม่เคยเชื่อม — กดสำรองลง Drive ตอนนี้ 1 ครั้ง"}) : null;
-  return {ok:true, list:out.slice(0, BK_KEEP), folder:f.getUrl(), mirror:ms};
+  var sts = bkMirrorSt_(), ms = bkMirrorIds_().map(function(id, i){ return sts[i] || {ok:false, msg:"ยังไม่เคยเชื่อม — กดสำรองลง Drive ตอนนี้ 1 ครั้ง"}; });
+  return {ok:true, list:out.slice(0, BK_KEEP), folder:f.getUrl(), mirror:ms[0] || null, mirrors:ms};
 }
 function bkGet_(id){
   var f = DriveApp.getFileById(String(id));
@@ -1770,7 +1787,7 @@ function onOpen(){
     .addItem("ตั้งค่ากุญแจ AI (AI_KEY)", "menuKey")
     .addSeparator()
     .addItem("สำรองข้อมูลเป็นไฟล์ JSON ใน Drive", "menuBackup")
-    .addItem("เชื่อมโฟลเดอร์สำรอง 2 แห่งให้ครบตรงกัน", "menuBkSync")
+    .addItem("คัดลอกไฟล์สำรองไปทุกโฟลเดอร์ให้ครบ", "menuBkSync")
     .addToUi();
 }
 
