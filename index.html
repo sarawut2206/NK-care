@@ -18238,7 +18238,8 @@ async function boot(){
       setStatus("⚠ อ่าน Sheets ไม่ได้ — จะไม่บันทึกทับข้อมูลเดิม", "bad");
       const b = $("bnr");
       if(b){ b.style.display="block"; b.style.borderLeft="4px solid var(--red)"; b.style.background="#FDF3F3";
-        b.innerHTML = '<b style="color:var(--red)">ต่อกับ Apps Script ได้ แต่อ่าน Google Sheets ไม่สำเร็จ</b>'
+        b.innerHTML = /ยังไม่ได้ตั้ง/.test(msg) ? '<b style="color:var(--red)">รหัสเชื่อมต่อบนเซิร์ฟเวอร์หายไป ข้อมูลยังอยู่ครบ</b><p style="margin:5px 0 0">เปิด Google Sheets ของกลุ่ม → เมนู <b>กบข.นข. → ตั้งค่ารหัสเชื่อมต่อ</b> → ใส่รหัสเดิม → กลับมารีเฟรชหน้านี้</p>'
+          : '<b style="color:var(--red)">ต่อกับ Apps Script ได้ แต่อ่าน Google Sheets ไม่สำเร็จ</b>'
           + '<p class="hint" style="margin:5px 0 0">ข้อความจากเซิร์ฟเวอร์: <code>' + esc(msg) + '</code></p>'
           + '<p class="hint" style="margin:5px 0 0">มักเกิดจาก<b>ยังไม่ได้สร้างชีท</b> หรือ<b>รหัสเชื่อมต่อผิด</b> — '
           + (REMOTE ? '<button class="ghost sm" id="bReconn">ตั้งค่าใหม่</button>'
