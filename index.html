@@ -7433,6 +7433,39 @@ function nwGuarRegDoc0(){
   return p1 + p2;
 }
 
+/* ค้ำประกันรายคน (โครงเดียวกับหน้าสหกรณ์): out = เราค้ำให้คนอื่น · in = คนอื่นค้ำให้เรา · ใช้ทั้งหน้าจอเหรัญญิกและแอปสมาชิก */
+function nwGuPerson(no, G){
+  const g = G.guars.find(q => q.no === no), rec = (w, i, who) => ({no:who, nm:nwNmOf(who), pk:w.pk, code:String((w.r.c && w.r.c.code) || ""), gc:nwGCode(w.r.c, i), amt:r2(+((w.r.c && w.r.c.amt) || 0)), debt:r2(w.r.st.debt), d:String((w.r.c && w.r.c.d) || "").slice(0, 10)});
+  const out = g ? g.list.filter(e => e.r.st.debt > 0.005).map(e => rec({pk:e.pk, r:e.r}, e.i, e.r.x.no)) : [];
+  const mine = G.rows.filter(w => w.r.x.no === no && w.r.st.debt > 0.005), inn = [];
+  mine.forEach(w => w.raw.forEach((v, i) => { if(v) inn.push(rec(w, i, v)); }));
+  return {out, inn, outDebt:r2(out.reduce((u, q) => u + q.debt, 0)), mineDebt:r2(mine.reduce((u, w) => u + w.r.st.debt, 0)), mineN:mine.length};
+}
+const GU_ART = {
+  out:'<svg viewBox="0 0 160 130" width="150" role="img" aria-label="ค้ำให้คนอื่น"><ellipse cx="80" cy="118" rx="66" ry="7" fill="#F3D9B8"/><path d="M62 14l40 13v30c0 27-17 45-40 55-23-10-40-28-40-55V27z" fill="#1F4591"/><path d="M62 24l31 10v23c0 21-12 35-31 44-19-9-31-23-31-44V34z" fill="#fff"/><path d="M46 60l12 12 22-25" fill="none" stroke="#1F4591" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="122" cy="44" r="12" fill="#E8710A"/><path d="M103 112V79c0-13 8-21 19-21s19 8 19 21v33z" fill="#E8710A"/><ellipse cx="24" cy="112" rx="15" ry="5" fill="#C9922E"/><ellipse cx="24" cy="105" rx="15" ry="5" fill="#F2C14E"/><ellipse cx="24" cy="98" rx="15" ry="5" fill="#C9922E"/></svg>',
+  inn:'<svg viewBox="0 0 160 130" width="150" role="img" aria-label="คนอื่นค้ำให้เรา"><ellipse cx="80" cy="118" rx="66" ry="7" fill="#F4CDD3"/><path d="M14 62C18 30 46 10 80 10s62 20 66 52c-9-9-24-9-33 0-9-9-24-9-33 0-9-9-24-9-33 0-9-9-24-9-33 0z" fill="#2F74D0"/><path d="M80 60v10" stroke="#1F4F92" stroke-width="5"/><rect x="54" y="62" width="52" height="54" rx="7" fill="#fff" stroke="#1F4591" stroke-width="4"/><rect x="68" y="56" width="24" height="11" rx="3" fill="#1F4591"/><path d="M64 80h32M64 92h32M64 104h20" stroke="#8DA6D8" stroke-width="5" stroke-linecap="round"/><rect x="110" y="96" width="34" height="20" rx="3" fill="#0F8A58"/><circle cx="127" cy="106" r="6" fill="#BDEBD5"/><ellipse cx="30" cy="112" rx="15" ry="5" fill="#C9922E"/><ellipse cx="30" cy="105" rx="15" ry="5" fill="#F2C14E"/></svg>'};
+function nwGuOne(G){
+  const ppl = NW.people().slice().sort((u, v) => String(u.no).localeCompare(String(v.no), "th", {numeric:true}));
+  const all = ppl.map(x => ({x, P:nwGuPerson(x.no, G)}));
+  const top = all.slice().sort((a, b) => (b.P.out.length && b.P.inn.length) - (a.P.out.length && a.P.inn.length) || b.P.out.length - a.P.out.length)[0];
+  const cur = all.find(q => q.x.no === S.gp) || top; if(!cur) return '<p class="hint">ยังไม่มีสมาชิก</p>';
+  const P = cur.P, nm = esc(cur.x.name);
+  const panel = (key, head, clr, soft, who, list, foot) => { const mx = Math.max(...list.map(q => q.debt), 1);
+    return `<div class="gx" style="border-color:${clr}"><div class="gx-h" style="background:${clr}"><b>${head}</b> <span>(คุณ${nm})</span><em>${list.length ? (key === "out" ? `${list.length} สัญญา` : `ผู้ค้ำ ${new Set(list.map(q => q.no)).size} คน`) : "ไม่มีรายการ"}</em></div>
+      <div class="gx-b"><div class="gx-art" style="background:${soft};border-color:${clr}">${GU_ART[key]}</div>
+      <table class="gx-t"><thead><tr style="background:${clr}"><th style="width:28%">เลขที่สัญญา</th><th style="width:13%">เลขสมาชิก</th><th>ชื่อ - สกุล ${who}</th><th class="n" style="width:21%">ยอดหนี้คงเหลือ</th></tr></thead><tbody>
+      ${list.map((q, i) => `<tr style="${key === "inn" && i % 2 ? "background:" + soft : ""}"><td>${i + 1}.) ${esc(q.code) || "ยังไม่มีเลข"}<small style="display:inline;margin-left:6px">${esc(q.pk)}</small></td><td>${esc(q.no)}</td><td><button type="button" class="gx-n" data-gvp="${esc(q.no)}">${esc(q.nm)}</button></td><td class="n">${B(q.debt)}<i style="width:${Math.max(3, q.debt / mx * 100).toFixed(1)}%;background:${key === "out" ? "#E8710A" : "#D9536B"}"></i></td></tr>`).join("") || '<tr><td colspan="4" style="text-align:center;color:#6B7280">— ไม่มีรายการ —</td></tr>'}
+      </tbody>${list.length ? `<tfoot><tr style="background:${soft}"><td colspan="4" class="n">${foot}</td></tr></tfoot>` : ""}</table></div></div>`; };
+  return `<style>.gx{border:2px solid;border-radius:12px;background:#fff;margin:0 0 12px;overflow:hidden}.gx-h{padding:8px 16px;font-size:17px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.gx-h em{margin-left:auto;font-style:normal;font-weight:700;background:#fff;border-radius:999px;padding:1px 14px}
+    .gx-b{display:grid;grid-template-columns:180px minmax(0,1fr);gap:10px;padding:10px;align-items:start}.gx-art{border:2px solid;border-radius:10px;display:grid;place-items:center;padding:8px}
+    table.gx-t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:16px}.gx-t th{text-align:left;padding:7px 8px;font-weight:600;background:inherit;color:#111;white-space:normal}.gx-t td{padding:3px 8px;border-bottom:1px solid #EEF0F4;text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere}
+    .gx-t th.n,.gx-t td.n{text-align:right;font-weight:700}.gx-t small{display:block;font-size:12.5px;color:#6B7280}.gx-t td.n i{display:block;height:5px;border-radius:3px;margin:3px 0 0 auto}.gx-t tfoot td{font-size:18px}
+    button.gx-n{background:none;border:0;padding:0;font:inherit;color:#111;cursor:pointer;text-align:left;box-shadow:none}button.gx-n:hover{text-decoration:underline;color:#1F4591;filter:none}
+    @media(max-width:900px){.gx-b{grid-template-columns:minmax(0,1fr)}.gx-art{display:none}}</style>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px"><b style="font-size:17px">ดูของ</b><select id="gv_sel" style="font-size:17px;max-width:520px">${all.map(q => `<option value="${esc(q.x.no)}" ${q.x.no === cur.x.no ? "selected" : ""}>${esc(q.x.no)} ${esc(q.x.name)} — ค้ำให้ ${q.P.out.length} · มีผู้ค้ำ ${new Set(q.P.inn.map(e => e.no)).size}</option>`).join("")}</select><span class="hint">กดชื่อในตารางเพื่อดูของคนนั้นต่อ</span></div>
+    ${panel("out", "ค้ำประกันสัญญาเงินกู้ (ค้ำประกันบุคคลอื่น)", "#FFD6A8", "#FFF0DD", "ผู้กู้", P.out, `รวม ${B(P.outDebt)}`)}
+    ${panel("inn", "หลักประกันเงินกู้ (บุคคลอื่นค้ำ)", "#FFC9CF", "#FFE9EB", "ผู้ค้ำ", P.inn, `หนี้เงินกู้ของตนเองรวม ${B(P.mineDebt)} <small style="display:inline">(${P.mineN} สัญญา · ไม่นับซ้ำตามจำนวนผู้ค้ำ)</small>`)}`;
+}
 /* ---------- หน้าจอ ---------- */
 function nwGuarBars(counts, gmax){
   const W = 420, H = 150, L = 8, Rr = 8, T = 24, Bt = 26, n = counts.length, mx = Math.max(...counts.map(c => c.v), 1), bw = (W - L - Rr) / n;
@@ -7456,7 +7489,16 @@ function drawNWGuar(){
       <td class="l">${g ? (c ? `<input class="ce cen" type="text" data-gcg="${esc(w.r.x.no + "|" + w.r.k + "|" + i)}" value="${esc((c.gc && c.gc[i]) || "")}" placeholder="${esc(def || "ต้องมีเลขที่สัญญากู้ก่อน")}" style="width:190px">` : '<span class="hint">ยังไม่มีสัญญา</span>') : "—"}</td>`; };
   const showG = all ? ppl.map(x => G.guars.find(g => g.no === x.no) || {no:x.no, x, name:x.name, list:[], n:0, debt:0, over:false, full:false, arrears:nwState(x).missed > 0}).sort((a, b) => b.n - a.n || String(a.no).localeCompare(String(b.no), "th", {numeric:true})) : G.guars;
   const donut = [{l:"ปกติ", v:ST.ok, c:"#1B7F5A"}, {l:"มีเรื่องต้องแก้", v:ST.bad, c:"#C4570F"}];
-  el.innerHTML = `<div class="nwscreen"><div class="ds-head"><div><div class="eyebrow" style="margin:0">ทะเบียนคุมผู้ค้ำประกัน — เลขที่สัญญากู้ · ผู้ค้ำ · เลขที่สัญญาค้ำ</div>
+  const gv = S.gv === "reg" ? "reg" : "one", vb = (k, t) => `<button class="stp-t ${gv === k ? "on" : ""}" style="flex:1 1 240px;padding:9px 12px;font-size:16px" data-gv="${k}"><span>${t}</span></button>`;
+  const tabs = `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px">${vb("one", "🛡 ค้ำประกันรายคน")}${vb("reg", `🗂 ทะเบียนคุมผู้ค้ำ · แจ้งเตือน ${G.alerts.length}`)}</div>`;
+  const bindTabs = () => el.querySelectorAll("[data-gv]").forEach(b => b.onclick = () => { S.gv = b.dataset.gv; drawNWGuar(); });
+  if(gv === "one"){
+    el.innerHTML = `<div class="nwscreen">${tabs}${nwGuOne(G)}</div><div class="nwdoc" id="nwdoc"></div>`;
+    bindTabs(); $("gv_sel").onchange = e => { S.gp = e.target.value; drawNWGuar(); };
+    el.querySelectorAll("[data-gvp]").forEach(b => b.onclick = () => { S.gp = b.dataset.gvp; drawNWGuar(); window.scrollTo(0, 0); });
+    return;
+  }
+  el.innerHTML = `<div class="nwscreen">${tabs}<div class="ds-head"><div><div class="eyebrow" style="margin:0">ทะเบียนคุมผู้ค้ำประกัน — เลขที่สัญญากู้ · ผู้ค้ำ · เลขที่สัญญาค้ำ</div>
         <div class="hint">สัญญาที่กำลังผ่อน (สามัญ / ดูแลกัน) คู่กับผู้ค้ำ · ค้ำได้ไม่เกินเพดานตามข้อตกลง · เลขที่สัญญาค้ำตรงกับเลขที่สัญญากู้ · แจ้งเตือนเมื่อค้ำเกิน</div></div>
       <div class="ds-ctl"><label class="hint" style="display:flex;align-items:center;gap:6px;margin:0">ค้ำได้ไม่เกิน <input type="number" min="1" step="1" id="gr_max" value="${gmax}" style="width:60px" ${annG() ? "disabled" : ""}> ${gUnit()}/คน${annG() ? " (ตาม" + a1Ref() + ")" : ""}</label>
         <button class="ghost sm" id="gr_print">🖨 พิมพ์ทะเบียน</button>${nwxBtns("gr")}</div></div>
@@ -7489,6 +7531,7 @@ function drawNWGuar(){
     <div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY; drawNWGuar(); window.scrollTo(0, y); };
   const conOf = key => { const [no, k] = key.split("|"), x = NW.person(no); if(!x) return null; return nwCon(no, NLP[k]) || nwConDraft(x, k); };
+  bindTabs();
   $("gr_max").onchange = e => { S.nw.dash = Object.assign({}, S.nw.dash || {}, {gmax:Math.max(1, Math.round(+e.target.value || GUAR_MAX))}); save(); redraw(); };
   $("gr_all").onchange = e => { S.gall = e.target.checked; redraw(); };
   $("gr_print").onclick = () => nwPrint(nwGuarRegDoc());
@@ -7813,7 +7856,7 @@ function drawNWLit(){
     $("lt_q").onchange = e => { nwLit().quorum = Math.max(1, Math.round(+e.target.value || 1)); save(); redraw(); };
     $("lt_w").onclick = () => nwxRun("ใบปะหน้าชุดฟ้องร้อง → Word", () => nwxDocx(nwLitDoc(sel), "ใบปะหน้าชุดฟ้องร้อง-" + sel.o.x.name, {K:1.0}));
     $("lt_i").onclick = () => nwxRun("ใบปะหน้าชุดฟ้องร้อง → รูป", () => nwxPng(nwLitDoc(sel), "ใบปะหน้าชุดฟ้องร้อง-" + sel.o.x.name));
-    el.querySelectorAll("[data-lgo]").forEach(b => b.onclick = () => { if(b.dataset.lgo === "guar"){ goTab(28); return; }
+    el.querySelectorAll("[data-lgo]").forEach(b => b.onclick = () => { if(b.dataset.lgo === "guar"){ S.gv = "reg"; goTab(28); return; }
       if(!S.ntk) S.ntk = {sel:"", kind:"warn", no:"", d:new Date().toISOString().slice(0, 10), days:15, fee:""}; S.ntk.sel = k; goTab(25); setTimeout(() => { const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); }, 150); });
   }
 }
@@ -7870,7 +7913,7 @@ function drawNWLoanDash(){
   el.querySelectorAll("[data-nlk]").forEach(b => b.onclick = () => { S.nlv.k = b.dataset.nlk; drawNWLoanDash(); });
   const redraw = () => { const y = window.scrollY; drawNWLoanDash(); window.scrollTo(0, y); };
   nwRsCaseBind(el, redraw);
-  el.querySelectorAll("[data-gog]").forEach(b => b.onclick = () => goTab(28));
+  el.querySelectorAll("[data-gog]").forEach(b => b.onclick = () => { S.gv = "reg"; goTab(28); });
   el.querySelectorAll("[data-gocon]").forEach(b => b.onclick = () => goTab(30));
   el.querySelectorAll("[data-ol]").forEach(b => b.onclick = () => olAct(b.dataset.ol));
   el.querySelectorAll("[data-nlf]").forEach(i => i.addEventListener("change", () => { const [k, f] = i.dataset.nlf.split("|"), g = S.nlc[k];
@@ -10442,7 +10485,7 @@ function nwBookDoc(blank){
       <tr><td class="c">4</td><td>รับชำระรายเดือน: บันทึกรายคนหรือ «บันทึกการชำระทุกคนครั้งเดียว» แล้วออกใบเสร็จ</td><td>ทะเบียนผู้กู้ · ทะเบียนผู้ฝาก · ใบเสร็จรายเดือน</td></tr>
       <tr><td class="c">5</td><td>สรุปและรายงาน: ใบสรุปรายคน ปันผลสิ้นปี แดชบอร์ด สรุปภาพรวม ๑ หน้า</td><td>ใบสรุป + ปันผล · แดชบอร์ด · สรุปภาพรวม</td></tr>
       <tr><td class="c">6</td><td>ติดตามหนี้: แจ้งเตือนผู้กู้ → แจ้งผู้ค้ำ (ภายใน 60 วัน) → บอกกล่าวครั้งสุดท้าย → หนังสือรับสภาพหนี้ → ชุดเอกสารฟ้องร้อง</td><td>กู้ยืม + ติดตามหนี้ · ชุดฟ้องร้อง</td></tr>
-      <tr><td class="c">7</td><td>ควบคุมผู้ค้ำ: จำนวนสัญญาที่ค้ำต่อคน เลขที่สัญญาค้ำตรงกับสัญญากู้ แจ้งเตือนเมื่อค้ำเกิน</td><td>ทะเบียนคุมผู้ค้ำ</td></tr>
+      <tr><td class="c">7</td><td>ควบคุมผู้ค้ำ (ดูรายคนได้ว่าค้ำให้ใครและใครค้ำให้ ทั้งในโปรแกรมและแอปสมาชิก): จำนวนสัญญาที่ค้ำต่อคน เลขที่สัญญาค้ำตรงกับสัญญากู้ แจ้งเตือนเมื่อค้ำเกิน</td><td>ทะเบียนคุมผู้ค้ำ</td></tr>
     </tbody></table>
 
     ${head("๕ ระบบโปรแกรมและเอกสารที่ออกได้")}
@@ -17038,11 +17081,16 @@ let _nwGuAt = 0, _nwGuD = null;
 function nwPtlGu(x){
   const t = Date.now(); if(!_nwGuD || t - _nwGuAt > 4000){ _nwGuD = nwGuarData(); _nwGuAt = t; }
   const g = _nwGuD.guars.find(q => q.no === x.no); if(!g) return null;
-  const items = g.list.filter(e => e.r.c && e.r.st.debt > 0.005).map(e => ({nm:e.r.x.name, pk:e.pk, code:String(e.r.c.code || ""), gc:nwGCode(e.r.c, e.i), amt:r2(+e.r.c.amt || 0), debt:r2(e.r.st.debt), d:String(e.r.c.d || "").slice(0, 10)}));
+  const items = g.list.filter(e => e.r.c && e.r.st.debt > 0.005).map(e => ({no:e.r.x.no, nm:e.r.x.name, pk:e.pk, code:String(e.r.c.code || ""), gc:nwGCode(e.r.c, e.i), amt:r2(+e.r.c.amt || 0), debt:r2(e.r.st.debt), d:String(e.r.c.d || "").slice(0, 10)}));
   if(!items.length) return null;
   return {n:items.length, max:_nwGuarMaxN(), amt:r2(items.reduce((u, q) => u + q.amt, 0)), debt:r2(items.reduce((u, q) => u + q.debt, 0)), items};
 }
 const _nwGuarMaxN = () => nwGMax();
+/* ใครค้ำให้สมาชิกคนนี้ (เฉพาะสัญญาของตัวเองที่ยังมีหนี้) */
+function nwPtlGb(x){
+  nwPtlGu(x); const P = nwGuPerson(x.no, _nwGuD || (_nwGuD = nwGuarData()));
+  return {debt:P.mineDebt, items:P.inn.map(q => ({no:q.no, nm:q.nm, pk:q.pk, code:q.code, gc:q.gc, debt:q.debt}))};
+}
 function nwPtlMember(x, C){
   nwConSettle();
   const rc = [], lpd = nwLastPaidP(); [...new Set(C.rcOk.concat(Object.keys(C.rcOne)))].sort().filter(p => nwPtlSeen(x.no, p, C)).forEach(p => { const c = nwRc(x, p); if(nwRcShow(x, p, c, lpd)) rc.push({p, full:nwPFull(p), at:Math.max(+((((S.nw.portal || {}).rcAt) || {})[p]) || 0, +(((((S.nw.portal || {}).rcPAt) || {})[p] || {})[x.no]) || 0), html:nwPtlMin(nwRcDoc(x, p))}); });
@@ -17051,7 +17099,7 @@ function nwPtlMember(x, C){
   const fa = nwAcct(x, "free"), vs = +fa.svM > 0 ? {amt:r2(fa.svM), from:fa.svFrom ? thPer(fa.svFrom) : ""} : null;
   const sm = lc ? {vs, p:lp.full, sh:r2(lc.shares), debt:r2(lc.debt), by:nwAccts(x).filter(a => lc.by[a.prod]).map(a => ({k:a.prod, n:NW_ACCN[a.prod], sh:r2(lc.by[a.prod].shares), debt:r2(lc.by[a.prod].debt), inst:a.prod !== "free" ? r2(num(a.inst)) : 0, shM:a.prod !== "free" ? r2(num(a.shM)) : 0, no:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwNoLbl(a, lp.p) : "", cn:a.prod !== "free" && lc.by[a.prod].debt > 0.005 ? nwPtlCon(x, a, lp.p) : null})), lim:{sam:{n:PROD["สามัญ"].maxTerms, a:PROD["สามัญ"].maxAmt}, dk:{n:PROD["ดูแลกัน"].maxTerms, a:PROD["ดูแลกัน"].maxAmt}}} : null;
   const an = nwAnnList().filter(a => a.pub).sort((u, v) => (v.yr - u.yr) || (v.no - u.no)).map(nwAnnItem);
-  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, gu:nwPtlGu(x), an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || "", from:n.from || 0})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || "", from:a.from || 0})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
+  return {no:x.no, name:x.name, ph:((S.nw.photo || {})[x.no]) || "", at:thDay(nwToday()), fmt:2, rc, dv, pf:nwPtlPf(x.no), sm, gu:nwPtlGu(x), gb:nwPtlGb(x), an, nt:nwNtList().map(n => ({id:n.id, d:thDay(n.at) + " " + (n.t || ""), title:n.title, body:n.body || "", go:n.go || "", from:n.from || 0})), pr:nwPrShow().map(a => ({id:a.id, title:a.title, note:a.note || "", img:a.img, at:a.okAt || "", from:a.from || 0})), sg:(an.concat(rc, dv).some(q => String(q.html || "").includes("SIG_SRC"))) ? ((S.nw && S.nw.sig) || "") : ""};
 }
 const nwMemBase = () => String(((S.nw && S.nw.portal) || {}).memBase || "2026-12-10");
 function nwPtlGroup(C){
@@ -17509,7 +17557,8 @@ function nwMvInfo(x, d){
   if(!me.ph) ok.push("ไม่มีรูปสมาชิก (แสดงรูปแทน)");
   const rows = [["🧾 ใบเสร็จรายเดือน", me.rc.length + " เดือน" + (me.rc.length ? " · ล่าสุด " + me.rc[me.rc.length - 1].full : ""), live && live.fmt === 2 ? live.rcN : null, me.rc.length],
     ["🎁 ปันผลประจำปี", me.dv.length + " รอบ", live && live.fmt === 2 ? live.dvN : null, me.dv.length],
-    ["🛡 ภาระค้ำประกัน", me.gu ? "ค้ำ " + me.gu.n + " สัญญา · วงเงินกู้รวม " + B(me.gu.amt) + " · หนี้คงเหลือ " + B(me.gu.debt) : "ไม่มี"],
+    ["🛡 ค้ำให้คนอื่น", me.gu ? "ค้ำ " + me.gu.n + " สัญญา · วงเงินกู้รวม " + B(me.gu.amt) + " · หนี้คงเหลือ " + B(me.gu.debt) : "ไม่มี"],
+    ["☂ คนอื่นค้ำให้", me.gb && me.gb.items.length ? "ผู้ค้ำ " + new Set(me.gb.items.map(q => q.no)).size + " คน · หนี้ของตนเอง " + B(me.gb.debt) : "ไม่มี"],
     ["📜 ประกาศคณะกรรมการ", me.an.length + " ฉบับ"], ["📣 ประชาสัมพันธ์", (me.pr || []).length + " เรื่อง"], ["🔔 แจ้งเตือน", (me.nt || []).length + " เรื่อง"],
     ["📊 ตัวเลขกลุ่ม", g.items && g.items.length ? g.items.length + " รายการ" + (g.at ? " · อนุมัติ " + g.at : "") : "ยังไม่อนุมัติให้โชว์"]];
   return {pin, live, warn, ok, rows};
