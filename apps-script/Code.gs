@@ -182,6 +182,7 @@ function rpc_(fn, args){
       case "portalPushOff":    r = portalPushOff(a[0], a[1], a[2]);  break;
       case "memberFormInfo":   r = memberFormInfo();                 break;
       case "memberSubmit":     r = memberSubmit(a[0]);               break;
+      case "siteStats":        r = siteStats();                      break;
       default: throw new Error("ไม่รู้จักคำสั่ง");
     }
     return {r: (r === undefined || r === null) ? "" : r};
@@ -287,7 +288,7 @@ function writeAll_(payload){
     if(!rows.length) rows = [[""]];
     sh.getRange(1, 1, rows.length, 1).setValues(rows);
     stamp_(obj, txt.length);
-    try{ CacheService.getScriptCache().remove("formMembers"); }catch(err){}          // รายชื่อสมาชิกในแบบฟอร์ม/แอป เห็นคนที่เพิ่งเพิ่มทันทีหลังบันทึก
+    try{ CacheService.getScriptCache().removeAll(["formMembers", "siteStats"]); }catch(err){}          // รายชื่อสมาชิกในแบบฟอร์ม/แอป เห็นคนที่เพิ่งเพิ่มทันทีหลังบันทึก
     try{ if(txt !== oldTxt) logSave_(old, obj, txt.length); }catch(err){}
     autoBuild_();
     return txt.length;
@@ -344,6 +345,16 @@ function formMembers_(){
 }
 
 /* ฟังก์ชันสาธารณะ — แบบฟอร์มเรียกโดยไม่ต้องใช้รหัส ส่งออกเฉพาะเลขสมาชิก+ชื่อ */
+/* ฟังก์ชันสาธารณะ — หน้าแรกเว็บไซต์ nk-care.online ใช้แสดงจำนวนสมาชิก · ส่งออกเฉพาะ «จำนวนคน» ไม่มีชื่อ เลขสมาชิก หรือยอดเงิน */
+function siteStats(){
+  var cache = CacheService.getScriptCache(), hit = cache.get("siteStats"); if(hit) return hit;
+  var P = ((readPacked_().nw || {}).people || []).filter(function(x){ return x && !x.out && x.no; });
+  var d = new Date(); d.setFullYear(d.getFullYear() - 1);
+  var from = Utilities.formatDate(d, TZ, "yyyy-MM-dd");
+  var out = JSON.stringify({ok:true, n:P.length, nw:P.filter(function(x){ return String(x.join || "") > from; }).length, at:Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd")});
+  try{ cache.put("siteStats", out, 600); }catch(err){}
+  return out;
+}
 function memberFormInfo(){ return JSON.stringify({members: formMembers_()}); }
 
 function fClean_(v, max){ return String(v == null ? "" : v).replace(/[\u0000-\u001F\u007F]/g, " ").replace(/\s+/g, " ").trim().slice(0, max || 200); }

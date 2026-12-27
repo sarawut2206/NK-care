@@ -10565,7 +10565,7 @@ function nwBookDoc(blank){
       "<b>กู้ยืม + ติดตามหนี้:</b> คำขอกู้ สัญญา ตารางชำระหนี้ หนังสือแจ้งเตือน/ทวงถาม/รับสภาพหนี้",
       "<b>เมนู:</b> แสดงเฉพาะงานที่ใช้ประจำ ส่วนที่ใช้นาน ๆ ครั้งอยู่ในปุ่ม «เมนูอื่น» ของแต่ละกลุ่ม",
       "<b>แอปผู้ดูแลบนมือถือ:</b> ติดตั้งเป็นแอปในมือถือได้ ทำได้ทุกเมนูเหมือนบนคอมพิวเตอร์ ใส่รหัสเชื่อมต่อครั้งเดียวต่อเครื่อง และถ้ามีเครื่องอื่นบันทึกไปก่อน ระบบจะไม่บันทึกทับ",
-    "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
+    "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ คิดเป็นกี่เปอร์เซ็นต์ของจำนวนงวด และเฉลี่ยทุกสัญญา แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
       "<b>ฐานข้อมูลสมาชิก / ทะเบียนคุมผู้ค้ำ / ชุดฟ้องร้อง:</b> ข้อมูลบุคคล OCR บัตร การค้ำ และแฟ้มคดีรายสัญญา",
       "<b>มาตรฐานเอกสาร:</b> A4 ฟอนต์ TH Sarabun New หนังสือ 16 pt สัญญา 14 pt · พิมพ์ได้ทั้งกระดาษ PDF และ Word (ฝังฟอนต์)"])}`;
   const stat = `${head("๖ สถานะการเงินปัจจุบันและคาดการณ์ล่วงหน้า")}
@@ -18498,14 +18498,21 @@ function drawNWRiskPay(){
   const tail = k => Math.max(0, ...now.filter(q => q.N).map(q => q[k] - q.nNow));
   const zero = k => { const m = tail(k); return m ? `หมดเสี่ยงทั้งกลุ่ม ${thPer(pFrom(pNum(R.end) + m))}` : "ไม่มีสัญญาที่เสี่ยง"; };
   const riskA = now.filter(q => !q.okA), riskB = now.filter(q => !q.okB);
+  const pct = (k, N) => N ? Math.round(k / N * 100) : 0;                       // งวดที่พ้นเสี่ยง คิดเป็นกี่ % ของจำนวนงวดทั้งสัญญา
+  const avgOf = (A, k) => { const L = A.filter(q => q.N).map(q => q[k] / q.N * 100);
+    return L.length ? {n:L.length, v:Math.round(L.reduce((t, x) => t + x, 0) / L.length), lo:Math.round(Math.min(...L)), hi:Math.round(Math.max(...L))} : null; };
+  const avA = avgOf(riskA, "kA"), avB = avgOf(riskB, "kB");
+  const avgCell = (a, clr) => a ? `<span class="rk-r"><b style="color:${clr};font-size:24px">${a.v}%<em> ของจำนวนงวด</em></b>
+      <span class="rk-tr"><i style="left:0;width:${a.v}%;background:#F9B48C"></i><i style="left:${a.v}%;width:${100 - a.v}%;background:#7FCB90"></i></span>
+      <small>เฉลี่ยจาก ${a.n} ฉบับที่ยังเสี่ยง · ต่ำสุด ${a.lo}% สูงสุด ${a.hi}%</small></span>` : `<span class="rk-r"><b class="ok">✓ ไม่มีสัญญาที่เสี่ยง</b></span>`;
   const tile = (clr, k, v, sub) => `<div class="rk-t" style="border-color:${clr}"><div class="k" style="color:${clr}">${k}</div><div class="v" style="color:${clr}">${v}</div><div class="s">${sub}</div></div>`;
   const unit = t => ` <small style="font-size:17px;font-weight:400">${t}</small>`;
   const cell = (q, k, ok, none) => {
     if(!q.N) return `<span class="rk-r"><span class="rk-no">ไม่มีตารางผ่อนของสัญญา</span></span>`;
     const a = q.nNow / q.N * 100, b = Math.max(a, k / q.N * 100);
-    return `<span class="rk-r"><b class="${ok ? "ok" : ""}">${ok ? "✓ ไม่เสี่ยงแล้ว" : `งวดที่ ${k}<em> / ${q.N}</em>`}</b>
+    return `<span class="rk-r"><b class="${ok ? "ok" : ""}">${ok ? "✓ ไม่เสี่ยงแล้ว" : `งวดที่ ${k}<em> / ${q.N}</em><span class="rk-pc">${pct(k, q.N)}%</span>`}</b>
       <span class="rk-tr"><i style="left:0;width:${a.toFixed(1)}%;background:#2F74D0"></i><i style="left:${a.toFixed(1)}%;width:${(b - a).toFixed(1)}%;background:#F9B48C"></i><i style="left:${b.toFixed(1)}%;width:${(100 - b).toFixed(1)}%;background:#7FCB90"></i></span>
-      <small>${ok ? (k ? `พ้นมาตั้งแต่งวด ${k}` : "หุ้นคุ้มหนี้ตั้งแต่เริ่มกู้") : `อีก ${k - q.nNow} งวด · ${thPer(atM(q, k))}`}${none ? ` · <i style="color:${RED};font-style:normal">${none}</i>` : ""}</small></span>`; };
+      <small>${ok ? "หุ้นคุ้มหนี้แล้ว" : `อีก ${k - q.nNow} งวด · ${thPer(atM(q, k))}`}${none ? ` · <i style="color:${RED};font-style:normal">${none}</i>` : ""}</small></span>`; };
   const table = q => {
     const T = []; for(let t = 12; t < q.N; t += 12) T.push(t);
     const marks = [...new Set(T.concat([q.nNow, q.kA, q.kB, q.N]).filter(t => t >= 1 && t >= q.nNow))].sort((a, b) => a - b);
@@ -18516,7 +18523,7 @@ function drawNWRiskPay(){
     const names = [...new Set(nwGuPerson(q.x.no, G).inn.filter(g => g.pk === q.prod).map(g => g.nm))];
     const base = +((q.c && q.c.shareM) || 0), extra = Math.max(0, r2(q.sh1 - base));
     const box = (clr, head, lines) => `<div class="rk-bx" style="border-color:${clr}"><b style="color:${clr}">${head}</b>${lines.map(t => `<div>${t}</div>`).join("")}</div>`;
-    const say = (k, ok, sh, bal) => ok ? `<b style="color:${GRN}">ไม่เสี่ยงแล้ว</b> (${k ? "ตั้งแต่งวด " + k : "ตั้งแต่เริ่มกู้"})` : `ผ่อนถึง <b style="color:${GRN}">งวดที่ ${k}</b> (${thPer(atM(q, k))}) หุ้น <b>${B0(sh(k))}</b> ≥ หนี้ <b>${B0(bal(k))}</b>`;
+    const say = (k, ok, sh, bal) => ok ? `<b style="color:${GRN}">ไม่เสี่ยงแล้ว</b> หุ้นคุ้มหนี้แล้ว` : `ผ่อนถึง <b style="color:${GRN}">งวดที่ ${k}</b> = ${pct(k, q.N)}% ของ ${q.N} งวด (${thPer(atM(q, k))}) หุ้น <b>${B0(sh(k))}</b> ≥ หนี้ <b>${B0(bal(k))}</b>`;
     return `<div class="rk-x">${q.N ? `<div class="rk-two">
         ${box(CA, "① เฉพาะหุ้นในสัญญา", [`ส่งงวดละ <b>${B0(q.sh1)}</b> = หุ้น ${B0(base)} + ส่งเพิ่ม ${B0(extra)}`, say(q.kA, q.okA, q.shA, q.balA)])}
         ${box(CB, "② รวมหุ้นที่มีตอนนี้", [`หุ้นที่มี <b>${B0(q.have)}</b> · หนี้ <b style="color:${RED}">${B0(q.debt)}</b> · ยังไม่คุ้ม <b style="color:${OR}">${B0(q.gapB)}</b>`, say(q.kB, q.okB, q.shB, q.balB)])}
@@ -18535,6 +18542,7 @@ function drawNWRiskPay(){
     .rk-n{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#E7EDF9;color:#1F4591;font-weight:700;font-size:14px}
     .rk-nm>b{display:block;font-size:16px;color:#0F2A5C;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-nm small,.rk-r small{display:block;font-size:12.5px;color:${INK2}}
     .rk-r{display:block;padding:0 10px}.rk-r>b{display:block;font-size:18px;color:#191919;white-space:nowrap}.rk-r>b.ok{color:${GRN};font-size:16px}.rk-r em{font-style:normal;font-size:14px;font-weight:400;color:${INK2}}
+    .rk-pc{display:inline-block;margin-left:10px;padding:0 10px;border-radius:999px;background:#FFF0E4;color:#A5460B;font-size:15px;font-weight:700;line-height:1.55}.rk-av{cursor:default;background:#F7F9FD;border:1.5px solid #DCE3F0;border-radius:12px;margin:6px 0 4px;padding:9px}.rk-av .rk-nm small{white-space:normal}
     .rk-tr{display:block;position:relative;height:9px;border-radius:5px;background:#E6EAF2;margin:3px 0;overflow:hidden}.rk-tr i{position:absolute;top:0;bottom:0}.rk-no{font-size:12.5px;color:${INK2}}
     .rk-x{padding:10px 16px 12px 54px;font-size:14.5px}.rk-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rk-bx{border:1.5px solid;border-radius:10px;padding:6px 14px 8px}.rk-bx>b{font-size:16px}
     .rk-tb{width:100%;border-collapse:collapse;margin-top:8px;font-size:13.5px}.rk-tb th{background:#F4F7FD;color:#42517A;padding:3px 8px;text-align:right;font-size:12.5px}.rk-tb td{padding:2px 8px;text-align:right;border-bottom:1px solid #EEF1F8;font-variant-numeric:tabular-nums}.rk-tb th:nth-child(-n+2),.rk-tb td:nth-child(-n+2){text-align:left}.rk-tb td.y{color:${GRN};font-weight:700}.rk-tb td.n{color:${OR};font-weight:700}.rk-tb tr.hit{background:#F1FAF2}
@@ -18551,6 +18559,7 @@ function drawNWRiskPay(){
       <div style="font-size:14px;color:${INK2}">เรียงจากยอดที่หุ้นยังไม่คุ้มมากสุด · กดที่สัญญาเพื่อดูรายละเอียด</div>
       <div class="rk-key"><span><i style="background:#2F74D0"></i>ผ่อนแล้ว</span><span><i style="background:#F9B48C"></i>ยังเสี่ยง</span><span><i style="background:#7FCB90"></i>ไม่เสี่ยง</span></div>
       <div class="rk-l hd"><span></span><span>ผู้กู้ · สัญญา</span><span style="background:#F1ECFA;color:${CA}">① เฉพาะหุ้นในสัญญา</span><span style="background:#E6F4F6;color:${CB}">② รวมหุ้นที่มีตอนนี้</span></div>
+      <div class="rk-l rk-av"><span class="rk-n">⌀</span><span class="rk-nm"><b>เฉลี่ยทุกสัญญา</b><small>ต้องผ่อนถึงกี่ % ของจำนวนงวด จึงไม่เสี่ยง</small></span>${avgCell(avA, CA)}${avgCell(avB, CB)}</div>
       ${L.map(row).join("") || '<p class="hint">ไม่มีสัญญาที่กำลังผ่อน</p>'}</div>
     <div class="card" style="margin:10px 0 0"><div class="rk-h">ยอดที่หุ้นยังไม่คุ้มของทั้งกลุ่มจะลดลง (บาท)</div>
       <table class="rk-yr"><thead><tr><th>เดือน</th><th style="color:${CA}">① เฉพาะสัญญา</th><th style="color:${CB}">② รวมหุ้นที่มี</th></tr></thead><tbody>
