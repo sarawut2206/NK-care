@@ -6673,11 +6673,12 @@ function nwSignPaginate(docs, css){
   const had = document.body.classList.contains("nwprint"), y0 = window.scrollY;
   const stage = document.createElement("div"); stage.className = "nwdoc"; stage.style.cssText = "position:absolute;left:-10000px;top:0;width:170mm;visibility:hidden";
   try{
-    printR.forEach(r => r.media.mediaText = "all"); other.forEach(r => r.media.mediaText = "not all");
+    const fits = m => { const a = m.match(/max-width:\s*(\d+)px/), z = m.match(/min-width:\s*(\d+)px/); return !/screen/.test(m) && !!(a || z) && (!a || 643 <= +a[1]) && (!z || 643 >= +z[1]); };   /* ตอนพิมพ์ ความกว้างหน้า = 170 มม. (ราว 643px) กติกาจอแคบจึงมีผลด้วย */
+    printR.forEach(r => r.media.mediaText = "all"); saved.slice(printR.length).forEach(([r, m]) => r.media.mediaText = fits(m) ? "all" : "not all");
     document.body.classList.add("nwprint"); document.body.appendChild(stage);
     docs.forEach(d => {
       stage.innerHTML = css + '<i style="display:block;height:262mm"></i>';
-      const full = stage.querySelector("i").getBoundingClientRect().height, H = full * 0.985; stage.querySelector("i").remove();
+      const full = stage.querySelector("i").getBoundingClientRect().height, H = full * 0.97; stage.querySelector("i").remove();
       const clones = d.pages.map(p => p.cloneNode(true)); clones.forEach(p => stage.appendChild(p));
       const units = [];
       const walk = (el, pi) => [...el.children].forEach(c => {
@@ -6760,7 +6761,7 @@ function nwSignGuide(c, html){
   const font = 'font-family:"TH Sarabun New","Sarabun",sans-serif;color:#000';
   const css = `<style>.sgf{display:inline-block;border:1.5px solid #000;border-radius:4px;padding:0 5px;margin-right:5px;font-weight:700;background:#FFE58A;-webkit-print-color-adjust:exact;print-color-adjust:exact;white-space:nowrap}
     .sg-t{width:100%;border-collapse:collapse;font-size:10.5px;line-height:1.15}.sg-t th,.sg-t td{border:1px solid #777;padding:1px 5px;vertical-align:middle;text-align:left}.sg-t th{background:#eee}.sg-box{display:inline-block;margin:0 8px 0 0;white-space:nowrap;font-weight:700}.sgp{font-style:normal;font-weight:400;font-size:.85em;color:#333}
-    @media print{@page ${id}c{size:A4 portrait;margin:10mm 16mm}.nwdoc .kpage.kc.${id}c{page:${id}c}
+    @media print{body.nwprint .wrap{max-width:none!important;margin:0!important;padding:0!important}@page ${id}c{size:A4 portrait;margin:10mm 16mm}.nwdoc .kpage.kc.${id}c{page:${id}c}
     ${docs.map((d, i) => `@page ${id}p${i}{size:A4 portrait;margin:15mm 20mm 20mm 20mm;@top-center{content:counter(page);${font};font-size:16pt}@bottom-left{content:"ชุด ${d.k} · ${clean(c.no)}";${font};font-size:12pt}@bottom-right{content:"${d.own ? TT[d.own] + " " : ""}ลงชื่อกำกับ ....................";${font};font-size:14pt}}.nwdoc .kpage.kc.${id}p${i}{page:${id}p${i}}`).join("")}}</style>`;
   docs.forEach((d, i) => d.pages.forEach(p => p.classList.add(id + "p" + i)));
   nwSignPaginate(docs, css);
