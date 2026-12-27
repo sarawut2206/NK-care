@@ -640,7 +640,7 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .ovp .sg-l{min-width:0}.ovp .sg-t{font-size:15pt;font-weight:700}.ovp .sg-c{font-size:13pt;line-height:1.2}
 .ovp .sg-v{font-size:28pt;font-weight:700;line-height:1.05;text-align:right;white-space:nowrap}.ovp .sg-v small{font-size:14pt;font-weight:600}
 .ovp.st2{font-size:14pt}
-.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:6px;padding-bottom:3px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:8px}.ovp.stfit .ov-leg>div{font-size:12.5pt}.ovp.stfit .ov-k2 .ov-kpi{padding:2px 10px 3px}.ovp.stfit .ov-k2 .ov-kv{font-size:25pt}.ovp.stfit .ov-k2 .ov-kc{font-size:13pt;line-height:1.1}.ovp.stfit .ov-h{font-size:14.5pt}.ovp.stfit .ov-sig .ap{margin-top:1mm;padding:2px 6px 3px}.ovp.stfit .ov-sig .ap-k,.ovp.stfit .ov-sig .ap-r{line-height:1.05}.ovp.stfit .ov-dt{font-size:11pt;line-height:1}.ovp.stfit .ov-sig{row-gap:2px}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:4px 0}
+.ovp.stfit{font-size:14.5pt}.ovp.stfit .ov-top{margin-bottom:6px;padding-bottom:3px}.ovp.stfit .ov-top img{height:15mm}.ovp.stfit .ov-kpis{gap:7px;margin-bottom:8px}.ovp.stfit .ov-row,.ovp.stfit>.ov-box{margin-bottom:5px}.ovp.stfit .ov-leg>div{font-size:12.5pt}.ovp.stfit .ov-k2 .ov-kpi{padding:2px 10px 3px}.ovp.stfit .ov-k2 .ov-kv{font-size:25pt}.ovp.stfit .ov-k2 .ov-kc{font-size:13pt;line-height:1.1}.ovp.stfit .ov-h{font-size:14.5pt}.ovp.stfit .ov-sig .ap{margin-top:1mm;padding:2px 6px 3px}.ovp.stfit .ov-sig .ap-k,.ovp.stfit .ov-sig .ap-r{line-height:1.05}.ovp.stfit .ov-dt{font-size:11pt;line-height:1}.ovp.stfit .ov-sig{row-gap:2px}.ovp.stfit .ov-pie{width:30mm}.ovp.stfit .ov-sig{margin-top:4px}.ovp.stfit .ov-foot{margin:2px 0}
 .ovp .st2-say{border:1.5px solid #1B7F5A;background:#F2FAF5;padding:5px 12px 6px;margin-bottom:9px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .ovp .st2-say b{display:block;font-size:17pt;line-height:1.15;color:#0F5A3E}.ovp .st2-say span{font-size:14pt}
 .ovp .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:9px}
@@ -8972,14 +8972,15 @@ function nwPayoff(x, k, d){
 const nwFeeSplit = (total, w) => { const sw = w.reduce((u, v) => u + v, 0), out = []; let left = r2(total); w.forEach((v, i) => { const q = i === w.length - 1 ? left : r2(total * (sw > 0 ? v / sw : 1 / w.length)); out.push(q); left = r2(left - q); }); return out; };
 function nwPayoffSave(x, o, intNow, d, extra){                                   // คืนรายการ {no, p, amt} ที่ลงรับ
   const a = nwAcct(x, o.k), adds = []; let left = o.debt;
-  const put = (p, int, pri, last) => { const amt = r2(int + pri); if(!(amt > 0.005)) return;
+  const put = (p, int, pri, last, early) => { const amt = r2(int + pri); if(!(amt > 0.005)) return;
     let r = NW.row(x.no, p, o.k);
     if(r && !r.exp && (num(r.m) > 0.005 || nwSh(r) > 0.005)){ r.m = r2(num(r.m) + amt); r.int = r2(num(r.int) + int); r.pri = r2(num(r.pri) + pri); r.d = d; delete r.full; r.ts = Date.now(); }
     else r = NW.set(x.no, p, o.k, {m:amt, int, pri, sh:"", shx:"", sv:"", bal:"", full:"", d, note:"ปิดหนี้"});
     if(last) r.bal = 0;
+    if(early > 0) r.early = r2((+r.early || 0) + early);
     adds.push({no:x.no, p, amt}); };
   o.arr.forEach(u => { const pri = r2(Math.min(u.pri, left)); left = r2(left - pri); put(u.p, u.int, pri, false); });
-  put(o.P, r2(intNow + (extra || 0)), left, true);                   // extra = ดอกเบี้ยปิดก่อนกำหนด (นับเป็นดอกเบี้ยที่ชำระ → เข้าเฉลี่ยคืนตอนปันผล)
+  put(o.P, r2(intNow + (extra || 0)), left, true, extra || 0);                   // extra = ดอกเบี้ยปิดก่อนกำหนด (นับเป็นดอกเบี้ยที่ชำระ → เข้าเฉลี่ยคืนตอนปันผล)
   NW.rowsAll(a).filter(r => r.exp && pNum(r.p) > pNum(o.P)).forEach(r => NW.drop(x.no, r.p, o.k));   // ตารางล่วงหน้าหลังปิดหนี้ไม่ใช้แล้ว
   return adds;
 }
@@ -10284,11 +10285,31 @@ function ovCmp(v1, v2, l1, l2){
 }
 const ovDelta = (d, p) => `${d >= 0 ? "เพิ่มขึ้น" : "ลดลง"} ${B0(Math.abs(d))} บาท (ร้อยละ ${Math.abs(p).toFixed(1)})`;
 /* กราฟแท่งรายเดือนแบบแคบ (ใช้ในใบสรุปสถานะ ๑ หน้า) — แท่งเดือนล่าสุดสีเข้ม เดือนก่อนหน้าสีอ่อน ตัวเลขเป็นบาทบนแท่ง */
+/* ดอกเบี้ยส่วนที่ได้เพิ่มจากการปิดหนี้ก่อนกำหนด แยกรายงวด — รายการใหม่มีค่า early กำกับ · รายการเดิมคิดจาก ดอกเบี้ยที่รับ − ดอกเบี้ยปกติ ๑ งวดของหนี้ที่ปิด */
+function nwEarlyByP(){
+  const G = {}, out = {};
+  (S.nw.rows || []).forEach(r => { if(r.exp) return; (G[r.no + "|" + r.prod] = G[r.no + "|" + r.prod] || []).push(r); });
+  Object.values(G).forEach(L => { L.sort((a, b) => pNum(a.p) - pNum(b.p)); let bal = 0, pri = 0;
+    L.forEach(r => {
+      let e = +r.early || 0;
+      if(!(e > 0) && has(r.bal) && +r.bal <= 0.005 && bal > 0.005 && Math.abs((+r.pri || 0) - bal) < 1 && +r.pri > pri * 2) e = r2((+r.int || 0) - r2(bal * RATE));
+      if(e > 1) out[r.p] = r2((out[r.p] || 0) + Math.min(e, +r.int || 0));
+      if(has(r.bal)) bal = +r.bal; if(+r.pri > 0.005) pri = +r.pri;
+    }); });
+  return out;
+}
 function ovMonthBars(list, partial){
-  const W = 320, H = 158, T = 32, Bt = 22, L = 4, d = 8, n = list.length; if(!n) return "";
-  const mx = Math.max(...list.map(t => t.int), 1), bw = (W - L * 2 - d) / n, base = H - Bt;
-  return ov3Svg(W, H, "กราฟรายได้ดอกเบี้ยรายเดือน", ov3Floor(L, W - L, base, d) + list.map((t, i) => { const on = i === n - 1, h = (H - T - Bt) * t.int / mx, w = bw * 0.62, x = L + bw * i + bw * 0.16, y = base - h, part = on && partial;
-    return ov3Bar(x, y, w, h, d, on && !partial ? OV3.orange : OV3.green, part) + ov3Tx(x + w / 2 + d / 2, y - d - 4, B0(t.int), 18, true) + ov3Tx(x + w / 2, H - 4, thMS(t.p), 17, on); }).join(""));
+  const W = 320, T = 32, Bt = 22, L = 4, d = 8, n = list.length; if(!n) return "";
+  const anyE = list.some(t => t.early > 0), H = anyE ? 118 : 158, mx = Math.max(...list.map(t => t.int), 1), bw = (W - L * 2 - d) / n, base = H - Bt;   // มีแถบคำอธิบายสี → ย่อกราฟลงให้สรุปยังพอดี ๑ หน้า
+  const key = (x, c) => `<rect x="${x}" y="${H + 5}" width="11" height="11" rx="2" fill="${c}"/>`;
+  return ov3Svg(W, anyE ? H + 20 : H, "กราฟรายได้ดอกเบี้ยรายเดือน แยกส่วนที่มาจากการปิดหนี้ก่อนกำหนด", ov3Floor(L, W - L, base, d) + list.map((t, i) => { const on = i === n - 1, h = (H - T - Bt) * t.int / mx, w = bw * 0.72, x = L + bw * i + bw * 0.1, y = base - h, part = on && partial;
+    const e = Math.min(t.early || 0, t.int), he = e > 0 ? (H - T - Bt) * e / mx : 0, hn = h - he;
+    let g = ov3Bar(x, base - hn, w, hn, d, OV3.green, part);
+    if(he > 0){ g += ov3Bar(x, y, w, he, d, OV3.orange);
+      if(he >= 13) g += ov3Tx(x + w / 2, y + he / 2 + 5, "+" + B0(e), 15, true, "#fff");
+      if(hn >= 16) g += ov3Tx(x + w / 2, base - hn / 2 + 5, B0(t.int - e), 15, true, "#fff"); }
+    return g + ov3Tx(x + w / 2 + d / 2, y - d - 4, B0(t.int), 18, true) + ov3Tx(x + w / 2, H - 4, thMS(t.p), 17, on); }).join("")
+    + (anyE ? key(16, OV3.green[0]) + ov3Tx(66, H + 15, "ดอกเบี้ยปกติ", 16, true) + key(118, OV3.orange[0]) + ov3Tx(224, H + 15, "เพิ่มจากปิดหนี้ก่อนกำหนด (" + (has(S.nw.eaPct) ? +S.nw.eaPct : 50) + "%)", 16, true) : ""));
 }
 /* ---------- สรุปรายเดือน ๑ หน้า A4 — เลือกเดือนแล้วพิมพ์ ---------- */
 function ovMonthAgg(D, p){
@@ -10400,10 +10421,11 @@ function nwStatusDoc(){
     kpi("รายได้ดอกเบี้ยสะสม", `${tM(O.int69)} ${U("บาท")}`, lflPct === null ? `เฉลี่ยเดือนละ ${tM(avg69)} บาท` : `${tri(lflPct)} ${lflPct >= 0 ? "+" : "−"}${pc(lflPct)}% จากช่วงเดียวกันของปีก่อน<div class="ov-kn">เฉลี่ยเดือนละ ${tM(avg69)} บาท</div>`, "#1B7F5A", "trend"),
     kpi("สถานะสมาชิกและการชำระเงิน", `${O.n} ${U("คน")}`, `ผู้กู้ชำระปกติ <b>${O.okP}</b>${O.arrP > 0 ? ` · อยู่ระหว่างติดตาม <b>${O.arrP}</b>` : ""}${O.rsP > 0 ? ` · อยู่ระหว่างปรับโครงสร้างหนี้ <b>${O.rsP}</b>` : ""} · ผู้ฝาก <b>${O.nSave}</b>`, "#6B4FA0", "users")].join("");
   const mInt = D.tot.filter(t => pNum(t.p) <= pNum(D.end)).slice(-6), mCur = mInt[mInt.length - 1], mPrev = mInt.length > 1 ? mInt[mInt.length - 2] : null;
-  const mD = mCur && mPrev ? r2(mCur.int - mPrev.int) : 0, mP = mPrev && mPrev.int > 0 ? mD / mPrev.int * 100 : 0;
+  const EI = nwEarlyByP(), mBars = mInt.map(t => Object.assign({}, t, {early:EI[t.p] || 0})), eL = mBars.filter(t => t.early > 0).slice(-1)[0];
+  const nCur = mCur ? r2(mCur.int - (EI[mCur.p] || 0)) : 0, nPrev = mPrev ? r2(mPrev.int - (EI[mPrev.p] || 0)) : 0, mD = mCur && mPrev ? r2(nCur - nPrev) : 0, mP = nPrev > 0 ? mD / nPrev * 100 : 0;
   const mPart = MA.loanNone > 0, nB = MA.loanPay + MA.loanNone;   // เดือนล่าสุดยังมีผู้กู้ที่ยังไม่ชำระ = ยังไม่ครบเดือน
-  const intBox = `<div class="ov-box"><div class="ov-h">${ovIco("trend", "#0F8A58", 22)}รายได้ดอกเบี้ยรายเดือน (บาท)</div>${ovMonthBars(mInt, mPart)}
-        <div class="ov-dl">${mPart ? `${mm(mCur.p)} นับเฉพาะที่ชำระแล้ว (ผู้กู้ ${MA.loanPay}/${nB} คน) · ยังไม่ครบเดือน` : mPrev ? `${mm(mCur.p)}${mD >= 0 ? " เพิ่มขึ้น " : " ลดลง "}${B0(Math.abs(mD))} บาท (ร้อยละ ${Math.abs(mP).toFixed(1)}) จาก${mm(mPrev.p)}` : ""}</div></div>`;
+  const intBox = `<div class="ov-box"><div class="ov-h">${ovIco("trend", "#0F8A58", 22)}รายได้ดอกเบี้ยรายเดือน (บาท)</div>${ovMonthBars(mBars, mPart)}
+        <div class="ov-dl">${mPart ? `${mm(mCur.p)} นับเฉพาะที่ชำระแล้ว (ผู้กู้ ${MA.loanPay}/${nB} คน) · ยังไม่ครบเดือน` : mPrev ? `${mm(mCur.p)}${eL && eL.p === mPrev.p ? " ดอกเบี้ยปกติ" : ""}${mD >= 0 ? " เพิ่มขึ้น " : " ลดลง "}${B0(Math.abs(mD))} บาท (ร้อยละ ${Math.abs(mP).toFixed(1)}) จาก${mm(mPrev.p)}` : ""}${eL ? `<br>${mm(eL.p)} มีการปิดหนี้ก่อนกำหนด ได้ดอกเบี้ยเพิ่ม <b>${B0(eL.early)}</b> บาท` : ""}</div></div>`;
   return `<div class="ovp stfit">
     <div class="ov-top"><img src="${NW_LOGO}" alt="กบข.นข."><div class="ov-hd"><div class="ov-org">${ORGF} (กบข.นข.)</div>
       <div class="ov-title">สรุปสถานะความมั่นคง กบข.นข.</div><div class="ov-t2">ประจำเดือน${pl} พ.ศ. ${yr} · สมาชิก ${O.n} คน</div></div></div>
