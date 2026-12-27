@@ -3993,7 +3993,7 @@ const nwxSave = (blob, name) => { const a = document.createElement("a"); a.href 
 const nwxName = s => String(s || "เอกสาร").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80) || "เอกสาร";
 
 /* เวทีซ่อน — จัดหน้าแบบ A4 เหมือนตอนพิมพ์ */
-function nwxStage(html, png){
+function nwxStage(html, png, keepPg){
   if(!document.getElementById("nwx_css")){ const st = document.createElement("style"); st.id = "nwx_css";
     st.textContent = `.nwstage{position:fixed;left:-12000px;top:0;width:210mm;background:#fff;display:block!important}
       .nwstage>*{box-sizing:border-box;margin:0!important;border-radius:0!important;box-shadow:none!important;background:#fff}
@@ -4010,7 +4010,7 @@ function nwxStage(html, png){
       .nwstage>.receipt{padding:0 6mm 0 16mm!important}.nwstage>.ovp{padding-left:16mm;padding-right:6mm}
       .nwstage>.receipt.nwrc,.nwstage>.ovp{min-height:297mm}
       .nwstage .ovp .ov-stack span{color:#fff!important}`; document.head.appendChild(st); }
-  const d = document.createElement("div"); d.className = "nwdoc nwstage" + (png ? " nwpngst" : ""); d.innerHTML = nwxFit(html); d.querySelectorAll(".sgp").forEach(e => e.remove()); document.body.appendChild(d); return d;   /* เลขหน้าใช้กับการพิมพ์เท่านั้น */
+  const d = document.createElement("div"); d.className = "nwdoc nwstage" + (png ? " nwpngst" : ""); d.innerHTML = nwxFit(html); if(!keepPg) d.querySelectorAll(".sgp").forEach(e => e.remove()); document.body.appendChild(d); return d;   /* เลขหน้าใช้กับการพิมพ์เท่านั้น */
 }
 
 /* ---------- รูปภาพ ---------- */
@@ -6448,14 +6448,34 @@ function nwViewDoc(html, title){
     #nw_view .nwstage{position:static;width:auto;background:transparent}
     #nw_view .nwstage.nwpngst>.kpage{zoom:1.808;margin:0 auto 9px auto!important;box-shadow:0 1px 8px rgba(0,0,0,.35)!important}
     #nw_view .nwstage.nwpngst>.kpage.kc,#nw_view .nwstage.nwpngst>.kpage.kd,#nw_view .nwstage.nwpngst>.kpage.kl{zoom:1.58}
+    #nw_view .nwsh{display:block;text-align:center;border-top:1.5px dashed #7A8496;margin:10px 0 6px;line-height:1}#nw_view tr.nwsh{display:table-row;border:0}#nw_view tr.nwsh td{border:0;border-top:1.5px dashed #7A8496;text-align:center;padding:0;background:#fff}
+    #nw_view .nwsh span{display:inline-block;background:#1F3A68;color:#fff!important;-webkit-text-fill-color:#fff;font-weight:700;font-size:11px;padding:2px 12px;border-radius:0 0 6px 6px}
+    #nw_view .sg-box[data-go]{cursor:pointer;text-decoration:underline;text-underline-offset:2px}#nw_view .sg-box[data-go]:hover{background:#FFE58A}#nw_view b.sgf.hit{outline:3px solid #E4572E;outline-offset:2px}
     @media print{#nw_view{display:none!important}}</style>
-    <div class="vh"><b>${esc(title)}${html.indexOf('class="sgp"') >= 0 ? ' <span class="hint" style="font-weight:400">· เลขหน้าในใบนำทางจะขึ้นเมื่อสั่งพิมพ์</span>' : ""}</b><button id="nwv_p">🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="nwv_w">Word</button><button class="ghost" id="nwv_x">✕ ปิด</button></div><div class="vb"></div>`;
+    <div class="vh"><b>${esc(title)}${html.indexOf('class="sgp"') >= 0 ? ' <span class="hint" style="font-weight:400">· กดรหัสเซ็น (เช่น ก1) เพื่อไปจุดนั้น · แถบ «หน้า» ตรงกับเลขหัวกระดาษตอนพิมพ์</span>' : ""}</b><button id="nwv_p">🖨 พิมพ์ / บันทึก PDF</button><button class="ghost" id="nwv_w">Word</button><button class="ghost" id="nwv_x">✕ ปิด</button></div><div class="vb"></div>`;
   document.body.appendChild(v);
-  v.querySelector(".vb").appendChild(nwxStage(html, true));
+  const st = nwxStage(html, true, true); v.querySelector(".vb").appendChild(st); nwViewPages(st);
   $("nwv_x").onclick = nwViewClose;
   $("nwv_p").onclick = () => nwPrint(html, title);
   $("nwv_w").onclick = () => nwxRun("Word", () => nwxDocx(html, title));
   document.addEventListener("keydown", nwViewKey);
+}
+/* หน้าดูบนจอ: ใส่แถบ «หน้า n» ตรงจุดที่ตอนพิมพ์จะขึ้นแผ่นใหม่ และให้กดรหัสเซ็นในใบนำทางเพื่อเลื่อนไปจุดนั้น */
+function nwViewPages(st){
+  const cv = st.querySelector(".kpage[data-sgn]"); if(!cv) return;
+  let n = 0;
+  const bar = () => { const m = document.createElement("div"); m.className = "nwsh"; m.innerHTML = `<span>หน้า ${n}</span>`; return m; };
+  [...st.querySelectorAll(":scope > .kpage")].forEach(p => {
+    const cuts = [...p.querySelectorAll("*")].filter(e => e.style.breakBefore === "page");
+    if(p === cv || p.classList.contains("k1")){ n++; p.prepend(bar()); }
+    cuts.forEach(e => { n++;
+      if(e.tagName === "TR"){ const tr = document.createElement("tr"), td = document.createElement("td"); tr.className = "nwsh";
+        td.colSpan = [...e.cells].reduce((u, c) => u + c.colSpan, 0) || 1; td.innerHTML = `<span>หน้า ${n}</span>`; tr.appendChild(td); e.before(tr); }
+      else e.before(bar()); });
+  });
+  cv.querySelectorAll(".sg-box").forEach(b => { const m = b.textContent.match(/☐\s*([ก-ฮ]\d+)/); if(!m) return; b.dataset.go = m[1]; b.title = "กดเพื่อไปจุดเซ็น " + m[1];
+    b.onclick = () => { const f = [...st.querySelectorAll("b.sgf")].find(x => !cv.contains(x) && x.textContent.trim() === "✍ " + m[1]); if(!f) return;
+      st.querySelectorAll("b.sgf.hit").forEach(x => x.classList.remove("hit")); f.classList.add("hit"); f.scrollIntoView({block:"center"}); }; });
 }
 function nwConViewBind(el){
   el.querySelectorAll("[data-cvw]").forEach(b => b.onclick = () => {
