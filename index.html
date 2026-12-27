@@ -18218,58 +18218,39 @@ function drawNWRiskPay(){
   const el = $("tab64"); if(!el) return;
   if(tab !== 64){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("ติดตามความเสี่ยงการผ่อนชำระ"); bindNwImport(); return; }
-  const R = nwRiskPayData(72), f = S.rkp || "risk", pl = i => i === 0 ? R.end : R.months[i - 1];
-  const now = R.rows.filter(r => r.dbt0 > 0.005), risk = now.filter(r => r.gap0 > 0.005), okR = now.filter(r => r.gap0 <= 0.005);
-  const exp0 = R.expo[0], debt0 = R.debtT[0], covAmt = Math.max(0, r2(debt0 - exp0)), pU = debt0 > 0 ? exp0 / debt0 * 100 : 0, pC = 100 - pU;
-  const halfI = R.expo.findIndex(v => v <= exp0 / 2), zeroTxt = R.zeroAt < 0 ? "เกิน 72 เดือน" : R.zeroAt === 0 ? "ตอนนี้" : thPer(pl(R.zeroAt)), halfTxt = halfI > 0 ? thPer(pl(halfI)) : "";
-  const C1 = "#257de0", C1L = "#BCD7F6", C2 = "#F47230", C2L = "#F9C4A6", INK = "#191919", INK2 = "#666666";
-  const ICON = {ok:'<path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17.2v.1"/>', half:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
-  const ic = (k, clr) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="${clr}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${ICON[k]}</svg>`;
-  const lvOf = r => { const c = r.dbt0 > 0 ? r.sh0 / r.dbt0 * 100 : 100; return c >= 100 ? {k:"ok", t:"ปลอดภัยแล้ว", clr:"#0AAC23", ic:"ok"} : c >= 50 ? {k:"mid", t:"เกือบคุ้ม", clr:"#FBB315", ic:"half"} : c >= 20 ? {k:"hi", t:"ยังเสี่ยง", clr:"#F18A59", ic:"warn"} : {k:"crit", t:"เสี่ยงสูง", clr:"#DC3C3D", ic:"warn"}; };
-  const seg = (a, b) => `<div style="display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;background:#fff"><i style="display:block;width:${a.toFixed(2)}%;background:${C1};border-radius:4px 0 0 4px"></i><i style="display:block;width:${b.toFixed(2)}%;background:${C2};border-radius:0 4px 4px 0"></i></div>`;
-  const nB = Math.min(R.H, Math.max(R.lastPos + 3, 12), 48) + 1, bars = R.expo.slice(0, nB), mx = Math.max(1, ...bars), W = 1000, Hh = 210, T = 34, Bt = 28, PX = 40, bw = (W - PX * 2) / nB;
-  const tag = (i, v, txt, anc) => { const x = PX + bw * i + bw * 0.5, y = Hh - Bt - (Hh - T - Bt) * v / mx; return `<text x="${x.toFixed(1)}" y="${(y - 18).toFixed(1)}" text-anchor="${anc}" font-size="15" font-weight="700" fill="${INK}">${txt}</text><text x="${x.toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="${anc}" font-size="13" fill="${INK2}">${B0(v)} บาท</text>`; };
-  const svg = `<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="ส่วนที่หุ้นยังไม่คุ้มหนี้ของทั้งกลุ่ม แต่ละเดือน" id="rk_svg"><line x1="${PX - 6}" x2="${W - PX + 6}" y1="${Hh - Bt}" y2="${Hh - Bt}" stroke="#C9D3E8" stroke-width="1"/>
-    ${bars.map((v, i) => { const h = (Hh - T - Bt) * v / mx, x = PX + bw * i + bw * 0.16, w = bw * 0.68, y = Hh - Bt - h;
-      return `<rect data-rk="${thPer(pl(i))} · ${B0(v)} บาท" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(h, v > 0 ? 1 : 0).toFixed(1)}" rx="3" fill="${i === 0 ? C2 : C2L}"/><rect data-rk="${thPer(pl(i))} · ${B0(v)} บาท" x="${(PX + bw * i).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${Hh - Bt}" fill="transparent"/>
-      ${i % 6 === 0 ? `<text x="${(x + w / 2).toFixed(1)}" y="${Hh - 9}" text-anchor="middle" font-size="13" fill="${INK2}">${thMS(pl(i))}</text>` : ""}`; }).join("")}
-    ${tag(0, bars[0], "ตอนนี้", "start")}${halfI > 0 && halfI < nB ? tag(halfI, bars[halfI], "ลดเหลือครึ่งหนึ่ง", "middle") : ""}</svg>`;
-  const list = f === "ok" ? okR : f === "all" ? R.rows : risk, srt = list.slice().sort((u, v) => v.gap0 - u.gap0 || v.maxGap - u.maxGap || String(u.x.no).localeCompare(String(v.x.no)));
-  const lim = S.rkAll ? srt.length : 6, shown = srt.slice(0, lim);
-  const tb = (k, t, n) => `<button class="${f === k ? "" : "ghost"} sm" data-rkp="${k}">${t} · ${n}</button>`;
-  const conTxt = r => r.cons.map(q => `<span class="rk-chip">${q.prod} · ${q.N ? (q.nNow < 1 ? "ยังไม่ถึงงวดแรก" : `ผ่อนแล้ว ${q.nNow} จาก ${q.N} งวด`) : "ไม่มีสัญญา"}</span>`).join("");
-  const when = r => { if(r.gap0 <= 0.005) return r.cross > 0 ? `มีสัญญาใหม่ จะคุ้มอีกครั้ง ${thPer(r.crossP)}` : "หุ้นมากกว่าหนี้คงเหลือแล้ว ถ้าหยุดจ่ายก็ใช้หุ้นหักหนี้ได้ครบ";
-    if(r.cross < 0) return "หุ้นยังไม่คุ้มหนี้ภายใน 72 เดือน"; const m = r.main;
-    return `หุ้นจะคุ้มหนี้ <b>${thPer(r.crossP)}</b>${m && m.N && r.nCross > 0 ? ` · งวดที่ ${Math.min(r.nCross, m.N)} จาก ${m.N}` : ""} · อีก ${r.cross} เดือน`; };
-  const row = r => { const L = lvOf(r), pc = r.dbt0 > 0 ? Math.min(100, r.sh0 / r.dbt0 * 100) : 100;
-    return `<div class="rk-row"><div class="rk-top"><div class="rk-nm"><span class="no">${esc(r.x.no)}</span><b>${esc(r.x.name)}</b></div><span class="rk-pill">${ic(L.ic, L.clr)}${L.t}</span></div>
-      <div class="rk-chips">${conTxt(r)}</div>${seg(pc, 100 - pc)}
-      <div class="rk-cap"><span><i class="rk-dot" style="background:${C1}"></i>หุ้นคุ้มแล้ว <b>${pc.toFixed(0)}%</b> ของหนี้</span>${r.gap0 > 0.005 ? `<span><i class="rk-dot" style="background:${C2}"></i>ยังไม่คุ้ม <b>${B0(r.gap0)}</b> บาท</span>` : ""}</div>
-      <div class="rk-when">${when(r)}</div><div class="rk-sm">หนี้คงเหลือ ${B0(r.dbt0)} · หุ้นสะสม ${B0(r.sh0)}${r.paidPri > 0 ? ` · ผ่อนต้นแล้ว ${B0(r.paidPri)}` : ""} บาท</div></div>`; };
-  const css = `<style>.rk-row{padding:9px 4px;border-top:1px solid #E6EBF5}.rk-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}.rk-nm{font-size:16px}.rk-nm .no{margin-right:6px}.rk-pill{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;color:${INK};border:1px solid #D7DFEE;border-radius:999px;padding:2px 10px 2px 8px;background:#fff}.rk-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.rk-chip{font-size:12.5px;color:${INK2};background:#F2F5FB;border-radius:6px;padding:1px 8px}.rk-cap{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:${INK};margin-top:5px}.rk-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.rk-when{font-size:14px;color:${INK};margin-top:2px}.rk-sm{font-size:12.5px;color:${INK2};margin-top:2px}.rk-fact{flex:1 1 150px;min-width:0;border-radius:10px;background:#F5F8FD;padding:8px 12px}.rk-fact .k{font-size:12.5px;color:${INK2}}.rk-fact .v{font-size:22px;font-weight:700;color:${INK};line-height:1.25}.rk-fact small{font-size:13px;font-weight:400;color:${INK2}}</style>`;
-  el.innerHTML = `${css}<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ ติดตามความเสี่ยงการผ่อนชำระ</span>
-      <details class="bk-help" style="margin:0"><summary>ℹ️ อ่านยังไง</summary><div class="hint" style="max-width:560px">ผู้กู้ผ่อนไป หนี้คงเหลือลดลง ขณะที่หุ้นสะสมเพิ่มขึ้นทุกเดือน ถึงจุดหนึ่ง <b>หุ้นจะมากกว่าหนี้คงเหลือ</b> ตอนนั้นถ้าผู้กู้หยุดจ่าย ก็ใช้หุ้นหักหนี้ได้ครบ · หุ้นเป็นกองเดียวทุกสัญญา เทียบกับหนี้รวมทุกสัญญาของคนนั้น · ไปข้างหน้าใช้ตารางผ่อนและหุ้นที่ลงไว้ในระบบ · ไม่นับผู้ค้ำ และสมมติว่าหุ้นนำมาหักหนี้ได้จริง</div></details></div>
-    <div class="card"><div style="font-size:15px;color:${INK2}">ถ้าผู้กู้ทุกคนหยุดจ่ายวันนี้ กบข.นข. จะเสียเงินต้นประมาณ</div>
-      <div style="font-size:52px;font-weight:700;color:${INK};line-height:1.15">${B0(exp0)} <span style="font-size:20px;font-weight:400;color:${INK2}">บาท</span></div>
-      <div style="font-size:15px;color:${INK};margin:2px 0 12px">จากเงินกู้ที่ผู้กู้ค้างอยู่ ${B0(debt0)} บาท · หุ้นคุ้มแล้ว ${pC.toFixed(0)}% ที่เหลือยังไม่คุ้ม</div>
-      <div style="display:flex;gap:3px;height:28px" role="img" aria-label="หุ้นคุ้มแล้ว ${pC.toFixed(0)} เปอร์เซ็นต์ ยังไม่คุ้ม ${pU.toFixed(0)} เปอร์เซ็นต์"><div style="width:${pC.toFixed(2)}%;background:${C1};border-radius:4px;color:#fff;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;overflow:hidden;white-space:nowrap">${pC >= 12 ? pC.toFixed(0) + "%" : ""}</div><div style="width:${pU.toFixed(2)}%;background:${C2};border-radius:4px;color:#191919;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;overflow:hidden;white-space:nowrap">${pU >= 12 ? pU.toFixed(0) + "%" : ""}</div></div>
-      <div class="rk-cap" style="margin-top:6px"><span><i class="rk-dot" style="background:${C1}"></i>หุ้นคุ้มแล้ว ${B0(covAmt)} บาท</span><span><i class="rk-dot" style="background:${C2}"></i>ยังไม่คุ้ม ${B0(exp0)} บาท</span></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <div class="rk-fact"><div class="k">ปลอดภัยแล้ว</div><div class="v">${okR.length} <small>จาก ${now.length} คน</small></div></div>
-        <div class="rk-fact"><div class="k">ยังมีส่วนเสี่ยง</div><div class="v">${risk.length} <small>คน</small></div></div>
-        <div class="rk-fact"><div class="k">ความเสี่ยงเหลือครึ่งหนึ่ง</div><div class="v" style="font-size:19px">${halfTxt || "—"}</div></div>
-        <div class="rk-fact"><div class="k">ปลอดภัยทั้งกลุ่ม</div><div class="v" style="font-size:19px">${zeroTxt}</div></div></div></div>
-    <div class="card" style="margin-top:10px"><div class="ds-ttl" style="margin:0 0 2px">ความเสี่ยงของทั้งกลุ่มจะลดลงอย่างไร</div>
-      <p class="hint" style="margin:0 0 4px">${halfTxt ? `ครึ่งหนึ่งของความเสี่ยงหมดไปใน <b>${halfTxt}</b> และ` : ""}${R.zeroAt > 0 ? ` เป็นศูนย์ใน <b>${zeroTxt}</b>` : R.zeroAt < 0 ? " ยังไม่เป็นศูนย์ภายใน 72 เดือน" : ""} · ตามสัญญาที่มีในระบบ</p>
-      <div id="rk_rd" class="hint" style="margin:0 0 2px;min-height:20px;color:${INK}">แตะหรือเอาเมาส์ชี้ที่แท่ง เพื่อดูเดือนและยอด</div>${svg}</div>
-    <div class="card" style="margin-top:10px"><div class="bar" style="margin:0 0 4px;flex-wrap:wrap"><div class="ds-ttl" style="margin:0">รายคน</div>
-      <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">${tb("risk", "ยังมีส่วนเสี่ยง", risk.length)}${tb("ok", "ปลอดภัยแล้ว", okR.length)}${tb("all", "ทั้งหมด", R.rows.length)}</span></div>
-      ${shown.map(row).join("") || '<p class="hint">ไม่มีรายการในหมวดนี้</p>'}
-      ${srt.length > 6 ? `<div style="text-align:center;margin-top:8px"><button class="ghost sm" id="rk_more">${S.rkAll ? "แสดงน้อยลง" : `ดูทั้งหมด ${srt.length} คน`}</button></div>` : ""}
-      <p class="hint" style="margin:10px 0 0">ตัวเลขจากทะเบียน ณ ${thPer(R.end)} · เรียงจากส่วนที่ยังไม่คุ้มมากไปน้อย</p></div></div>`;
-  el.querySelectorAll("[data-rkp]").forEach(b => b.onclick = () => { S.rkp = b.dataset.rkp; S.rkAll = false; const y = window.scrollY; drawNWRiskPay(); window.scrollTo(0, y); });
-  if($("rk_more")) $("rk_more").onclick = () => { S.rkAll = !S.rkAll; const y = window.scrollY; drawNWRiskPay(); window.scrollTo(0, y); };
-  el.querySelectorAll("[data-rk]").forEach(r => { const h = () => { $("rk_rd").innerHTML = "<b>" + esc(r.dataset.rk) + "</b>"; }; r.addEventListener("mouseover", h); r.addEventListener("click", h); });
+  /* อ่านให้จบใน 10 วินาที: ตัวเลข 3 ตัว · ใครเสี่ยงมากสุด (แถบเดียวต่อคน) · จะลดลงปีไหน · รายละเอียดซ่อนไว้ กดชื่อจึงแสดง */
+  const R = nwRiskPayData(72), pl = i => i === 0 ? R.end : R.months[i - 1];
+  const now = R.rows.filter(r => r.dbt0 > 0.005), risk = now.filter(r => r.gap0 > 0.005).sort((u, v) => v.gap0 - u.gap0), okR = now.filter(r => r.gap0 <= 0.005);
+  const exp0 = R.expo[0], debt0 = R.debtT[0], mxG = Math.max(1, ...risk.map(r => r.gap0)), TOP = 5;
+  const topPct = exp0 > 0 ? risk.slice(0, TOP).reduce((t, r) => t + r.gap0, 0) / exp0 * 100 : 0;
+  const zeroTxt = R.zeroAt < 0 ? "เกิน 6 ปี" : R.zeroAt === 0 ? "ตอนนี้" : thPer(pl(R.zeroAt));
+  const zeroSub = R.zeroAt > 0 ? `อีก ${Math.floor(R.zeroAt / 12) ? Math.floor(R.zeroAt / 12) + " ปี " : ""}${R.zeroAt % 12 ? R.zeroAt % 12 + " เดือน" : ""}` : "";
+  const yrs = [0, 12, 24, 36, 48, 60].filter(i => i === 0 || (i < R.expo.length && R.expo[i] > 0.5));
+  const OR = "#F47230", ORD = "#C4570F", INK = "#191919", INK2 = "#5F6670";
+  const tile = (k, v, sub, clr) => `<div class="rk-t"><div class="k">${k}</div><div class="v" style="color:${clr || INK}">${v}</div><div class="s">${sub}</div></div>`;
+  const conTxt = r => r.cons.map(q => `${q.prod} ${q.N ? (q.nNow < 1 ? "ยังไม่ถึงงวดแรก" : `ผ่อนแล้ว ${q.nNow}/${q.N} งวด`) : "ไม่มีสัญญา"}`).join(" · ");
+  const row = (r, i) => `<details class="rk-d"><summary class="rk-l"><span class="nm">${esc(r.x.name)}</span><span class="tr"><i style="width:${(r.gap0 / mxG * 100).toFixed(1)}%;background:${i < TOP ? ORD : "#F5A97C"}"></i></span><b class="am">${B0(r.gap0)}</b><span class="rk-w">${r.cross < 0 ? "เกิน 6 ปี" : thPer(r.crossP)}</span></summary>
+    <div class="rk-x">เลขที่ ${esc(r.x.no)} · หนี้คงเหลือ ${B0(r.dbt0)} − หุ้นสะสม ${B0(r.sh0)} = ยังไม่คุ้ม ${B0(r.gap0)} บาท<br>${conTxt(r)}</div></details>`;
+  const css = `<style>.rk-ts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.rk-t{background:#fff;border:1px solid #DCE3F0;border-radius:12px;padding:8px 16px}.rk-t .k{font-size:15px;color:${INK2}}.rk-t .v{font-size:40px;font-weight:700;line-height:1.15}.rk-t .s{font-size:14px;color:${INK2}}
+    .rk-g{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px;margin-top:10px;align-items:start}.rk-h{font-size:17px;font-weight:700;color:${INK}}
+    .rk-l{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 76px 62px;gap:10px;align-items:center;font-size:14.5px;line-height:1.5;color:${INK};cursor:pointer;list-style:none;padding:1px 4px;border-radius:6px}.rk-l::-webkit-details-marker{display:none}.rk-l:hover{background:#F5F8FD}
+    .rk-l .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-l .tr{height:12px}.rk-l .tr i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:2px}.rk-l .am{text-align:right;font-variant-numeric:tabular-nums}.rk-l .rk-w{text-align:right;color:${INK2}}
+    .rk-l.hd{font-size:12.5px;color:${INK2};cursor:default;border-bottom:1px solid #E6EBF5;border-radius:0;margin-bottom:2px}.rk-l.hd:hover{background:none}.rk-x{font-size:13px;color:${INK2};padding:2px 8px 8px;background:#F5F8FD;border-radius:0 0 8px 8px}
+    .rk-y{display:grid;grid-template-columns:58px minmax(0,1fr) 84px;gap:8px;align-items:center;font-size:14.5px;margin-top:6px;color:${INK}}.rk-y .tr i{display:block;height:20px;border-radius:0 4px 4px 0;min-width:2px}.rk-y b{text-align:right;font-variant-numeric:tabular-nums}
+    .rk-ok{margin-top:10px;background:#F1FAF2;border:1px solid #CBE8CF;border-radius:12px;padding:8px 14px;font-size:14.5px;color:${INK}}
+    @media(max-width:900px){.rk-g,.rk-ts{grid-template-columns:minmax(0,1fr)}.rk-l{grid-template-columns:minmax(0,1fr) 60px 76px 58px}}</style>`;
+  el.innerHTML = `${css}<div class="nwscreen"><div class="pg-hd"><span class="pg-t">🛡️ ถ้าผู้กู้หยุดจ่ายวันนี้ กลุ่มเสี่ยงแค่ไหน</span>
+      <details class="bk-help" style="margin:0"><summary>ℹ️ อ่านยังไง</summary><div class="hint" style="max-width:560px"><b>ยังไม่คุ้ม = หนี้คงเหลือ − หุ้นสะสม</b> คือเงินที่กลุ่มจะเรียกคืนจากหุ้นไม่ได้ถ้าผู้กู้หยุดจ่าย · <b>พ้นเสี่ยง</b> คือเดือนที่หุ้นจะมากกว่าหนี้ · ใช้ตารางผ่อนและหุ้นที่ลงไว้ในระบบ ณ ${thPer(R.end)} · ไม่นับผู้ค้ำ และสมมติว่าหุ้นนำมาหักหนี้ได้จริง</div></details></div>
+    <div class="rk-ts">${tile("ตอนนี้เสี่ยงอยู่", B0(exp0) + ' <small style="font-size:17px;font-weight:400">บาท</small>', `จากเงินกู้ค้าง ${B0(debt0)} บาท`, ORD)}${tile("คนที่ยังเสี่ยง", risk.length + ' <small style="font-size:17px;font-weight:400">คน</small>', `จากผู้กู้ ${now.length} คน`)}${tile("หมดความเสี่ยง", zeroTxt, zeroSub || "ทั้งกลุ่ม")}</div>
+    <div class="rk-g">
+      <div class="card" style="margin:0"><div class="rk-h">ใครเสี่ยงมากสุด</div>
+        <div style="font-size:13.5px;color:${INK2};margin-bottom:4px">${risk.length > TOP ? `${TOP} คนแรก (สีเข้ม) รวมเป็น <b>${topPct.toFixed(0)}%</b> ของความเสี่ยงทั้งหมด · ` : ""}กดชื่อเพื่อดูรายละเอียด</div>
+        <div class="rk-l hd"><span>ผู้กู้</span><span></span><span style="text-align:right">ยังไม่คุ้ม</span><span style="text-align:right">พ้นเสี่ยง</span></div>
+        ${risk.map(row).join("") || '<p class="hint">ไม่มีผู้กู้ที่ยังเสี่ยง</p>'}</div>
+      <div><div class="card" style="margin:0"><div class="rk-h">ความเสี่ยงจะลดลง</div>
+          ${yrs.map(i => `<div class="rk-y"><span>${i === 0 ? "ตอนนี้" : thPer(pl(i))}</span><span class="tr"><i style="width:${(R.expo[i] / Math.max(1, exp0) * 100).toFixed(1)}%;background:${i === 0 ? ORD : "#F5A97C"}"></i></span><b>${B0(R.expo[i])}</b></div>`).join("")}
+          ${R.zeroAt > 0 ? `<div class="rk-y"><span>${zeroTxt}</span><span></span><b style="color:#087A1C">0 ✓</b></div>` : ""}</div>
+        <div class="rk-ok"><b style="color:#087A1C">✓ ปลอดภัยแล้ว ${okR.length} คน</b> (หุ้นมากกว่าหนี้)<br>${okR.map(r => esc(r.x.name) + (r.cross > 0 ? " *" : "")).join(" · ") || "—"}${okR.some(r => r.cross > 0) ? '<div style="font-size:12.5px;color:' + INK2 + '">* มีสัญญาใหม่ที่ทำให้เสี่ยงอีกช่วงหนึ่ง</div>' : ""}</div></div></div></div>`;
 }
 
 /* ============ เดินระบบ ============ */
