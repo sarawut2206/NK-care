@@ -1025,6 +1025,46 @@ h1{font-size:19px}
   #nt_doc{overflow-x:auto}
 }
 @media print{#dock{display:none!important}}
+/* ===== เริ่มที่นี่ · แถบแนะนำ · โหมดฝึกหัด ===== */
+#gbar:not(:empty){padding-top:12px}.gdb{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;color:var(--ink)}
+.gdb-r{flex:none;font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px}.gdb-r.g{background:#E4F5EB;color:#0F6B4A}.gdb-r.y{background:#FFF1CC;color:#7A4B00}.gdb-r.r{background:#FDE4E4;color:#A3182A}
+.gdb-d{flex:1 1 auto;min-width:0}.gdb button{flex:none}
+.gdb-s{list-style:none;display:flex;flex-wrap:wrap;gap:6px 22px;margin:0 0 12px;padding:10px 14px;background:#EAF1FF;border-radius:12px;font-size:15.5px;line-height:1.6;counter-reset:g}.gdb-s li{counter-increment:g}.gdb-s li::before{content:counter(g);display:inline-grid;place-items:center;width:23px;height:23px;margin-right:7px;border-radius:50%;background:var(--brand2);color:#fff;font-size:13px;font-weight:700}
+#pbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:60;display:flex;align-items:center;gap:12px;background:#4A2F8F;color:#fff;padding:9px 10px 9px 18px;border-radius:14px;box-shadow:0 8px 24px rgba(30,16,70,.35);font-size:15px;width:max-content;max-width:calc(100vw - 20px);white-space:nowrap}
+#pbar button{flex:none}#pbar button:not(.ghost){background:#fff;color:#4A2F8F}#pbar .ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.hm{max-width:1120px;padding-top:12px;font-size:16px;color:var(--ink)}.hm h2{margin:0;font:700 28px/1.25 "Bai Jamjuree",sans-serif;color:var(--brand)}.hm h3{margin:0 0 8px;font:700 18px/1.3 "Bai Jamjuree",sans-serif;color:var(--brand)}
+.hm-load,.hm-none{color:#42517A;font-size:16px;margin:8px 0}
+.hm-top{display:flex;justify-content:space-between;align-items:flex-end;gap:14px 32px;flex-wrap:wrap;margin:6px 0 16px}.hm-top p{margin:3px 0 0;color:#42517A}
+.hm-find{position:relative;flex:0 1 420px;min-width:0}.hm label,.hp-lb{display:block;font-size:14px;font-weight:600;color:#42517A;margin:0 0 4px}.hm-find input{width:100%;font-size:16px;padding:11px 14px;border-radius:12px}
+#hm_r{position:absolute;z-index:20;left:0;right:0;top:100%;margin-top:4px;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(11,44,107,.22);overflow:hidden}#hm_r:empty{display:none}#hm_r p{margin:0;padding:12px 14px}
+#hm_r button{display:block;width:100%;text-align:left;background:#fff;color:var(--ink);border:0;border-radius:0;box-shadow:none;padding:9px 14px;font-weight:400}#hm_r button:hover,#hm_r button:focus-visible{background:#EAF1FF}#hm_r b{display:block;color:var(--brand)}#hm_r small{color:#42517A;font-size:14px}
+.hm-flow{list-style:none;margin:0 0 22px;padding:0;background:#fff;border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+.hm-flow li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 18px}.hm-flow li+li{border-top:1px solid #E8EEF8}.hm-flow li.now{background:#EAF1FF}.hm-flow li.bad{background:#FFF1F1}
+.hm-no{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:#E8EEF8;color:var(--brand)}.hm-flow .ok .hm-no,.hm-no.ok{background:#0F6B4A;color:#fff}.hm-flow .now .hm-no{background:var(--brand2);color:#fff}.hm-flow .bad .hm-no{background:#B3202E;color:#fff}
+.hm-tx b{display:block;font-size:17px}.hm-tx small{display:block;font-size:15px;color:#42517A;line-height:1.5}.hm-flow .bad small{color:#A3182A}
+.hm-tag{font-size:13px;font-weight:700;color:#fff;background:var(--brand2);border-radius:999px;padding:2px 10px;margin-left:6px;white-space:nowrap}.hm-go{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.hm-go button{font-size:15px;min-height:40px}
+.hm-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 28px}
+.hm-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--rule);box-shadow:none;border-radius:12px;padding:11px 14px;margin:0 0 8px;font-weight:500;font-size:16px;white-space:normal}.hm-row:hover{background:#EAF1FF;color:var(--ink)}.hm-row i{font-style:normal;font-size:20px}.hm-row em{font-style:normal;font-weight:700;color:var(--brand2);font-size:15px}
+.hm-of{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 10px}.hm-of button{background:#fff;color:var(--ink);border:1px solid var(--rule);box-shadow:none;border-radius:12px;padding:12px 6px;font-size:15px;font-weight:600;white-space:normal;line-height:1.35}.hm-of button:hover{background:#EAF1FF}.hm-of i{display:block;font-style:normal;font-size:24px;margin-bottom:3px}
+.lr-note{margin:0 0 14px;color:#42517A}.lr-c{background:#fff;border:1px solid var(--rule);border-radius:14px;margin:0 0 8px;overflow:hidden}.lr-c.on{border-color:var(--brand2)}
+.lr-h{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;text-align:left;background:none;color:var(--ink);border:0;box-shadow:none;border-radius:0;padding:12px 16px;font-size:17px;white-space:normal}.lr-h:hover{background:#F4F8FF;color:var(--ink)}.lr-h small{color:#42517A;font-size:14px;font-weight:400}
+.lr-b{padding:0 16px 16px 66px}.lr-b ul{margin:0 0 12px;padding-left:20px;line-height:1.75}.lr-q{margin:16px 0 8px;font-weight:700}.lr-a{display:flex;gap:8px;flex-wrap:wrap}.lr-a button{font-size:15.5px;min-height:44px;white-space:normal;text-align:left}.lr-m{margin:8px 0 0;font-weight:600;min-height:0}.lr-m.no{color:#A3182A}
+.hc-m select{font-size:16px;min-width:170px}.hc-last{margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#F1F5FC}.hc-last.ok{background:#E4F5EB;color:#0B5238}.hc-last.no{background:#FDE4E4;color:#8E1524}.hc-last.old{background:#FFF1CC;color:#6A4200}
+.hc-p{height:10px;border-radius:99px;background:#DCE6F7;overflow:hidden}.hc-p span{display:block;height:100%;background:#0F6B4A;border-radius:99px}.hc-c{margin:6px 0 12px;color:#42517A}
+.hc-end{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;background:#E4F5EB;border-radius:14px;padding:14px 18px;margin:0 0 14px;font-size:18px;color:#0B5238}.hc-end button{background:#0F6B4A;color:#fff;font-size:17px;min-height:48px}
+.hc-g{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}.hc-l{position:relative;max-height:66vh;overflow-y:auto;background:#fff;border:1px solid var(--rule);border-radius:14px}
+.hc-l button{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-radius:0;box-shadow:none;padding:9px 12px;font-size:15px;font-weight:400;white-space:normal}.hc-l button+button{border-top:1px solid #E8EEF8}.hc-l button:hover,.hc-l button.on{background:#EAF1FF;color:var(--ink)}.hc-l button.on{font-weight:700}.hc-l i{font-style:normal;color:#0F6B4A;font-weight:700}.hc-l b{font-variant-numeric:tabular-nums}
+.hc-n{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.hc-n button{min-height:48px;font-size:16.5px;white-space:nowrap}#hc_y{background:#0F6B4A;color:#fff;flex:0 1 300px}.hc-n span{font-weight:700;white-space:nowrap}
+.hc-k{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:0 0 10px}.hc-k div{background:#EAF1FF;border-radius:12px;padding:8px 14px;min-width:0}.hc-k dt{font-size:14px;color:#42517A}.hc-k dd{margin:0;font-size:19px;font-weight:700;color:var(--brand);overflow-wrap:anywhere}
+.hc-bad{margin:16px 0 0}.hc-bad summary{cursor:pointer;font-weight:600;color:#A3182A;padding:8px 0}.hc-bad textarea{width:100%;font-size:16px;margin:0 0 8px}.hc-bad button{background:#A3182A;color:#fff}
+.hp-f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,.7fr) auto;gap:16px;align-items:end;background:#fff;border:1px solid var(--rule);border-radius:16px;padding:18px}.hp-f input:not([type=radio]),.hp-f select{width:100%;font-size:16px;min-height:46px}.hp-f>button{min-height:46px;font-size:16px}
+.hp-r{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hp-r label{display:flex;gap:9px;align-items:flex-start;border:1px solid var(--rule);border-radius:12px;padding:9px 12px;margin:0;cursor:pointer;font-weight:400}.hp-r label:has(:checked){border-color:var(--brand2);background:#EAF1FF}.hp-r b{display:block;color:var(--ink);font-size:15.5px}.hp-r small{font-size:14px;color:#42517A;line-height:1.45;display:block}.hp-r input[type=radio]{margin:4px 0 0;flex:none;width:18px;height:18px;min-height:0;padding:0}.hp-r label>span{flex:1 1 auto;min-width:0}
+.hp-c{background:#EAF1FF;border-radius:16px;padding:18px 20px}.hp-c code{display:block;font:700 28px/1.4 "IBM Plex Mono",monospace;letter-spacing:.06em;color:var(--brand);margin:4px 0;overflow-wrap:anywhere}.hp-c p{margin:0 0 12px;color:#42517A}.hm>.hm-2{margin-top:18px}
+.hp-l{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:10px 14px;margin:0 0 8px}.hp-l i{font-style:normal;font-size:19px}.hp-l b{display:block}.hp-l small{font-size:14px;color:#42517A}.hp-l.off{opacity:.65}
+.hno{display:none!important}body.helper .sb-old,body.helper #saveNow,body.helper .tools .pe-more,body.helper #bnr{display:none!important}
+@media(max-width:999px){#pbar{bottom:calc(74px + env(safe-area-inset-bottom))}}
+@media(max-width:820px){.hm h2{font-size:24px}.hm-2,.hc-g,.hp-f,.hp-r{grid-template-columns:minmax(0,1fr)}.hm-find{flex:1 1 100%}.hm-flow li{grid-template-columns:36px minmax(0,1fr);gap:4px 12px;padding:12px 14px}.hm-go{grid-column:2;justify-content:flex-start;margin-top:4px}.hm-tag{display:inline-block;margin:2px 0 0}.hc-v{order:-1}.hc-l{max-height:44vh}.hc-k{grid-template-columns:1fr 1fr}.hc-k div:first-child{grid-column:1/-1}.lr-b{padding-left:16px}.gdb-d{font-size:14.5px}#pbar span{display:none}}
+@media print{#gbar,#pbar{display:none!important}}
 /* ทะเบียน: ตัวเลขสรุปด้านบนเป็นแถบเม็ดยาเล็กๆ แถวเดียว — รายชื่อและตารางขึ้นมาอยู่ใกล้ตา ไม่ต้องเลื่อนผ่านการ์ดใหญ่ */
 #tab20>.nwscreen>.stats,#tab21>.nwscreen>.stats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 #tab20>.nwscreen>.stats .stat,#tab21>.nwscreen>.stats .stat{display:flex;align-items:baseline;gap:8px;padding:5px 13px;border-radius:999px;flex:0 0 auto}
@@ -1191,8 +1231,10 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <nav id="side">
 <div class="sb-brand"><span class="flag"><i></i><i></i><i></i></span><span class="sb-t">กบข.นข.<small>ระบบทะเบียนและรับชำระ</small></span></div>
 <div class="navtop" id="navtop">
-  <b class="ng on" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
-  <div class="ngs" data-g="ov"><b data-t="23" class="on"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
+  <b class="ng on" data-g="st" title="เริ่มที่นี่ · งานวันนี้"><span class="grp-ic">🏠</span><span class="nl">เริ่มที่นี่<small>งานวันนี้ · เรียนรู้ · มอบหมาย</small></span></b>
+  <div class="ngs" data-g="st"><b data-t="65" class="on"><span class="grp-ic">🏠</span>งานวันนี้</b><b data-t="66"><span class="grp-ic">🎓</span>เรียนรู้ใน 10 นาที</b><b data-t="67"><span class="grp-ic">🔎</span>ตรวจใบเสร็จ</b><b data-t="68"><span class="grp-ic">🤝</span>มอบหมายงาน</b></div>
+  <b class="ng" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
+  <div class="ngs" data-g="ov" hidden><b data-t="23"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
   <b class="ng" data-g="ctl" title="ควบคุมเว็บไซต์ · แอปพลิเคชัน — อนุมัติทุกอย่างที่สมาชิกเห็น"><span class="grp-ic">🎛️</span><span class="nl">ควบคุมเว็บไซต์·แอป<small>ดูตัวอย่าง · อนุมัติ · ถอน</small></span></b>
   <div class="ngs" data-g="ctl" hidden><b data-t="60"><span class="grp-ic">🎛️</span>ศูนย์ควบคุม</b><b data-t="48"><span class="grp-ic">📲</span>ลิงก์ · รหัสสมาชิก</b><b data-t="63"><span class="grp-ic">👁</span>หน้าจอสมาชิก (ตัวอย่าง)</b></div>
   <b class="ng" data-g="pr" title="ประชาสัมพันธ์ — โปสเตอร์ข่าวสารถึงสมาชิก (สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุม)"><span class="grp-ic"><img src="https://sarawut2206.github.io/NK-care/portal-ic/pi-pr.webp" alt="" width="30" height="30" onerror="this.replaceWith(document.createTextNode('📢'))"></span><span class="nl">ประชาสัมพันธ์<small>โปสเตอร์ · ส่งไปอนุมัติ</small></span></b>
@@ -1230,7 +1272,12 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 
 <div class="wrap">
 <div id="bnr" style="display:none;padding:10px 13px;border-radius:0 6px 6px 0;margin:0 0 14px"></div>
-<section id="tab23" class="on"></section>
+<div id="gbar" class="noprint"></div>
+<section id="tab65" class="on"></section>
+<section id="tab66"></section>
+<section id="tab67"></section>
+<section id="tab68"></section>
+<section id="tab23"></section>
 <section id="tab20"></section>
 <section id="tab21"></section>
 <section id="tab22"></section>
@@ -1361,14 +1408,15 @@ function freshS(){ return { contracts: DB.contracts.map(c=>({...c})), tx: DB.tx.
           ledger: [], ep: "", ef: "all", eq: "", oy: "", pp: "", py: "", ps: null, psq: "", pso: "no", rf: "", rt: "",
           em: "person", pk: "loan", pq: "", sp: null, pf: null, open: null, opPlan: null,
           nw: null, nsel: {}, nq: "", nf: null, npv: {}, dvf: "all", dvq: "", dvsel: null }; }
-let sel = null, tab = 23;
+let sel = null, tab = 65;
+let ME = null, PRACT = null, _pend = false;          // ME = ผู้ช่วยที่เข้าด้วยรหัสมอบหมาย · PRACT = สำเนาข้อมูลก่อนเข้าโหมดฝึกหัด · _pend = มีงานที่ยังไม่บันทึก
 const txKey = t => `${t.a}|${t.d}|${t.t}|${t.m}`;
 const memOf = t => t.fixNo || t.no || S.acct[t.a] || "";   // ★ fixNo = ระบุเจ้าของเอง (ฝากชำระแทน)
 
 /* ============ บันทึกขึ้น Google Sheets ============ */
 let _saveT = null, _saving = false, _again = false, _lastSaved = 0;
 /* บันทึกทันที ไม่รอ 1.2 วินาที — ใช้หลังนำเข้า / ก่อนปิดหน้า */
-function saveNow(){ clearTimeout(_saveT); return (inGAS || REMOTE) ? doSave() : (lsSave(), true); }
+function saveNow(){ clearTimeout(_saveT); if(ME || PRACT) return false; return (inGAS || REMOTE) ? doSave() : (lsSave(), true); }
 window.addEventListener("pagehide", () => { if(_saveT && (inGAS || REMOTE)) saveNow(); });
 document.addEventListener("visibilitychange", () => { if(document.hidden && _saveT && (inGAS || REMOTE)) saveNow(); });
 /* บันทึกแล้วอ่านกลับจาก Sheets ว่าทะเบียนใหม่อยู่ครบจริง — กัน Code.gs เวอร์ชันเก่าที่ทิ้งข้อมูลส่วนนี้ */
@@ -1381,8 +1429,10 @@ async function verifyNW(){
   }catch(e){ setStatus("⚠ ตรวจอ่านกลับจาก Sheets ไม่ได้: " + (e.message||e), "bad"); }
 }
 function save(){ _oweMemo = null;
-  if(!S) return;
+  if(!S || ME) return;
   if(nwLockEnforce()){ toast("⚠ งวดที่ปิดแล้วถูกแก้ไข — ระบบคืนค่าเดิมให้ (ถ้าจำเป็นต้องแก้ ไปที่ «ปิดงวด / ล็อกย้อนหลัง» แล้วปลดล็อกพร้อมระบุเหตุผล)"); setTimeout(() => { try{ draw(); }catch(e){} }, 0); }
+  if(PRACT){ setStatus("โหมดฝึกหัด ไม่บันทึก"); return; }
+  _pend = true;
   clearTimeout(_saveT);
   if(!inGAS && !REMOTE){                        // เปิดไฟล์ตรง ไม่ได้ตั้งค่าต่อระยะไกล — จำไว้ในเบราว์เซอร์เครื่องนี้
     _saveT = setTimeout(()=>{
@@ -1396,7 +1446,7 @@ function save(){ _oweMemo = null;
   _saveT = setTimeout(doSave, 1200);
 }
 const LS_KEY = "kbk_local_v1";
-function lsSave(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(pack())); return true; }catch(e){ return false; } }
+function lsSave(){ if(ME || PRACT) return false; try{ localStorage.setItem(LS_KEY, JSON.stringify(pack())); _pend = false; return true; }catch(e){ return false; } }
 function lsLoad(){ try{ const t = localStorage.getItem(LS_KEY); return t ? JSON.parse(t) : null; }catch(e){ return null; } }
 function lsClear(){ try{ localStorage.removeItem(LS_KEY); }catch(e){} }
 
@@ -1440,6 +1490,7 @@ function showStale(){
   window.scrollTo(0, 0);
 }
 async function doSave(){
+  if(ME || PRACT) return false;
   if(_stale){ showStale(); return false; }
   if(S && S._loadFailed){ setStatus("⚠ ยังไม่ได้บันทึก — โหลดข้อมูลจาก Sheets ไม่สำเร็จ (กันข้อมูลเดิมถูกทับ) รีเฟรชหน้านี้ก่อน", "bad"); return false; }
   if(_saving){ _again = true; return; }
@@ -1450,7 +1501,7 @@ async function doSave(){
     const r = await gas("saveState", JSON.stringify(pack()));
     const j = typeof r === "string" ? JSON.parse(r) : r;
     if(j && j.error) throw new Error(j.error);
-    ok = true; _lastSaved = Date.now();
+    ok = true; _lastSaved = Date.now(); if(!_again) _pend = false;
     _base = await lastStamp();
     setStatus("✓ บันทึกลง Google Sheets แล้ว " + new Date().toLocaleTimeString("th-TH"), "ok");
     try{ nwPtlAuto(); }catch(e2){}
@@ -5397,6 +5448,7 @@ function olBadge(){
   $("ol_go").onclick = olOpen; $("ol_later").onclick = () => { olSetSeen(); p.remove(); };
 }
 async function olPoll(manual){
+  if(ME) return;
   if(!inGAS && !REMOTE) return;
   if(inGAS && !manual){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }     // ยังไม่เคยใส่รหัส — ไม่เด้งถามเอง
   try{ const r = bkJson(await gas("loanInbox", "")); NW_OL.list = (r && r.list) || []; NW_OL.err = ""; }
@@ -6318,6 +6370,9 @@ function nwConSettle(){ const t = Date.now(); if(t - _nwSettleAt < 4000) return;
 function nwConFitSync0(r){
   const c = r.c; if(!c || lockedRows(c)) return;
   const real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok")), f = nwConAmtFit(r);
+  /* ลงตัวแล้ว (งวดละ จำนวนงวด หุ้น ตรงกัน วงเงินต่างแค่เศษสตางค์จากการถอดค่า) = ไม่แตะ — เดิมเปิดหน้าสัญญาแต่ละครั้งวงเงินสลับไปมา 0.01–0.03 บาท */
+  const near = (k, t) => f[k] === undefined || c[k] === f[k] || Math.abs((+f[k] || 0) - (+c[k] || 0)) <= t;
+  if(f && f.good && !real && c.fitSt === "ok" && +c.amt > 0 && near("amt", 0.05) && near("inst", 0.001) && near("shareM", 0.001) && (!f.terms || +f.terms === +c.terms) && (!f.p1 || f.p1 === c.p1 || !nwConAutoD(c))) return;
   if(f && f.good && !real){
     ["amt", "inst", "shareM", "mode", "exFix"].forEach(k => { if(f[k] !== undefined && c[k] !== f[k]) c[k] = f[k]; }); if(f.terms) c.terms = f.terms;
     if(f.p1 && f.p1 !== c.p1 && nwConAutoD(c)){ c.p1 = f.p1; c.d = nwConPrev(f.p1); c.dAuto = true; }
@@ -9863,6 +9918,7 @@ function nmHTML(){
     ${nwApCancelLog().length ? `<div class="hint" style="margin:10px 0 0"><b>ยกเลิกล่าสุด</b> (เก็บชื่อ–เบอร์ไว้ให้โทรแจ้ง)</div>${nwApCancelLog().slice(0, 5).map(c => `<div class="hint" style="margin:2px 0">❌ ${esc(c.name || "ไม่ระบุชื่อ")} · ${esc(c.tel || "ไม่มีเบอร์")} · ${thDay(c.d)}</div>`).join("")}` : ""}</div>`;
 }
 async function apPoll(manual){
+  if(ME) return;
   if(!inGAS && !REMOTE) return;
   if(inGAS && !manual){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }
   NW_AP.busy = true;
@@ -10565,6 +10621,9 @@ function nwBookDoc(blank){
       "<b>กู้ยืม + ติดตามหนี้:</b> คำขอกู้ สัญญา ตารางชำระหนี้ หนังสือแจ้งเตือน/ทวงถาม/รับสภาพหนี้",
       "<b>เมนู:</b> แสดงเฉพาะงานที่ใช้ประจำ ส่วนที่ใช้นาน ๆ ครั้งอยู่ในปุ่ม «เมนูอื่น» ของแต่ละกลุ่ม",
       "<b>แอปผู้ดูแลบนมือถือ:</b> ติดตั้งเป็นแอปในมือถือได้ ทำได้ทุกเมนูเหมือนบนคอมพิวเตอร์ ใส่รหัสเชื่อมต่อครั้งเดียวต่อเครื่อง และถ้ามีเครื่องอื่นบันทึกไปก่อน ระบบจะไม่บันทึกทับ",
+      "<b>งานวันนี้:</b> หน้าแรกบอกว่างานประจำเดือนทำถึงขั้นไหน และต้องทำอะไรต่อ ทุกหน้ามีป้ายบอกว่ากดแล้วมีผลกับอะไร พร้อมวิธีทำสั้น ๆ",
+      "<b>เรียนรู้ใน 10 นาที:</b> บทเรียนสั้น 6 บทพร้อมโหมดฝึกหัด กดลองได้ทุกปุ่มโดยไม่บันทึกและไม่ส่งถึงสมาชิก",
+      "<b>มอบหมายงาน:</b> ผู้ช่วยได้รหัสของตัวเอง มีวันหมดอายุ และยกเลิกได้ทันที ทำได้เฉพาะตรวจใบเสร็จหรือดูอย่างเดียว แก้ข้อมูลของกลุ่มไม่ได้ และไม่เห็นเลขบัตร ที่อยู่ เบอร์โทร หรือเงินเดือนของสมาชิก",
     "<b>ติดตามความเสี่ยงการผ่อนชำระ:</b> วิเคราะห์ทีละสัญญาว่าต้องผ่อนถึงงวดไหนหุ้นจึงคุ้มหนี้ คิดเป็นกี่เปอร์เซ็นต์ของจำนวนงวด และเฉลี่ยทุกสัญญา แยก ๒ แบบ คือ นับเฉพาะหุ้นและเงินส่งเพิ่มในสัญญา กับ รวมหุ้นที่มีอยู่ตอนนี้",
       "<b>ฐานข้อมูลสมาชิก / ทะเบียนคุมผู้ค้ำ / ชุดฟ้องร้อง:</b> ข้อมูลบุคคล OCR บัตร การค้ำ และแฟ้มคดีรายสัญญา",
       "<b>มาตรฐานเอกสาร:</b> A4 ฟอนต์ TH Sarabun New หนังสือ 16 pt สัญญา 14 pt · พิมพ์ได้ทั้งกระดาษ PDF และ Word (ฝังฟอนต์)"])}`;
@@ -15011,7 +15070,7 @@ const GS_SHEETS = [
    • ดาวน์โหลดไฟล์สำรองจากเครื่อง · สำรองอัตโนมัติรายวันลง Google Drive (ฝั่ง Apps Script) · กู้คืนจากไฟล์/จาก Drive
    • ประวัติการบันทึก: ใครบันทึกเมื่อไหร่ แก้อะไร (จดโดย Apps Script ในชีท «ประวัติการบันทึก») */
 const BK_LS = "kbk_lastdl";
-const bkMark = () => { try{ localStorage.setItem(BK_LS, String(Date.now())); }catch(e){} };
+const bkMark = () => { if(PRACT) return; try{ localStorage.setItem(BK_LS, String(Date.now())); }catch(e){} };
 const bkLast = () => { try{ return +localStorage.getItem(BK_LS) || 0; }catch(e){ return 0; } };
 const bkJson = r => typeof r === "string" ? JSON.parse(r) : r;
 const bkTime = t => t ? thDay(String(t).slice(0, 10)) + " " + String(t).slice(11, 16) : "";
@@ -17924,6 +17983,7 @@ function drawNWYr(){
 
 /* ============ ส่งออก ============ */
 function dl(name, text, type){
+  if(PRACT && /^kbk-.*json$/.test(name)){ alert("อยู่ในโหมดฝึกหัด จึงไม่สร้างไฟล์สำรอง ออกจากโหมดฝึกหัดก่อนแล้วกดใหม่"); return; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text],{type}));
   a.download = name; a.click();
@@ -18005,8 +18065,9 @@ function getTok(force){
 }
 const clearTok = () => { _memTok = ""; try{ localStorage.removeItem(TOK_KEY); }catch(e){} };
 function gas(fn, ...a){
+  if(PRACT && !PRACT_READ.includes(fn)) return Promise.reject(new Error("โหมดฝึกหัด: ไม่ได้ส่งหรือบันทึกจริง"));
   if(inGAS){
-    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "prImgPut", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark"].includes(fn);
+    const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "prImgPut", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark", "helperList", "helperAdd", "helperDel", "checkList", "checkPut"].includes(fn);
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
@@ -18120,8 +18181,8 @@ function appConnect(){
   document.body.innerHTML = '<div style="min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;max-width:420px;margin:0 auto;padding:24px 20px;color:#0B2C6B">'
     + '<img src="app-icon-192.png" alt="" style="width:96px;height:96px;margin:0 auto 14px">'
     + '<h1 style="font-size:22px;text-align:center;margin:0 0 4px;color:#0B2C6B">กบข.นข. ผู้ดูแล</h1>'
-    + '<p style="text-align:center;margin:0 0 20px;color:#5F6670">ใส่รหัสเชื่อมต่อครั้งเดียว เครื่องนี้จะจำไว้</p>'
-    + '<input id="ac_tok" type="password" autocomplete="off" placeholder="รหัสเชื่อมต่อ" style="font-size:17px;padding:13px 14px;border-radius:12px">'
+    + '<p style="text-align:center;margin:0 0 20px;color:#5F6670">ใส่รหัสที่ได้รับครั้งเดียว เครื่องนี้จะจำไว้</p>'
+    + '<input id="ac_tok" type="password" autocomplete="off" placeholder="รหัสเข้าใช้งาน" style="font-size:17px;padding:13px 14px;border-radius:12px">'
     + '<button id="ac_go" style="margin-top:10px;font-size:17px;padding:13px;border-radius:12px">เชื่อมต่อ</button>'
     + '<p id="ac_msg" style="min-height:24px;margin:10px 0;color:#B3261E;text-align:center"></p>'
     + '<p style="font-size:13px;color:#5F6670;text-align:center">ใช้เฉพาะเครื่องส่วนตัวที่ล็อกหน้าจอ · รหัสอยู่ใน Apps Script → ตั้งค่าโปรเจกต์ → Script properties → REMOTE_TOKEN</p></div>';
@@ -18138,7 +18199,7 @@ function appConnect(){
 }
 /* กลับเข้าแอปอีกครั้ง: ถ้าเครื่องอื่นบันทึกไว้ และหน้านี้ไม่มีงานค้าง ให้โหลดข้อมูลใหม่เอง */
 document.addEventListener("visibilitychange", async () => {
-  if(document.hidden || !REMOTE || _saving || _stale) return;
+  if(document.hidden || !REMOTE || _saving || _stale || PRACT) return;
   if(await otherSaved()){ if(_lastSaved && Date.now() - _lastSaved < 5000) return; location.reload(); }
 });
 
@@ -18169,7 +18230,8 @@ async function boot(){
       setStatus(dataCount()
         ? "โหลดจาก Google Sheets แล้ว · " + dataCount() + " สมาชิก" + (r.user ? " · " + r.user : "")
         : "ต่อ Sheets ได้ แต่ยังไม่มีข้อมูล — เริ่มจากไฟล์ใบสรุปที่แท็บ ทะเบียนผู้กู้", dataCount() ? "ok" : "");
-      offerLocalPush(r);
+      if(r.me){ ME = r.me; tab = (HP_TABS[ME.role] || [67])[0]; helperOn(); setStatus(ME.name + " · ใช้ได้ถึง " + thDay(ME.exp)); }
+      else offerLocalPush(r);
     }catch(e){
       const msg = (e && (e.message || e.details)) || String(e) || "ไม่ทราบสาเหตุ";
       S._loadFailed = true;               // อ่านข้อมูลเดิมไม่ได้ — ห้ามบันทึกทับ ไม่งั้นข้อมูลใน Sheets หาย
@@ -18195,13 +18257,15 @@ async function boot(){
     }
   }
   draw();
-  banner();
+  if(!ME) banner();
+  goTab(tab);
 }
 
 function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
-  [["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  if(ME) gdBar();
+  [["tab65",drawNWHome],["tab66",drawNWLearn],["tab67",drawNWHc],["tab68",drawNWHelp],["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -18566,9 +18630,278 @@ function drawNWRiskPay(){
       ${M.map(m => `<tr><td>${m ? thPer(pFrom(pNum(R.end) + m)) : "ตอนนี้"}</td><td>${B0(expo(m, "A"))}</td><td>${B0(expo(m, "B"))}</td></tr>`).join("")}</tbody></table></div></div>`;
 }
 
+/* ============ เริ่มที่นี่: งานวันนี้ · เรียนรู้ 10 นาที · ตรวจใบเสร็จ · มอบหมายงาน ============
+   ส่วนนี้อ่านข้อมูลอย่างเดียว ไม่แก้ทะเบียน — ผลตรวจใบเสร็จเก็บแยกในชีท «ผลตรวจใบเสร็จ» */
+const GD_R = {v:["g", "ดูอย่างเดียว", "หน้านี้เปิดดูได้ ไม่เปลี่ยนตัวเลขของกลุ่ม"], e:["y", "แก้ข้อมูลกลุ่ม", "ปุ่มในหน้านี้บันทึกลงข้อมูลจริงของกลุ่ม"], m:["r", "สมาชิกเห็นทันที", "สิ่งที่กดอนุมัติในหน้านี้ สมาชิกเห็นบนมือถือทันที"]};
+/* แท็บ: [ระดับผลกระทบ, ใช้ทำอะไร, [ขั้นตอน], คำค้น] */
+const GD = {
+  65:["v", "ดูว่าวันนี้ต้องทำอะไร", [], "หน้าแรก เริ่มต้น งานค้าง"],
+  66:["v", "เรียนวิธีใช้ระบบและลองทำแบบไม่บันทึกจริง", [], "สอน คู่มือ ฝึก วิธีใช้"],
+  67:["v", "ตรวจใบเสร็จทีละใบก่อนให้สมาชิกเห็น", ["เลือกเดือน", "ดูทีละใบ ถูกต้องกด «ถูกต้อง ใบถัดไป»", "ครบทุกใบแล้วกดส่งผลตรวจ"], "ตรวจ อนุมัติใบเสร็จ"],
+  68:["e", "ให้คนอื่นช่วยงานโดยไม่ต้องให้รหัสหลัก", ["ใส่ชื่อและเลือกงาน", "กดสร้างรหัส แล้วคัดลอกข้อความส่งให้คนนั้น", "เลิกใช้แล้วกดยกเลิกรหัส"], "ผู้ช่วย สิทธิ์ รหัส มอบหมาย กรรมการ"],
+  23:["v", "ดูเงินหุ้น หนี้ และดอกเบี้ยของทั้งกลุ่ม", ["ดูตัวเลข 4 ช่องบน", "กดแท็บเพื่อดูกราฟเรื่องที่สนใจ"], "กราฟ ยอดรวม"],
+  26:["v", "สรุปกลุ่มใน 1 หน้าสำหรับพิมพ์หรือเสนอที่ประชุม", ["เลือกเดือน", "ตรวจตัวเลข แล้วกดพิมพ์"], "รายงาน พิมพ์ ประชุม"],
+  60:["m", "อนุมัติหรือถอนสิ่งที่สมาชิกเห็น", ["แตะรายการ แล้วดูตัวอย่างด้านขวา", "ถูกต้องแล้วกดอนุมัติ", "ผิดพลาดกดถอนได้"], "อนุมัติ แจ้งเตือน ส่งข้อมูล แอป เว็บไซต์"],
+  48:["m", "ลิงก์และรหัสเข้าแอปของสมาชิก", ["ค้นชื่อสมาชิก", "ออกรหัสให้ แล้วส่งให้เจ้าตัวคนเดียว"], "รหัสผ่าน เข้าแอปไม่ได้ ลืมรหัส pin"],
+  63:["v", "ดูแอปแบบที่สมาชิกแต่ละคนเห็น", ["กดชื่อสมาชิก", "ดูหน้าจอตัวอย่าง"], "ตัวอย่างแอป"],
+  61:["e", "ทำโปสเตอร์ข่าวถึงสมาชิก", ["ทำโปสเตอร์", "ส่งไปรออนุมัติ", "อนุมัติที่ศูนย์ควบคุม"], "ข่าว โปสเตอร์ ประกาศ"],
+  20:["e", "ลงรับเงินและดูยอดของผู้กู้", ["เลือกเดือน", "ตรวจรายชื่อ เอาติ๊กคนที่ยังไม่จ่ายออก", "กดบันทึกรับเงิน"], "รับเงิน ค่างวด ผู้กู้ ชำระ"],
+  21:["e", "ลงรับเงินฝากหุ้นของผู้ฝาก", ["เลือกเดือน", "ตรวจรายชื่อ เอาติ๊กคนที่ยังไม่จ่ายออก", "กดบันทึกรับเงิน"], "รับเงิน ฝากหุ้น ผู้ฝาก"],
+  24:["m", "ตรวจ อนุมัติ และพิมพ์ใบเสร็จของเดือน", ["เลือกเดือน", "กดชื่อเพื่อดูใบเสร็จ", "กดอนุมัติให้สมาชิกเห็น หรือกดพิมพ์"], "ใบเสร็จ พิมพ์"],
+  37:["e", "นำสเตทเมนท์ธนาคารเข้ามาเทียบกับทะเบียน", ["อัปโหลดไฟล์ PDF จากธนาคาร", "ระบุว่าเงินโอนเป็นของใคร", "ยืนยันลงรับ"], "ธนาคาร โอนเงิน สลิป กระทบยอด"],
+  39:["e", "ดูว่าใครจ่ายแล้วหรือยังไม่จ่าย", ["ดูช่องของแต่ละเดือน", "กดช่องเพื่อดูรายละเอียดหรือบันทึกรับเงิน"], "ค้างชำระ ใครยังไม่จ่าย"],
+  44:["e", "ดูว่าตอนนี้ปล่อยกู้ได้อีกเท่าไร", ["ใส่ยอดเงินในบัญชี", "ดูยอดที่ปล่อยกู้ได้"], "ปล่อยกู้ เงินเหลือ"],
+  53:["e", "ดูเงินที่จะเข้าเดือนหน้า", ["ดูยอดรวมและรายชื่อ", "คนที่แผนไม่ตรง กดแก้แผน"], "เงินเข้า คาดการณ์"],
+  25:["e", "รับคำขอกู้ อนุมัติ และทำสัญญา", ["เลือกผู้กู้และใส่วงเงิน", "ตรวจสิทธิ์และผู้ค้ำ", "พิมพ์เอกสารให้เซ็น แล้วลงทะเบียน"], "กู้ ขอกู้ ทำสัญญา ติดตามหนี้ ทวงถาม"],
+  36:["v", "เปิดดูและพิมพ์สัญญาของแต่ละคน", ["ค้นชื่อ", "กดดูหรือพิมพ์สัญญา"], "สัญญา พิมพ์สัญญา"],
+  28:["e", "ดูว่าใครค้ำประกันให้ใคร", ["ค้นชื่อผู้กู้หรือผู้ค้ำ"], "ผู้ค้ำ ค้ำประกัน"],
+  35:["e", "สรุปเงินที่ต้องเบิกให้ผู้กู้ในเดือน", ["เลือกเดือน", "ตรวจยอด แล้วกดพิมพ์"], "เบิกเงินกู้"],
+  40:["e", "คำนวณยอดปิดหนี้ก่อนกำหนด", ["เลือกผู้กู้และวันที่", "ดูยอดที่ต้องจ่าย"], "ปิดหนี้ จ่ายหมด"],
+  54:["e", "วางแผนกันเงินไว้คืนทุนสมาชิก", ["ดูรายชื่อที่จะคืนทุน", "ปรับเดือนและยอด"], "คืนทุน ลาออก"],
+  47:["v", "ดูเงินที่คาดว่าจะเข้าตลอดปี", ["เลือกปี"], "คาดการณ์ รายปี"],
+  30:["e", "รายการสัญญาทั้งหมดแบบละเอียด", ["ค้นสัญญา", "กดเพื่อดูหรือแก้"], "เลขที่สัญญา"],
+  29:["e", "เตรียมเอกสารติดตามหนี้และฟ้องร้อง", ["เลือกผู้กู้", "กรอกข้อมูล แล้วพิมพ์ชุดเอกสาร"], "ฟ้อง ทวงหนี้"],
+  31:["e", "ลงค่าใช้จ่ายของกลุ่ม", ["ใส่วันที่ รายการ และยอด", "กดบันทึก"], "ค่าใช้จ่าย จ่ายเงิน"],
+  42:["e", "ปิดเดือนที่ตรวจครบแล้ว ไม่ให้ตัวเลขเปลี่ยน", ["ตรวจว่าเดือนนั้นครบ", "กดปิดงวด", "จำเป็นต้องแก้ค่อยปลดล็อก"], "ปิดงวด ล็อก"],
+  43:["e", "ให้ระบบตรวจหาตัวเลขที่ผิดปกติ", ["ดูรายการสีแดงก่อน", "กดไปหน้าที่ต้องแก้"], "ตรวจสอบ ผิดปกติ กระทบยอด"],
+  45:["e", "งบฐานะการเงินและความเสี่ยงของกลุ่ม", ["กดแท็บเลือกเรื่อง ① ถึง ⑤", "ดูหรือพิมพ์"], "งบการเงิน"],
+  46:["e", "ทำใบปันผลและใบเบิกเงินปันผล", ["เลือกช่วงและอัตรา", "ตรวจยอดรายคน", "พิมพ์ให้สมาชิกเซ็นรับ"], "ปันผล เฉลี่ยคืน"],
+  51:["e", "เอกสารประชุมสามัญประจำปี", ["เลือกเอกสาร", "กดพิมพ์"], "ประชุม"],
+  52:["v", "ดูผลสำรวจความเห็นสมาชิก", [], "สำรวจ ความเห็น"],
+  22:["m", "สรุปและอันดับปันผลของสมาชิก", ["เลือกช่วงเดือน", "ดูหรือพิมพ์รายคน"], "ปันผล อันดับ"],
+  49:["e", "รวมยอดที่ต้องเบิกจากธนาคารในเดือน", ["ติ๊กรายการที่จะเบิก", "ตรวจยอดรวม แล้วพิมพ์"], "เบิกเงิน ธนาคาร"],
+  58:["e", "บัญชีแบบสหกรณ์สำหรับผู้ตรวจสอบ", ["เลือกปี", "ดูหรือพิมพ์"], "บัญชี ผู้ตรวจสอบ"],
+  59:["e", "ดูแผนเงินและความเสี่ยงล่วงหน้า", ["เลือกช่วงเวลา", "ดูเดือนที่เงินตึง"], "แผน ล่วงหน้า"],
+  64:["v", "ดูว่าแต่ละสัญญาพ้นความเสี่ยงงวดไหน", ["ดูค่าเฉลี่ยแถวบน", "กดสัญญาเพื่อดูรายละเอียด"], "เสี่ยง"],
+  38:["e", "รับสมาชิกใหม่", ["ส่งลิงก์ให้ผู้สมัครกรอก", "ตรวจข้อมูล", "กดรับเข้าทะเบียน"], "สมัคร สมาชิกใหม่"],
+  27:["e", "ข้อมูลส่วนตัวของสมาชิก", ["ค้นชื่อ", "แก้ข้อมูล แล้วบันทึก"], "ที่อยู่ เบอร์โทร บัญชีธนาคาร แก้ข้อมูลสมาชิก"],
+  62:["e", "ทำบัตรสมาชิก", ["เลือกสมาชิก", "ใส่รูป แล้วพิมพ์"], "บัตร รูปถ่าย"],
+  57:["e", "โอนหุ้นของผู้ถอนทุนให้สมาชิกใหม่", ["เลือกผู้โอนและผู้รับ", "ตรวจยอด", "พิมพ์เอกสาร แล้วบันทึก"], "โอนหุ้น"],
+  41:["e", "เก็บสำเนาข้อมูล และกู้คืนเมื่อผิดพลาด", ["กดดาวน์โหลดไฟล์สำรอง", "เก็บไฟล์ไว้ในที่ปลอดภัย"], "สำรอง กู้คืน backup"],
+  50:["e", "ทำและเก็บประกาศของคณะกรรมการ", ["เขียนประกาศ", "ตั้งเป็นประกาศใช้", "อนุมัติที่ศูนย์ควบคุม"], "ประกาศ"]
+};
+const gdName = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(!b) return ""; const c = b.cloneNode(true); c.querySelectorAll(".grp-ic,.dot,.ol-dot").forEach(x => x.remove()); return c.textContent.trim(); };
+function gdBar(){
+  const e = $("gbar"); if(!e) return; const g = GD[tab];
+  if([65, 66, 67].includes(tab) || ME){ e.innerHTML = ""; return; }
+  if(OLD_TABS.includes(tab)){ e.innerHTML = '<div class="gdb"><span class="gdb-r y">ระบบเก่า</span><span class="gdb-d">เก็บไว้ดูย้อนหลัง งานประจำให้ใช้เมนูด้านบน</span></div>'; return; }
+  if(!g){ e.innerHTML = ""; return; }
+  const r = GD_R[g[0]], open = gdBar.open === tab;
+  e.innerHTML = `<div class="gdb"><span class="gdb-r ${r[0]}" title="${r[2]}">${r[1]}</span><span class="gdb-d">${g[1]}</span>${g[2].length ? `<button type="button" class="ghost sm" id="gb_t" aria-expanded="${open}">${open ? "ซ่อน" : "วิธีทำ"}</button>` : ""}</div>
+    ${open ? `<ol class="gdb-s">${g[2].map(s => `<li>${s}</li>`).join("")}</ol>` : ""}`;
+  if($("gb_t")) $("gb_t").onclick = () => { gdBar.open = open ? 0 : tab; gdBar(); };
+}
+
+/* ---- โหมดฝึกหัด: ทำงานบนสำเนาในหน้าจอ ไม่บันทึก ไม่ส่งให้สมาชิก ออกแล้วได้ข้อมูลเดิมคืน ---- */
+const PRACT_READ = ["getData", "saveHistory", "listBackups", "getBackup", "memberInbox", "loanInbox", "surveyInbox", "applyInbox", "portalStatus", "pushStatus", "newsAdmin", "helperList", "checkList", "ping"];
+function practOn(){
+  if(PRACT) return true;
+  if(!S || S._loadFailed || !NW.on()){ alert("ยังไม่มีข้อมูลให้ฝึก รอโหลดข้อมูลให้เสร็จก่อน"); return false; }
+  if(_pend || _saving){ alert("มีงานที่กำลังบันทึกอยู่ รอให้ขึ้นว่าบันทึกแล้ว แล้วกดใหม่อีกครั้ง"); return false; }
+  PRACT = JSON.stringify(pack()); document.body.classList.add("pract"); practBar(); setStatus("โหมดฝึกหัด ไม่บันทึก"); return true;
+}
+function practOff(){
+  if(!PRACT) return; const snap = JSON.parse(PRACT); clearTimeout(_saveT); _saveT = null; _pend = false; _again = false; _oweMemo = null;
+  DB = {...EMPTY}; S = freshS(); applyBackup(snap); PRACT = null; document.body.classList.remove("pract"); practBar();
+  setStatus("ออกจากโหมดฝึกหัดแล้ว ข้อมูลจริงไม่เปลี่ยน", "ok"); draw(); goTab(66);
+}
+function practBar(){
+  let e = $("pbar"); if(!PRACT){ if(e) e.remove(); return; }
+  if(!e){ e = document.createElement("div"); e.id = "pbar"; e.className = "noprint"; document.body.appendChild(e); }
+  e.innerHTML = '<b>🎓 โหมดฝึกหัด</b><span>กดได้ทุกปุ่ม ไม่บันทึกจริง</span><button type="button" class="ghost sm" id="pb_l">บทเรียน</button><button type="button" class="sm" id="pb_x">ออก</button>';
+  $("pb_l").onclick = () => goTab(66); $("pb_x").onclick = practOff;
+}
+
+/* ---- ผลตรวจใบเสร็จ + รายชื่อผู้ช่วย (จากเซิร์ฟเวอร์) ---- */
+const NW_HC = {list:[], hp:[], today:"", err:"", hErr:"", loaded:false, busy:false, code:null, i:0};
+const hcOld = m => /ไม่รู้จัก|not a function|is not defined/.test(m) ? "ต้องอัปเดต Code.gs ใน Apps Script ก่อนจึงใช้ส่วนนี้ได้" : m;
+const hcErr = e => hcOld(String((e && (e.message || e.details)) || e));
+async function hcLoad(force){
+  if(NW_HC.busy || (NW_HC.loaded && !force)) return;
+  if(!inGAS && !REMOTE){ NW_HC.err = NW_HC.hErr = "ใช้ได้เมื่อเปิดจากลิงก์จริง"; NW_HC.loaded = true; return; }
+  if(inGAS && !force){ let t = _memTok; try{ t = t || localStorage.getItem(TOK_KEY) || ""; }catch(e){} if(!t) return; }
+  NW_HC.busy = true;
+  try{ const r = bkJson(await gas("checkList", "")); if(r && r.error) throw new Error(r.error); NW_HC.list = (r && r.list) || []; NW_HC.err = ""; }catch(e){ NW_HC.err = hcErr(e); }
+  if(!ME){ try{ const r = bkJson(await gas("helperList", "")); if(r && r.error) throw new Error(r.error); NW_HC.hp = (r && r.list) || []; NW_HC.today = (r && r.today) || ""; NW_HC.hErr = ""; }catch(e){ NW_HC.hErr = hcErr(e); } }
+  NW_HC.busy = false; NW_HC.loaded = true;
+  if(tab === 65) drawNWHome(); if(tab === 67) drawNWHc(); if(tab === 68) drawNWHelp();
+}
+/* ใบเสร็จของเดือน + รหัสยอด: ตัวเลขเปลี่ยนหลังตรวจ = รหัสไม่ตรง ต้องตรวจใหม่ */
+function hcSet(p){
+  const L = NW.people().map(x => ({x, c:nwRc(x, p)})).filter(a => a.c.has), sum = r2(L.reduce((t, a) => t + a.c.t.m - a.c.t.cv, 0));
+  let h = 5381; const s = L.map(a => [a.x.no, r2(a.c.t.m), r2(a.c.t.int), r2(a.c.t.pri), r2(a.c.t.cv), r2(a.c.t.sh + a.c.t.shx + a.c.t.sv), r2(a.c.debt)].join(",")).join(";");
+  for(let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+  return {L, n:L.length, sum, fp:h.toString(36) + "x" + s.length.toString(36)};
+}
+function hcOf(p, q){ const r = NW_HC.list.find(z => z.p === p); if(!r) return null; return Object.assign({same:r.fp === (q || hcSet(p)).fp}, r); }
+
+/* ---- งานวันนี้ ---- */
+function nwFlow(){
+  const p = nwCurP(), m = nwPFull(p), due = q => q.act === "confirm" || q.act === "fill", A = nwBulkPlan("loan", p).filter(due), V = nwBulkPlan("save", p).filter(due), nP = L => new Set(L.map(q => q.x.no)).size;
+  const lpd = nwLastPaidP(), out = [], amt = L => B0(r2(L.reduce((u, q) => u + q.m, 0)));
+  out.push({ic:"💵", t:"รับเงิน", ok:!A.length && !V.length, s:A.length || V.length ? [A.length ? `ผู้กู้ ${nP(A)} คน ${amt(A)} บาท` : "", V.length ? `ผู้ฝาก ${nP(V)} คน ${amt(V)} บาท` : ""].filter(Boolean).join(" · ") + " ยังไม่ลงรับ" : "ลงรับครบแล้ว",
+    go:[A.length || !V.length ? [20, "ผู้กู้"] : null, V.length || !A.length ? [21, "ผู้ฝาก"] : null].filter(Boolean)});
+  const R = nwAudRecon().find(q => q.p === p), rs = !R || R.st === "nost" ? "ยังไม่ได้นำเข้าสเตทเมนท์เดือนนี้" : R.st === "ok" || R.cl ? "ตรงกับธนาคารแล้ว" : R.st === "unk" ? "มีเงินโอนที่ยังไม่รู้ว่าเป็นของใคร" : R.st === "wait" ? "มีเงินโอนที่ยังไม่ลงทะเบียน" : "ลงทะเบียนมากกว่าเงินที่โอนเข้า";
+  out.push({ic:"🏦", t:"เทียบกับธนาคาร", ok:!!R && (R.st === "ok" || !!R.cl), s:rs, go:[[37, "สเตทเมนท์"]]});
+  if(lpd){
+    const Q = hcSet(lpd), c = hcOf(lpd, Q), C = nwPtlCfg(), L = NW.people().map(x => ({x, c:nwRc(x, lpd)})).filter(a => nwRcShow(a.x, lpd, a.c, lpd)), wait = L.filter(a => nwRcPaid(a.x, lpd) && !nwPtlSeen(a.x.no, lpd, C)).length;
+    out.push({ic:"🔎", t:"ตรวจใบเสร็จ", ok:!!c && c.ok && c.same, bad:!!c && !c.ok, opt:!c && !wait, s:c ? (!c.ok ? `${c.by} พบจุดที่ไม่ตรง: ${c.note}` : c.same ? `${c.by} ตรวจแล้ว ${bkTime(c.at)}` : "ตัวเลขเปลี่ยนหลังตรวจ ควรตรวจใหม่") : `${nwPFull(lpd)} มี ${Q.n} ใบ ตรวจเองหรือมอบให้คนอื่นก็ได้`, go:[[67, "ตรวจ"], [68, "มอบหมาย"]]});
+    out.push({ic:"📲", t:"ให้สมาชิกเห็น", ok:!wait, s:wait ? `ใบเสร็จ ${nwPFull(lpd)} รออนุมัติ ${wait} คน` : `สมาชิกเห็นใบเสร็จ ${nwPFull(lpd)} แล้ว`, go:[[24, "อนุมัติใบเสร็จ"]]});
+  }
+  const lk = (S.nw && S.nw.lock) || "", want = pNum(p) - 2, need = want >= pNum(NW_R1) && (!lk || pNum(lk) < want);
+  out.push({ic:"🔒", t:"ปิดเดือนเก่า", ok:!need, s:need ? `ควรปิดถึง ${nwPFull(pFrom(want))} · ${lk ? "ปิดแล้วถึง " + nwPFull(lk) : "ยังไม่เคยปิด"}` : lk ? "ปิดแล้วถึง " + nwPFull(lk) : "ยังไม่ถึงเวลา", go:[[42, "ปิดงวด"]]});
+  return {m, L:out};
+}
+function nwTodo(){
+  const T = [], ol = NW_OL.list.length, ap = apIds().length, I = nwCtlItems(), age = bkLast() ? Math.floor((Date.now() - bkLast()) / 864e5) : 999;
+  if(ol) T.push(["📲", `คำขอกู้จากมือถือ ${ol} รายการ`, 25]);
+  if(ap) T.push(["📝", `ผู้สมัครใหม่ ${ap} คน`, 38]);
+  const pd = I.pr.filter(q => !q.on).length + I.an.filter(q => !q.on && q.ok).length + I.dv.filter(q => !q.on).length; if(pd) T.push(["🎛️", `ข่าว ประกาศ หรือปันผล รออนุมัติ ${pd} รายการ`, 60]);
+  const CH = nwAudChecks().filter(c => c.id !== "lock" && c.id !== "bk"), bad = CH.filter(c => c.level === "bad").length, wn = CH.filter(c => c.level === "warn").length;
+  if(bad || wn) T.push([bad ? "⛔" : "⚠️", bad ? `ระบบพบข้อมูลที่ต้องแก้ ${bad} เรื่อง` : `ระบบพบข้อมูลที่ควรดู ${wn} เรื่อง`, 43]);
+  if(age > 14) T.push(["🛡️", age >= 999 ? "ยังไม่เคยดาวน์โหลดไฟล์สำรองจากเครื่องนี้" : `ไฟล์สำรองล่าสุดเมื่อ ${age} วันก่อน`, 41]);
+  return T;
+}
+function gdFind(q){
+  q = String(q || "").trim().toLowerCase(); if(!q) return [];
+  const W = q.split(/\s+/).filter(Boolean);
+  return Object.keys(GD).map(Number).filter(t => t !== 65 && document.querySelector(`nav b[data-t="${t}"]`)).map(t => { const n = gdName(t).toLowerCase(), d = (GD[t][1] + " " + GD[t][3]).toLowerCase(); return {t, w:W.reduce((u, w) => u + (n.includes(w) ? 3 : 0) + (d.includes(w) ? 1 : 0), 0)}; })
+    .filter(r => r.w).sort((a, b) => b.w - a.w).slice(0, 6);
+}
+function drawNWHome(){
+  const el = $("tab65"); if(!el) return;
+  if(tab !== 65){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = '<div class="nwscreen"><p class="hm-load">กำลังโหลดข้อมูล…</p></div>'; return; }
+  const F = nwFlow(), T = nwTodo(), left = F.L.filter(q => !q.ok && !q.opt), nx = left[0], done = F.L.filter(q => q.ok).length, n = left.length + T.length;
+  const often = [[20, "💵", "รับเงินผู้กู้"], [21, "🐷", "รับเงินผู้ฝาก"], [24, "🧾", "ใบเสร็จ"], [25, "🏦", "ทำเรื่องกู้"], [39, "✅", "ใครยังไม่จ่าย"], [60, "📲", "ส่งให้สมาชิกเห็น"]];
+  el.innerHTML = `<div class="nwscreen hm">
+    <div class="hm-top"><div><h2>${n ? `มี ${n} เรื่องรอทำ` : "งานเรียบร้อยทั้งหมด"}</h2><p>รอบ${F.m} ทำแล้ว ${done} จาก ${F.L.length} ขั้น</p></div>
+      <div class="hm-find"><label for="hm_q">อยากทำอะไร</label><input id="hm_q" type="search" autocomplete="off" placeholder="เช่น ใบเสร็จ ขอกู้ ปันผล ลืมรหัส"><div id="hm_r"></div></div></div>
+    <ol class="hm-flow">${F.L.map((q, i) => `<li class="${q.ok ? "ok" : q.bad ? "bad" : q === nx ? "now" : ""}"><span class="hm-no">${q.ok ? "✓" : i + 1}</span><div class="hm-tx"><b>${q.t}${q === nx ? ' <span class="hm-tag">ทำขั้นนี้ก่อน</span>' : ""}</b><small>${esc(q.s)}</small></div>
+      <div class="hm-go">${q.go.map(([t, nm], j) => `<button type="button" class="${q === nx && !j ? "" : "ghost "}sm" data-go="${t}">${nm}</button>`).join("")}</div></li>`).join("")}</ol>
+    <div class="hm-2"><div><h3>เรื่องอื่นที่รอ</h3>${T.length ? T.map(([ic, t, g]) => `<button type="button" class="hm-row" data-go="${g}"><i>${ic}</i><span>${esc(t)}</span><em>เปิด</em></button>`).join("") : '<p class="hm-none">ไม่มีเรื่องค้าง</p>'}</div>
+      <div><h3>ใช้บ่อย</h3><div class="hm-of">${often.map(([t, ic, nm]) => `<button type="button" data-go="${t}"><i>${ic}</i>${nm}</button>`).join("")}</div>
+        <button type="button" class="hm-row" data-go="66"><i>🎓</i><span>เพิ่งเริ่มใช้? เรียนรู้ระบบใน 10 นาที</span><em>เริ่ม</em></button></div></div></div>`;
+  const bind = r => r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { goTab(+b.dataset.go); window.scrollTo(0, 0); }); bind(el);
+  $("hm_q").oninput = e => { const R = gdFind(e.target.value), o = $("hm_r"); o.innerHTML = !e.target.value.trim() ? "" : R.length ? R.map(r => `<button type="button" data-go="${r.t}"><b>${esc(gdName(r.t))}</b><small>${GD[r.t][1]}</small></button>`).join("") : "<p>ไม่พบ ลองใช้คำสั้นลง</p>"; bind(o); };
+  $("hm_q").onkeydown = e => { if(e.key === "Enter"){ const b = $("hm_r").querySelector("button"); if(b) b.click(); } };
+  hcLoad(false);
+}
+
+/* ---- เรียนรู้ใน 10 นาที ---- */
+const LS_LRN = "kbk_learn_v1", LRN = [
+  {k:"map", m:1, t:"ระบบนี้มีอะไรบ้าง", d:["งานหลักวนทุกเดือน: รับเงิน เทียบธนาคาร ตรวจใบเสร็จ ให้สมาชิกเห็น ปิดเดือน", "หน้า «งานวันนี้» บอกว่าทำถึงขั้นไหน ไม่ต้องจำเมนู"], g:65, q:"ไม่รู้จะเริ่มตรงไหน ให้เปิดหน้าใด", a:["งานวันนี้", "ระบบเก่า"], c:0},
+  {k:"color", m:1, t:"ป้ายสีบอกว่ากดแล้วเกิดอะไร", d:["เขียว = ดูอย่างเดียว · เหลือง = แก้ข้อมูลกลุ่ม · แดง = สมาชิกเห็นทันที", "ป้ายอยู่บนสุดของทุกหน้า กด «วิธีทำ» เพื่อดูขั้นตอน"], g:60, q:"ป้ายสีแดงแปลว่าอะไร", a:["ห้ามเปิดหน้านี้", "กดอนุมัติแล้วสมาชิกเห็นทันที"], c:1},
+  {k:"pay", m:2, t:"รับเงินประจำเดือน", d:["เลือกเดือน แล้วเอาติ๊กคนที่ยังไม่จ่ายออก", "ตรวจจำนวนคนและยอดรวม แล้วกดบันทึกรับเงิน"], g:20, q:"มีคนยังไม่จ่าย ต้องทำอย่างไรก่อนกดบันทึก", a:["เอาติ๊กชื่อนั้นออก", "กดบันทึกไปก่อน"], c:0},
+  {k:"rc", m:2, t:"ตรวจและอนุมัติใบเสร็จ", d:["ดู 3 จุด: ชื่อ ยอดรวมรับ หนี้คงเหลือ", "ตรวจครบแล้วจึงกดให้สมาชิกเห็น ผิดพลาดถอนได้"], g:67, q:"ก่อนให้สมาชิกเห็นใบเสร็จ ต้องทำอะไร", a:["ปิดงวด", "ตรวจใบเสร็จให้ครบ"], c:1},
+  {k:"loan", m:2, t:"ทำเรื่องกู้", d:["ใส่ผู้กู้ วงเงิน และผู้ค้ำ ระบบตรวจสิทธิ์ให้", "ไม่ผ่านเกณฑ์จะขึ้นสีแดงพร้อมเหตุผล"], g:25, q:"ระบบขึ้นสีแดงว่าไม่ผ่านเกณฑ์ ควรทำอย่างไร", a:["อ่านเหตุผลแล้วปรับวงเงินหรือผู้ค้ำ", "พิมพ์สัญญาไปก่อน"], c:0},
+  {k:"safe", m:2, t:"ใช้งานให้ปลอดภัย", d:["ไม่ส่งรหัสหลักให้ใคร ใช้ «มอบหมายงาน» ออกรหัสแยกให้แต่ละคน", "ดาวน์โหลดไฟล์สำรองอย่างน้อยทุก 2 สัปดาห์ และปิดเดือนที่ตรวจครบแล้ว"], g:41, q:"ให้กรรมการช่วยตรวจใบเสร็จ ควรทำอย่างไร", a:["ส่งรหัสหลักให้", "ออกรหัสผู้ช่วยให้คนนั้น"], c:1}
+];
+const lrnGet = () => { try{ return JSON.parse(localStorage.getItem(LS_LRN) || "[]"); }catch(e){ return []; } };
+const lrnSet = l => { try{ localStorage.setItem(LS_LRN, JSON.stringify(l)); }catch(e){} };
+function drawNWLearn(){
+  const el = $("tab66"); if(!el) return;
+  if(tab !== 66){ el.innerHTML = ""; return; }
+  const D = lrnGet(), cur = LRN.find(l => l.k === drawNWLearn.cur) || LRN.find(l => !D.includes(l.k)) || null, n = LRN.filter(l => D.includes(l.k)).length;
+  el.innerHTML = `<div class="nwscreen hm"><div class="hm-top"><div><h2>เรียนรู้ระบบใน 10 นาที</h2><p>${n === LRN.length ? "เรียนครบทั้ง 6 บทแล้ว" : `6 บท เรียนแล้ว ${n} บท`}</p></div>
+      <button type="button" id="lr_p" class="${PRACT ? "ghost" : ""}">${PRACT ? "ออกจากโหมดฝึกหัด" : "🎓 เปิดโหมดฝึกหัด"}</button></div>
+    <p class="lr-note">${PRACT ? "กำลังฝึกหัด กดได้ทุกปุ่ม ข้อมูลจริงไม่เปลี่ยน และไม่ส่งถึงสมาชิก" : "เปิดโหมดฝึกหัดแล้วลองกดได้ทุกปุ่ม ระบบไม่บันทึกและไม่ส่งถึงสมาชิก"}</p>
+    <div class="lr">${LRN.map((l, i) => { const ok = D.includes(l.k), on = cur === l; return `<div class="lr-c${on ? " on" : ""}"><button type="button" class="lr-h" data-lr="${l.k}" aria-expanded="${on}"><span class="hm-no${ok ? " ok" : ""}">${ok ? "✓" : i + 1}</span><b>${l.t}</b><small>${l.m} นาที</small></button>
+      ${on ? `<div class="lr-b"><ul>${l.d.map(x => `<li>${x}</li>`).join("")}</ul><button type="button" class="ghost sm" data-try="${l.g}">ลองเปิดหน้า «${esc(gdName(l.g))}»</button>
+        <p class="lr-q">${l.q}</p><div class="lr-a">${l.a.map((x, j) => `<button type="button" class="ghost" data-an="${j}">${x}</button>`).join("")}</div><p class="lr-m" role="status"></p></div>` : ""}</div>`; }).join("")}</div>
+    ${n ? '<button type="button" class="ghost sm" id="lr_r" style="margin-top:12px">เริ่มเรียนใหม่</button>' : ""}</div>`;
+  $("lr_p").onclick = () => { if(PRACT) practOff(); else if(practOn()) drawNWLearn(); };
+  if($("lr_r")) $("lr_r").onclick = () => { lrnSet([]); drawNWLearn.cur = ""; drawNWLearn(); };
+  el.querySelectorAll("[data-lr]").forEach(b => b.onclick = () => { drawNWLearn.cur = b.dataset.lr; drawNWLearn(); });
+  el.querySelectorAll("[data-try]").forEach(b => b.onclick = () => { if(practOn()){ goTab(+b.dataset.try); window.scrollTo(0, 0); } });
+  el.querySelectorAll("[data-an]").forEach(b => b.onclick = () => { const m = el.querySelector(".lr-m");
+    if(+b.dataset.an !== cur.c){ m.textContent = "ยังไม่ใช่ อ่านด้านบนแล้วลองอีกครั้ง"; m.className = "lr-m no"; return; }
+    const l = lrnGet(); if(!l.includes(cur.k)) l.push(cur.k); lrnSet(l); const nx = LRN.find(z => !l.includes(z.k)); drawNWLearn.cur = nx ? nx.k : ""; drawNWLearn(); toast(nx ? "ถูกต้อง ไปบทถัดไป" : "เรียนครบทุกบทแล้ว"); });
+}
+
+/* ---- ตรวจใบเสร็จทีละใบ (ผู้ดูแลหรือผู้ช่วยที่ได้รับมอบหมาย) ---- */
+const hcKey = (p, fp) => "kbk_chk_" + p + "_" + fp;
+function drawNWHc(){
+  const el = $("tab67"); if(!el) return;
+  if(tab !== 67){ el.innerHTML = ""; return; }
+  const lpd = NW.on() ? nwLastPaidP() : "";
+  if(!lpd){ el.innerHTML = '<div class="nwscreen"><p class="hm-load">ยังไม่มีใบเสร็จให้ตรวจ</p></div>'; return; }
+  let p = NW_HC.p && pNum(NW_HC.p) <= pNum(lpd) ? NW_HC.p : lpd; const Q = hcSet(p), L = Q.L, see = !!ME && ME.role !== "check";
+  let ok = []; try{ ok = JSON.parse(localStorage.getItem(hcKey(p, Q.fp)) || "[]"); }catch(e){} ok = ok.filter(no => L.some(a => a.x.no === no));
+  if(NW_HC.i >= L.length) NW_HC.i = 0; const c = L[NW_HC.i], all = L.length > 0 && ok.length === L.length, pv = hcOf(p, Q);
+  const mo = []; for(let n = pNum(lpd); n >= Math.max(pNum(P_ANCHOR), pNum(lpd) - 11); n--) mo.push(`<option value="${pFrom(n)}" ${pFrom(n) === p ? "selected" : ""}>${nwPFull(pFrom(n))}</option>`);
+  el.innerHTML = `<div class="nwscreen hm"><div class="hm-top"><div><h2>${see ? "ใบเสร็จ" : "ตรวจใบเสร็จ"}</h2><p>${L.length} ใบ รวมรับ ${B(Q.sum)} บาท</p></div><div class="hc-m"><label for="hc_m">เดือน</label><select id="hc_m">${mo.join("")}</select></div></div>
+    ${pv ? `<p class="hc-last ${!pv.ok ? "no" : pv.same ? "ok" : "old"}"><b>${pv.ok ? (pv.same ? "✓ ตรวจแล้ว ถูกต้อง" : "ตัวเลขเปลี่ยนหลังตรวจ ต้องตรวจใหม่") : "พบจุดที่ไม่ตรง"}</b> ${esc(pv.by)} · ${bkTime(pv.at)}${pv.note ? " · " + esc(pv.note) : ""}</p>` : ""}
+    ${see ? "" : `<div class="hc-p"><span style="width:${L.length ? Math.round(ok.length / L.length * 100) : 0}%"></span></div><p class="hc-c">ตรวจแล้ว <b>${ok.length}</b> จาก ${L.length} ใบ · ดู 3 จุด: ชื่อ · ยอดรวมรับ · หนี้คงเหลือ</p>`}
+    ${all && !see ? `<div class="hc-end"><b>ตรวจครบทุกใบแล้ว</b><button type="button" id="hc_ok">ส่งผลตรวจ: ถูกต้องทั้งหมด</button></div>` : ""}
+    <div class="hc-g"><div class="hc-l">${L.map((a, i) => `<button type="button" data-hi="${i}" class="${i === NW_HC.i ? "on" : ""}"><i>${ok.includes(a.x.no) ? "✓" : ""}</i><span>${esc(a.x.no)} ${esc(a.x.name)}</span><b>${B(r2(a.c.t.m - a.c.t.cv))}</b></button>`).join("")}</div>
+      ${c ? `<div class="hc-v"><div class="hc-n"><button type="button" class="ghost" id="hc_b" ${NW_HC.i ? "" : "disabled"}>◀ ก่อนหน้า</button><span>${NW_HC.i + 1} / ${L.length}</span>${see ? `<button type="button" id="hc_n" ${NW_HC.i < L.length - 1 ? "" : "disabled"}>ถัดไป ▶</button>` : `<button type="button" id="hc_y" ${ok.length === L.length ? "disabled" : ""}>${ok.includes(c.x.no) ? "ใบถัดไป ▶" : "✓ ถูกต้อง ใบถัดไป"}</button>`}</div>
+        <dl class="hc-k"><div><dt>ชื่อ</dt><dd>${esc(c.x.no)} ${esc(c.x.name)}</dd></div><div><dt>รวมรับ</dt><dd>${B(r2(c.c.t.m - c.c.t.cv))}</dd></div><div><dt>หนี้คงเหลือ</dt><dd>${c.c.loan ? B(c.c.debt) : "ไม่มี"}</dd></div></dl>
+        <div class="rc-pvb hc-doc">${nwRcDoc(c.x, p)}</div></div>` : ""}</div>
+    ${see ? "" : `<details class="hc-bad"><summary>พบจุดที่ไม่ตรง แจ้งผู้ดูแล</summary><label for="hc_t">ไม่ตรงตรงไหน</label><textarea id="hc_t" rows="3" maxlength="500" placeholder="เช่น เลขสมาชิกที่ไม่ตรง และยอดที่ถูกต้อง"></textarea><button type="button" id="hc_no">ส่งให้ผู้ดูแล</button></details>`}
+    <p class="lr-m" id="hc_msg" role="status">${esc(NW_HC.msg || "")}</p></div>`;
+  NW_HC.msg = "";
+  const go = i => { NW_HC.i = i; drawNWHc(); }, put = l => { try{ localStorage.setItem(hcKey(p, Q.fp), JSON.stringify(l)); }catch(e){} };
+  $("hc_m").onchange = e => { NW_HC.p = e.target.value; go(0); };
+  el.querySelectorAll("[data-hi]").forEach(b => b.onclick = () => { const y = el.querySelector(".hc-l").scrollTop; go(+b.dataset.hi); el.querySelector(".hc-l").scrollTop = y; });
+  if($("hc_b")) $("hc_b").onclick = () => go(NW_HC.i - 1);
+  if($("hc_n")) $("hc_n").onclick = () => go(NW_HC.i + 1);
+  if($("hc_y")) $("hc_y").onclick = () => { if(!ok.includes(c.x.no)) ok.push(c.x.no); put(ok); let i = NW_HC.i, k = 0; do{ i = (i + 1) % L.length; k++; }while(k < L.length && ok.includes(L[i].x.no)); const y = el.querySelector(".hc-l").scrollTop; go(ok.length === L.length ? NW_HC.i : i); el.querySelector(".hc-l").scrollTop = y; const o = el.querySelector(".hc-l .on"), b = el.querySelector(".hc-l"); if(o && (o.offsetTop < b.scrollTop || o.offsetTop + o.offsetHeight > b.scrollTop + b.clientHeight)) b.scrollTop = o.offsetTop - 60; if(ok.length === L.length) window.scrollTo(0, 0); };
+  const send = async (good, note, btn) => { btn.disabled = true; btn.textContent = "กำลังส่ง…";
+    try{ const r = bkJson(await gas("checkPut", {p, ok:good, note, n:Q.n, sum:Q.sum, fp:Q.fp})); if(r && r.error) throw new Error(r.error); NW_HC.list = r.list || []; NW_HC.msg = ""; toast("ส่งผลตรวจแล้ว"); drawNWHc(); window.scrollTo(0, 0); }
+    catch(e){ NW_HC.msg = "ส่งไม่สำเร็จ: " + hcErr(e); drawNWHc(); const m = $("hc_msg"); m.className = "lr-m no"; m.scrollIntoView({block:"center"}); } };
+  if($("hc_ok")) $("hc_ok").onclick = e => send(true, "", e.target);
+  if($("hc_no")) $("hc_no").onclick = e => { const t = $("hc_t").value.trim(); if(!t){ $("hc_t").focus(); toast("เขียนบอกก่อนว่าไม่ตรงตรงไหน"); return; } send(false, t, e.target); };
+  hcLoad(false);
+}
+
+/* ---- มอบหมายงาน: ออกรหัสผู้ช่วย ---- */
+const HP_R = {check:["🔎", "ตรวจใบเสร็จ", "ดูใบเสร็จทีละใบ แล้วส่งผลว่าถูกต้องหรือไม่ตรง"], view:["👁", "ดูอย่างเดียว", "เปิดดูแดชบอร์ดและใบเสร็จ กดอะไรไม่ได้"]};
+const HP_URL = ["https:", "", "sarawut2206.github.io", "NK-care", "?app"].join("/");
+function drawNWHelp(){
+  const el = $("tab68"); if(!el) return;
+  if(tab !== 68){ el.innerHTML = ""; return; }
+  const C = NW_HC.code, H = NW_HC.hp, live = x => !NW_HC.today || x.exp >= NW_HC.today;
+  el.innerHTML = `<div class="nwscreen hm"><div class="hm-top"><div><h2>มอบหมายงาน</h2><p>แต่ละคนได้รหัสของตัวเอง ทำได้เฉพาะงานที่ให้ แก้ตัวเลขของกลุ่มไม่ได้</p></div></div>
+    ${NW_HC.hErr ? `<p class="hc-last old"><b>ยังใช้ไม่ได้</b> ${esc(NW_HC.hErr)}</p>` : ""}
+    ${C ? `<div class="hp-c"><b>รหัสของ ${esc(C.name)}</b><code>${esc(C.code)}</code><p>รหัสนี้แสดงครั้งเดียว ส่งให้เจ้าตัวทางข้อความส่วนตัวเท่านั้น</p><button type="button" id="hp_cp">คัดลอกข้อความพร้อมวิธีใช้</button> <button type="button" class="ghost" id="hp_x">เสร็จแล้ว</button></div>` : `
+    <div class="hp-f"><div><label for="hp_n">ชื่อผู้ช่วย</label><input id="hp_n" maxlength="60" autocomplete="off"></div>
+      <div><span class="hp-lb">งานที่ให้ทำ</span><div class="hp-r">${Object.keys(HP_R).map((k, i) => `<label><input type="radio" name="hp_r" value="${k}" ${i ? "" : "checked"}><span><b>${HP_R[k][0]} ${HP_R[k][1]}</b><small>${HP_R[k][2]}</small></span></label>`).join("")}</div></div>
+      <div><label for="hp_d">ใช้ได้นาน</label><select id="hp_d"><option value="7">7 วัน</option><option value="30" selected>30 วัน</option><option value="90">90 วัน</option><option value="365">1 ปี</option></select></div>
+      <button type="button" id="hp_go" ${NW_HC.hErr ? "disabled" : ""}>สร้างรหัส</button></div>`}
+    <p class="lr-m no" id="hp_m" role="status"></p>
+    <div class="hm-2"><div><h3>ผู้ช่วยตอนนี้</h3>${H.length ? H.map(x => `<div class="hp-l${live(x) ? "" : " off"}"><i>${(HP_R[x.role] || ["•"])[0]}</i><span><b>${esc(x.name)}</b><small>${(HP_R[x.role] || ["", x.role])[1]} · ${live(x) ? "ใช้ได้ถึง" : "หมดอายุ"} ${thDay(x.exp)}</small></span><button type="button" class="ghost sm" data-hd="${esc(x.id)}">ยกเลิกรหัส</button></div>`).join("") : '<p class="hm-none">ยังไม่มีผู้ช่วย</p>'}</div>
+      <div><h3>ผลตรวจล่าสุด</h3>${NW_HC.list.length ? NW_HC.list.slice(0, 6).map(r => `<div class="hp-l"><i>${r.ok ? "✅" : "⚠️"}</i><span><b>ใบเสร็จ ${nwPFull(r.p)} ${r.ok ? "ถูกต้อง" : "ไม่ตรง"}</b><small>${esc(r.by)} · ${bkTime(r.at)}${r.note ? " · " + esc(r.note) : ""}</small></span></div>`).join("") : '<p class="hm-none">ยังไม่มีผลตรวจ</p>'}</div></div>
+    <button type="button" class="ghost sm" id="hp_v">ดูหน้าจอที่ผู้ตรวจจะเห็น</button></div>`;
+  $("hp_v").onclick = () => goTab(67);
+  const say = t => { $("hp_m").textContent = t; };
+  if($("hp_go")) $("hp_go").onclick = async () => { const name = $("hp_n").value.trim(), role = el.querySelector('[name="hp_r"]:checked').value, b = $("hp_go");
+    if(name.length < 2){ say("ใส่ชื่อผู้ช่วยก่อน"); $("hp_n").focus(); return; }
+    b.disabled = true; b.textContent = "กำลังสร้าง…";
+    try{ const r = bkJson(await gas("helperAdd", {name, role, days:+$("hp_d").value})); if(r && r.error) throw new Error(r.error); NW_HC.code = {name, role, code:r.code, exp:r.exp}; await hcLoad(true); drawNWHelp(); }
+    catch(e){ say("สร้างไม่สำเร็จ: " + hcErr(e)); b.disabled = false; b.textContent = "สร้างรหัส"; } };
+  if($("hp_x")) $("hp_x").onclick = () => { NW_HC.code = null; drawNWHelp(); };
+  if($("hp_cp")) $("hp_cp").onclick = async () => { const t = `ช่วยงาน กบข.นข.: ${HP_R[C.role][1]}\n1. เปิดลิงก์ ${HP_URL}\n2. ใส่รหัส ${C.code}\n3. ${C.role === "check" ? "ดูใบเสร็จทีละใบ ถูกต้องกด «ถูกต้อง ใบถัดไป» ครบแล้วกดส่งผลตรวจ" : "เปิดดูข้อมูลได้เลย"}\nรหัสใช้ได้ถึง ${thDay(C.exp)} กรุณาอย่าส่งต่อ`;
+    try{ await navigator.clipboard.writeText(t); toast("คัดลอกแล้ว"); }catch(e){ const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); const k = document.execCommand("copy"); a.remove(); toast(k ? "คัดลอกแล้ว" : "คัดลอกไม่ได้ จดรหัสไว้แทน"); } };
+  el.querySelectorAll("[data-hd]").forEach(b => b.onclick = async () => { const x = H.find(q => q.id === b.dataset.hd); if(!x || !confirm(`ยกเลิกรหัสของ ${x.name}? คนนี้จะเข้าระบบไม่ได้ทันที`)) return;
+    b.disabled = true; try{ const r = bkJson(await gas("helperDel", {id:x.id})); if(r && r.error) throw new Error(r.error); NW_HC.hp = r.list || []; drawNWHelp(); toast("ยกเลิกรหัสแล้ว"); }catch(e){ say("ยกเลิกไม่สำเร็จ: " + hcErr(e)); b.disabled = false; } });
+  hcLoad(false);
+}
+
+/* ---- หน้าจอของผู้ช่วย: เห็นเฉพาะเมนูที่ได้รับ (เซิร์ฟเวอร์กันสิทธิ์อีกชั้น) ---- */
+const HP_TABS = {check:[67], view:[23, 67]};
+function helperOn(){
+  document.body.classList.add("helper"); const A = HP_TABS[ME.role] || [67];
+  document.querySelectorAll("nav b[data-t]").forEach(b => b.classList.toggle("hno", !A.includes(+b.dataset.t)));
+  document.querySelectorAll("nav .ngs").forEach(g => { const no = !g.querySelector("b[data-t]:not(.hno)"); g.classList.toggle("hno", no); const h = document.querySelector(`#navtop .ng[data-g="${g.dataset.g}"]`); if(h) h.classList.toggle("hno", no); });
+  const d = $("dock"); if(d) d.innerHTML = A.map(t => `<button type="button" data-d="${t}"><span>${t === 23 ? "📊" : "🧾"}</span>${t === 23 ? "ภาพรวม" : "ใบเสร็จ"}</button>`).join("");
+  const b = document.querySelector('nav b[data-t="67"]'); if(b && ME.role === "view") b.lastChild.textContent = "ใบเสร็จ";
+}
+const helperNo = t => !!ME && !(HP_TABS[ME.role] || [67]).includes(t);
+
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
@@ -18584,7 +18917,8 @@ function navShow(g){
 }
 document.querySelectorAll("#navtop .ng").forEach(b => b.onclick = () => { const g = b.dataset.g, first = document.querySelector(`nav .ngs[data-g="${g}"] b[data-t]`); goTab(NAV_LAST[g] || (first && first.dataset.t)); });
 document.querySelectorAll("nav b[data-t]").forEach(b => b.onclick = () => {
-  tab = +b.dataset.t; document.body.classList.remove("navopen");
+  if(helperNo(+b.dataset.t)) return;
+  tab = +b.dataset.t; document.body.classList.remove("navopen"); gdBar();
   const grp = b.closest(".ngs"); if(grp){ NAV_LAST[grp.dataset.g] = tab; navShow(grp.dataset.g); } else navShow("old");
   document.querySelectorAll("nav b[data-t]").forEach(x=>x.classList.toggle("on", x===b));
   $("oldbtn").classList.toggle("on", OLD_TABS.includes(tab));
@@ -18603,7 +18937,7 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle("navopen"); }; document.body.appendChild(mb);
   document.addEventListener("click", e => { if(document.body.classList.contains("navopen") && !nv.contains(e.target)) document.body.classList.remove("navopen"); });
   const dock = document.createElement("div"); dock.id = "dock"; dock.className = "noprint";
-  dock.innerHTML = [[23, "📊", "ภาพรวม"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
+  dock.innerHTML = [[65, "🏠", "วันนี้"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
     .map(([t, ic, nm]) => `<button type="button" data-d="${t}"><span>${ic}</span>${nm}</button>`).join("");
   document.body.appendChild(dock);
   const mark = () => dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.d === tab));
@@ -18620,7 +18954,7 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
 }catch(e){} })();
 boot();
 function nwSchedTick(){
-  try{ if(!S.nw) return; const now = Date.now();
+  try{ if(!S.nw || PRACT || ME) return; const now = Date.now();
     const pr = nwPrList().filter(a => a.ok && a.from && a.from <= now && !a.fp), nt = nwNtList().filter(n => n.from && n.from <= now && !n.fp);
     if(!pr.length && !nt.length) return;
     if(pr.length) nwPrSave(nwPrList().map(a => pr.some(q => q.id === a.id) ? Object.assign({}, a, {fp:1}) : a));

@@ -124,12 +124,13 @@ function doPost(e){
       return ContentService.createTextOutput(JSON.stringify(applySubmit_(req.payload))).setMimeType(ContentService.MimeType.JSON);
     if(req && req.action === "rpc")   // หน้าสมาชิกบน nk-care.online เรียกฟังก์ชันของพอร์ทัล — ไม่ใช้รหัสเชื่อมต่อ แต่ทุกฟังก์ชันตรวจรหัสสมาชิก+รหัสเข้าเองอยู่แล้ว
       return ContentService.createTextOutput(JSON.stringify(rpc_(req.fn, req.args))).setMimeType(ContentService.MimeType.JSON);
-    var want = token_();
-    if(!want)                       throw new Error("ยังไม่ได้ตั้ง REMOTE_TOKEN ใน Apps Script — เมนู กบข.นข. → ตั้งค่ารหัสเชื่อมต่อ");
-    if(String(req.token) !== want)  throw new Error("รหัสเชื่อมต่อไม่ถูกต้อง");
+    if(!token_()) throw new Error("ยังไม่ได้ตั้ง REMOTE_TOKEN ใน Apps Script — เมนู กบข.นข. → ตั้งค่ารหัสเชื่อมต่อ");
+    var who = who_(req.token);
+    if(!who) throw new Error("รหัสเชื่อมต่อไม่ถูกต้อง");
+    if(who.role !== "owner" && (HELPER_DO[who.role] || []).indexOf(String(req.action)) < 0) throw new Error("รหัสของผู้ช่วยไม่มีสิทธิ์ทำรายการนี้");
 
     switch(req.action){
-      case "getData":   out = readAll_();                       break;
+      case "getData":   out = who.role === "owner" ? readAll_() : helperView_(who); break;
       case "saveState": out = {ok:true, saved: writeAll_(req.payload)}; break;
       case "ai":        out = JSON.parse(ai_(req.payload));      break;
       case "aiSchedule": out = JSON.parse(aiSchedule_(req.payload)); break;
@@ -137,7 +138,12 @@ function doPost(e){
       case "listBackups": out = bkList_();                       break;
       case "backupNow":   out = bkNow_(req.payload);             break;
       case "getBackup":   out = bkGet_(req.payload);             break;
-      case "saveHistory": out = logList_();                      break;
+      case "saveHistory": out = who.role === "owner" ? logList_() : {ok:true, list:logList_().list.slice(0, 1).map(function(r){ return {time:r.time}; })}; break;
+      case "helperList":  out = helperList_();                   break;
+      case "helperAdd":   out = helperAdd_(req.payload);         break;
+      case "helperDel":   out = helperDel_(req.payload);         break;
+      case "checkList":   out = checkList_();                    break;
+      case "checkPut":    out = checkPut_(req.payload, who);     break;
       case "memberInbox": out = memberInbox_();                  break;
       case "memberMark":  out = memberMark_(req.payload);        break;
       case "loanInbox":   out = loanInbox_();                    break;
@@ -211,7 +217,87 @@ function newsSet(payload, tok){ auth_(tok); return JSON.stringify(newsSet_(paylo
 function newsAdmin(payload, tok){ auth_(tok); return JSON.stringify(newsAdmin_()); }
 function newsRemove(payload, tok){ auth_(tok); return JSON.stringify(newsRemove_()); }
 function applyInbox(payload, tok){ auth_(tok); return JSON.stringify(applyInbox_()); }
+function helperList(payload, tok){ auth_(tok); return JSON.stringify(helperList_()); }
+function helperAdd(payload, tok){ auth_(tok); return JSON.stringify(helperAdd_(payload)); }
+function helperDel(payload, tok){ auth_(tok); return JSON.stringify(helperDel_(payload)); }
+function checkList(payload, tok){ auth_(tok); return JSON.stringify(checkList_()); }
+function checkPut(payload, tok){ auth_(tok); return JSON.stringify(checkPut_(payload, {role:"owner", name:"ผู้ดูแลระบบ"})); }
 function applyMark(payload, tok){ auth_(tok); return JSON.stringify(applyMark_(payload)); }
+
+/* ============ ผู้ช่วย: รหัสแยกรายคน ทำได้เฉพาะงานที่มอบหมาย ============
+   ผู้ช่วยแก้ข้อมูลของกลุ่มไม่ได้ ไม่ว่าจะเรียกจากหน้าไหน — ตรวจสิทธิ์ที่เซิร์ฟเวอร์ตาม HELPER_DO
+   เก็บเฉพาะค่าแฮชของรหัส (Script Properties: HELPERS) ตัวรหัสแสดงครั้งเดียวตอนสร้าง */
+var HELPER_DO = {
+  check: ["ping", "getData", "saveHistory", "checkList", "checkPut"],      // ตรวจใบเสร็จ
+  view:  ["ping", "getData", "saveHistory", "checkList"]                   // ดูอย่างเดียว
+};
+var SHEET_CHK = "ผลตรวจใบเสร็จ", HELPER_MAX = 20;
+function helpers_(){ try{ return JSON.parse(prop_("HELPERS") || "[]"); }catch(err){ return []; } }
+function helpersSet_(l){ PropertiesService.getScriptProperties().setProperty("HELPERS", JSON.stringify(l)); }
+function helperHash_(code){
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, "kbk-helper|" + code, Utilities.Charset.UTF_8));
+}
+function today_(){ return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd"); }
+/* รหัสนี้เป็นของใคร: เจ้าของระบบ / ผู้ช่วยที่ยังไม่หมดอายุ / ไม่รู้จัก (null) */
+function who_(tok){
+  tok = String(tok || "");
+  if(!tok) return null;
+  if(token_() && tok === token_()) return {role:"owner", name:"ผู้ดูแลระบบ"};
+  var h = helperHash_(tok.trim().toUpperCase()), t = today_(), m = helpers_().filter(function(x){ return x.h === h && x.exp >= t; })[0];
+  return m ? {role:m.role, name:m.name, id:m.id, exp:m.exp} : null;
+}
+function helperList_(){ return {ok:true, today:today_(), list:helpers_().map(function(x){ return {id:x.id, name:x.name, role:x.role, at:x.at, exp:x.exp}; })}; }
+function helperAdd_(p){
+  p = p || {};
+  var name = fClean_(p.name, 60), role = String(p.role || ""), days = Math.min(365, Math.max(1, parseInt(p.days, 10) || 30));
+  if(name.length < 2) throw new Error("ใส่ชื่อผู้ช่วยก่อน");
+  if(!HELPER_DO[role]) throw new Error("เลือกงานที่มอบหมายก่อน");
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(10000)) throw new Error("ระบบกำลังทำรายการอื่น ลองใหม่อีกครั้ง");
+  try{
+    var t = today_(), l = helpers_().filter(function(x){ return x.exp >= t; });
+    if(l.length >= HELPER_MAX) throw new Error("มีผู้ช่วยครบ " + HELPER_MAX + " คนแล้ว ยกเลิกคนที่ไม่ใช้ก่อน");
+    var abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", raw = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ""), code = "";
+    for(var i = 0; i < 12; i++) code += abc.charAt(parseInt(raw.substr(i * 4, 4), 16) % abc.length) + (i === 3 || i === 7 ? "-" : "");
+    var d = new Date(); d.setDate(d.getDate() + days);
+    var rec = {id:"h" + Date.now().toString(36), name:name, role:role, h:helperHash_(code), at:t, exp:Utilities.formatDate(d, TZ, "yyyy-MM-dd")};
+    l.push(rec); helpersSet_(l);
+    return {ok:true, code:code, id:rec.id, exp:rec.exp};
+  }finally{ lock.releaseLock(); }
+}
+function helperDel_(p){ var id = String((p && p.id) || ""); helpersSet_(helpers_().filter(function(x){ return x.id !== id; })); return helperList_(); }
+/* ข้อมูลที่ผู้ช่วยได้รับ = เท่าที่ต้องใช้แสดงใบเสร็จและภาพรวม
+   ไม่ส่ง: เลขบัตรประชาชน ที่อยู่ เบอร์โทร บัญชีธนาคาร เงินเดือน รหัสสมาชิก ลายเซ็นประธาน สเตทเมนท์ ใบคำขอกู้ */
+var HELPER_NW = ["asOf", "file", "at", "v", "people", "rows", "dash", "div", "cons", "exp", "cvRef", "cvFee", "eaPct", "nodep", "rcapv", "lock"];
+function helperView_(who){
+  var a = readAll_(), nw = a.state.nw || {}, o = {};
+  HELPER_NW.forEach(function(k){ if(nw[k] !== undefined) o[k] = nw[k]; });
+  o.people = (o.people || []).map(function(x){ var y = {}; ["no", "name", "join", "share0", "acc", "debtF", "hist", "out"].forEach(function(k){ if(x[k] !== undefined) y[k] = x[k]; }); return y; });
+  o.cons = (o.cons || []).map(function(c){ var y = {}; Object.keys(c).forEach(function(k){ if(["g1", "g2", "ben", "want"].indexOf(k) < 0) y[k] = c[k]; }); return y; });
+  o.portal = {rcOk:((nw.portal || {}).rcOk) || []};
+  return {me:{role:who.role, name:who.name, exp:who.exp}, db:{members:[], anames:{}, wd:[]},
+    state:{contracts:[], tx:[], acct:{}, assign:{}, profile:{}, per:{}, rule:{}, cut:a.state.cut, pdfg:{}, ledger:[], open:null, nw:o}, board:a.board, user:who.name, time:a.time};
+}
+/* ผลตรวจใบเสร็จ — เก็บแยกในชีทของตัวเอง ไม่แตะข้อมูลทะเบียน */
+function chkText_(v, max){ v = fClean_(v, max); return /^[=+\-@]/.test(v) ? "'" + v : v; }
+function checkPut_(p, who){
+  p = p || {};
+  if(!/^25\d\d-(0[1-9]|1[0-2])$/.test(String(p.p || ""))) throw new Error("งวดไม่ถูกต้อง");
+  var ok = p.ok === true, note = chkText_(p.note, 500);
+  if(!ok && !note) throw new Error("เขียนบอกด้วยว่าไม่ตรงตรงไหน");
+  var lock = LockService.getScriptLock(); if(!lock.tryLock(10000)) throw new Error("ระบบกำลังทำรายการอื่น ลองใหม่อีกครั้ง");
+  try{
+    var sh = ss_().getSheetByName(SHEET_CHK);
+    if(!sh){ sh = ss_().insertSheet(SHEET_CHK); sh.appendRow(["เวลา", "ผู้ตรวจ", "งวด", "ผล", "จำนวนใบ", "ยอดรวมรับ", "หมายเหตุ", "รหัสยอด"]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, 8).setFontWeight("bold"); }
+    var r = sh.getLastRow() + 1;
+    sh.getRange(r, 1, 1, 8).setNumberFormat("@").setValues([[now_(), chkText_(who.name, 60), String(p.p), ok ? "ถูกต้อง" : "ไม่ตรง", String(parseInt(p.n, 10) || 0), String(Number(p.sum) || 0), note, String(p.fp || "").replace(/[^0-9a-z]/gi, "").slice(0, 24)]]);
+  }finally{ lock.releaseLock(); }
+  return checkList_();
+}
+function checkList_(){
+  var sh = ss_().getSheetByName(SHEET_CHK); if(!sh || sh.getLastRow() < 2) return {ok:true, list:[]};
+  var n = sh.getLastRow(), from = Math.max(2, n - 59), v = sh.getRange(from, 1, n - from + 1, 8).getDisplayValues();
+  return {ok:true, list:v.reverse().map(function(r){ return {at:r[0], by:r[1], p:r[2], ok:r[3] === "ถูกต้อง", n:+r[4] || 0, sum:+r[5] || 0, note:r[6], fp:r[7]}; })};
+}
 
 /* ============ เก็บ/อ่านข้อมูล ============ */
 function ss_(){ return SpreadsheetApp.getActiveSpreadsheet(); }
