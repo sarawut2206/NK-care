@@ -8573,33 +8573,63 @@ function drawNWAllCons(){
   const el = $("tab36"); if(!el) return;
   if(tab !== 36){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = nwStartHTML("สัญญาทั้งหมด"); bindNwImport(); return; }
-  const F = S.cal || (S.cal = {f:"all", q:""}), q = (F.q || "").trim().toLowerCase(); if(!["all", "sam", "dk", "late"].includes(F.f)) F.f = "all";
+  const F = S.cal || (S.cal = {}), q = (F.q || "").trim().toLowerCase(), V = ["now", "all", "mon"].includes(F.v) ? F.v : "now";
+  if(!["all", "sam", "dk", "late"].includes(F.f)) F.f = "all"; if(!["all", "act", "sup", "done", "pend"].includes(F.st)) F.st = "all";
   const rows = nwConRows().slice().sort((u, v) => String(u.x.no).localeCompare(String(v.x.no), "th", {numeric:true}) || (u.k === "sam" ? -1 : 1));          // ชุดเดียวกับทะเบียนสัญญากู้
-  const all = nwAllCons(), old = all.filter(it => it.st === "done" || it.st === "sup").reverse(), req = all.filter(it => it.st === "req");
+  const all = nwAllCons(), real = all.filter(it => it.st !== "req"), req = all.length - real.length, cnt = st => real.filter(it => it.st === st).length;
   const debt = L => r2(L.reduce((u, r) => u + r.st.debt, 0)), late = rows.filter(r => r.st.missed), who = new Set(rows.map(r => r.x.no)).size;
-  const list = rows.filter(r => (F.f === "all" || (F.f === "late" ? r.st.missed : r.k === F.f)) && (!q || `${r.x.no} ${r.x.name} ${(r.c && r.c.code) || ""}`.toLowerCase().includes(q)));
-  const chip = (k, t, n) => `<button class="${F.f === k ? "" : "ghost "}sm" data-cf="${k}">${t} (${n})</button>`;
+  const chip = (attr, cur, k, t, n) => `<button class="${cur === k ? "" : "ghost "}sm" data-${attr}="${k}">${t} (${n})</button>`;
+  const view = (k, t) => `<button class="stp-t ${V === k ? "on" : ""}" style="flex:1 1 200px;padding:9px 12px;font-size:16px" data-cvv="${k}"><span>${t}</span></button>`;
   const tile = (k, v, sub, clr) => `<div style="background:#fff;border:1px solid #DCE3F0;border-radius:12px;padding:8px 16px"><div style="font-size:14px;color:#5F6670">${k}</div><div style="font-size:30px;font-weight:700;line-height:1.2;color:${clr || "#191919"}">${v}</div><div style="font-size:13px;color:#5F6670">${sub}</div></div>`;
-  const kindLbl = it => it.kind === "refi" ? "กู้ทบ/กู้เพิ่ม" : it.kind === "new" ? "กู้ใหม่" : it.kind === "before" ? "สัญญาเดิม (ก่อนกู้ทบครั้งแรก)" : it.kind === "single" ? "สัญญาเดียวตั้งแต่ต้น" : "คำขอกู้";
+  const kindLbl = it => it.kind === "refi" ? "กู้ทบ/กู้เพิ่ม" : it.kind === "new" ? "กู้ใหม่" : it.kind === "before" ? "สัญญาเดิม" : it.kind === "single" ? "สัญญาเดียว" : "คำขอกู้";
   const when = it => it.p ? thPer(it.p) : it.d ? thDay(it.d) : "ก่อน พ.ค.68";
-  const oldRow = it => `<tr><td class="l"><span class="no">${esc(it.x.no)}</span><b>${esc(it.x.name)}</b></td><td class="l">${NLP[it.k]}</td><td class="l">${when(it)}</td><td class="l">${kindLbl(it)}</td><td class="amt">${it.N ? B(it.N) : "—"}</td><td class="l">${NW_CST[it.st][0]}</td></tr>`;
-  el.innerHTML = `<div class="nwscreen">${nwConLineCss()}<div class="pg-hd"><span class="pg-t">🗂️ สัญญาของแต่ละคน</span><span class="hint">กด «สัญญาเต็ม» หรือ «ตารางผ่อน» เพื่อดู แล้วสั่งพิมพ์ได้</span></div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px">
+  const stName = {act:"ใช้งานอยู่", sup:"ถูกกู้ทบแล้ว", done:"ปิดบัญชีแล้ว", pend:"รอถึงงวด", req:"รออนุมัติ"}, stCls = {act:"grn", sup:"", done:"", pend:"amb", req:"amb"};
+  let body = "";
+  if(V === "now"){
+    const list = rows.filter(r => (F.f === "all" || (F.f === "late" ? r.st.missed : r.k === F.f)) && (!q || `${r.x.no} ${r.x.name} ${(r.c && r.c.code) || ""}`.toLowerCase().includes(q)));
+    body = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:10px">
       ${tile("กำลังผ่อนอยู่", `${rows.length} <small style="font-size:15px;font-weight:400">สัญญา</small>`, `ผู้กู้ ${who} คน`)}
       ${tile("หนี้คงเหลือรวม", `${B0(debt(rows))} <small style="font-size:15px;font-weight:400">บาท</small>`, `สามัญ ${B0(debt(rows.filter(r => r.k === "sam")))} · ดูแลกัน ${B0(debt(rows.filter(r => r.k === "dk")))}`)}
       ${tile("ค้างชำระ", `${late.length} <small style="font-size:15px;font-weight:400">สัญญา</small>`, late.length ? late.map(r => esc(r.x.name)).join(", ") : "ไม่มี", late.length ? "#C0202E" : "#087A1C")}</div>
-    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap;gap:6px">${chip("all", "ทั้งหมด", rows.length)}${chip("sam", "สามัญ", rows.filter(r => r.k === "sam").length)}${chip("dk", "ดูแลกัน", rows.filter(r => r.k === "dk").length)}${chip("late", "ค้างชำระ", late.length)}
+    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap;gap:6px">${chip("cf", F.f, "all", "ทั้งหมด", rows.length)}${chip("cf", F.f, "sam", "สามัญ", rows.filter(r => r.k === "sam").length)}${chip("cf", F.f, "dk", "ดูแลกัน", rows.filter(r => r.k === "dk").length)}${chip("cf", F.f, "late", "ค้างชำระ", late.length)}
         <input id="ca_q" placeholder="🔍 พิมพ์ชื่อ / เลขสมาชิก" value="${esc(F.q || "")}" style="max-width:260px;margin-left:auto"></div>
-      ${nwConLineHead()}${list.map(r => nwConLine(nwConLineData(r), false)).join("") || '<div class="hint" style="padding:10px">ไม่พบรายการ</div>'}</div>
-    <details class="card" id="ca_old" ${F.old ? "open" : ""}><summary style="cursor:pointer;font-weight:600">📁 สัญญาเก่าที่ปิดแล้ว / ถูกกู้ทบ (${old.length})${req.length ? ` · คำขอรออนุมัติ ${req.length}` : ""}</summary>
-      <div class="hint" style="margin:6px 0">เก็บไว้เป็นประวัติ ไม่มีเอกสารให้พิมพ์ · ข้อมูลตั้งแต่ พ.ค.68 <button class="ghost sm" id="ca_csv" style="margin-left:8px">📥 ดาวน์โหลดทุกสัญญา (CSV)</button></div>
-      <div class="tbl" style="max-height:420px"><table><thead><tr><th class="l">ผู้กู้</th><th class="l">ประเภท</th><th class="l">เริ่ม</th><th class="l">ชนิด</th><th>ยอดสัญญา</th><th class="l">สถานะ</th></tr></thead><tbody>${req.concat(old).map(oldRow).join("")}</tbody></table></div></details></div><div class="nwdoc" id="nwdoc"></div>`;
+      ${nwConLineHead()}${list.map(r => nwConLine(nwConLineData(r), false)).join("") || '<div class="hint" style="padding:10px">ไม่พบรายการ</div>'}</div>`;
+  } else if(V === "all"){
+    const list = all.filter(it => (F.st === "all" || it.st === F.st) && (!q || `${it.x.no} ${it.x.name} ${it.code || ""}`.toLowerCase().includes(q))).slice(); if(F.o !== "old") list.reverse();
+    const num1 = (v, bold) => v ? (bold ? `<b>${B(v)}</b>` : B(v)) : "—";
+    body = `<style>.ah{display:grid;grid-template-columns:112px minmax(0,1fr) 62px 104px 104px 108px 112px;gap:10px;align-items:center;padding:5px 4px;border-bottom:1px solid #EDF1F8;font-size:15px;line-height:1.35}
+        .ah:hover{background:#F7F9FE}.ah.hd{font-size:12.5px;color:#5F6670;border-bottom:2px solid #E1E7F3}.ah.hd:hover{background:none}.ah .r{text-align:right;font-variant-numeric:tabular-nums}
+        .ah .s{font-size:12.5px;color:#5F6670}.ah .nm,.ah .s{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ah .pill{white-space:nowrap}
+        @media(max-width:1000px){.ah{grid-template-columns:104px minmax(0,1fr) 104px}.ah.hd{display:none}.ah .r::before{content:attr(data-l) " ";font-size:12px;color:#5F6670}}</style>
+    <div class="card"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap;gap:6px">${chip("cst", F.st, "all", "ทุกสัญญา", all.length)}${chip("cst", F.st, "act", "ใช้งานอยู่", cnt("act"))}${chip("cst", F.st, "pend", "รอถึงงวด", cnt("pend"))}${chip("cst", F.st, "sup", "ถูกกู้ทบแล้ว", cnt("sup"))}${chip("cst", F.st, "done", "ปิดบัญชีแล้ว", cnt("done"))}
+        <input id="ca_q" placeholder="🔍 พิมพ์ชื่อ / เลขสมาชิก / เลขที่" value="${esc(F.q || "")}" style="max-width:240px;margin-left:auto">
+        <button class="ghost sm" id="ca_o">${F.o === "old" ? "เก่า → ใหม่" : "ใหม่ → เก่า"}</button><button class="ghost sm" id="ca_csv">📥 CSV</button></div>
+      <div class="ah hd"><div>สถานะ</div><div>ผู้กู้ · เลขที่สัญญา</div><div>เริ่ม</div><div class="r">ยอดสัญญา</div><div class="r">หักหนี้เดิม</div><div class="r">ได้รับจริง</div><div class="r">งวด · ผ่อน/เดือน</div></div>
+      ${list.map(it => `<div class="ah"><div><span class="pill ${stCls[it.st]}">${stName[it.st]}</span></div>
+        <div style="min-width:0"><div class="nm"><span class="no">${esc(it.x.no)}</span> <b>${esc(it.x.name)}</b></div><div class="s">${it.code ? esc(it.code) + " · " : ""}${NLP[it.k]} · ${kindLbl(it)}</div></div>
+        <div>${when(it)}</div><div class="r" data-l="ยอด">${num1(it.N)}</div><div class="r" data-l="หัก">${num1(it.D)}</div><div class="r" data-l="ได้รับ">${num1(it.amt, 1)}</div>
+        <div class="r" data-l="ผ่อน">${it.terms ? it.terms + " งวด" : "—"}<div class="s">${it.inst ? B(it.inst) : ""}</div></div></div>`).join("") || '<div class="hint" style="padding:10px">ไม่พบรายการ</div>'}
+      <p class="hint" style="margin:8px 0 0">ได้รับจริง = ยอดสัญญา − หนี้เดิมที่หัก · สัญญาเก่าที่ถูกกู้ทบไม่มีเลขที่และงวดเก็บไว้ · ข้อมูลตั้งแต่ พ.ค.68</p></div>`;
+  } else {
+    const M = {}; real.filter(it => it.p).forEach(it => { const o = M[it.p] = M[it.p] || {n:0, v:0}; o.n++; o.v = r2(o.v + it.amt); });
+    const ks = Object.keys(M).sort((u, v) => pNum(v) - pNum(u)), mx = Math.max(1, ...ks.map(k => M[k].v)), isF = k => pNum(k) > pNum(nwCurP());
+    const paid = r2(real.filter(it => it.p && it.st !== "pend").reduce((u, it) => u + it.amt, 0));
+    body = `<style>.mb{display:grid;grid-template-columns:64px minmax(0,1fr) 104px 64px;gap:10px;align-items:center;font-size:15px;margin-top:5px}.mb .tr i{display:block;height:18px;border-radius:0 4px 4px 0;min-width:3px}.mb .r{text-align:right;font-variant-numeric:tabular-nums}</style>
+    <div class="card"><div style="font-size:17px;font-weight:700">เงินที่จ่ายออกให้กู้ แต่ละเดือน (บาท)</div><div class="hint">เดือนล่าสุดอยู่บน${ks.some(isF) ? " · สีทอง = ลงล่วงหน้า" : ""}</div>
+      <div class="mb hint" style="font-size:12.5px"><span>เดือน</span><span></span><span class="r">จ่ายออก</span><span class="r">สัญญา</span></div>
+      ${ks.map(k => `<div class="mb"><span>${thPer(k)}</span><span class="tr"><i style="width:${(M[k].v / mx * 100).toFixed(1)}%;background:${isF(k) ? "#E8B766" : "#1F4E9C"}"></i></span><b class="r">${B0(M[k].v)}</b><span class="r hint">${M[k].n} ฉบับ</span></div>`).join("") || '<p class="hint">ยังไม่มีข้อมูล</p>'}
+      <p class="hint" style="margin:10px 0 0">รวมตั้งแต่ พ.ค.68 = <b>${B0(paid)}</b> บาท · กู้ทบนับเฉพาะเงินที่ได้รับเพิ่ม · เป็นยอดจ่ายออกสะสม ไม่ใช่หนี้คงเหลือ</p></div>`;
+  }
+  el.innerHTML = `<div class="nwscreen">${nwConLineCss()}<div class="pg-hd"><span class="pg-t">🗂️ สัญญาของแต่ละคน</span></div>
+    <div class="bar" style="margin:0 0 10px;gap:8px;flex-wrap:wrap">${view("now", `📄 กำลังผ่อน (${rows.length}) · พิมพ์สัญญา`)}${view("all", `📁 ทุกสัญญาตั้งแต่เปิด (${real.length}${req ? " + คำขอ " + req : ""})`)}${view("mon", "📊 จ่ายเงินกู้รายเดือน")}</div>${body}</div><div class="nwdoc" id="nwdoc"></div>`;
   const set = patch => { Object.assign(S.cal, patch); drawNWAllCons(); };
+  el.querySelectorAll("[data-cvv]").forEach(b => b.onclick = () => set({v:b.dataset.cvv, q:""}));
   el.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => set({f:b.dataset.cf}));
-  $("ca_q").oninput = e => { S.cal.q = e.target.value; drawNWAllCons(); const i = $("ca_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
-  $("ca_old").ontoggle = e => { S.cal.old = e.target.open; };
+  el.querySelectorAll("[data-cst]").forEach(b => b.onclick = () => set({st:b.dataset.cst}));
+  if($("ca_o")) $("ca_o").onclick = () => set({o:F.o === "old" ? "new" : "old"});
+  if($("ca_q")) $("ca_q").oninput = e => { S.cal.q = e.target.value; drawNWAllCons(); const i = $("ca_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
   nwConViewBind(el);
-  $("ca_csv").onclick = () => csvOut("kbk-สัญญาทั้งหมด.csv", [["สัญญาทั้งหมดตั้งแต่เปิด กบข.นข.", ["ที่", "เลขที่สัญญา", "เลขสมาชิก", "ผู้กู้", "ประเภท", "เริ่ม", "ชนิด", "ยอดสัญญา", "หักหนี้เดิม", "เงินที่ได้รับ", "งวด", "ผ่อน/เดือน", "สถานะ"],
+  if($("ca_csv")) $("ca_csv").onclick = () => csvOut("kbk-สัญญาทั้งหมด.csv", [["สัญญาทั้งหมดตั้งแต่เปิด กบข.นข.", ["ที่", "เลขที่สัญญา", "เลขสมาชิก", "ผู้กู้", "ประเภท", "เริ่ม", "ชนิด", "ยอดสัญญา", "หักหนี้เดิม", "เงินที่ได้รับ", "งวด", "ผ่อน/เดือน", "สถานะ"],
     all.map(it => [it.no, it.code || "", it.x.no, it.x.name, NLP[it.k], it.p ? thPer(it.p) : it.d || "ก่อน พ.ค.68", kindLbl(it), it.N ? f2(it.N) : "", it.D ? f2(it.D) : "", it.amt ? f2(it.amt) : "", it.terms || "", it.inst ? f2(it.inst) : "", NW_CST[it.st][0]])]]);
 }
 /* ============ สเตทเมนท์ธนาคาร (แท็บ 37) ============
