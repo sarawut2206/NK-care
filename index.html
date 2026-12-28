@@ -1004,7 +1004,7 @@ h1{font-size:19px}
 #dock{display:none}
 @media(max-width:999px){
   body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
-  #dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:47;background:#fff;border-top:1px solid #D3DEEF;box-shadow:0 -4px 16px rgba(11,44,107,.12);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  #dock{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:47;background:#fff;border-top:1px solid #D3DEEF;box-shadow:0 -4px 16px rgba(11,44,107,.12);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
   #dock button{background:none;border:0;box-shadow:none;color:#5F6670;font-size:11.5px;font-weight:600;padding:4px 0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.25;border-radius:10px}
   #dock button span{font-size:21px;line-height:1.2}
   #dock button,#dock button:hover{transition:none;transform:none}#dock button.on,#dock button.on:hover{background:#EAF1FE;color:#0B2C6B}
@@ -1025,6 +1025,26 @@ h1{font-size:19px}
   #nt_doc{overflow-x:auto}
 }
 @media print{#dock{display:none!important}}
+/* ===== ภาพรวมใน 10 วินาที (แท็บ 69) ===== */
+.vg{position:relative;color:var(--ink)}.vg-top{margin:10px 0 10px}.vg-top h2{font-size:27px;line-height:1.4;margin:0;color:var(--ink)}.vg-top h2 b{display:inline-block;font-weight:700}.vg-top h2 .w{color:#A5460B}.vg-top p{margin:2px 0 0;font-size:15px;color:#42517A}
+.vg-ks{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.vg-k,.vg-k:hover{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--rule);border-radius:14px;padding:11px 16px 12px;box-shadow:none;font:inherit;min-width:0;min-height:112px;white-space:normal;transform:none}button.vg-k{cursor:pointer}button.vg-k:hover{border-color:var(--brand2);background:#F7FAFF}
+.vg-k .lb{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:15px;font-weight:600;color:#42517A}.vg-k strong{font-size:32px;line-height:1.25;font-weight:700}.vg-k.hero strong{font-size:50px;line-height:1.15;letter-spacing:-.01em}.vg-k u{text-decoration:none;font-size:15px;font-weight:500;color:#42517A;margin-left:7px;letter-spacing:0}.vg-k small{margin-top:auto;font-size:14px;color:#42517A;line-height:1.45}
+.vg-c{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px;white-space:nowrap}.vg-c.ok{background:#E4F5EB;color:#0F6B4A}.vg-c.low{background:#FFF1CC;color:#7A4B00}.vg-c.bad{background:#FDE4E4;color:#A3182A}.vg-c.go{background:#E5EEFC;color:#1F4591}
+.vg-m{display:block;height:8px;border-radius:5px;background:#D3E3F8;margin:1px 0 4px;overflow:hidden}.vg-m i{display:block;height:100%;background:#2a78d6;border-radius:5px}
+.vg-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.vg-card{grid-column:span 2;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:10px 16px;min-width:0}.vg-card.a{grid-column:span 4}
+.vg-card header{min-height:49px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin:0 0 8px}.vg-card header>div{min-width:0}.vg-card h3{margin:0;font-size:18px;line-height:1.4;color:var(--ink)}.vg-card header p{margin:1px 0 0;font-size:14px;line-height:1.5;color:#42517A;display:flex;flex-wrap:wrap;gap:0 16px}.vg-card header button{flex:none;font-size:14px}
+.vg-key{display:inline-flex;align-items:center;gap:7px;color:var(--ink)}.vg-key i{width:14px;height:4px;border-radius:2px;flex:none}.vg-row .vg-key i{width:11px;height:11px;border-radius:50%}
+.vg-p{min-width:0}.vg-p svg{display:block;touch-action:pan-y;border-radius:8px}.vg-p svg:focus{outline:none}.vg-p svg:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}.vg-p text{font-size:12.5px;fill:#5A6B8C;font-variant-numeric:tabular-nums}.vg-p text.v{font-size:14px;font-weight:700;fill:var(--ink)}
+.vg-dots{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:4px;max-width:340px;margin:2px 0 8px}.vg-dots i{aspect-ratio:1;border-radius:50%}
+.vg-row{display:flex;justify-content:space-between;gap:12px;font-size:15px;line-height:1.68;color:#42517A}.vg-row b{color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}.vg-row.w b::before{content:"! ";color:#A5460B}.vg-sep{border-top:1px solid var(--rule);margin:5px 0}
+.vg-bars>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;font-size:14.5px;line-height:1.42;margin:0 0 4px}.vg-bars span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vg-bars b{font-variant-numeric:tabular-nums}.vg-bars i{grid-column:1/-1;display:block;height:7px}.vg-bars s{display:block;height:100%;background:#eb6834;border-radius:0 4px 4px 0}
+.vg-tip{position:absolute;z-index:5;pointer-events:none;background:#fff;border:1px solid var(--rule);border-radius:10px;box-shadow:0 6px 20px rgba(11,44,107,.16);padding:7px 12px;font-size:14px;line-height:1.55;white-space:nowrap}.vg-tip[hidden]{display:none}.vg-tip small{color:#42517A;font-size:13px}.vg-tip div{display:flex;align-items:center;gap:7px}.vg-tip i{width:14px;height:3px;border-radius:2px}.vg-tip span{color:#42517A}
+.vg-tb{margin:12px 0 0}.vg-tb summary{cursor:pointer;font-size:15px;font-weight:600;padding:6px 2px}.vg-t2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;align-items:start}.vg-tb table{width:100%;border-collapse:collapse;background:#fff;font-size:14px}.vg-tb th,.vg-tb td{padding:5px 10px;text-align:right;border-bottom:1px solid #E8EEF8;font-variant-numeric:tabular-nums}.vg-tb th:first-child,.vg-tb td:first-child{text-align:left}
+@media(max-width:1180px){.vg-ks{grid-template-columns:repeat(3,minmax(0,1fr))}.vg-k.hero{grid-column:1/-1}.vg-card,.vg-card.b,.vg-card.a{grid-column:span 3}.vg-card.a{grid-column:1/-1}.vg-card.e{grid-column:1/-1}}
+@media(max-width:700px){.vg-top h2{font-size:22px}.vg-ks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vg-k{padding:10px 12px;min-height:0}.vg-k:nth-child(2){grid-column:1/-1}.vg-k.hero strong{font-size:44px}.vg-k strong{font-size:28px}.vg-k:nth-child(n+3) .lb{flex-direction:column;align-items:flex-start;gap:3px}.vg-g,.vg-t2{grid-template-columns:minmax(0,1fr);gap:10px}.vg-card,.vg-card.a,.vg-card.b,.vg-card.e{grid-column:auto;padding:12px}.vg-tb th,.vg-tb td{padding:5px 6px;font-size:13px}}
+@media(min-width:1181px) and (max-width:1420px){.vg-k{padding:10px 13px 11px}.vg-c{padding:1px 8px;font-size:12.5px}.vg-k .lb{font-size:14.5px;gap:4px}.vg-k small{font-size:13.5px}}
+@media(min-width:1181px) and (max-height:819px){.vg-top{margin:6px 0 7px}.vg-top h2{font-size:24px;line-height:1.35}.vg-top p{font-size:14px;margin:0}.vg-ks{gap:10px;margin:0 0 10px}.vg-k{min-height:98px;padding-top:8px;padding-bottom:8px}.vg-k.hero strong{font-size:48px;line-height:1.05}.vg-k strong{font-size:29px;line-height:1.2}.vg-g{gap:10px}.vg-card{padding:8px 14px}.vg-card header{margin:0 0 4px;min-height:44px}.vg-card h3{font-size:16.5px}.vg-card header p{font-size:13px}.vg-card header button{padding:3px 10px;min-height:0;font-size:13px}.vg-dots{max-width:270px;gap:3px;margin-bottom:5px}.vg-row{font-size:14px;line-height:1.55}.vg-sep{margin:3px 0}.vg-bars>div{font-size:13.5px;line-height:1.35;margin:0 0 2px}.vg-bars i{height:6px}}
 /* ===== เริ่มที่นี่ · แถบแนะนำ · โหมดฝึกหัด ===== */
 #gbar:not(:empty){padding-top:12px}.gdb{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:15px;color:var(--ink)}
 .gdb-r{flex:none;font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px}.gdb-r.g{background:#E4F5EB;color:#0F6B4A}.gdb-r.y{background:#FFF1CC;color:#7A4B00}.gdb-r.r{background:#FDE4E4;color:#A3182A}
@@ -1233,8 +1253,8 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <div class="navtop" id="navtop">
   <b class="ng on" data-g="st" title="เริ่มที่นี่ · งานวันนี้"><span class="grp-ic">🏠</span><span class="nl">เริ่มที่นี่<small>งานวันนี้ · เรียนรู้ · มอบหมาย</small></span></b>
   <div class="ngs" data-g="st"><b data-t="65" class="on"><span class="grp-ic">🏠</span>งานวันนี้</b><b data-t="66"><span class="grp-ic">🎓</span>เรียนรู้ใน 10 นาที</b><b data-t="67"><span class="grp-ic">🔎</span>ตรวจใบเสร็จ</b><b data-t="68"><span class="grp-ic">🤝</span>มอบหมายงาน</b></div>
-  <b class="ng" data-g="ov" title="แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
-  <div class="ngs" data-g="ov" hidden><b data-t="23"><span class="grp-ic">📊</span>แดชบอร์ด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
+  <b class="ng" data-g="ov" title="ภาพรวมใน 10 วินาที · แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>10 วินาที · แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
+  <div class="ngs" data-g="ov" hidden><b data-t="69"><span class="grp-ic">⏱️</span>ภาพรวมใน 10 วินาที</b><b data-t="23"><span class="grp-ic">📊</span>แดชบอร์ดละเอียด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
   <b class="ng" data-g="ctl" title="ควบคุมเว็บไซต์ · แอปพลิเคชัน — อนุมัติทุกอย่างที่สมาชิกเห็น"><span class="grp-ic">🎛️</span><span class="nl">ควบคุมเว็บไซต์·แอป<small>ดูตัวอย่าง · อนุมัติ · ถอน</small></span></b>
   <div class="ngs" data-g="ctl" hidden><b data-t="60"><span class="grp-ic">🎛️</span>ศูนย์ควบคุม</b><b data-t="48"><span class="grp-ic">📲</span>ลิงก์ · รหัสสมาชิก</b><b data-t="63"><span class="grp-ic">👁</span>หน้าจอสมาชิก (ตัวอย่าง)</b></div>
   <b class="ng" data-g="pr" title="ประชาสัมพันธ์ — โปสเตอร์ข่าวสารถึงสมาชิก (สมาชิกเห็นเมื่อกดอนุมัติที่ศูนย์ควบคุม)"><span class="grp-ic"><img src="https://sarawut2206.github.io/NK-care/portal-ic/pi-pr.webp" alt="" width="30" height="30" onerror="this.replaceWith(document.createTextNode('📢'))"></span><span class="nl">ประชาสัมพันธ์<small>โปสเตอร์ · ส่งไปอนุมัติ</small></span></b>
@@ -1277,6 +1297,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <section id="tab66"></section>
 <section id="tab67"></section>
 <section id="tab68"></section>
+<section id="tab69"></section>
 <section id="tab23"></section>
 <section id="tab20"></section>
 <section id="tab21"></section>
@@ -4766,7 +4787,7 @@ function nwDashData(opt){
   const rng = tot.filter(t => pNum(t.p) >= pNum(from) && pNum(t.p) <= pNum(to)), m = pNum(to) - pNum(from) + 1;
   const shNow = r2(ser.reduce((s, o) => s + o.st.shares, 0)), dbNow = r2(ser.reduce((s, o) => s + o.st.debt, 0));
   const typ = k => r2(ser.reduce((s, o) => s + o.st.by[k].shares, 0)), typD = k => r2(ser.reduce((s, o) => s + o.st.by[k].debt, 0));
-  const intY = r2(rng.reduce((s, t) => s + t.int, 0)), f = C.adj ? m / 12 : 1, toT = tot.find(t => t.p === to), isFc = pNum(to) > pNum(end), shDiv = isFc && toT ? toT.sh : shNow;      // เลือกเดือนล่วงหน้า: ปันผลคิดจากหุ้น ณ สิ้นเดือนนั้น (คาดการณ์)
+  const intY = r2(rng.reduce((s, t) => s + t.int, 0)), f = C.adj ? m / 12 : 1, toT = tot.find(t => t.p === to), isFc = pNum(to) > pNum(end), shDiv = to !== end && toT ? toT.sh : shNow;      // ปันผลคิดจากหุ้น ณ สิ้นเดือนที่เลือก (เดือนก่อนหรือล่วงหน้าก็ตาม) ให้ตรงกับใบสรุป + ปันผล
   const divS = r2(shDiv * C.rs / 100 * f), divI = r2(intY * C.ri / 100 * f);
   const intYr = m > 0 ? intY / m * 12 : 0, divSY = r2(shDiv * C.rs / 100), divIY = r2(intYr * C.ri / 100 * (C.adj ? 1 : 1));
   const open = tot.find(t => t.p === "2568-12") || tot[tot.length - 1] || {sh:0, dbt:0};
@@ -10613,7 +10634,8 @@ function nwBookDoc(blank){
     </tbody></table>
 
     ${head("๕ ระบบโปรแกรมและเอกสารที่ออกได้")}
-    ${li(["<b>แดชบอร์ด / สรุปภาพรวม ๑ หน้า:</b> หุ้น หนี้ ดอกเบี้ย ปันผล และคาดการณ์ล่วงหน้า · พิมพ์ Word PDF รูป",
+    ${li(["<b>ภาพรวมใน 10 วินาที:</b> ประโยคสรุป 4 ตัวเลขหลัก และกราฟ 5 ใบ (การเติบโต เงินอยู่ที่ไหน ดอกเบี้ย ความเสี่ยง ผู้กู้รายใหญ่)",
+      "<b>แดชบอร์ดละเอียด / สรุปภาพรวม ๑ หน้า:</b> หุ้น หนี้ ดอกเบี้ย ปันผล และคาดการณ์ล่วงหน้า · พิมพ์ Word PDF รูป",
       "<b>ทะเบียนผู้กู้ / ผู้ฝาก:</b> บันทึกรายเดือน นำเข้าตารางผ่อนจากรูป ลงล่วงหน้า ยืนยันรับเงินทุกคนครั้งเดียว · ปิดงวดรายเดือน (ล็อกข้อมูลย้อนหลัง ปลดล็อกต้องระบุเหตุผล)",
       "<b>ทะเบียนสัญญา:</b> เลขที่สัญญา วงเงิน งวด งวดละ ผู้ค้ำ ตรวจกับใบเสร็จให้ตรงกัน และปรับงวดละในทะเบียนผู้กู้ตามสัญญาให้เอง",
        "<b>เอกสารของแต่ละคน:</b> เมนู «สัญญาทั้งหมด» กดดูและพิมพ์สัญญาเต็ม หรือเฉพาะตารางผ่อน ของผู้กู้แต่ละสัญญา",
@@ -18266,7 +18288,7 @@ function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
   if(ME) gdBar();
-  [["tab65",drawNWHome],["tab66",drawNWLearn],["tab67",drawNWHc],["tab68",drawNWHelp],["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab65",drawNWHome],["tab66",drawNWLearn],["tab67",drawNWHc],["tab68",drawNWHelp],["tab69",drawNWGlance],["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -18640,6 +18662,7 @@ const GD = {
   66:["v", "เรียนวิธีใช้ระบบและลองทำแบบไม่บันทึกจริง", [], "สอน คู่มือ ฝึก วิธีใช้"],
   67:["v", "ตรวจใบเสร็จทีละใบก่อนให้สมาชิกเห็น", ["เลือกเดือน", "ดูทีละใบ ถูกต้องกด «ถูกต้อง ใบถัดไป»", "ครบทุกใบแล้วกดส่งผลตรวจ"], "ตรวจ อนุมัติใบเสร็จ"],
   68:["e", "ให้คนอื่นช่วยงานโดยไม่ต้องให้รหัสหลัก", ["ใส่ชื่อและเลือกงาน", "กดสร้างรหัส แล้วคัดลอกข้อความส่งให้คนนั้น", "เลิกใช้แล้วกดยกเลิกรหัส"], "ผู้ช่วย สิทธิ์ รหัส มอบหมาย กรรมการ"],
+  69:["v", "ดูสถานะทั้งกลุ่มให้เข้าใจใน 10 วินาที", [], "ภาพรวม กราฟ สรุป เงินทั้งหมด สถานะ"],
   23:["v", "ดูเงินหุ้น หนี้ และดอกเบี้ยของทั้งกลุ่ม", ["ดูตัวเลข 4 ช่องบน", "กดแท็บเพื่อดูกราฟเรื่องที่สนใจ"], "กราฟ ยอดรวม"],
   26:["v", "สรุปกลุ่มใน 1 หน้าสำหรับพิมพ์หรือเสนอที่ประชุม", ["เลือกเดือน", "ตรวจตัวเลข แล้วกดพิมพ์"], "รายงาน พิมพ์ ประชุม"],
   60:["m", "อนุมัติหรือถอนสิ่งที่สมาชิกเห็น", ["แตะรายการ แล้วดูตัวอย่างด้านขวา", "ถูกต้องแล้วกดอนุมัติ", "ผิดพลาดกดถอนได้"], "อนุมัติ แจ้งเตือน ส่งข้อมูล แอป เว็บไซต์"],
@@ -18684,7 +18707,7 @@ const GD = {
 const gdName = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(!b) return ""; const c = b.cloneNode(true); c.querySelectorAll(".grp-ic,.dot,.ol-dot").forEach(x => x.remove()); return c.textContent.trim(); };
 function gdBar(){
   const e = $("gbar"); if(!e) return; const g = GD[tab];
-  if([65, 66, 67].includes(tab) || ME){ e.innerHTML = ""; return; }
+  if([65, 66, 67, 69].includes(tab) || ME){ e.innerHTML = ""; return; }
   if(OLD_TABS.includes(tab)){ e.innerHTML = '<div class="gdb"><span class="gdb-r y">ระบบเก่า</span><span class="gdb-d">เก็บไว้ดูย้อนหลัง งานประจำให้ใช้เมนูด้านบน</span></div>'; return; }
   if(!g){ e.innerHTML = ""; return; }
   const r = GD_R[g[0]], open = gdBar.open === tab;
@@ -18735,6 +18758,102 @@ function hcSet(p){
   return {L, n:L.length, sum, fp:h.toString(36) + "x" + s.length.toString(36)};
 }
 function hcOf(p, q){ const r = NW_HC.list.find(z => z.p === p); if(!r) return null; return Object.assign({same:r.fp === (q || hcSet(p)).fp}, r); }
+
+/* ---- ภาพรวมใน 10 วินาที (แท็บ 69): ประโยคสรุป → 4 ช่อง → กราฟ 5 ใบ · ทุกตัวเลขมาจากฟังก์ชันเดียวกับหน้ารายละเอียด ---- */
+const GLC = {sh:"#2a78d6", ln:"#eb6834", it:"#1baf7a"};
+const glK = v => Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + " ล้าน" : B0(v);
+/* กราฟเส้น / พื้นที่ / แท่ง วาดตามความกว้างจริงของกรอบ ตัวหนังสือจึงเท่ากันทั้งคอมและมือถือ */
+function glPlot(host, o){
+  const n = o.pts.length, tip = host.closest(".vg").querySelector(".vg-tip"); let G = null, cur = -1;
+  const vals = o.pts.flatMap(p => p.v), hi = Math.max(1, ...vals), lo = o.zero ? 0 : Math.min(...vals);
+  const st = dshNice((hi - lo) / 3 || hi / 3), y0 = o.zero ? 0 : Math.floor(lo / st) * st, y1 = Math.max(y0 + st, Math.ceil(hi / st - 1e-9) * st), tk = []; for(let v = y0; v <= y1 + st / 2; v += st) tk.push(v);
+  const tf = v => y1 >= 1e6 ? (v ? +(v / 1e6).toFixed(2) + " ล้าน" : "0") : B0(v);
+  const paint = () => {
+    const W = Math.max(230, host.clientWidth), H = o.h, L = 8 + 7.6 * Math.max(...tk.map(v => tf(v).length)), R = o.kind === "line" ? 66 : 10, T = 20, Bm = 24, pw = W - L - R, ph = H - T - Bm;
+    const X = i => o.kind === "col" ? L + (i + .5) * pw / n : L + (n > 1 ? i * pw / (n - 1) : pw / 2), Y = v => T + (1 - (v - y0) / (y1 - y0)) * ph;
+    const path = k => o.pts.map((p, i) => (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(p.v[k]).toFixed(1)).join(" "), bw = Math.min(24, pw / n * .66);
+    const grid = tk.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === y0 ? "#B9C6DC" : "#E4EAF4"}"/><text x="${L - 7}" y="${Y(v) + 4}" text-anchor="end">${tf(v)}</text>`).join("");
+    const every = Math.max(1, Math.ceil(44 / (pw / n))), xt = o.pts.map((p, i) => (o.tick ? p.x : (n - 1 - i) % every === 0) ? `<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle">${p.x}</text>` : "").join("");
+    let m = "", lab = "";
+    if(o.kind === "col"){
+      m = o.pts.map((p, i) => { const h = Math.max(0, Y(y0) - Y(p.v[0])), r = Math.min(4, h), x = X(i) - bw / 2, y = Y(p.v[0]);
+        return `<path data-i="${i}" d="M${x.toFixed(1)},${(y + h).toFixed(1)} v${(r - h).toFixed(1)} q0,${-r} ${r},${-r} h${(bw - 2 * r).toFixed(1)} q${r},0 ${r},${r} v${(h - r).toFixed(1)} z" fill="${o.s[0].c}"/>`; }).join("");
+      lab = `<text class="v" x="${Math.min(X(n - 1), W - 24).toFixed(1)}" y="${(Y(o.pts[n - 1].v[0]) - 6).toFixed(1)}" text-anchor="middle">${glK(o.pts[n - 1].v[0])}</text>`;
+    } else {
+      if(o.kind === "area") m = `<path d="${path(0)} L${X(n - 1).toFixed(1)},${Y(y0)} L${X(0).toFixed(1)},${Y(y0)} Z" fill="${o.s[0].c}" opacity=".12"/>`;
+      m += o.s.map((s, k) => `<path d="${path(k)}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join("");
+      if(o.kind === "line"){ const e = o.pts[n - 1].v, near = e.length > 1 && Math.abs(Y(e[0]) - Y(e[1])) < 16;
+        m += o.s.map((s, k) => `<circle cx="${X(n - 1)}" cy="${Y(e[k])}" r="5" fill="${s.c}" stroke="#fff" stroke-width="2"/>`).join("");
+        if(!near) lab = o.s.map((s, k) => `<text class="v" x="${X(n - 1) + 10}" y="${Y(e[k]) + 5}">${glK(e[k])}</text>`).join(""); }
+      else m += `<circle cx="${X(0)}" cy="${Y(o.pts[0].v[0])}" r="5" fill="${o.s[0].c}" stroke="#fff" stroke-width="2"/><circle cx="${X(n - 1)}" cy="${Y(o.pts[n - 1].v[0])}" r="5" fill="${o.s[0].c}" stroke="#fff" stroke-width="2"/>`;
+    }
+    host.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" tabindex="0" aria-label="${esc(o.aria)}">${grid}${xt}<g class="m">${m}</g>${lab}<g class="h"></g></svg>`;
+    G = {W, X, Y, T, b:T + ph}; cur = -1;
+    const sv = host.firstChild; sv.onpointermove = sv.onpointerdown = e => { const x = e.clientX - sv.getBoundingClientRect().left; let b = 0; o.pts.forEach((p, i) => { if(Math.abs(X(i) - x) < Math.abs(X(b) - x)) b = i; }); show(b); };
+    sv.onpointerleave = sv.onblur = hide; sv.onfocus = () => { if(cur < 0) show(n - 1); };
+    sv.onkeydown = e => { const d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if(d){ e.preventDefault(); show(Math.max(0, Math.min(n - 1, (cur < 0 ? n - 1 : cur) + d))); } else if(e.key === "Escape") hide(); };
+  };
+  const hide = () => { cur = -1; tip.hidden = true; const h = host.querySelector(".h"); if(h) h.innerHTML = ""; host.querySelectorAll("[data-i]").forEach(b => b.removeAttribute("opacity")); };
+  const show = i => { if(i === cur) return; cur = i; const p = o.pts[i], h = host.querySelector(".h");
+    if(o.kind === "col") host.querySelectorAll("[data-i]").forEach(b => b.setAttribute("opacity", +b.dataset.i === i ? "1" : ".4"));
+    else h.innerHTML = `<line x1="${G.X(i)}" x2="${G.X(i)}" y1="${G.T}" y2="${G.b}" stroke="#5A6B8C"/>` + o.s.map((s, k) => `<circle cx="${G.X(i)}" cy="${G.Y(p.v[k])}" r="5" fill="${s.c}" stroke="#fff" stroke-width="2"/>`).join("");
+    tip.textContent = ""; const t = document.createElement("small"); t.textContent = p.l; tip.appendChild(t);
+    o.s.forEach((s, k) => { const r = document.createElement("div"), c = document.createElement("i"), b = document.createElement("b"), q = document.createElement("span"); c.style.background = s.c; b.textContent = B0(p.v[k]); q.textContent = s.n; r.append(c, b, q); tip.appendChild(r); });
+    tip.hidden = false; const a = host.getBoundingClientRect(), z = tip.parentElement.getBoundingClientRect(), w = tip.offsetWidth, x = a.left - z.left + G.X(i);
+    tip.style.left = Math.max(0, Math.min(z.width - w, x + 14 + w > z.width ? x - w - 14 : x + 14)) + "px"; tip.style.top = (a.top - z.top + 6) + "px"; };
+  paint();
+  if(window.ResizeObserver){ let w = host.clientWidth; new ResizeObserver(() => { if(host.isConnected && host.clientWidth && Math.abs(host.clientWidth - w) > 1){ w = host.clientWidth; hide(); paint(); } }).observe(host); }
+}
+function nwGlanceData(){
+  const D = nwDashData(), C = nwCashData(), p = nwCurP(), due = q => q.act === "confirm" || q.act === "fill", W = nwBulkPlan("loan", p).filter(due).concat(nwBulkPlan("save", p).filter(due));
+  const got = r2(NW.all().filter(r => r.p === p).reduce((u, r) => u + num(r.m), 0)), wait = r2(W.reduce((u, q) => u + q.m, 0)), nW = new Set(W.map(q => q.x.no)).size;
+  const owe = nwChkData(p.slice(0, 4)).rows.filter(a => a.owe > 0.005), rs = a => nwRsCases().some(c => c.no === a.x.no && (c.status === "รอลงนาม" || c.status === "ลงนามแล้ว")), AR = new Set(nwArrears().map(o => o.x.no)), oL = owe.filter(a => AR.has(a.x.no));   // เกณฑ์และยอดเดียวกับหน้าตรวจสอบการชำระ
+  const R = nwRiskCons(), now = R.list.filter(q => !q.fut), gap = r2(now.reduce((u, q) => u + q.gapB, 0)), fix = now.filter(q => !q.N).reduce((u, q) => u + q.gapB, 0), sch = now.filter(q => q.N), last = Math.max(0, ...sch.map(q => q.kB - q.nNow));
+  const risk = Array.from({length:last + 1}, (_, m) => ({p:pFrom(pNum(R.end) + m), v:r2(fix + sch.reduce((u, q) => u + (m ? Math.max(0, q.balB(q.nNow + m) - q.shB(q.nNow + m)) : q.gapB), 0))}));
+  const act = D.tot.filter(t => !t.fc), EP = nwEarlyByP(), it = act.filter(t => pNum(t.p) < pNum(p) || !W.length).slice(-12), B1 = D.ser.filter(o => o.st.debt > 0.005).sort((a, b) => b.st.debt - a.st.debt);
+  const grow = (a, b) => b > 0 ? (a - b) / b * 100 : 0, cash = Math.max(0, C.cash), all = D.dbNow + cash;
+  return {D, C, p, got, wait, nW, nA:owe.length, nL:oL.length, nD:owe.length - oL.length, nH:oL.filter(rs).length, short:r2(owe.reduce((u, a) => u + a.owe, 0)),
+    gap, risk, fix, EP, act:act.slice(-13), it, itSum:r2(it.reduce((u, t) => u + t.int, 0)), B1, top:B1.slice(0, 5), pS:grow(D.shNow, D.open.sh), pD:grow(D.dbNow, D.open.dbt), cash, bk:all > 0 && cash > 0 ? Math.max(1, Math.round(cash / all * 100)) : 0};
+}
+function drawNWGlance(){
+  const el = $("tab69"); if(!el) return;
+  if(tab !== 69){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = '<div class="nwscreen"><p class="hm-load">กำลังโหลดข้อมูล…</p></div>'; return; }
+  const V = nwGlanceData(), {D, C} = V, pc = v => Math.abs(v).toFixed(1) + "%", all = r2(V.got + V.wait), pct = all > 0 ? Math.floor(V.got / all * 100) : 100, up = V.pS >= 0;
+  const cs = C.avail <= 0 ? "bad" : C.need > C.avail || C.avail < C.reserve ? "low" : "ok", old = C.C.bank !== null && C.C.bankD && Date.now() - new Date(C.C.bankD).getTime() > 14 * 864e5;
+  const say = `<b>เงินสมาชิก${up ? "โตขึ้น" : "ลดลง"} ${pc(V.pS)}</b> <b${V.nA ? ' class="w"' : ""}>${V.nA ? `${up ? "แต่" : "และ"}มียอดค้าง ${V.nA} คน` : "ไม่มีใครค้างชำระ"}</b>`, but = cs === "bad" ? "เงินไม่พอปล่อยกู้" : cs === "low" ? "เงินปล่อยกู้เหลือน้อย" : "";
+  const can = t => !(ME && helperNo(t)), chip = (k, t) => `<em class="vg-c ${k}">${k === "ok" ? "✓" : k === "bad" ? "✕" : k === "low" ? "!" : "●"} ${t}</em>`;
+  const tile = (t, cls, lb, ch, v, s, x) => { const g = can(t) ? "button" : "div"; return `<${g} ${g === "button" ? `type="button" data-go="${t}"` : ""} class="vg-k ${cls}"><span class="lb">${lb}${ch}</span><strong>${v}</strong>${x || ""}<small>${s}</small></${g}>`; };
+  const card = (id, t, h, s, body) => `<div class="vg-card ${id}"><header><div><h3>${h}</h3><p>${s}</p></div>${can(t) ? `<button type="button" class="ghost sm" data-go="${t}" aria-label="ดูรายละเอียด ${esc(h)}">เปิด</button>` : ""}</header>${body}</div>`;
+  const mx = V.top.length ? V.top[0].st.debt : 1, share = D.dbNow > 0 ? Math.round(V.top.reduce((u, o) => u + o.st.debt, 0) / D.dbNow * 100) : 0, rl = V.risk[V.risk.length - 1], el1 = V.it.filter(t => V.EP[t.p] > 0).slice(-1)[0];
+  const key = (c, n) => `<span class="vg-key"><i style="background:${c}"></i>${n}</span>`, row = (l, v, w) => `<div class="vg-row${w ? " w" : ""}"><span>${l}</span><b>${v}</b></div>`;
+  el.innerHTML = `<div class="nwscreen vg">
+    <div class="vg-top"><div><h2>${say}${but ? ` <b class="w">${V.nA ? "และ" : "แต่"}${but}</b>` : ""}</h2><p>ข้อมูลถึงงวด${nwPFull(D.end)} · สมาชิก ${D.n} คน · ผู้กู้ ${V.B1.length} คน</p></div></div>
+    <div class="vg-ks">
+      ${tile(23, "hero", "เงินสมาชิกสะสม", "", B0(D.shNow) + "<u>บาท</u>", `${up ? "▲ เพิ่ม" : "▼ ลด"} ${B0(Math.abs(D.shNow - D.open.sh))} จากสิ้นปี 2568`)}
+      ${tile(39, "", "เก็บเงินงวด " + thPer(V.p), chip(V.wait > 0 ? "go" : "ok", V.wait > 0 ? "กำลังเก็บ" : "ครบแล้ว"), pct + "%", V.wait > 0 ? `เหลือ ${B0(V.wait)} บาท จาก ${V.nW} คน` : `ได้ ${B0(V.got)} บาท`, `<span class="vg-m"><i style="width:${pct}%"></i></span>`)}
+      ${tile(44, "", "ปล่อยกู้ได้อีก", chip(cs, cs === "ok" ? "พอ" : cs === "bad" ? "ไม่พอ" : "เหลือน้อย"), B0(Math.max(0, C.avail)) + "<u>บาท</u>", old ? `ยอดบัญชีกรอกไว้ ${thDay(C.C.bankD)} ควรกรอกใหม่` : `ในบัญชี ${B0(C.cash)} กันสำรอง ${B0(C.reserve)}`)}
+      ${tile(39, "", "ค้างชำระสะสม", chip(V.nL > V.nH ? "bad" : V.nA ? "low" : "ok", V.nL > V.nH ? "ต้องตาม" : V.nA ? "ติดตาม" : "ปกติ"), V.nA ? B0(V.short) + "<u>บาท</u>" : "0<u>บาท</u>", V.nA ? [V.nL ? `ค้างหนี้ ${V.nL} คน` : "", V.nD ? `ค้างเงินฝาก ${V.nD} คน` : ""].filter(Boolean).join(" · ") : "ทุกคนจ่ายตามงวด")}
+    </div>
+    <div class="vg-g">
+      ${card("a", 23, V.pD > V.pS ? "ปล่อยกู้โตเร็วกว่าเงินสมาชิก" : "เงินสมาชิกโตเร็วกว่าเงินกู้", key(GLC.ln, `เงินที่ปล่อยกู้ ${V.pD >= 0 ? "+" : "−"}${pc(V.pD)}`) + key(GLC.sh, `เงินสมาชิก ${up ? "+" : "−"}${pc(V.pS)}`) + "<span>จากสิ้นปี 2568</span>", '<div class="vg-p" data-p="g"></div>')}
+      ${card("b", 44, `เงิน 100 บาท อยู่กับผู้กู้ ${100 - V.bk} บาท`, "1 จุด = 1 บาท (เงินกู้ + เงินในบัญชี)", `<div class="vg-dots" role="img" aria-label="อยู่กับผู้กู้ ${100 - V.bk} ส่วน อยู่ในบัญชี ${V.bk} ส่วน">${Array.from({length:100}, (_, i) => `<i style="background:${i < 100 - V.bk ? GLC.ln : GLC.sh}"></i>`).join("")}</div>
+        ${row(key(GLC.ln, "อยู่กับผู้กู้"), B0(D.dbNow))}${row(key(GLC.sh, C.C.bank !== null ? `ในบัญชี (${thDay(C.C.bankD)})` : "ในบัญชี (ประมาณ)"), B0(C.cash))}
+        <div class="vg-sep"></div>${row(`จะเข้างวด ${thPer(C.nxt.p)} ถ้าจ่ายครบ`, B0(C.nxt.m))}${C.O.divDue > 0.5 ? row(C.O.divDue > C.cash ? "ต้องเตรียมปันผล เกินเงินในบัญชี" : "ต้องเตรียมปันผล ประมาณ", B0(C.O.divDue), C.O.divDue > C.cash) : ""}`)}
+      ${card("c", 23, `ดอกเบี้ย ${V.it.length} เดือน ${B0(V.itSum)} บาท`, V.it.length ? `${thPer(V.it[0].p)} ถึง ${thPer(V.it[V.it.length - 1].p)} เฉลี่ยเดือนละ ${B0(V.itSum / V.it.length)}${el1 ? `<span>${thPer(el1.p)} มีปิดหนี้ก่อนกำหนด ${B0(V.EP[el1.p])}</span>` : ""}` : "ยังไม่มีข้อมูล", '<div class="vg-p" data-p="i"></div>')}
+      ${card("d", 64, V.gap > 0.5 ? `หุ้นยังไม่คุ้มหนี้ ${glK(V.gap)}${V.gap >= 1e6 ? "" : " "}บาท` : "หุ้นผู้กู้คุ้มหนี้ทุกสัญญา", V.gap > 0.5 ? (V.fix > 0.5 ? "ส่วนนี้ต้องพึ่งผู้ค้ำ" : `ต้องพึ่งผู้ค้ำ จนหมดเสี่ยง ${thPer(rl.p)} ถ้าผ่อนครบ`) : "ไม่ต้องพึ่งผู้ค้ำ", V.risk.length > 1 ? '<div class="vg-p" data-p="r"></div>' : '<p class="hm-none">ไม่มีสัญญาที่เสี่ยง</p>')}
+      ${card("e", 36, V.top.length ? `${V.top.length} คนแรก ถือหนี้ ${share}%` : "ยังไม่มีผู้กู้", `จากผู้กู้ทั้งหมด ${V.B1.length} คน`, `<div class="vg-bars">${V.top.map(o => `<div><span>${esc(o.x.name)}</span><b>${B0(o.st.debt)}</b><i><s style="width:${(o.st.debt / mx * 100).toFixed(1)}%"></s></i></div>`).join("")}</div>`)}
+    </div>
+    <details class="vg-tb"><summary>ดูตัวเลขของกราฟเป็นตาราง</summary><div class="vg-t2">
+      <table><thead><tr><th>เดือน</th><th>เงินสมาชิก</th><th>เงินที่ปล่อยกู้</th><th>ดอกเบี้ยรับ</th></tr></thead><tbody>${V.act.map(t => `<tr><td>${thPer(t.p)}</td><td>${B0(t.sh)}</td><td>${B0(t.dbt)}</td><td>${B0(t.int)}</td></tr>`).join("")}</tbody></table>
+      <table><thead><tr><th>เดือน</th><th>หุ้นยังไม่คุ้มหนี้</th></tr></thead><tbody>${V.risk.filter((q, i) => i % 6 === 0 || i === V.risk.length - 1).map(q => `<tr><td>${thPer(q.p)}</td><td>${B0(q.v)}</td></tr>`).join("")}</tbody></table></div></details>
+    <div class="vg-tip" role="status" hidden></div></div>`;
+  el.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { goTab(+b.dataset.go); window.scrollTo(0, 0); });
+  const sm = window.innerWidth > 1180 && window.innerHeight < 820, P = k => el.querySelector(`[data-p="${k}"]`), ms = p => thMS(p).slice(0, -2);
+  glPlot(P("g"), {kind:"line", h:sm ? 158 : 202, s:[{n:"เงินที่ปล่อยกู้", c:GLC.ln}, {n:"เงินสมาชิก", c:GLC.sh}], pts:V.act.map(t => ({l:thPer(t.p), x:ms(t.p), v:[t.dbt, t.sh]})), aria:`เงินที่ปล่อยกู้ ${B0(D.dbNow)} บาท เงินสมาชิก ${B0(D.shNow)} บาท ย้อนหลัง ${V.act.length} เดือน`});
+  if(V.it.length) glPlot(P("i"), {kind:"col", zero:true, h:sm ? 112 : 156, s:[{n:"ดอกเบี้ยรับ", c:GLC.it}], pts:V.it.map(t => ({l:thPer(t.p), x:ms(t.p), v:[t.int]})), aria:`ดอกเบี้ยรับรายเดือน รวม ${B0(V.itSum)} บาท`});
+  if(P("r")) glPlot(P("r"), {kind:"area", zero:true, tick:true, h:sm ? 112 : 156, s:[{n:"หุ้นยังไม่คุ้มหนี้", c:GLC.ln}], pts:V.risk.map((q, i) => ({l:thPer(q.p), x:q.p.slice(-2) === "01" && i < V.risk.length - 3 ? "ปี " + q.p.slice(2, 4) : "", v:[q.v]})), aria:`หุ้นยังไม่คุ้มหนี้ ${B0(V.gap)} บาท ลดลงตามตารางผ่อน`});
+}
 
 /* ---- งานวันนี้ ---- */
 function nwFlow(){
@@ -18890,7 +19009,7 @@ function drawNWHelp(){
 }
 
 /* ---- หน้าจอของผู้ช่วย: เห็นเฉพาะเมนูที่ได้รับ (เซิร์ฟเวอร์กันสิทธิ์อีกชั้น) ---- */
-const HP_TABS = {check:[67], view:[23, 67]};
+const HP_TABS = {check:[67], view:[69, 23, 67]};
 function helperOn(){
   document.body.classList.add("helper"); const A = HP_TABS[ME.role] || [67];
   document.querySelectorAll("nav b[data-t]").forEach(b => b.classList.toggle("hno", !A.includes(+b.dataset.t)));
@@ -18902,7 +19021,7 @@ const helperNo = t => !!ME && !(HP_TABS[ME.role] || [67]).includes(t);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {69:"drawNWGlance",68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
@@ -18938,7 +19057,7 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle("navopen"); }; document.body.appendChild(mb);
   document.addEventListener("click", e => { if(document.body.classList.contains("navopen") && !nv.contains(e.target)) document.body.classList.remove("navopen"); });
   const dock = document.createElement("div"); dock.id = "dock"; dock.className = "noprint";
-  dock.innerHTML = [[65, "🏠", "วันนี้"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
+  dock.innerHTML = [[65, "🏠", "วันนี้"], [69, "📊", "ภาพรวม"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
     .map(([t, ic, nm]) => `<button type="button" data-d="${t}"><span>${ic}</span>${nm}</button>`).join("");
   document.body.appendChild(dock);
   const mark = () => dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.d === tab));
