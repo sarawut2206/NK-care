@@ -1555,7 +1555,7 @@ function pack(){ nwLockEnforce(); return {members:DB.members, anames:DB.anames, 
   board:{list:BOARD.list, year:BOARD.year, meet:BOARD.meet}}; }
 /* กันเขียนทับกัน — เปิดคอมกับมือถือพร้อมกันได้: ก่อนบันทึกดูว่ามีเครื่องอื่นบันทึกหลังหน้านี้โหลดข้อมูลไหม */
 let _base = null, _stale = false;
-async function lastStamp(){ try{ const r = bkJson(await gas("saveHistory")); return JSON.stringify((r && r.list && r.list[0]) || null); }catch(e){ return null; } }
+async function lastStamp(){ try{ const r = bkJson(await gas("saveHistory", "")); return JSON.stringify((r && r.list && r.list[0]) || null); }catch(e){ return null; } }
 async function otherSaved(){ if(_base === null) return false; const now = await lastStamp(); return now !== null && now !== _base; }
 function showStale(){
   _stale = true; setStatus("⚠ ยังไม่ได้บันทึก — มีการบันทึกจากเครื่องอื่น", "bad");
@@ -18192,7 +18192,7 @@ function remoteConf(){ try{ const t = localStorage.getItem(REMOTE_KEY); return t
 let REMOTE = !inGAS ? remoteConf() : null;
 
 /* รหัสเชื่อมต่อ — ใส่ครั้งเดียวต่อเครื่อง (จำในเบราว์เซอร์) · ผิด = ถามใหม่ */
-const TOK_KEY = "kbk_tok_v1"; let _memTok = "";
+const TOK_KEY = "kbk_tok_v1"; let _memTok = "", _okTok = "";          // _okTok = รหัสที่เซิร์ฟเวอร์รับแล้วในหน้านี้ ห้ามลบหรือถามซ้ำ
 function getTok(force){
   let t = _memTok;
   if(!t && !force){ try{ t = localStorage.getItem(TOK_KEY) || ""; }catch(e){} }
@@ -18207,13 +18207,17 @@ function gas(fn, ...a){
   if(PRACT && !PRACT_READ.includes(fn)) return Promise.reject(new Error("โหมดฝึกหัด: ไม่ได้ส่งหรือบันทึกจริง"));
   if(inGAS){
     const needTok = ["getData", "saveState", "ai", "aiSchedule", "listBackups", "backupNow", "getBackup", "saveHistory", "memberInbox", "memberMark", "loanInbox", "loanMark", "surveyInbox", "portalStatus", "portalSetPins", "portalRevoke", "portalPublish", "prImgPut", "pushStatus", "pushBroadcast", "newsSet", "newsAdmin", "newsRemove", "applyInbox", "applyMark", "helperList", "helperAdd", "helperDel", "checkList", "checkPut"].includes(fn);
+    if(fn !== "getData" && !a.length) a = [""];          // ทุกคำสั่งนอกจาก getData รับ (ข้อมูล, รหัส) — ไม่ส่งข้อมูล รหัสจะไปผิดช่อง
     const call = tok => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a, ...(needTok ? [tok] : [])));
     return (async () => {
       if(!needTok) return call();
       const tok = getTok(false); if(!tok) throw new Error("ยังไม่ได้ใส่รหัสเชื่อมต่อ — กดปุ่ม ☁ บันทึกขึ้น Google Sheets แล้วใส่รหัส");
-      try{ return await call(tok); }
+      const run = async t => { const r = await call(t); _okTok = t; return r; };
+      try{ return await run(tok); }
       catch(e){ const m = String((e && (e.message || e.details)) || e);
-        if(/รหัสเชื่อมต่อไม่ถูกต้อง/.test(m)){ clearTok(); const t2 = getTok(true); if(!t2) throw new Error("ยังไม่ได้ใส่รหัสเชื่อมต่อ"); return await call(t2); }
+        if(/รหัสเชื่อมต่อไม่ถูกต้อง/.test(m) && tok !== _okTok){
+          if(_memTok && _memTok !== tok) return await run(_memTok);          // คำสั่งอื่นถามรหัสใหม่ไปแล้ว ใช้รหัสนั้นเลย
+          clearTok(); const t2 = getTok(true); if(!t2) throw new Error("ยังไม่ได้ใส่รหัสเชื่อมต่อ"); return await run(t2); }
         throw e; }
     })();
   }
