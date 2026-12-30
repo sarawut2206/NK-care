@@ -3634,11 +3634,12 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
   const T = nwTimeline(a, E && S.nproj !== false), curN = pNum(nwCurP()), hasCv = loan && T.rows.some(o => o.r && num(o.r.cv) > 0);
   // มีสมัครใจ: แยก «งวดละ» (ไม่รวมสมัครใจ) กับ «รวมโอน» (งวดละ + สมัครใจ) ให้เห็นทั้งสองยอด
   const vOf = o => o.r || o.proj || {}, hasT = T.rows.some(o => num(vOf(o).sv) > 0.004) && (loan || T.rows.some(o => num(vOf(o).sh) || num(vOf(o).shx)));
+  let duePh = "";
   const ex = E ? 2 : 0, cols = (loan ? 11 : 7) + ex + (hasCv ? 1 : 0) + (hasT ? 1 : 0), cl = E ? "amt" : "n";
   const tail = E ? "<td></td><td></td>" : "";
   const cvBtn = p => cvSet && cvSet.has(p) ? `<div><button class="ghost sm" data-ncva="${esc(cvKey)}" data-cvp="${esc(p)}" title="ไม่มีเงินเข้า — หักทุนเรือนหุ้นชำระถึงงวดนี้" style="margin-top:3px;color:#C0202E;border-color:#E6A9AE">หักหุ้น</button></div>` : "";
   // ช่องกรอกในตาราง — พิมพ์แล้วกด Enter / Tab / คลิกที่อื่น = บันทึกเลย (แถวที่ยังไม่บันทึก พิมพ์ช่องไหนก็สร้างแถวให้)
-  const ci = (p, k, val, ph) => `<input class="ce" type="number" step="0.01" min="0" data-ce="${p}|${k}" value="${has(val) ? val : ""}" placeholder="${ph ? B(ph) : ""}">`;
+  const ci = (p, k, val, ph) => `<input class="ce" type="number" step="0.01" min="0" data-ce="${p}|${k}" value="${has(val) ? val : ""}" placeholder="${ph ? (p === duePh ? +(+ph).toFixed(2) : B(ph)) : ""}">`;
   const nc = (p, k, val, ph, bold, dash) => E ? `<td class="amt">${ci(p, k, val, ph)}</td>`
     : `<td class="n">${num(val) || !dash ? (bold ? `<b>${B(num(val))}</b>` : B(num(val))) : "—"}</td>`;
   // มีตารางลงล่วงหน้า: ซ่อนทุกงวดหลังเดือนนี้ (ไม่ให้ตารางกระโดดไปงวดหลังครบสัญญาที่หนี้เป็น 0) แล้วสรุปเป็นบรรทัดเดียว
@@ -3664,6 +3665,7 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
         <td class="ract${fut && reach ? " pend" : ""}" style="white-space:nowrap">${fut && reach ? `<button class="ghost sm" data-ceok="${esc(r.p)}" title="ยืนยันว่ารับเงินงวดนี้แล้วตามตัวเลขในแถว">✓ รับแล้ว</button> ` : !fut && (num(r.m) > 0.005 || nwRowTot(r) > 0.005) ? `<button class="ghost sm" data-gorc="${esc(r.p)}" title="เปิดใบเสร็จของเดือนนี้">🧾 ใบเสร็จ</button> ` : ""}<button class="del" data-nd="${esc(r.p)}" title="ลบ">×</button></td>`:""}</tr>`; }
     const past = pNum(o.p) <= curN, lbl = `<td class="l"><b>${nwNoLbl(a, o.p)}</b> · ${thPer(o.p)}${cvBtn(o.p)}</td>`;
     if(o.warn) return `<tr class="prow"><td class="l"><b>${nwNoLbl(a, o.p)}</b> · ${thPer(o.p)}</td><td colspan="${cols-1}" class="l" style="color:var(--danger)">⚠ ${o.warn}</td></tr>`;
+    if(E && past && !o.gap && !!o.proj) duePh = o.p;
     const q = o.proj || {}, due = E && past && !o.gap && !!o.proj, pill = due ? "" : o.gap ? `<span class="pill amb" style="font-size:10px">ยังไม่บันทึก</span>` : `<span class="pill${past?" amb":""}" style="font-size:10px">${past?"ยังไม่บันทึก":"คาดการณ์"}</span>`;
     const inp = (k, ph) => nc(o.p, k, "", ph);                    // ช่องว่าง: ตัวเลขจางๆ ในช่อง = ยอดคาดการณ์ (ยังไม่บันทึก)
     return `<tr class="${o.gap ? "grow" : "prow" + (due ? " due" : past ? " late" : "")}" ${E ? `data-np="${esc(o.p)}" style="cursor:pointer" title="พิมพ์ตัวเลขในช่องได้เลย รับเงินแล้วกด ✓ รับแล้ว"` : ""}>${due ? lbl.replace("</td>", ' <span class="pill amb" style="font-size:10px">รอยืนยันรับเงิน</span></td>') : lbl}
@@ -4591,7 +4593,7 @@ function nwBulkHTML(kind){
   const fut = pNum(p) > pNum(nowP), items = nwBulkPlan(kind, p), off = S.nbkOff || (S.nbkOff = {}), key = q => `${q.x.no}|${q.k}|${p}`, on = items.filter(q => q.act !== "skip" && q.act !== "have" && !off[key(q)]);
   const nC = on.filter(q => q.act === "confirm").length, nF = on.filter(q => q.act === "fill").length, nS = items.filter(q => q.act === "skip").length, nH = items.filter(q => q.act === "have").length, tot = r2(on.reduce((u, q) => u + q.m, 0));
   const opts = (() => { const o = []; for(let n = pNum(nowP); n >= pNum(P_ANCHOR); n--){ const q = pFrom(n); o.push(`<option value="${q}" ${q === p ? "selected" : ""}>งวดที่ ${nwRound(q)} · ${thPer(q)}${n > pNum(nowP) ? " (ล่วงหน้า)" : ""}</option>`); } return o.join(""); })();
-  const nP = new Set(on.map(q => q.x.no)).size, who = kind === "loan" ? "ผู้กู้" : "ผู้ฝาก", verb = fut ? "ลงล่วงหน้า" : "บันทึกรับเงิน";
+  const nP = new Set(on.filter(q => q.m > 0.005).map(q => q.x.no)).size, nZ = on.filter(q => !(q.m > 0.005)).length, who = kind === "loan" ? "ผู้กู้" : "ผู้ฝาก", verb = fut ? "ลงล่วงหน้า" : "บันทึกรับเงิน";
   return `<div class="keybox bk2">
     <div class="bk2-h"><b>💾 ${verb}${who}ทุกคนครั้งเดียว</b>
       <label class="bk2-m">เลือกเดือน <select id="bk_p" style="width:auto">${opts}</select></label></div>
@@ -4599,6 +4601,7 @@ function nwBulkHTML(kind){
       <ul class="bk2-l">
         ${!fut && nC ? `<li><span class="pill grn">✅ ${nC} รายการ</span><span><b>ยืนยันรับเงิน</b> — ระบบลงตามตารางผ่อนไว้แล้ว กดบันทึกเพื่อยืนยันว่าเงินเข้าแล้ว</span></li>` : ""}
         ${nF ? `<li><span class="pill">📝 ${nF} รายการ</span><span>${fut ? "<b>ลงล่วงหน้า</b> ตามยอดคาดการณ์ (ยังไม่นับในยอดปัจจุบัน)" : "<b>ลงให้ตามตารางผ่อน</b> — เดือนนี้ยังไม่มีรายการ ระบบสร้างให้ตามยอดที่คำนวณไว้"}</span></li>` : ""}
+        ${nZ ? `<li><span class="pill amb">${nZ} รายการ</span><span><b>ไม่มียอดเก็บ</b> (เช่น จ่ายเงินกู้ใหม่ที่รอยืนยัน) — นับในจำนวนรายการ แต่ไม่นับเป็นคนที่ต้องเก็บเงิน</span></li>` : ""}
         ${fut && nH ? `<li><span class="pill grn">✅ ${nH} รายการ</span><span>ลงล่วงหน้าไว้แล้ว</span></li>` : ""}
         ${nS ? `<li><span class="pill amb">⏭ ${nS} รายการ</span><span><b>ข้าม</b> — งวดก่อนหน้ายังไม่ได้ลง หรือไม่มียอดคาดการณ์</span></li>` : ""}
       </ul>
