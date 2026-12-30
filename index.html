@@ -750,6 +750,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 #rs_box table{width:100%;table-layout:fixed}#rs_box td.l{white-space:normal;width:60%}#rs_box td.amt{white-space:normal;text-align:right;overflow-wrap:anywhere}#rs_box select{max-width:100%}
 @media(max-width:640px){#tab59 .stp-bar{flex-wrap:wrap;position:static}#tab59 .stp-t{flex:1 1 calc(50% - 8px);padding:9px 8px;font-size:15px}#tab59 .rc-cta label{flex-wrap:wrap;width:100%}#tab59 .rc-cta select{width:100%!important;min-width:0}}
 .pl-t{width:100%;table-layout:fixed;border-collapse:collapse}.pl-t th,.pl-t td{padding:5px 4px;font-size:14px}.pl-t th:first-child{width:38%}.pl-t td.l{text-align:left;overflow-wrap:anywhere}.pl-t td.n{text-align:right}.pl-t input{width:100%;min-width:0;padding:5px 6px;text-align:right}
+.nwrc .rc-got{border:1.3px solid #1E6B4A;background:#F2FAF5;border-radius:3mm;padding:2mm 3mm;margin:0 0 8px;font-size:18pt;text-align:center;line-height:1.2;-webkit-print-color-adjust:exact;print-color-adjust:exact}.nwrc .rc-gotn{font-size:24pt;color:#0F6B4A;font-variant-numeric:tabular-nums}
 .nwrc .rc-none{margin:10px 0;padding:14px;border:1px dashed #000;text-align:center}
 .nwrc .rc-bal{margin-top:14px}
 .nwrc .rc-sig,.nwrg .rc-sig{display:flex;gap:30px;margin-top:10px;font-size:15pt;text-align:center}
@@ -10982,14 +10983,16 @@ function nwRcStat(x, p, c){
 function nwRcDoc(x, p){
   const c = nwRc(x, p); if(c.stat) return nwRcStat(x, p, c);
   const z = v => num(v) ? B(v) : "–", today = nwToday(), mi = +p.split("-")[1], pm = pNum(p) - 1, pmL = pFrom(pm);
-  const cols = [["int", "ดอกเบี้ย"], ["pri", "เงินต้น"], ["sh", "หุ้นประจำ"], ["shx", "ฝากเพิ่ม"], ["sv", "สะสมเพิ่ม (สมัครใจ)"]].filter(([k]) => c.t[k] > 0);
+  const cols = [["int", "ดอกเบี้ย"], ["pri", "เงินต้น"], ["sh", "หุ้นประจำ"], ["shx", "ฝากเพิ่ม"], ["sv", "สมัครใจ"]].filter(([k]) => c.t[k] > 0);
   const dTxt = `ภายในวันที่ 5 ${NW_MF[mi - 1]} ${p.split("-")[0]}`;                           // กำหนดชำระ = วันที่ 5 ของเดือนที่ออกใบเสร็จ
   const notes = c.items.filter(it => it.r.note).map(it => `${NW_ACCS[it.a.prod]}: ${esc(it.r.note)}`);
   const sg = v => { const d = r2(v); return d > 0 ? "+" + B(d) : d < 0 ? "−" + B(-d) : "–"; };
   const cvRef = (c.items.map(it => it.r.cvn).find(Boolean)) ? ` — ${esc(c.items.map(it => it.r.cvn).find(Boolean))}` : "";
-  const vol = r2(c.t.sv + c.t.shx), oneOff = vol > 0.005 && c.t.sh < 0.005 && c.t.int < 0.005 && c.t.pri < 0.005 && !nwAccts(x).some(q => nwSvOn(q, p)), capHit = c.shares >= SHARE_CAP - 0.005;
-  const volTxt = vol > 0.005 ? `<div style="border:1.3px solid #1E6B4A;background:#F2FAF5;border-radius:3mm;padding:2mm 3mm;margin:0 0 8px;font-size:14pt;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b>ได้รับเงินสะสมหุ้นแบบสมัครใจ${oneOff ? " (ครั้งเดียว)" : nwAccts(x).some(q => nwSvOn(q, p)) ? " (ฝากประจำทุกเดือน)" : ""} จำนวน ${B(vol)} บาท</b>${capHit ? ` — ทำให้ทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาท` : ""}</div>` : "";
-  const body = c.has ? `${volTxt}<table><thead><tr><th style="text-align:left">รายการ</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}<th>${c.t.cv > 0 ? "ยอดตามงวด" : "รวมรับ"}</th></tr></thead><tbody>
+  // หัวใบ: ยอดเงินที่รับจริงเดือนนี้ก่อน แล้วตารางด้านล่างค่อยแจกแจง
+  const fine = nwFineOf(x.no, p), got = r2(c.t.m - c.t.cv + (fine > 0.005 ? fine : 0)), capHit = r2(c.t.sv + c.t.shx) > 0.005 && c.shares >= SHARE_CAP - 0.005;
+  const gotSub = [c.t.cv > 0.005 ? `${got > 0.005 ? "อีกส่วน" : ""}ชำระโดยหักจากทุนเรือนหุ้น ${B(c.t.cv)} บาท` : "", fine > 0.005 ? `รวมค่าปรับชำระล่าช้า ${B(fine)} บาท` : "", capHit ? `ทุนเรือนหุ้นสะสมครบเพดาน ${B(SHARE_CAP)} บาทแล้ว` : ""].filter(Boolean).join(" · ");
+  const gotTxt = got > 0.005 || c.t.cv > 0.005 ? `<div class="rc-got"><b>รับเงินเดือนนี้ <span class="rc-gotn">${B(got)}</span> บาท</b>${gotSub ? `<div class="sm">${gotSub}</div>` : ""}</div>` : "";
+  const body = c.has ? `${gotTxt}<table><thead><tr><th style="text-align:left">รายละเอียด</th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}<th>${c.t.cv > 0 ? "ยอดตามงวด" : "รวมรับ"}</th></tr></thead><tbody>
       ${c.items.map(it => { const r = it.r, a = it.a;
         return `<tr><td>${NW_ACCN[a.prod]}${a.prod !== "free" ? ` <span class="sm">(${nwNoLbl(a, p)})</span>` : ""}</td>${cols.map(([k]) => `<td class="n">${z(r[k])}</td>`).join("")}
           <td class="n"><b>${B(nwRowTot(r))}</b></td></tr>`; }).join("")}
