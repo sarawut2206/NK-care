@@ -19089,7 +19089,7 @@ function drawNWGlance(){
 
 /* ---- งานวันนี้ ---- */
 function nwFlow(){
-  const p = nwCurP(), m = nwPFull(p), due = q => q.act === "confirm" || q.act === "fill", A = nwBulkPlan("loan", p).filter(due), V = nwBulkPlan("save", p).filter(due), nP = L => new Set(L.map(q => q.x.no)).size;
+  const p = nwCurP(), m = nwPFull(p), due = q => (q.act === "confirm" || q.act === "fill") && q.m > 0.005, A = nwBulkPlan("loan", p).filter(due), V = nwBulkPlan("save", p).filter(due), nP = L => new Set(L.map(q => q.x.no)).size;
   const lpd = nwLastPaidP(), out = [], amt = L => B0(r2(L.reduce((u, q) => u + q.m, 0)));
   out.push({ic:"💵", t:"รับเงิน", ok:!A.length && !V.length, s:A.length || V.length ? [A.length ? `ผู้กู้ ${nP(A)} คน ${amt(A)} บาท` : "", V.length ? `ผู้ฝาก ${nP(V)} คน ${amt(V)} บาท` : ""].filter(Boolean).join(" · ") + " ยังไม่ลงรับ" : "ลงรับครบแล้ว",
     go:[A.length || !V.length ? [20, "ผู้กู้"] : null, V.length || !A.length ? [21, "ผู้ฝาก"] : null].filter(Boolean)});
