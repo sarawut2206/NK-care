@@ -6507,6 +6507,8 @@ function nwConFitSync0(r){
   const c = r.c; if(!c || lockedRows(c)) return;
   const real = !!(!c.fromNW || c.amtUser || c.fromApp || (c.codeUser && c.conf === "ok")), f = nwConAmtFit(r);
   /* ลงตัวแล้ว (งวดละ จำนวนงวด หุ้น ตรงกัน วงเงินต่างแค่เศษสตางค์จากการถอดค่า) = ไม่แตะ — เดิมเปิดหน้าสัญญาแต่ละครั้งวงเงินสลับไปมา 0.01–0.03 บาท */
+  /* กู้ทบที่ลงทะเบียนไว้: วงเงินในสัญญา = ยอดสัญญาใหม่ในทะเบียน (= หนี้ก่อนหักงวดที่ 1) ให้สัญญา ใบเสร็จ และตารางผ่อนตรงกันถึงสตางค์ */
+  if(!real && +c.amt > 0 && r.a){ const q = NW.rowsAll(r.a).filter(w => w.refi && !w.refi.rs && +w.refi.N > 0).pop(), d = q ? Math.abs(q.refi.N - c.amt) : 0; if(q && String(c.p1 || "").slice(0, 7) === (+q.refi.start.slice(0, 4) - 543) + q.refi.start.slice(4) && d > 0.004 && d <= 0.05) c.amt = +q.refi.N; }
   const near = (k, t) => f[k] === undefined || c[k] === f[k] || Math.abs((+f[k] || 0) - (+c[k] || 0)) <= t;
   if(f && f.good && !real && c.fitSt === "ok" && +c.amt > 0 && near("amt", 0.05) && near("inst", 0.001) && near("shareM", 0.001) && (!f.terms || +f.terms === +c.terms) && (!f.p1 || f.p1 === c.p1 || !nwConAutoD(c))) return;
   if(f && f.good && !real){
