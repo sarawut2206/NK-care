@@ -1027,6 +1027,8 @@ h1{font-size:19px}
   #nt_doc{overflow-x:auto}
 }
 @media print{#dock{display:none!important}}
+.lostb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#FFF6E0;border:1.5px solid #E9C46A;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#4A3300}.lostb>div{flex:1 1 240px;min-width:0}.lostb b{display:block;font-size:17px;line-height:1.4}.lostb span{font-size:15.5px}.lostb button{min-height:48px;padding:8px 22px;font-size:17px;background:#0F6B4A;border-radius:12px}
+@media(min-width:1000px){.mx-sh{align-items:center}.mx-sh>div{border-radius:22px}}
 /* ===== ควบคุมบนมือถือ (แท็บ 70) — ตัวใหญ่ ปุ่มใหญ่ กดด้วยนิ้วโป้ง ===== */
 .mx{max-width:560px;margin:0 auto;padding:12px 0 20px;color:var(--ink);font-size:17px;line-height:1.5}
 .mx button,.mx-sh button{font-size:17px;min-height:52px;border-radius:14px;white-space:normal;transform:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -10993,7 +10995,7 @@ function drawNWRc(){
   <div class="stp-bar" style="top:0"><button class="stp-t ${f === "all" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="all"><span>👥</span><span>ทุกคน</span><span class="stp-n" style="background:${f === "all" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nEveryone}</span></button><button class="stp-t ${f === "loan" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="loan"><span>💳</span><span>ผู้กู้</span><span class="stp-n" style="background:${f === "loan" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nLoan}</span></button><button class="stp-t ${f === "save" ? "on" : ""}" style="flex:0 1 auto;padding:8px 14px;font-size:15px" data-rcf="save"><span>🐷</span><span>ผู้ฝาก</span><span class="stp-n" style="background:${f === "save" ? "#fff;color:var(--brand)" : "var(--brand2)"}">${nSave}</span></button>
     <input id="rc_q" placeholder="🔍 ค้นชื่อ / เลขสมาชิก" value="${esc(S.rcq || "")}" style="max-width:230px;margin-left:auto;align-self:center">
     <button class="ghost sm" id="rc_all" style="align-self:center">เลือกทั้งหมด</button><button class="ghost sm" id="rc_none" style="align-self:center">ไม่เลือก</button></div>
-  ${nwSvCutRows().map((o, i) => `<div class="keybox" style="margin:8px 0;border-left:4px solid var(--red);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><b>⚠ ${esc(o.x.name)} ${thPer(o.r.p)}: สมัครใจ ${B(num(o.r.sv))} ถูกหักจากเงินต้น</b><span>ยอดรวมต้องเป็น ${B(r2(num(o.r.m) + num(o.r.sv)))} บาท</span><button class="sm" data-svcut="${i}" style="margin-left:auto">แก้ให้ถูก</button></div>`).join("")}
+  ${nwLostHTML(nwLost())}${nwSvCutRows().map((o, i) => `<div class="keybox" style="margin:8px 0;border-left:4px solid var(--red);display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center"><b>⚠ ${esc(o.x.name)} ${thPer(o.r.p)}: สมัครใจ ${B(num(o.r.sv))} ถูกหักจากเงินต้น</b><span>ยอดรวมต้องเป็น ${B(r2(num(o.r.m) + num(o.r.sv)))} บาท</span><button class="sm" data-svcut="${i}" style="margin-left:auto">แก้ให้ถูก</button></div>`).join("")}
   <div class="rc-grid">
     <div class="card" style="margin:0"><div class="tbl" style="max-height:calc(100vh - 190px)"><table><thead><tr><th></th><th class="l">สมาชิก · รายการเดือนนี้</th><th>รวมรับ</th><th>หนี้คงเหลือ</th></tr></thead><tbody>
       ${list.map(({x, c}) => `<tr data-rc="${esc(x.no)}" style="cursor:pointer${x.no === S.rcv ? ";background:#EAF1FF;box-shadow:inset 4px 0 0 var(--brand2)" : ""}${c.has || c.stat ? "" : ";opacity:.5"}">
@@ -11020,6 +11022,7 @@ function drawNWRc(){
   $("rg_print").onclick = () => { if(!withR.length) return; if(!confirm(`พิมพ์ทะเบียนคุมใบเสร็จ ${nwPFull(p)} (${all.filter(a => a.c.has).length} ฉบับ)?`)) return; nwPrint(nwRgDoc(p)); };
   el.querySelectorAll("[data-rcf]").forEach(b => b.onclick = () => { S.rcf = b.dataset.rcf; redo(); });
   $("rc_q").oninput = e => { S.rcq = e.target.value; redo(); const i = $("rc_q"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); };
+  nwLostBind(el, nwLost());
   { const cut = nwSvCutRows(); el.querySelectorAll("[data-svcut]").forEach(b => b.onclick = () => { const o = cut[+b.dataset.svcut]; if(!o || !confirm(nwSvCutAsk(o))) return; const e = nwSvCutFix(o); if(e){ alert(e); return; } save(); redo(); toast("แก้แล้ว — ใบเสร็จรวมสมัครใจครบแล้ว"); }); }
   $("rc_all").onclick = () => { withR.forEach(a => delete S.rcun[a.x.no]); redo(); };
   $("rc_none").onclick = () => { withR.forEach(a => S.rcun[a.x.no] = true); redo(); };
@@ -11242,7 +11245,7 @@ function niHTML(x){
         || `<tr><td colspan="9" class="hint" style="text-align:left">ไม่มีงวดตั้งแต่ ${thPer(P_ANCHOR)} เป็นต้นไป — ตรวจว่า «งวดที่ 1 ของสัญญานี้ เริ่มเดือน» ถูกเดือนไหม</td></tr>`}
     </tbody></table></div>
     <div class="bar" style="margin-top:8px;flex-wrap:wrap">
-      <label class="rlf"><input type="checkbox" id="ni_over" ${I.over?"checked":""}> เขียนทับงวดที่บันทึกไว้แล้ว</label>
+      <label class="rlf"><input type="checkbox" id="ni_over" ${I.over?"checked":""}> เขียนทับงวดที่บันทึกไว้แล้ว (สมัครใจและเงินกู้เดิมคงไว้)</label>
       ${has(M.sh) ? `<label class="rlf"><input type="checkbox" id="ni_def" ${I.def!==false?"checked":""}> ตั้งฝากหุ้น ${B(M.sh)}${has(M.shx)?` + ฝากเพิ่ม ${B(M.shx)}`:""} เป็นยอดประจำของคนนี้</label>` : ""}
       <button id="ni_save" ${add?"":"disabled"} style="margin-left:auto">บันทึกลงทะเบียน ${add} งวด</button>
       <button class="ghost" id="ni_cancel">${S.niq && S.niq.length ? (I.sn > 1 ? "ข้ามสัญญานี้" : "ข้ามคนนี้") : "ยกเลิก"}</button>
@@ -11370,7 +11373,10 @@ function bindNi(x, kind){
       ["m","int","pri","sh","shx","bal"].forEach(k=>{ if(r[k] != null) patch[k] = r[k]; });
       if(patch.shx === 0) patch.shx = "";
       patch.src = "plan";
-      if(I.over){ const old = NW.row(x.no, p, I.prod); if(old){ if(old.d) patch.d = old.d; if(old.note) patch.note = old.note; } }
+      if(I.over){ const old = NW.row(x.no, p, I.prod); if(old){ if(old.d) patch.d = old.d; if(old.note) patch.note = old.note;
+        /* ตารางผ่อนไม่มีสมัครใจและเงินกู้ที่จ่ายไป — เก็บของเดิมไว้เสมอ ยอดรวมบวกสมัครใจกลับ */
+        if(num(old.sv) > 0.004){ patch.sv = old.sv; const b = r2(num(r.int) + num(r.pri) + num(r.sh) + num(r.shx)); if(num(r.m) <= b + 1) patch.m = r2((num(r.m) || b) + num(old.sv)); }
+        if(num(old.loan) > 0.004) patch.loan = old.loan; } }
       if(rf && p === I.first){ patch.loan = rf.loan; patch.note = (patch.note ? patch.note + " · " : "") + `กู้ทับ ยอดใหม่ ${B(rf.N)} ได้รับส่วนต่าง ${B(rf.loan)}`; }
       const rw = NW.set(x.no, p, I.prod, patch);
       if(rf && p === I.first) rw.refi = {N:rf.N, start:I.first, prev:{starts:prevStarts, inst:prevA.inst, shM:prevA.shM, shxM:prevA.shxM}};      // ลบรายการนี้ = คืนค่าก่อนกู้ทับ
@@ -15405,6 +15411,8 @@ function nwAudChecks(){
   const cs = out[out.length - 1], cut = nwSvCutRows();
   add("svcut", "สมัครใจถูกหักจากเงินต้น (ยอดรวมต้องเป็นงวดละ + สมัครใจ)", cut.length, "bad", cut.map(o => `${o.x.no} ${o.x.name} ${thPer(o.r.p)} · ยอดรวม ${B(num(o.r.m))} ต้องเป็น ${B(r2(num(o.r.m) + num(o.r.sv)))}`), 20, "ทะเบียนผู้กู้");
   out[out.length - 1].acts = cut.map(o => [{lbl:`แก้เป็น ${B(r2(num(o.r.m) + num(o.r.sv)))}`, pri:1, ask:nwSvCutAsk(o), fn:() => nwSvCutFix(o)}]);
+  { const LO = nwLost(); add("lost", "ยอดสมัครใจหรือเงินกู้หายจากการนำเข้าตารางผ่อนทับของเดิม", LO.length, "bad", LO.map(o => `${o.x.no} ${o.head} · ${o.sub}`), 20, "ทะเบียนผู้กู้");
+    out[out.length - 1].acts = LO.map(o => [{lbl:"ใส่คืน", pri:1, ask:`${o.x.no} ${o.head}\n${o.sub}\n\nใส่ยอดคืนใช่หรือไม่?`, fn:() => nwLostFix(o)}]); }
   cs.acts = bad.map(r => { const d = r2(num(r.m) - sumOf(r)), a = [];
     if(nwSvGap(r)) a.push({lbl:`💰 หุ้นสมัครใจ ${B(num(r.sv))} → รวมยอด`, pri:1, fn:() => setM(r, sumOf(r))});
     else if(d > 0.011){ a.push({lbl:`💸 ส่วนเกิน ${B(d)} → ค่าปรับ (รายได้กลุ่ม)`, pri:1, ask:`ส่วนเกิน ${B(d)} บาท ของ ${r.no} ${thPer(r.p)} จะบันทึกเป็นค่าปรับชำระล่าช้า เป็นรายได้ของกลุ่มทันที (ไม่เข้าหุ้นหรือเงินต้น) และยอดรวมของรายการจะเท่ากับผลบวก`, fn:() => nwRowPenalty(r.no, r.p, r.prod)});
@@ -19015,21 +19023,50 @@ function drawNWHome(){
   const el = $("tab65"); if(!el) return;
   if(tab !== 65){ el.innerHTML = ""; return; }
   if(!NW.on()){ el.innerHTML = '<div class="nwscreen"><p class="hm-load">กำลังโหลดข้อมูล…</p></div>'; return; }
-  const F = nwFlow(), T = nwTodo(), left = F.L.filter(q => !q.ok && !q.opt), nx = left[0], done = F.L.filter(q => q.ok).length, n = left.length + T.length;
+  const F = nwFlow(), T = nwTodo(), left = F.L.filter(q => !q.ok && !q.opt), nx = left[0], done = F.L.filter(q => q.ok).length, n = left.length + T.length, LO = nwLost();
   const often = [[20, "💵", "รับเงินผู้กู้"], [21, "🐷", "รับเงินผู้ฝาก"], [24, "🧾", "ใบเสร็จ"], [25, "🏦", "ทำเรื่องกู้"], [39, "✅", "ใครยังไม่จ่าย"], [60, "📲", "ส่งให้สมาชิกเห็น"]];
   el.innerHTML = `<div class="nwscreen hm">
     <div class="hm-top"><div><h2>${n ? `มี ${n} เรื่องรอทำ` : "งานเรียบร้อยทั้งหมด"}</h2><p>รอบ${F.m} ทำแล้ว ${done} จาก ${F.L.length} ขั้น</p></div>
       <div class="hm-find"><label for="hm_q">อยากทำอะไร</label><input id="hm_q" type="search" autocomplete="off" placeholder="เช่น ใบเสร็จ ขอกู้ ปันผล ลืมรหัส"><div id="hm_r"></div></div></div>
+    ${nwLostHTML(LO)}
     <ol class="hm-flow">${F.L.map((q, i) => `<li class="${q.ok ? "ok" : q.bad ? "bad" : q === nx ? "now" : ""}"><span class="hm-no">${q.ok ? "✓" : i + 1}</span><div class="hm-tx"><b>${q.t}${q === nx ? ' <span class="hm-tag">ทำขั้นนี้ก่อน</span>' : ""}</b><small>${esc(q.s)}</small></div>
       <div class="hm-go">${q.go.map(([t, nm], j) => `<button type="button" class="${q === nx && !j ? "" : "ghost "}sm" data-go="${t}">${nm}</button>`).join("")}</div></li>`).join("")}</ol>
     <div class="hm-2"><div><h3>เรื่องอื่นที่รอ</h3>${T.length ? T.map(([ic, t, g]) => `<button type="button" class="hm-row" data-go="${g}"><i>${ic}</i><span>${esc(t)}</span><em>เปิด</em></button>`).join("") : '<p class="hm-none">ไม่มีเรื่องค้าง</p>'}</div>
       <div><h3>ใช้บ่อย</h3><div class="hm-of">${often.map(([t, ic, nm]) => `<button type="button" data-go="${t}"><i>${ic}</i>${nm}</button>`).join("")}</div>
         <button type="button" class="hm-row" data-go="66"><i>🎓</i><span>เพิ่งเริ่มใช้? เรียนรู้ระบบใน 10 นาที</span><em>เริ่ม</em></button></div></div></div>`;
-  const bind = r => r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { goTab(+b.dataset.go); window.scrollTo(0, 0); }); bind(el);
+  const bind = r => r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => { goTab(+b.dataset.go); window.scrollTo(0, 0); }); bind(el); nwLostBind(el, LO);
   $("hm_q").oninput = e => { const R = gdFind(e.target.value), o = $("hm_r"); o.innerHTML = !e.target.value.trim() ? "" : R.length ? R.map(r => `<button type="button" data-go="${r.t}"><b>${esc(gdName(r.t))}</b><small>${GD[r.t][1]}</small></button>`).join("") : "<p>ไม่พบ ลองใช้คำสั้นลง</p>"; bind(o); };
   $("hm_q").onkeydown = e => { if(e.key === "Enter"){ const b = $("hm_r").querySelector("button"); if(b) b.click(); } };
   hcLoad(false);
 }
+
+/* ---- ยอดที่หายจากการนำเข้าตารางผ่อนทับของเดิม ----
+   1) สมัครใจ: ธนาคารรับเงินมากกว่าที่ลงเท่ากันทุกเดือน (อย่างน้อย 3 เดือน และ 8 ใน 10 ของเดือนที่มีเงินเข้า ต่างเป็นเลขลงตัว 50) และไม่มีสมัครใจลงไว้เลย
+   2) เงินกู้ที่จ่ายตอนกู้ทับ: แถวเริ่มสัญญาใหม่ไม่มียอดปล่อยกู้ (หนี้ไม่ผิด แต่ยอดปล่อยกู้รวมขาด) */
+function nwLost(){
+  if(!NW.on() || ME) return []; const G = {}, by = {}, out = [];
+  (S.tx || []).forEach(t => { if(t.d) nwStParts(t).forEach(q => { if(q.no) G[q.no + "|" + q.p] = r2((G[q.no + "|" + q.p] || 0) + q.amt); }); });
+  NW.all().forEach(r => (by[r.no] = by[r.no] || []).push(r));
+  NW.people().forEach(x => { const R = (by[x.no] || []).filter(r => pNum(r.p) >= pNum(P_ANCHOR)).sort(LG.byP);
+    R.forEach(r => { if(r.refi && !r.refi.rs && r.refi.start === r.p && !(num(r.loan) > 0) && num(r.pri) > 0){ const v = r2(r.refi.N - nwBefore(nwAcct(x, r.prod), r.p).debt);
+      if(v > 0.5) out.push({t:"loan", x, r, amt:v, head:`${x.name} ยอดเงินกู้ ${B(v)} หายจาก${nwPFull(r.p)}`, sub:"หนี้ของสมาชิกถูกต้อง แต่ยอดปล่อยกู้รวมขาดไป", lk:nwLockedP(r.p) ? r.p : ""}); } });
+    if(R.some(r => num(r.sv) > 0.004)) return; const m = {}; R.forEach(r => { m[r.p] = r2((m[r.p] || 0) + (num(r.m) || nwSh(r))); });
+    const df = Object.keys(m).filter(p => m[p] > 0.005 && G[x.no + "|" + p]).sort().map(p => ({p, v:r2(G[x.no + "|" + p] - m[p])})), c = {}; df.forEach(d => { if(d.v >= 50 && Math.abs(d.v % 50) < 0.005) c[d.v] = (c[d.v] || 0) + 1; });
+    const v = +Object.keys(c).sort((a, b) => c[b] - c[a])[0] || 0; if(!v || c[v] < 3 || c[v] < df.length * 0.8) return;
+    const from = df.find(d => d.v === v).p, k = ["sam", "dk"].find(q => R.some(r => r.prod === q && num(r.m) > 0.005)) || "free", rs = R.filter(r => r.prod === k && num(r.m) > 0.005 && !r.relief && pNum(r.p) >= pNum(from)); if(!rs.length) return;
+    out.push({t:"sv", x, k, amt:v, from, rs, n:rs.length, sum:r2(v * rs.length), head:`${x.name} สมัครใจ ${B(v)} หายไป ${rs.length} เดือน`, sub:`ธนาคารรับ ${B(r2(num(rs[rs.length - 1].m) + v))} แต่ในระบบลง ${B(num(rs[rs.length - 1].m))}`, lk:(rs.find(r => nwLockedP(r.p)) || {}).p || ""}); });
+  return out;
+}
+function nwLostFix(o){
+  if(o.lk) return "งวด " + thPer(o.lk) + " ปิดแล้ว ปลดล็อกก่อนจึงแก้ได้";
+  if(o.t === "loan"){ NW.set(o.x.no, o.r.p, o.r.prod, {loan:o.amt}); return ""; }
+  o.rs.forEach(r => NW.set(o.x.no, r.p, o.k, {sv:o.amt, m:r2(num(r.m) + o.amt)})); const A = nwAccRef(o.x, o.k); A.svM = o.amt; A.svFrom = o.from; return "";
+}
+const nwLostHTML = L => L.map((o, i) => `<div class="lostb"><div><b>⚠ ${esc(o.head)}</b><span>${esc(o.sub)}</span></div><button type="button" data-lost="${i}">ใส่คืน</button></div>`).join("");
+function nwLostBind(el, L){ el.querySelectorAll("[data-lost]").forEach(b => b.onclick = () => { const o = L[+b.dataset.lost], sh = nwState(o.x).shares, k = (a, v) => `<div class="mx-k"><span>${a}</span><b>${v}</b></div>`;
+  mxSheet(`<h2>${o.t === "sv" ? "ใส่ยอดสมัครใจคืน" : "ใส่ยอดเงินกู้คืน"}</h2><p>${esc(o.x.no)} · ${esc(o.x.name)}</p>${o.t === "sv" ? k("เดือนละ", B(o.amt)) + k("เดือน", `${thPer(o.rs[0].p)} – ${thPer(o.rs[o.n - 1].p)} (${o.n} เดือน)`) + k("ยอดชำระต่อเดือน", `${B(num(o.rs[o.n - 1].m))} → ${B(r2(num(o.rs[o.n - 1].m) + o.amt))}`) + k("ทุนเรือนหุ้น", `${B(sh)} → ${B(r2(sh + o.sum))}`) + k("หนี้คงเหลือ", "ไม่เปลี่ยน") : k(nwPFull(o.r.p), B(o.amt)) + k("หนี้และหุ้น", "ไม่เปลี่ยน")}
+    <p class="mx-w" id="mx_w" role="alert"></p><button type="button" class="mx-y" id="mx_y">ใส่คืน</button><button type="button" class="mx-x" data-x>ยังไม่แก้</button>`, () => {
+    $("mx_y").onclick = () => { const w = nwLostFix(o); if(w){ $("mx_w").textContent = w; return; } save(); mxShut(); draw(); toast(o.t === "sv" ? "ใส่สมัครใจคืนแล้ว " + o.n + " เดือน" : "ใส่ยอดเงินกู้คืนแล้ว"); }; }); }); }
 
 /* ---- ควบคุมบนมือถือ (แท็บ 70): หน้าแรก · รับเงิน · สมาชิก · อนุมัติ · เมนู ----
    ใช้ข้อมูลและวิธีบันทึกชุดเดียวกับหน้าคอม จัดใหม่ให้แตะทีละแถว ปุ่มสูงอย่างน้อย 48 */
@@ -19133,16 +19170,17 @@ function drawNWMx(){
 function mxHome(el){
   const D = mxDue(), F = nwFlow(), left = F.L.filter(q => !q.ok && !q.opt), nx = left[0], all = r2(D.wait + D.had), pct = all > 0 ? Math.floor(D.had / all * 100) : 100, ok = mxWaitN(), C = nwCashData(), ow = nwChkData(D.p.slice(0, 4)).rows.filter(a => a.owe > 0.005);
   const go = q => q.t === "รับเงิน" ? 'data-v="pay"' : q.t === "ให้สมาชิกเห็น" ? 'data-v="ok"' : `data-go="${q.go[0][0]}"`, sh = {"รับเงิน":"รับเงิน", "เทียบกับธนาคาร":"เทียบ<br>ธนาคาร", "ตรวจใบเสร็จ":"ตรวจ<br>ใบเสร็จ", "ให้สมาชิกเห็น":"ส่งให้<br>สมาชิก", "ปิดเดือนเก่า":"ปิดเดือน"};
-  const pay = nx && nx.t === "รับเงิน";
+  const pay = nx && nx.t === "รับเงิน", LO = nwLost();
   el.innerHTML = `<div class="mx">${mxUndoHTML()}
     <div class="mx-hd"><div><h2>${nx ? `เหลืองาน ${left.length} ขั้น` : "งานเดือนนี้ครบแล้ว"}</h2><p>งวด${F.m}</p></div></div>
-    ${nx ? `<div class="mx-now"><b>${pay ? `เก็บเงินแล้ว ${pct}%` : nx.t}</b>${pay ? `<i class="mx-bar"><i style="width:${pct}%"></i></i><span>เหลือ ${D.due.length} คน ${B0(D.wait)} บาท</span>` : `<span>${esc(nx.s)}</span>`}<button type="button" ${go(nx)}>${pay ? "รับเงิน" : "ทำขั้นนี้"}</button></div>` : '<div class="mx-now ok"><b>✓ เรียบร้อยทั้งหมด</b><span>ไม่มีงานค้างของเดือนนี้</span></div>'}
+    ${nwLostHTML(LO)}${nx ? `<div class="mx-now"><b>${pay ? `เก็บเงินแล้ว ${pct}%` : nx.t}</b>${pay ? `<i class="mx-bar"><i style="width:${pct}%"></i></i><span>เหลือ ${D.due.length} คน ${B0(D.wait)} บาท</span>` : `<span>${esc(nx.s)}</span>`}<button type="button" ${go(nx)}>${pay ? "รับเงิน" : "ทำขั้นนี้"}</button></div>` : '<div class="mx-now ok"><b>✓ เรียบร้อยทั้งหมด</b><span>ไม่มีงานค้างของเดือนนี้</span></div>'}
     <ol class="mx-st">${F.L.map((q, i) => `<li class="${q.ok ? "ok" : q === nx ? "now" : ""}"><button type="button" ${go(q)} aria-label="${q.t} ${q.ok ? "เสร็จแล้ว" : "ยังไม่เสร็จ"}"><i>${q.ok ? "✓" : i + 1}</i>${sh[q.t] || q.t}</button></li>`).join("")}</ol>
     <div class="mx-2">
       <button type="button" class="mx-t${C.avail < C.reserve || C.need > C.avail ? " w" : ""}" data-go="44"><small>ปล่อยกู้ได้อีก</small><strong>${B0(Math.max(0, C.avail))}</strong></button>
       <button type="button" class="mx-t${ow.length ? " w" : ""}" data-go="39"><small>ค้างชำระ ${ow.length} คน</small><strong>${B0(r2(ow.reduce((u, a) => u + a.owe, 0)))}</strong></button>
       ${[['data-v="pay"', "💵", "รับเงิน", D.due.length], ['data-v="mem"', "👥", "หาสมาชิก", 0], ['data-v="ok"', "✅", "อนุมัติ", ok], ['data-go="25"', "🏦", "ทำเรื่องกู้", 0], ['data-go="69"', "📊", "ภาพรวม", 0], ['data-go="24"', "🧾", "ใบเสร็จ", 0]].map(([a, i, t, n]) => `<button type="button" class="mx-t g" ${a}><i>${i}</i>${t}${n ? `<em class="mx-n">${n}</em>` : ""}</button>`).join("")}
     </div></div>`;
+  nwLostBind(el, LO);
 }
 function mxPay(el){
   const D = mxDue(), F = MX.pf || "due", hit = x => !MX.q || `${x.no} ${x.name}`.toLowerCase().includes(MX.q.toLowerCase()), bank = D.due.filter(o => Math.abs((D.got[o.x.no] || 0) - o.m) < 0.5);
