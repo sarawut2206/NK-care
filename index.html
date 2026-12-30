@@ -1027,6 +1027,25 @@ h1{font-size:19px}
   #nt_doc{overflow-x:auto}
 }
 @media print{#dock{display:none!important}}
+.rtq-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:8px;margin:6px 0 12px}
+.rtq{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;background:#fff;color:#14233F;border:1.5px solid #D5DEF0;border-radius:12px;padding:8px 10px;cursor:pointer;line-height:1.35;font-weight:400}
+.rtq:hover{background:#F4F7FD;color:#14233F}.rtq.on,.rtq.on:hover{border-color:#0B2A66;background:#EAF0FD;box-shadow:0 0 0 1.5px #0B2A66}
+.rtq small{font-size:12px;font-weight:700;color:#B4471C}.rtq b{font-size:17px}.rtq span{font-size:12.5px;color:#5B6B8C}.rtq i{font-style:normal;font-size:12.5px;font-weight:700}
+.rtc .ok{color:#0F6B4A}.rtc .no{color:#C0202E}
+.rtc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.rtc-top b{font-size:23px;color:#0B2A66;text-align:center}
+.rtc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #D5DEF0;border-radius:12px;overflow:hidden}
+.rtc-h{background:#0B2A66;color:#fff;text-align:center;font-weight:700;padding:4px 0}.rtc-h.sun{background:#8E1F2B}
+.rtc-d{min-height:40px;border-top:1px solid #E6ECF7;border-left:1px solid #E6ECF7;padding:3px 6px;font-size:15px;color:#33415C}.rtc-d.off{background:#F7F9FD}.rtc-d.sun{color:#C0202E}
+.rtc-d.now span{outline:2px solid #E9A400;border-radius:8px;padding:0 6px}
+.rtc-d.hit{background:#FFE9B8}.rtc-d.hit span{display:inline-block;min-width:28px;text-align:center;background:#C4570F;color:#fff;font-weight:800;font-size:18px;border-radius:999px;padding:2px 7px;outline:0}
+.rtc-ev{grid-column:1/-1;background:#FFF6E0;border-top:3px solid #C4570F;padding:8px 10px}
+.rtc-eh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px;font-size:13.5px}.rtc-eh b{font-size:16px;color:#8A3B00}.rtc-eh span{font-weight:600}
+.rtc-p{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #F0D9A8;border-radius:10px;padding:7px 10px;margin-top:6px}
+.rtc-p em{flex:0 0 34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#0B2A66;color:#fff;font-style:normal;font-weight:800;font-size:17px}
+.rtc-p>b{flex:1 1 auto;min-width:0;font-size:19px;color:#0B2A66;line-height:1.3}.rtc-p>b small{display:block;font-size:12.5px;color:#B4452B;font-weight:600}
+.rtc-p>span{font-size:19px;font-weight:800;white-space:nowrap}.rtc-p.done{opacity:.55}.rtc-p.done em{background:#0F6B4A}.rtc-p.done>span{font-size:14px}
+.rtc-none{text-align:center;color:#5B6B8C;padding:8px 0 0}
+@media (max-width:600px){.rtq-row{grid-template-columns:1fr 1fr}.rtc-top b{font-size:18px;white-space:nowrap}.rtc-top button{white-space:nowrap}.rtc-d{min-height:34px;padding:2px 3px}.rtc-p{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;row-gap:0;padding:6px 8px}.rtc-p em{grid-row:span 2;width:30px;height:30px;font-size:15px}.rtc-p>b{font-size:16px}.rtc-p>span{font-size:16px}}
 .lostb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#FFF6E0;border:1.5px solid #E9C46A;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#4A3300}.lostb>div{flex:1 1 240px;min-width:0}.lostb b{display:block;font-size:17px;line-height:1.4}.lostb span{font-size:15.5px}.lostb button{min-height:48px;padding:8px 22px;font-size:17px;background:#0F6B4A;border-radius:12px}
 @media(min-width:1000px){.mx-sh{align-items:center}.mx-sh>div{border-radius:22px}}
 /* ===== ควบคุมบนมือถือ (แท็บ 70) — ตัวใหญ่ ปุ่มใหญ่ กดด้วยนิ้วโป้ง ===== */
@@ -16337,11 +16356,37 @@ function nwRtParse(text){
   });
   return {found, past:gone.size, miss:[...new Set(miss)]};
 }
+/* ปฏิทินคืนทุน: ปุ่มเรียงคิวตามรอบ + ปฏิทินของเดือนที่เลือก · ชื่อผู้รับคืนอยู่ใต้สัปดาห์ของวันคืนทุน · W = ผลจำลองเงินคงเหลือรายเดือน */
+function nwRtCalHTML(all, W){
+  const dated = all.filter(r => r.d), un = dated.filter(r => !r.paid), today = nwToday();
+  const rank = new Map(un.map((r, i) => [r.no, i + 1])), rounds = [...new Set(un.map(r => r.d))].sort();
+  const ym = /^\d{4}-\d{2}$/.test(S.rtYm || "") ? S.rtYm : (rounds[0] || dated[dated.length - 1].d).slice(0, 7);
+  const y = +ym.slice(0, 4), m = +ym.slice(5, 7), lead = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+  const move = k => { const n = y * 12 + m - 1 + k; return Math.floor(n / 12) + "-" + String(n % 12 + 1).padStart(2, "0"); };
+  const sum = A => r2(A.reduce((u, r) => u + r.at.pay, 0));
+  const left = d => { const n = nwDays(today, d); return n > 0 ? "อีก " + n + " วัน" : n === 0 ? "วันนี้" : "เลยมา " + (-n) + " วัน"; };
+  const bal = d => (W.rows.find(z => z.p === nwRtMk(d)) || W.rows[0]).bal;
+  const chips = rounds.map((d, i) => { const A = un.filter(r => r.d === d), a = rank.get(A[0].no), b = rank.get(A[A.length - 1].no), ok = bal(d) >= 0;
+    return `<button type="button" class="rtq${d.slice(0, 7) === ym ? " on" : ""}" data-rtm="${d.slice(0, 7)}"><small>${i ? "คิว " : "คิวถัดไป · "}${a === b ? a : a + "–" + b}</small><b>${thDay(d)}</b><span>${B0(sum(A))} บาท · ${left(d)}</span><i class="${ok ? "ok" : "no"}">${ok ? "✓ เงินพอ" : "✗ ขาด " + B0(-bal(d))}</i></button>`; }).join("");
+  const event = d => { const A = dated.filter(r => r.d === d), P = A.filter(r => !r.paid), v = P.length ? bal(d) : 0;
+    return `<div class="rtc-ev"><div class="rtc-eh"><b>▲ วันที่ ${+d.slice(8, 10)} คืนทุน ${A.length} คน</b>${P.length ? `<span>รวม ${B0(sum(P))} บาท · ${left(d)}</span><span class="${v < 0 ? "no" : "ok"}">${v < 0 ? "✗ เงินขาด " + B0(-v) : "✓ เงินพอ จ่ายรอบนี้แล้วเหลือ " + B0(v)}</span>` : `<span class="ok">✓ จ่ายครบแล้ว</span>`}</div>
+      ${A.map(r => `<div class="rtc-p${r.paid ? " done" : ""}"><em>${r.paid ? "✓" : rank.get(r.no)}</em><b>${esc(r.x.name)}${r.gN && !r.paid ? `<small>⚠ ยังค้ำให้ ${r.gN} ราย ตรวจก่อนคืน</small>` : ""}</b><span>${r.paid ? "จ่ายคืนแล้ว" : B0(r.at.pay)}</span></div>`).join("")}</div>`; };
+  let grid = "";
+  for(let w = 0; w * 7 < lead + days; w++){ const hit = [];
+    for(let c = 0; c < 7; c++){ const n = w * 7 + c - lead + 1, iso = ym + "-" + String(n).padStart(2, "0"), has1 = n > 0 && n <= days && dated.some(r => r.d === iso); if(has1) hit.push(iso);
+      grid += n < 1 || n > days ? `<div class="rtc-d off"></div>` : `<div class="rtc-d${c === 0 ? " sun" : ""}${iso === today ? " now" : ""}${has1 ? " hit" : ""}"><span>${n}</span></div>`; }
+    grid += hit.map(event).join(""); }
+  const none = dated.some(r => r.d.slice(0, 7) === ym) ? "" : `<div class="rtc-none">เดือนนี้ไม่มีการคืนทุน — กดปุ่มคิวด้านบนเพื่อไปเดือนที่มี</div>`;
+  const noD = all.filter(r => !r.d && !r.paid);
+  return `<div class="card rtc"><div class="eyebrow">📅 ปฏิทินคืนทุน — ใครได้ก่อน</div><div class="rtq-row">${chips}</div>
+    <div class="rtc-top"><button type="button" class="ghost sm" data-rtm="${move(-1)}">◀ ก่อนหน้า</button><b>${NW_MF[m - 1]} ${y + 543}</b><button type="button" class="ghost sm" data-rtm="${move(1)}">ถัดไป ▶</button></div>
+    <div class="rtc-g">${["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"].map((t, i) => `<div class="rtc-h${i ? "" : " sun"}">${t}</div>`).join("")}${grid}</div>${none}
+    ${noD.length ? `<p style="margin:8px 0 0;color:#B4452B"><b>ยังไม่กำหนดวัน ${noD.length} คน:</b> ${noD.map(r => esc(r.x.name)).join(" · ")}</p>` : ""}</div>`;
+}
 function nwRtHTML(){
   const L = nwRtList(), cache = {}, V = nwRtSim(L, cache), C = V.C, un = L.filter(r => !r.paid), dated = un.filter(r => r.d), noD = un.filter(r => !r.d);
   const sum = A => r2(A.reduce((u, r) => u + r.at.pay, 0)), max = nwRtMaxLend(L, cache);
   const lendUse = C.lend > 0 ? C.lend : Math.max(0, max || 0), W = nwRtSim(L, cache, lendUse);
-  const dates = [...new Set(dated.map(r => r.d))].sort();
   const inp = (id, t, v, h) => `<label class="hint" style="margin:0">${t}<input id="${id}" type="number" step="any" min="0" value="${v}" style="width:100%">${h ? `<span class="hint" style="margin:0;display:block">${h}</span>` : ""}</label>`;
   let dv = 0; try{ dv = nwDvpData().cashPay; }catch(e){}
   const others = NW.people().filter(x => !L.some(r => r.no === x.no));
@@ -16350,16 +16395,12 @@ function nwRtHTML(){
       <div class="mh-n">${max === null ? "" : `ต้องคืน ${dated.length} คน รวม ${B0(sum(dated))}${dated.some(r => r.amt) ? ` (ตามตาราง ${B0(r2(dated.reduce((u, r) => u + (r.amt || r.at.pay), 0)))})` : ""} · ควรกันเฉลี่ยเดือนละ ${B0(Math.ceil(V.need))}${noD.length ? ` · ยังไม่กำหนดรอบอีก ${noD.length} คน ${B0(sum(noD))}` : ""}`}</div></div>
       ${V.now > 0 ? `<p style="color:#C0202E;margin:6px 0 0">⚠ มีรอบคืนก่อนเงินงวดหน้าจะเข้า เงินตอนนี้ขาดอยู่ ${B0(V.now)} บาท</p>` : ""}
       ${max !== null && max >= 0 && C.lend > max ? `<p style="color:#C0202E;margin:6px 0 0">⚠ ตั้งใจปล่อยกู้เดือนละ ${B0(C.lend)} สูงกว่าที่รับไหว</p>` : ""}</div>
-    ${dates.length ? `<div class="card"><div class="eyebrow">① รอบคืนทุน · เงินพอไหม</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;align-items:start">${dates.map(d => { const A = dated.filter(r => r.d === d), row = W.rows.find(z => z.p === nwRtMk(d)) || W.rows[0];
-      return `<div style="border:1px solid var(--rule);border-radius:12px;padding:10px 12px;${row.bal < 0 ? "background:#FDF1F1" : ""}"><b>${thDay(d)}</b><div style="font-size:21px;font-weight:800">${B0(sum(A))}</div>
-        <div class="hint" style="margin:0">${A.map(r => esc(r.x.name)).join("<br>")}</div>
-        <div style="margin-top:4px;font-weight:600;color:${row.bal < 0 ? "#C0202E" : "#0F6B4A"}">${row.bal < 0 ? "✗ ขาด " + B0(-row.bal) : "✓ จ่ายแล้วเหลือ " + B0(row.bal)}</div></div>`; }).join("")}</div>
-      <p class="hint" style="margin:8px 0 0">คิดที่ปล่อยกู้เดือนละ ${B0(lendUse)} บาท${C.lend > 0 ? "" : " (สูงสุดที่รับไหว)"} แก้ได้ในข้อ ② · ยังไม่นับค่างวดของเงินกู้ใหม่</p></div>` : ""}
-    <div class="card"><div class="eyebrow">② เงินที่มี และที่จะใช้</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start">
+    ${dated.length ? nwRtCalHTML(L, W) : ""}
+    <details class="card" data-rtsec="money" ${(S.rtSec || {}).money ? "open" : ""}><summary style="cursor:pointer;font-weight:700">💰 เงินที่มี และที่จะใช้ <span class="hint">· คิดที่ปล่อยกู้เดือนละ ${B0(lendUse)} บาท</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start">
       ${inp("rt_bank", "เงินในบัญชีตอนนี้ (บาท)", C.bank, C.bankD ? "ยอดที่กรอกไว้เมื่อ " + thDay(C.bankD) : "")}
       ${inp("rt_lump", "รายจ่ายก้อนเดียวที่ต้องจ่ายเร็ว ๆ นี้", C.lump, dv ? "ปันผลเงินสดตามใบปันผล " + B0(dv) + " บาท ถ้ายังไม่จ่ายให้กรอกที่นี่" : "")}
-      ${inp("rt_lend", "จะปล่อยกู้ใหม่เดือนละ (บาท)", C.lend, "ใส่ 0 = คิดที่ยอดสูงสุดที่รับไหว")}</div></div>
-    <div class="card"><div class="eyebrow">③ ผู้ขอคืนทุนรายคน</div>
+      ${inp("rt_lend", "จะปล่อยกู้ใหม่เดือนละ (บาท)", C.lend, "ใส่ 0 = คิดที่ยอดสูงสุดที่รับไหว")}</div><p class="hint" style="margin:8px 0 0">ยังไม่นับค่างวดของเงินกู้ใหม่</p></details>
+    <details class="card" data-rtsec="who" ${((S.rtSec || {}).who !== undefined ? S.rtSec.who : !dated.length) ? "open" : ""}><summary style="cursor:pointer;font-weight:700">✏️ แก้วันที่ · เพิ่มคน · ติ๊กจ่ายแล้ว (รายคน)</summary>
       <details style="margin-bottom:8px"${dated.length ? "" : " open"}><summary style="cursor:pointer;font-weight:600">📋 นำเข้าตารางคืนทุน (คัดลอกตารางจาก Word มาวาง)</summary>
         <textarea id="rt_paste" rows="5" style="width:100%;margin-top:6px" placeholder="1   คุณ...   60,000   เมษายน   2570"></textarea>
         <button class="sm" id="rt_imp">นำเข้า</button></details>
@@ -16374,7 +16415,7 @@ function nwRtHTML(){
         <div style="margin-top:4px">ต้องจ่าย <b style="font-size:18px">${B0(r.at.pay)}</b> บาท${r.d && r.at.debt > 0.005 ? ` <span class="hint">(หุ้น ${B0(r.at.share)} หักหนี้ ${B0(r.at.debt)})</span>` : ""}</div>
         ${r.amt ? `<div style="font-size:13px;color:${Math.abs(r.at.pay - r.amt) >= 1000 ? "#B4452B" : "#5B6B8C"}">ตามตาราง ${B0(r.amt)}${Math.abs(r.at.pay - r.amt) >= 1000 ? ` · ${r.at.pay > r.amt ? "ระบบสูงกว่า" : "ระบบต่ำกว่า"} ${B0(Math.abs(r.at.pay - r.amt))}` : ""}</div>` : ""}
         ${r.gN ? `<div style="color:#B4452B;font-size:13px">⚠ ยังค้ำให้ ${r.gN} ราย หนี้คงเหลือ ${B0(r.gDebt)} ตรวจก่อนคืนทุน</div>` : ""}
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><label class="hint" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-rtp="${esc(r.no)}" style="width:auto;flex:0 0 auto"${r.paid ? " checked" : ""}> จ่ายคืนแล้ว</label>${r.added ? `<button class="ghost sm" data-rtx="${esc(r.no)}">เอาออก</button>` : ""}</div></div>`).join("") || `<p class="hint">ยังไม่มีผู้ขอคืนทุน</p>`}</div></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><label class="hint" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" data-rtp="${esc(r.no)}" style="width:auto;flex:0 0 auto"${r.paid ? " checked" : ""}> จ่ายคืนแล้ว</label>${r.added ? `<button class="ghost sm" data-rtx="${esc(r.no)}">เอาออก</button>` : ""}</div></div>`).join("") || `<p class="hint">ยังไม่มีผู้ขอคืนทุน</p>`}</div></details>
     <details class="card"><summary style="cursor:pointer;font-weight:700">ดูเงินคงเหลือรายเดือน</summary>
       ${W.rows.map((r, i) => `<div style="display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--rule);padding:6px 0;${r.bal < 0 ? "background:#FDF1F1" : ""}">
         <div><b>${thPer(r.p)}</b> <span class="hint">${i ? `เข้า ${B0(r.inn)} · ออก ${B0(r.out)}` : `เงินตอนนี้ ${B0(C.bank)}${r.out ? " · จ่ายก้อนเดียว " + B0(r.out) : ""}`}</span>
@@ -16390,6 +16431,8 @@ function nwRtBind(){
   document.querySelectorAll("#tab54 [data-rtp]").forEach(i => i.onchange = () => set(i.dataset.rtp, {paid:i.checked}));
   document.querySelectorAll("#tab54 [data-rtx]").forEach(b => b.onclick = () => { delete nwRtPlan()[b.dataset.rtx]; keep(); });
   $("rt_add").onchange = e => { if(e.target.value) set(e.target.value, {add:true}); };
+  document.querySelectorAll("#tab54 [data-rtm]").forEach(b => b.onclick = () => { S.rtYm = b.dataset.rtm; again(); });
+  document.querySelectorAll("#tab54 [data-rtsec]").forEach(d => d.ontoggle = () => { (S.rtSec || (S.rtSec = {}))[d.dataset.rtsec] = d.open; });
   $("rt_imp").onclick = () => { const R = nwRtParse($("rt_paste").value), P = nwRtPlan();
     if(!R.found.size){ alert("ไม่พบรายการที่นำเข้าได้\nต้องมีชื่อสมาชิก เดือน และปี พ.ศ. ในบรรทัดเดียวกัน" + (R.past ? "\n(เป็นรอบที่ผ่านมาแล้ว " + R.past + " คน)" : "")); return; }
     R.found.forEach((v, no) => { P[no] = Object.assign({}, P[no] || {}, {d:v.d, add:true}, v.amt ? {amt:v.amt} : {}); });
