@@ -1035,7 +1035,7 @@ h1{font-size:19px}
 .rtc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.rtc-top b{font-size:23px;color:#0B2A66;text-align:center}
 .rtc-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid #D5DEF0;border-radius:12px;overflow:hidden}
 .rtc-h{background:#0B2A66;color:#fff;text-align:center;font-weight:700;padding:4px 0}.rtc-h.sun{background:#8E1F2B}
-.rtc-d{min-height:40px;border-top:1px solid #E6ECF7;border-left:1px solid #E6ECF7;padding:3px 6px;font-size:15px;color:#33415C}.rtc-d.off{background:#F7F9FD}.rtc-d.sun{color:#C0202E}
+.rtc-d{min-height:30px;border-top:1px solid #E6ECF7;border-left:1px solid #E6ECF7;padding:3px 6px;font-size:15px;color:#33415C}.rtc-d.off{background:#F7F9FD}.rtc-d.sun{color:#C0202E}
 .rtc-d.now span{outline:2px solid #E9A400;border-radius:8px;padding:0 6px}
 .rtc-d.hit{background:#FFE9B8}.rtc-d.hit span{display:inline-block;min-width:28px;text-align:center;background:#C4570F;color:#fff;font-weight:800;font-size:18px;border-radius:999px;padding:2px 7px;outline:0}
 .rtc-ev{grid-column:1/-1;background:#FFF6E0;border-top:3px solid #C4570F;padding:8px 10px}
@@ -1045,7 +1045,7 @@ h1{font-size:19px}
 .rtc-p>b{flex:1 1 auto;min-width:0;font-size:19px;color:#0B2A66;line-height:1.3}.rtc-p>b small{display:block;font-size:12.5px;color:#B4452B;font-weight:600}
 .rtc-p>span{font-size:19px;font-weight:800;white-space:nowrap}.rtc-p.done{opacity:.55}.rtc-p.done em{background:#0F6B4A}.rtc-p.done>span{font-size:14px}
 .rtc-none{text-align:center;color:#5B6B8C;padding:8px 0 0}
-@media (max-width:600px){.rtq-row{grid-template-columns:1fr 1fr}.rtc-top b{font-size:18px;white-space:nowrap}.rtc-top button{white-space:nowrap}.rtc-d{min-height:34px;padding:2px 3px}.rtc-p{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;row-gap:0;padding:6px 8px}.rtc-p em{grid-row:span 2;width:30px;height:30px;font-size:15px}.rtc-p>b{font-size:16px}.rtc-p>span{font-size:16px}}
+@media (max-width:600px){.rtq-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rtq{padding:5px 6px}.rtq small{font-size:11px}.rtq b{font-size:13px;white-space:nowrap}.rtq span{display:none}.rtq i{font-size:11.5px}.rtc-top b{font-size:18px;white-space:nowrap}.rtc-top button{white-space:nowrap}.rtc-d{min-height:34px;padding:2px 3px}.rtc-p{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;row-gap:0;padding:6px 8px}.rtc-p em{grid-row:span 2;width:30px;height:30px;font-size:15px}.rtc-p>b{font-size:16px}.rtc-p>span{font-size:16px}}
 .lostb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#FFF6E0;border:1.5px solid #E9C46A;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#4A3300}.lostb>div{flex:1 1 240px;min-width:0}.lostb b{display:block;font-size:17px;line-height:1.4}.lostb span{font-size:15.5px}.lostb button{min-height:48px;padding:8px 22px;font-size:17px;background:#0F6B4A;border-radius:12px}
 @media(min-width:1000px){.mx-sh{align-items:center}.mx-sh>div{border-radius:22px}}
 /* ===== ควบคุมบนมือถือ (แท็บ 70) — ตัวใหญ่ ปุ่มใหญ่ กดด้วยนิ้วโป้ง ===== */
@@ -16391,11 +16391,10 @@ function nwRtHTML(){
   let dv = 0; try{ dv = nwDvpData().cashPay; }catch(e){}
   const others = NW.people().filter(x => !L.some(r => r.no === x.no));
   const bad = max !== null && (max < 0 || C.lend > max);
-  return `<div class="mhero" style="border-left-color:${bad ? "#C0202E" : "#0F6B4A"}"><div class="mh-top"><div class="mh-t" style="font-size:22px">${max === null ? "วางตารางคืนทุน หรือใส่วันที่ของแต่ละคนก่อน" : max < 0 ? "เงินไม่พอตามรอบนี้ แม้ไม่ปล่อยกู้เลย" : "ปล่อยกู้ใหม่ได้ไม่เกินเดือนละ " + B0(max) + " บาท"}</div>
+  return `${dated.length ? nwRtCalHTML(L, W) : ""}<div class="mhero" style="border-left-color:${bad ? "#C0202E" : "#0F6B4A"}"><div class="mh-top"><div class="mh-t" style="font-size:22px">${max === null ? "วางตารางคืนทุน หรือใส่วันที่ของแต่ละคนก่อน" : max < 0 ? "เงินไม่พอตามรอบนี้ แม้ไม่ปล่อยกู้เลย" : "ปล่อยกู้ใหม่ได้ไม่เกินเดือนละ " + B0(max) + " บาท"}</div>
       <div class="mh-n">${max === null ? "" : `ต้องคืน ${dated.length} คน รวม ${B0(sum(dated))}${dated.some(r => r.amt) ? ` (ตามตาราง ${B0(r2(dated.reduce((u, r) => u + (r.amt || r.at.pay), 0)))})` : ""} · ควรกันเฉลี่ยเดือนละ ${B0(Math.ceil(V.need))}${noD.length ? ` · ยังไม่กำหนดรอบอีก ${noD.length} คน ${B0(sum(noD))}` : ""}`}</div></div>
       ${V.now > 0 ? `<p style="color:#C0202E;margin:6px 0 0">⚠ มีรอบคืนก่อนเงินงวดหน้าจะเข้า เงินตอนนี้ขาดอยู่ ${B0(V.now)} บาท</p>` : ""}
       ${max !== null && max >= 0 && C.lend > max ? `<p style="color:#C0202E;margin:6px 0 0">⚠ ตั้งใจปล่อยกู้เดือนละ ${B0(C.lend)} สูงกว่าที่รับไหว</p>` : ""}</div>
-    ${dated.length ? nwRtCalHTML(L, W) : ""}
     <details class="card" data-rtsec="money" ${(S.rtSec || {}).money ? "open" : ""}><summary style="cursor:pointer;font-weight:700">💰 เงินที่มี และที่จะใช้ <span class="hint">· คิดที่ปล่อยกู้เดือนละ ${B0(lendUse)} บาท</span></summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:start">
       ${inp("rt_bank", "เงินในบัญชีตอนนี้ (บาท)", C.bank, C.bankD ? "ยอดที่กรอกไว้เมื่อ " + thDay(C.bankD) : "")}
       ${inp("rt_lump", "รายจ่ายก้อนเดียวที่ต้องจ่ายเร็ว ๆ นี้", C.lump, dv ? "ปันผลเงินสดตามใบปันผล " + B0(dv) + " บาท ถ้ายังไม่จ่ายให้กรอกที่นี่" : "")}
@@ -16431,7 +16430,7 @@ function nwRtBind(){
   document.querySelectorAll("#tab54 [data-rtp]").forEach(i => i.onchange = () => set(i.dataset.rtp, {paid:i.checked}));
   document.querySelectorAll("#tab54 [data-rtx]").forEach(b => b.onclick = () => { delete nwRtPlan()[b.dataset.rtx]; keep(); });
   $("rt_add").onchange = e => { if(e.target.value) set(e.target.value, {add:true}); };
-  document.querySelectorAll("#tab54 [data-rtm]").forEach(b => b.onclick = () => { S.rtYm = b.dataset.rtm; again(); });
+  document.querySelectorAll("#tab54 [data-rtm]").forEach(b => b.onclick = () => { S.rtYm = b.dataset.rtm; again(); const c = document.querySelector("#tab54 .rtc"), ev = c ? [...c.querySelectorAll(".rtc-ev")].pop() : null; if(ev && ev.getBoundingClientRect().bottom > innerHeight) (ev.getBoundingClientRect().bottom - c.getBoundingClientRect().top > innerHeight ? c.querySelector(".rtc-top") : c).scrollIntoView({block:"start"}); });
   document.querySelectorAll("#tab54 [data-rtsec]").forEach(d => d.ontoggle = () => { (S.rtSec || (S.rtSec = {}))[d.dataset.rtsec] = d.open; });
   $("rt_imp").onclick = () => { const R = nwRtParse($("rt_paste").value), P = nwRtPlan();
     if(!R.found.size){ alert("ไม่พบรายการที่นำเข้าได้\nต้องมีชื่อสมาชิก เดือน และปี พ.ศ. ในบรรทัดเดียวกัน" + (R.past ? "\n(เป็นรอบที่ผ่านมาแล้ว " + R.past + " คน)" : "")); return; }
