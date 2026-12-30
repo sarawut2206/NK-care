@@ -1046,6 +1046,17 @@ h1{font-size:19px}
 .rtc-p>span{font-size:19px;font-weight:800;white-space:nowrap}.rtc-p.done{opacity:.55}.rtc-p.done em{background:#0F6B4A}.rtc-p.done>span{font-size:14px}
 .rtc-none{text-align:center;color:#5B6B8C;padding:8px 0 0}
 @media (max-width:600px){.rtq-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rtq{padding:5px 6px}.rtq small{font-size:11px}.rtq b{font-size:13px;white-space:nowrap}.rtq span{display:none}.rtq i{font-size:11.5px}.rtc-top b{font-size:18px;white-space:nowrap}.rtc-top button{white-space:nowrap}.rtc-d{min-height:34px;padding:2px 3px}.rtc-p{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;row-gap:0;padding:6px 8px}.rtc-p em{grid-row:span 2;width:30px;height:30px;font-size:15px}.rtc-p>b{font-size:16px}.rtc-p>span{font-size:16px}}
+.ptc-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;align-items:start}
+.ptc-h{display:flex;justify-content:space-between;gap:8px;background:#0B2A66;color:#fff;font-weight:800;font-size:18px;border-radius:10px;padding:6px 12px}.ptc.sv .ptc-h{background:#0F6B4A}
+.ptg{border:1px solid #D5DEF0;border-radius:10px;overflow:hidden;margin-top:8px}
+.ptg-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 10px;font-weight:700;font-size:14px;background:#E6F4EC}.ptg-h button{margin-left:auto}
+.ptg.unp .ptg-h{background:#FDECEE}.ptg.full .ptg-h{background:#EEF1F7}
+.ptg-l{max-height:290px;overflow:auto}.ptg.unp .ptg-l{max-height:230px}.ptg.full .ptg-l{max-height:230px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.ptr{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-top:1px solid #EEF1F7;box-shadow:inset 4px 0 0 #0F6B4A;cursor:pointer}
+.ptr.unp{box-shadow:inset 4px 0 0 #C0202E}.ptr.full{box-shadow:inset 4px 0 0 #9AA8C7}.ptr.on{background:#E9F0FB}
+.ptr>i{flex:0 0 13px}.ptr>div{flex:1 1 auto;min-width:0;line-height:1.35}.ptr .no{margin-right:6px}.ptr .pill{flex:0 0 auto}
+.ptr small{display:block;font-size:13px;font-weight:600;color:#0F6B4A}.ptr.unp small{color:#C0202E}.ptr.full small{color:#5B6B8C}.ptr small em{font-style:normal;color:#B4471C}
+.ptg-no{margin:0;padding:8px 12px;color:#5B6B8C;font-size:13px}
 .lostb{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;background:#FFF6E0;border:1.5px solid #E9C46A;border-radius:14px;padding:12px 14px;margin:0 0 12px;color:#4A3300}.lostb>div{flex:1 1 240px;min-width:0}.lostb b{display:block;font-size:17px;line-height:1.4}.lostb span{font-size:15.5px}.lostb button{min-height:48px;padding:8px 22px;font-size:17px;background:#0F6B4A;border-radius:12px}
 @media(min-width:1000px){.mx-sh{align-items:center}.mx-sh>div{border-radius:22px}}
 /* ===== ควบคุมบนมือถือ (แท็บ 70) — ตัวใหญ่ ปุ่มใหญ่ กดด้วยนิ้วโป้ง ===== */
@@ -17594,23 +17605,26 @@ function drawNWPtl(){
   let left = "";
   if(kind === "rc"){
     const lpd = nwLastPaidP(), L = ppl.map(x => ({x, c:nwRc(x, rp)})).filter(a => nwRcShow(a.x, rp, a.c, lpd)), seen = L.filter(a => nwPtlSeen(a.x.no, rp, C)).length, wait = L.filter(a => nwRcPaid(a.x, rp) && !nwPtlSeen(a.x.no, rp, C)).length;
+    /* สองคอลัมน์ ผู้กู้ / ผู้ฝาก (ชำระแล้วอยู่บน ยังไม่ชำระอยู่ล่าง) · หุ้นครบเพดานและไม่ฝากต่อแยกไว้ล่างสุด · ยอดค้างใช้วิธีเดียวกับหน้า «งานวันนี้» */
+    const pend = {}, addP = (no, m) => { if(m > 0.005) pend[no] = r2((pend[no] || 0) + m); };
+    if(rp === cur) ["loan", "save"].forEach(k => nwBulkPlan(k, rp).forEach(q => { if(q.act === "confirm" || q.act === "fill") addP(q.x.no, q.m); }));
+    ppl.forEach(x => { if(pend[x.no] || (rp === cur && !L.some(a => a.x.no === x.no && a.c.stat))) return; if(rp === cur){ const w = NW.row(x.no, pFrom(pNum(rp) - 1), "free"); if(!w || !(num(w.m) > 0.005 || nwSh(w) > 0.005)) return; } const E = nwStExp(x, rp); if(E.pend) addP(x.no, r2(E.exp - E.rec)); });
+    const inL = new Set(L.map(a => a.x.no)), paidL = L.filter(a => nwRcPaid(a.x, rp)), fullL = L.filter(a => !nwRcPaid(a.x, rp) && !pend[a.x.no]);
+    const unpL = ppl.filter(x => pend[x.no] && !nwRcPaid(x, rp)).map(x => ({x, c:nwRc(x, rp)}));
+    const row = ({x, c}, st, grp) => { const seenX = nwPtlSeen(x.no, rp, C), chk = inL.has(x.no);
+      return `<div class="ptr ${st}${x.no === who ? " on" : ""}" data-ptlw="${esc(x.no)}">${chk ? `<input type="checkbox" data-ptlck="${esc(x.no)}" data-grp="${grp}" style="width:auto;flex:0 0 auto" ${_ptlSel.set.has(x.no) ? "checked" : ""}>` : "<i></i>"}
+        <div><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b><small>${st === "paid" ? `🟢 ${B(c.t.m)} บาท${pend[x.no] ? ` <em>· ยังค้าง ${B(pend[x.no])}</em>` : ""}` : st === "unp" ? `🔴 ค้าง ${B(pend[x.no])} บาท` : `หุ้น ${B0(c.shares)} บาท`}</small></div>
+        ${!chk ? "" : seenX ? '<span class="pill grn">เห็นแล้ว</span>' : st === "paid" ? '<span class="pill amb">รออนุมัติ</span>' : '<span class="pill">ยังไม่โชว์</span>'}</div>`; };
+    const col = (ttl, cls, grp, isLoan) => { const P = paidL.filter(a => a.c.loan === isLoan), U = unpL.filter(a => a.c.loan === isLoan), part = P.filter(a => pend[a.x.no]).length;
+      return `<div class="ptc ${cls}"><div class="ptc-h">${ttl}<span>${P.length + U.length} คน</span></div>
+        <div class="ptg"><div class="ptg-h">🟢 ชำระแล้ว ${P.length} คน · ${B(r2(P.reduce((u, a) => u + a.c.t.m, 0)))}${P.length ? `<button class="ghost sm" data-ptlg="${grp}">☑ เลือกกลุ่มนี้</button>` : ""}</div><div class="ptg-l">${P.map(a => row(a, "paid", grp)).join("") || '<p class="ptg-no">ยังไม่มีใครชำระ</p>'}</div></div>
+        <div class="ptg unp"><div class="ptg-h">🔴 ยังไม่ชำระ ${U.length} คน · ${B(r2(U.reduce((u, a) => u + pend[a.x.no], 0)))}</div><div class="ptg-l">${U.map(a => row(a, "unp", grp)).join("") || `<p class="ptg-no">${part ? "ที่เหลือชำระบางส่วนแล้ว อยู่ด้านบน" : "ชำระครบทุกคนแล้ว"}</p>`}</div></div></div>`; };
     left = `<div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap">เดือน <select id="ptl_rp" style="width:auto">${rcMonths.map(q => `<option value="${q}" ${q === rp ? "selected" : ""}>${nwPFull(q)}</option>`).join("")}</select>
         <span class="pill grn">สมาชิกเห็นแล้ว ${seen}/${L.length}</span> ${wait ? `<span class="pill amb">ชำระแล้ว รอคุณอนุมัติ ${wait}</span>` : ""}</div>
-      <div class="bar" style="margin:0 0 6px;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="ptl_spaid">☑ เลือกคนที่ชำระแล้วและรออนุมัติ</button><button class="ghost sm" id="ptl_sall">เลือกทั้งหมด</button><button class="ghost sm" id="ptl_snone">ล้าง</button></div>
-      <div class="tbl" style="max-height:330px;overflow:auto"><table class="ctb"><tbody>${(() => {
-        const paidL = L.filter(a => nwRcPaid(a.x, rp)), unpL = L.filter(a => !nwRcPaid(a.x, rp));
-        const row = ({x, c}, paid) => `<tr data-ptlw="${esc(x.no)}" style="cursor:pointer;box-shadow:inset 5px 0 0 ${paid ? "#0F6B4A" : "#C0202E"}${x.no === who ? ";background:#E9F0FB" : ""}">
-          <td style="width:30px"><input type="checkbox" data-ptlck="${esc(x.no)}" style="width:auto" ${_ptlSel.set.has(x.no) ? "checked" : ""}></td>
-          <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b><div style="font-weight:600;color:${paid ? "#0F6B4A" : "#C0202E"}">${paid ? `🟢 ชำระแล้ว ${B(c.t.m)} บาท` : "🔴 ยังไม่ชำระ (ยังไม่ลงรายการ)"}</div></td>
-          <td class="l">${nwPtlSeen(x.no, rp, C) ? '<span class="pill grn">เห็นแล้ว</span>' : paid ? '<span class="pill amb">รออนุมัติ</span>' : '<span class="pill">ยังไม่โชว์</span>'}</td></tr>`;
-        const head = (cls, t, extra) => `<tr><td colspan="3" class="l" style="background:${cls};font-weight:700;padding:8px 10px">${t}${extra || ""}</td></tr>`;
-        return (L.length ? head("#E6F4EC", `🟢 ชำระแล้ว ${paidL.length} คน <span class="hint" style="font-weight:400">— ติ๊กแล้วกด «อนุมัติให้โชว์» ด้านล่าง</span>`, ` <button class="ghost sm" id="ptl_gpaid" style="margin-left:8px">☑ เลือกทั้งกลุ่มนี้</button>`)
-            + (paidL.map(a => row(a, true)).join("") || '<tr><td colspan="3" class="hint">ยังไม่มีใครชำระในเดือนนี้</td></tr>')
-            + '</tbody></table></div><div class="tbl" style="max-height:230px;overflow:auto;margin-top:10px"><table class="ctb"><tbody>' + head("#FDECEE", `🔴 ยังไม่ชำระ ${unpL.length} คน <span class="hint" style="font-weight:400">— ไม่ต้องอนุมัติ (ยังไม่โชว์ใบเสร็จ)</span>`)
-            + (unpL.map(a => row(a, false)).join("") || '<tr><td colspan="3" class="hint">ชำระครบทุกคนแล้ว</td></tr>') : "")
-          || '<tr><td class="hint">ยังไม่มีใบเสร็จของเดือนนี้ — เดือนที่ยังไม่มีเงินเข้าจริงจะไม่ออกใบเสร็จให้สมาชิก</td></tr>';
-      })()}</tbody></table></div>
-      <div class="bar" style="margin:8px 0 0;gap:8px;flex-wrap:wrap"><button class="cta" id="ptl_ok">✅ อนุมัติให้โชว์ (<span class="ptl_n">${_ptlSel.set.size}</span> คน)</button><button class="ghost" id="ptl_no">🚫 ถอน ไม่ให้โชว์</button></div>`;
+      <div class="bar" style="margin:0 0 6px;gap:6px;flex-wrap:wrap"><button class="ghost sm" id="ptl_spaid">☑ เลือกคนที่ชำระแล้วและรออนุมัติ</button><button class="ghost sm" id="ptl_sall">เลือกทั้งหมด</button><button class="ghost sm" id="ptl_snone">ล้าง</button><button class="cta" id="ptl_ok">✅ อนุมัติให้โชว์ (<span class="ptl_n">${_ptlSel.set.size}</span> คน)</button><button class="ghost" id="ptl_no">🚫 ถอน ไม่ให้โชว์</button></div>
+      ${L.length || unpL.length ? `<div class="ptc-wrap">${col("👥 ผู้กู้", "ln", "loan", true)}${col("🐷 ผู้ฝาก", "sv", "save", false)}</div>
+      ${fullL.length ? `<div class="ptg full"><div class="ptg-h">⚪ หุ้นครบ ${B0(SHARE_CAP)} บาท ไม่ฝากต่อ ${fullL.length} คน <span class="hint" style="font-weight:400">ไม่ต้องตามเก็บ</span><button class="ghost sm" data-ptlg="full">☑ เลือกกลุ่มนี้</button></div><div class="ptg-l">${fullL.map(a => row(a, "full", "full")).join("")}</div></div>` : ""}`
+        : '<p class="hint">ยังไม่มีใบเสร็จของเดือนนี้ — เดือนที่ยังไม่มีเงินเข้าจริงจะไม่ออกใบเสร็จให้สมาชิก</p>'}`;
   }
   /* ── ผลประกอบการรายเดือน + ตัวเลขสถานะกลุ่ม ── */
   else if(kind === "st"){
@@ -17639,8 +17653,8 @@ function drawNWPtl(){
   }
 
   const okHtml = `<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start">
-      <div class="card" style="flex:1 1 440px;min-width:0;margin:0">${sw("ptlk", kind, [["rc", "🧾 ใบเสร็จ"], ["st", "📊 ผลประกอบการ"], ["dv", "🎁 ปันผล"]])}${left}</div>
-      <div class="card" style="flex:1 1 380px;max-width:480px;min-width:0;margin:0">
+      <div class="card" style="flex:1 1 ${kind === "rc" ? 640 : 440}px;min-width:0;margin:0">${sw("ptlk", kind, [["rc", "🧾 ใบเสร็จ"], ["st", "📊 ผลประกอบการ"], ["dv", "🎁 ปันผล"]])}${left}</div>
+      <div class="card" style="flex:1 1 ${kind === "rc" ? 320 : 380}px;max-width:${kind === "rc" ? 420 : 480}px;min-width:0;margin:0">
         <div class="bar" style="margin:0 0 6px;gap:8px;flex-wrap:wrap"><b>👁 ตัวอย่างที่สมาชิกจะเห็น</b><select id="ptl_who" style="width:auto;max-width:230px">${ppl.map(x => `<option value="${esc(x.no)}" ${x.no === who ? "selected" : ""}>${esc(x.no)} ${esc(x.name)}</option>`).join("")}</select></div>
         <p class="hint" id="ptl_pvn" style="margin:0 0 6px"></p>
         <iframe id="ptl_pv" title="ตัวอย่างหน้าสมาชิก" style="width:100%;height:640px;border:1px solid var(--rule);border-radius:8px;background:#fff"></iframe></div></div>`;
@@ -17703,10 +17717,10 @@ function drawNWPtl(){
   if($("ptl_mp")) $("ptl_mp").onchange = e => { S.ptlMp = e.target.value; redraw(); };
   const nSel = () => el.querySelectorAll(".ptl_n").forEach(q => { q.textContent = _ptlSel.set.size; });
   el.querySelectorAll("[data-ptlck]").forEach(i => i.onchange = () => { if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); nSel(); });
-  el.querySelectorAll("[data-ptlw]").forEach(tr => tr.onclick = e => { if(e.target.matches("input")) return; S.ptlWho = tr.dataset.ptlw; el.querySelectorAll("[data-ptlw]").forEach(q => { q.style.background = q === tr ? "#E9F0FB" : ""; }); if($("ptl_who")) $("ptl_who").value = S.ptlWho; pv(); });
+  el.querySelectorAll("[data-ptlw]").forEach(tr => tr.onclick = e => { if(e.target.matches("input")) return; S.ptlWho = tr.dataset.ptlw; el.querySelectorAll("[data-ptlw]").forEach(q => q.classList.toggle("on", q === tr)); if($("ptl_who")) $("ptl_who").value = S.ptlWho; pv(); });
   const pick = f => { el.querySelectorAll("[data-ptlck]").forEach(i => { i.checked = f(i.dataset.ptlck); if(i.checked) _ptlSel.set.add(i.dataset.ptlck); else _ptlSel.set.delete(i.dataset.ptlck); }); nSel(); };
   if($("ptl_spaid")) $("ptl_spaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRcPaid(x, rp) && !nwPtlSeen(no, rp, nwPtlCfg()); });
-  if($("ptl_gpaid")) $("ptl_gpaid").onclick = () => pick(no => { const x = NW.person(no); return !!x && nwRcPaid(x, rp); });
+  el.querySelectorAll("[data-ptlg]").forEach(b => b.onclick = () => { el.querySelectorAll(`[data-grp="${b.dataset.ptlg}"]`).forEach(i => { i.checked = true; _ptlSel.set.add(i.dataset.ptlck); }); nSel(); });
   if($("ptl_sall")) $("ptl_sall").onclick = () => pick(() => true);
   if($("ptl_snone")) $("ptl_snone").onclick = () => pick(() => false);
   const setSel = on => { const nos = [..._ptlSel.set]; if(!nos.length){ toast("ติ๊กเลือกสมาชิกก่อน"); return; }
