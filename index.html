@@ -10942,8 +10942,8 @@ const nwPFull = p => { const a = String(p).split("-"); return `${NW_MF[+a[1] - 1
 /* ยอดรวมของแถวในใบเสร็จ = ดอกเบี้ย + เงินต้น + หุ้นทุกช่อง (รวมสะสมเพิ่มสมัครใจ) — ถ้าไม่มีรายละเอียดเลยใช้ยอดชำระที่กรอก */
 const nwRowTot = r => { const t = r2(num(r.int) + num(r.pri) + nwSh(r)); return t > 0.005 ? t : num(r.m); };
 function nwRc(x, p){
-  const P = nwByPeriod(x), at = P.filter(o => pNum(o.p) <= pNum(p)).pop(), accs = nwAccts(x), items = [];
-  accs.forEach(a => { const r = NW.row(x.no, p, a.prod); if(r) items.push({a, r}); });
+  const P = nwByPeriod(x), at = P.filter(o => pNum(o.p) <= pNum(p)).pop(), accs = nwAccts(x), items = []; let wait = false;      // ใบเสร็จมีเฉพาะเงินที่กดรับแล้ว · แถวรอยืนยันไม่นับ
+  accs.forEach(a => { const r = NW.row(x.no, p, a.prod); if(!r) return; if(r.exp) wait = true; else items.push({a, r}); });
   const sum = k => r2(items.reduce((t, it) => t + num(it.r[k]), 0)), t = {int:sum("int"), pri:sum("pri"), sh:sum("sh"), shx:sum("shx"), sv:sum("sv"), loan:sum("loan"), cv:sum("cv"), pen:sum("pen")};
   t.m = r2(items.reduce((u, it) => u + nwRowTot(it.r), 0));
   const by = {}; accs.forEach(a => by[a.prod] = at ? at.st[a.prod] : {debt:a.debt0, shares:a.share0});
@@ -10952,8 +10952,10 @@ function nwRc(x, p){
   const debt = at ? at.debt : nwDebt0(x), shares = at ? at.shares : r2(accs.reduce((u, a) => u + a.share0, 0));
   const ytd = r2(P.filter(o => o.p.slice(0, 4) === p.slice(0, 4) && pNum(o.p) <= pNum(p)).reduce((u, o) => u + o.int, 0));
   const has = items.length > 0, loan = debt > 0.005 || debt0 > 0.005;
-  return {items, t, by, by0, debt, debt0, shares, shares0, ytd, has, loan, stat:!has && !loan && shares >= SHARE_CAP - 0.005};      // stat = หุ้นครบเพดานและไม่ฝากต่อ → ออกใบสรุปสถานะทุนเรือนหุ้นแทนใบเสร็จ
+  return {items, t, by, by0, debt, debt0, shares, shares0, ytd, has, loan, stat:!has && !wait && !loan && shares >= SHARE_CAP - 0.005};      // stat = หุ้นครบเพดานและไม่ฝากต่อ → ออกใบสรุปสถานะทุนเรือนหุ้นแทนใบเสร็จ
 }
+/* ยอดของเดือนนั้นที่ยังรอรับ (0 = รับครบ หรือยังไม่ถึงงวด) */
+const nwRcLeft = (x, p) => { if(pNum(p) > pNum(nwCurP())) return 0; const E = nwStExp(x, p); return E.pend ? Math.max(0, r2(E.exp - E.rec)) : 0; };
 /* ใบเสร็จที่สมาชิกเห็นได้ ต้องมีเงินเข้าจริงแล้วเท่านั้น (แถวที่ยืนยันรับเงินแล้ว) — ยอดคาดการณ์/ลงล่วงหน้าไม่นับ · เดือนหลังงวดล่าสุดที่มีการรับชำระจริง ไม่ออกให้สมาชิก */
 const nwLastPaidP = () => { let m = 0; NW.all().forEach(r => { if(num(r.m) > 0.005 || nwRowTot(r) > 0.005) m = Math.max(m, pNum(r.p)); }); return m ? pFrom(m) : ""; };
 const nwRcPaid = (x, p) => NW.all().some(r => r.no === x.no && r.p === p && (num(r.m) > 0.005 || nwRowTot(r) > 0.005));
@@ -10999,7 +11001,7 @@ function nwRcDoc(x, p){
       <tr class="tt"><td>${c.t.cv > 0 ? "ยอดตามงวดเดือนนี้" : "รวมรับเดือนนี้"}</td>${cols.map(([k]) => `<td class="n">${z(c.t[k])}</td>`).join("")}<td class="n"><b>${B(c.t.m)}</b></td></tr>
       ${c.t.cv > 0 ? `<tr><td colspan="${cols.length + 1}">รับเงินสดจริง</td><td class="n"><b>${B(r2(c.t.m - c.t.cv))}</b></td></tr>
         <tr><td colspan="${cols.length + 1}">หักจากทุนเรือนหุ้น (ชำระส่วนที่ขาด)${cvRef}</td><td class="n"><b>${B(c.t.cv)}</b></td></tr>` : ""}${c.t.pen > 0 ? `<tr><td colspan="${cols.length + 1}">ค่าปรับผิดนัด (หักจากทุนเรือนหุ้น)</td><td class="n"><b>${B(c.t.pen)}</b></td></tr>` : ""}${nwFineOf(x.no, p) > 0.005 ? `<tr><td colspan="${cols.length + 1}">ค่าปรับชำระล่าช้า (รับเงินสด)</td><td class="n"><b>${B(nwFineOf(x.no, p))}</b></td></tr>` : ""}</tbody></table>`
-    : `<div class="rc-none">ไม่มีรายการรับชำระในเดือนนี้${c.loan ? " (ยังมีหนี้คงเหลือ)" : ""}</div>`;
+    : `<div class="rc-none">ยังไม่มีรายการรับชำระในเดือนนี้${c.loan ? " (ยังมีหนี้คงเหลือ)" : ""}</div>`;
   const debtBy = NW_ACC.filter(k => k !== "free" && ((c.by0[k] && c.by0[k].debt > 0.005) || (c.by[k] && c.by[k].debt > 0.005)));
   const bal = [["ทุนเรือนหุ้นสะสม", c.shares0, c.shares - c.shares0, c.shares]];
   if(c.debt0 > 0.005 || c.debt > 0.005){ bal.push(["หนี้เงินกู้คงเหลือ", c.debt0, c.debt - c.debt0, c.debt]);
@@ -11086,7 +11088,7 @@ function drawNWRc(){
     ${(() => { nwPtlMig(); const C2 = nwPtlCfg(), lpd = nwLastPaidP(), ms = []; if(lpd) for(let n = pNum(lpd); n >= pNum(P_ANCHOR); n--) ms.push(pFrom(n));
       const unp = !lpd || pNum(p) > pNum(lpd);
       return `<div class="keybox" style="margin:8px 0;${unp ? "border-left:4px solid var(--red)" : ""}">
-        ${unp ? `<p style="margin:0 0 6px;color:var(--danger);font-weight:600">⚠ ${nwPFull(p)} ยังไม่มีเงินเข้าจริง — ใบเสร็จด้านล่างเป็นตัวเลขคาดการณ์ ระบบไม่ส่งให้สมาชิกเห็น และอนุมัติไม่ได้ จนกว่าจะบันทึกรับชำระจริง</p>` : ""}
+        ${unp ? `<p style="margin:0 0 6px;color:var(--danger);font-weight:600">⚠ ${nwPFull(p)} ยังไม่มีเงินเข้าจริง — ใบเสร็จจะขึ้นเมื่อกด «✓ รับแล้ว» ในทะเบียน</p>` : ""}
         <div class="hint" style="margin:0 0 6px"><b>เดือนที่สมาชิกเห็นใบเสร็จในพอร์ทัล</b> — กดที่เดือนเพื่อ อนุมัติ / ถอน ได้ทีละเดือน (เขียว = เห็นแล้ว · ส้ม = เห็นบางคน · เทา = ยังไม่โชว์) ระบบอนุมัติได้เฉพาะเดือนที่มีเงินเข้าจริง</div>
         <div class="bar" style="margin:0;gap:6px;flex-wrap:wrap">${ms.map(q => { const all2 = C2.rcOk.includes(q), part = !all2 && (C2.rcOne[q] || []).length > 0;
           return `<button class="${all2 ? "" : "ghost "}sm" data-rcmo="${q}" style="${all2 ? "background:#0F6B4A;border-color:#0F6B4A" : part ? "border-color:#C4570F;color:#C4570F" : ""}" title="${all2 ? "สมาชิกทุกคนเห็นอยู่ — กดเพื่อถอน" : part ? "เห็นบางคน — กดเพื่อให้เห็นครบทุกคน" : "ยังไม่โชว์ — กดเพื่ออนุมัติ"}">${all2 ? "✓ " : part ? "◐ " : ""}${nwPFull(q)}</button>`; }).join("") || '<span class="hint">ยังไม่มีเดือนที่มีเงินเข้าจริง</span>'}</div></div>`; })()}
@@ -11102,7 +11104,7 @@ function drawNWRc(){
       ${list.map(({x, c}) => `<tr data-rc="${esc(x.no)}" style="cursor:pointer${x.no === S.rcv ? ";background:#EAF1FF;box-shadow:inset 4px 0 0 var(--brand2)" : ""}${c.has || c.stat ? "" : ";opacity:.5"}">
         <td><input type="checkbox" data-rcs="${esc(x.no)}" ${c.has || c.stat ? "" : "disabled"} ${(c.has || c.stat) && !S.rcun[x.no] ? "checked" : ""}></td>
         <td class="l"><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b> <span class="pill ${c.loan ? "" : "grn"}">${c.loan ? "ผู้กู้" : "ผู้ฝาก"}</span>
-          <div class="hint" style="margin:0">${c.has ? `ดอกเบี้ย ${B(c.t.int)} · ต้น ${B(c.t.pri)} · หุ้น ${B(r2(c.t.sh + c.t.shx + c.t.sv))}${c.t.cv > 0 ? ` · หักหุ้น ${B(c.t.cv)}` : ""}` : c.stat ? "ใบสรุปสถานะทุนเรือนหุ้น (ครบเพดาน)" : "ไม่มีรายการเดือนนี้"}</div></td>
+          <div class="hint" style="margin:0">${c.has ? `ดอกเบี้ย ${B(c.t.int)} · ต้น ${B(c.t.pri)} · หุ้น ${B(r2(c.t.sh + c.t.shx + c.t.sv))}${c.t.cv > 0 ? ` · หักหุ้น ${B(c.t.cv)}` : ""}` : c.stat ? "ใบสรุปสถานะทุนเรือนหุ้น (ครบเพดาน)" : (m => m > 0.005 ? `ยังไม่ชำระ · รอรับ ${B(m)}` : "ไม่มีรายการเดือนนี้")(nwRcLeft(x, p))}</div></td>
         <td class="amt">${c.has ? `<b>${B(r2(c.t.m - c.t.cv))}</b>` : "—"}</td>
         <td class="amt hint">${c.loan ? B(c.debt) : ""}</td></tr>`).join("") || '<tr><td colspan="4" class="hint" style="text-align:left">ไม่พบ</td></tr>'}
       </tbody></table></div></div>
@@ -19431,7 +19433,7 @@ function drawNWHc(){
     <div class="hc-g"><div class="hc-l">${L.map((a, i) => `<button type="button" data-hi="${i}" class="${i === NW_HC.i ? "on" : ""}"><i>${ok.includes(a.x.no) ? "✓" : ""}</i><span>${esc(a.x.no)} ${esc(a.x.name)}</span><b>${B(r2(a.c.t.m - a.c.t.cv))}</b></button>`).join("")}</div>
       ${c ? `<div class="hc-v"><div class="hc-n"><button type="button" class="ghost" id="hc_b" ${NW_HC.i ? "" : "disabled"}>◀ ก่อนหน้า</button><span>${NW_HC.i + 1} / ${L.length}</span>${see ? `<button type="button" id="hc_n" ${NW_HC.i < L.length - 1 ? "" : "disabled"}>ถัดไป ▶</button>` : `<button type="button" id="hc_y" ${ok.length === L.length ? "disabled" : ""}>${ok.includes(c.x.no) ? "ใบถัดไป ▶" : "✓ ถูกต้อง ใบถัดไป"}</button>`}</div>
         <dl class="hc-k"><div><dt>ชื่อ</dt><dd>${esc(c.x.no)} ${esc(c.x.name)}</dd></div><div><dt>รวมรับ</dt><dd>${B(r2(c.c.t.m - c.c.t.cv))}</dd></div><div><dt>หนี้คงเหลือ</dt><dd>${c.c.loan ? B(c.c.debt) : "ไม่มี"}</dd></div></dl>
-        <div class="rc-pvb hc-doc">${nwRcDoc(c.x, p)}</div></div>` : ""}</div>
+        ${(m => m > 0.005 ? `<p class="hint" style="margin:0 0 8px;color:#8A5A00;font-weight:600">⚠ รับแล้วบางส่วน ยังรอรับอีก ${B(m)} บาท</p>` : "")(nwRcLeft(c.x, p))}<div class="rc-pvb hc-doc">${nwRcDoc(c.x, p)}</div></div>` : ""}</div>
     ${see ? "" : `<details class="hc-bad"><summary>พบจุดที่ไม่ตรง แจ้งผู้ดูแล</summary><label for="hc_t">ไม่ตรงตรงไหน</label><textarea id="hc_t" rows="3" maxlength="500" placeholder="เช่น เลขสมาชิกที่ไม่ตรง และยอดที่ถูกต้อง"></textarea><button type="button" id="hc_no">ส่งให้ผู้ดูแล</button></details>`}
     <p class="lr-m" id="hc_msg" role="status">${esc(NW_HC.msg || "")}</p></div>`;
   NW_HC.msg = "";
