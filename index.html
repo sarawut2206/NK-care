@@ -1027,6 +1027,58 @@ h1{font-size:19px}
   #nt_doc{overflow-x:auto}
 }
 @media print{#dock{display:none!important}}
+/* ===== ควบคุมบนมือถือ (แท็บ 70) — ตัวใหญ่ ปุ่มใหญ่ กดด้วยนิ้วโป้ง ===== */
+.mx{max-width:560px;margin:0 auto;padding:12px 0 20px;color:var(--ink);font-size:17px;line-height:1.5}
+.mx button,.mx-sh button{font-size:17px;min-height:52px;border-radius:14px;white-space:normal;transform:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.mx h2,.mx-sh h2{font-size:25px;line-height:1.35;margin:0;color:var(--ink)}.mx h3{font-size:18px;margin:20px 0 8px;color:var(--ink)}.mx p{margin:2px 0 0;font-size:16px;color:#42517A}
+.mx-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 0 12px}.mx-hd>div{min-width:0}
+.mx-now{background:var(--brand);color:#fff;border-radius:18px;padding:16px;margin:0 0 12px}.mx-now b{display:block;font-size:22px;line-height:1.35}.mx-now span{display:block;font-size:16px;color:#DCE7FB;margin:2px 0 12px}.mx-now button{width:100%;background:#F5B324;color:#1B2440;font-size:19px;font-weight:700;min-height:58px}
+.mx-now.ok{background:#0F6B4A}.mx-now.ok span{color:#D9F2E6;margin-bottom:0}
+.mx-bar{display:block;height:10px;border-radius:6px;background:rgba(255,255,255,.25);overflow:hidden;margin:0 0 6px}.mx-bar i{display:block;height:100%;background:#F5B324}
+.mx-st{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:0 0 14px;padding:0;list-style:none}
+.mx-st button,.mx-st button:hover{width:100%;background:none;border:0;box-shadow:none;color:#42517A;font-size:14px;font-weight:600;line-height:1.3;padding:4px 0;min-height:66px;display:flex;flex-direction:column;align-items:center;gap:4px;filter:none}
+.mx-st i{font-style:normal;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#E3EAF6;color:#42517A;font-size:16px;font-weight:700}.mx-st .ok i{background:#0F6B4A;color:#fff}.mx-st .now i{background:var(--brand2);color:#fff}.mx-st .now button{color:var(--brand)}
+.mx-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mx-t,.mx-t:hover{background:#fff;color:var(--ink);border:1.5px solid var(--rule);box-shadow:none;text-align:left;padding:12px 14px;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:88px!important;filter:none;position:relative}
+div.mx-t,div.mx-t:hover{border-radius:14px}.mx-t small{font-size:15px;font-weight:500;color:#42517A}.mx-t strong{font-size:25px;line-height:1.3;font-variant-numeric:tabular-nums}.mx-t.w strong{color:#A5460B}
+.mx-t.g{flex-direction:row;align-items:center;gap:12px;min-height:72px!important;font-weight:700;font-size:18px;line-height:1.3}.mx-t.g i{font-style:normal;font-size:28px;line-height:1}
+.mx-n{font-style:normal;background:#C0202E;color:#fff;border-radius:999px;font-size:15px;font-weight:700;min-width:26px;padding:1px 8px;text-align:center;line-height:1.5}.mx-t.g .mx-n{position:absolute;right:8px;top:-9px;font-size:15px}
+.mx-seg{display:flex;gap:6px;margin:0 0 10px;overflow-x:auto;scrollbar-width:none}.mx-seg::-webkit-scrollbar{display:none}.mx-seg button{flex:1 0 auto;min-height:48px;padding:6px 14px;background:#fff;color:#42517A;border:1.5px solid var(--rule);box-shadow:none;font-size:16px}.mx-seg button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.mx input[type=search],.mx-sh input,.mx-sh select{width:100%;box-sizing:border-box;font-size:18px;min-height:54px;padding:10px 14px;border-radius:14px;margin:0 0 10px;text-align:left}
+.mx-l{background:#fff;border:1.5px solid var(--rule);border-radius:16px;overflow:hidden;margin:0 0 12px}
+.mx-r{display:flex;align-items:stretch;border-top:1px solid #E4EBF7}.mx-r:first-child{border-top:0}
+.mx-r>button,.mx-r>button:hover{background:none;border:0;box-shadow:none;border-radius:0;color:var(--ink);filter:none}
+.mx-m{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px!important;min-height:68px!important;font-weight:500}
+.mx-m>span{flex:1 1 0;min-width:0}.mx-m b{display:block;font-size:17.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}.mx-m small{display:block;font-size:15px;color:#42517A;line-height:1.4}.mx-m>strong{flex:none;font-size:18px;font-variant-numeric:tabular-nums}
+.mx-m>i{flex:none;font-style:normal;width:32px;height:32px;border-radius:10px;border:2.5px solid #9DB0D0;display:grid;place-items:center;color:transparent;font-size:19px;font-weight:700}.mx-r.on{background:#EAF3FF}.mx-r.on .mx-m>i{background:var(--brand2);border-color:var(--brand2);color:#fff}
+.mx-m>em{flex:none;font-style:normal;width:46px;height:46px;border-radius:50%;background:#E3EAF6;color:var(--brand);display:grid;place-items:center;font-size:18px;font-weight:700;overflow:hidden}.mx-m>em img{width:100%;height:100%;object-fit:cover}.mx-m>u{text-decoration:none;flex:none;font-size:24px;color:#8294B8}
+.mx-e{flex:none;width:62px;padding:0!important;font-size:15px!important;color:var(--brand2)!important;border-left:1px solid #E4EBF7!important}
+.mx-c{display:inline-block!important;border-radius:999px;padding:0 9px;font-size:14px!important;font-weight:700;background:#E4F5EB;color:#0F6B4A!important}.mx-c.w{background:#FFF1CC;color:#7A4B00!important}.mx-c.b{background:#FDE4E4;color:#A3182A!important}
+.mx-go{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;margin:12px 0 0}.mx-go button{width:100%;min-height:60px;font-size:19px;font-weight:700;background:#0F6B4A;box-shadow:0 6px 20px rgba(11,44,107,.28)}.mx-go button:disabled{background:#DCE3EF;color:#5A6B8C;opacity:1;box-shadow:none}
+.mx-none{background:#fff;border:1.5px solid var(--rule);border-radius:16px;padding:22px 16px;text-align:center;font-size:17px!important}
+.mx-k{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #E4EBF7;font-size:17px}.mx-k:first-child{border-top:0}.mx-k span{color:#42517A}.mx-k b{font-variant-numeric:tabular-nums;text-align:right}.mx-k.t{font-size:21px;border-top:2px solid var(--brand)}.mx-k.t span{color:var(--ink);font-weight:700}
+.mx-b{background:#fff;border:1.5px solid var(--rule);border-radius:16px;padding:12px 14px;margin:0 0 12px}.mx-b>button{width:100%;margin-top:10px}.mx-b>b{font-size:18px}
+.mx-bk{background:none!important;color:var(--brand2)!important;border:0!important;box-shadow:none!important;padding:0 10px 0 0!important;font-size:18px!important}
+.mx-un{display:flex;align-items:center;gap:10px;background:#E4F5EB;border:1.5px solid #9AD3B6;border-radius:14px;padding:8px 8px 8px 14px;margin:0 0 12px;color:#0B4A33;font-weight:600}.mx-un span{flex:1}.mx-un button{flex:none;background:#fff;color:#0B4A33;border:1.5px solid #0F6B4A;min-height:48px;box-shadow:none}
+.mx-g{background:#fff;border:1.5px solid var(--rule);border-radius:16px;margin:0 0 10px;overflow:hidden}.mx-g summary{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 14px;font-size:18px;font-weight:700;cursor:pointer;list-style:none}.mx-g summary::-webkit-details-marker{display:none}.mx-g summary i{font-style:normal;font-size:27px}.mx-g summary i img{display:block}.mx-g summary::after{content:"▾";margin-left:auto;color:#8294B8}.mx-g[open] summary::after{content:"▴"}.mx-g[open] summary{background:#EAF1FE}
+.mx-fs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mx-fs button{background:#fff;color:var(--ink);border:1.5px solid var(--rule);box-shadow:none}.mx-fs button.on{background:var(--brand);color:#fff}.mx-fs button:nth-child(2){font-size:20px}.mx-fs button:nth-child(3){font-size:23px}
+.mx-sh{position:fixed;inset:0;z-index:400;background:rgba(10,20,40,.5);display:flex;align-items:flex-end;justify-content:center}
+.mx-sh>div{background:#fff;color:var(--ink);width:100%;max-width:560px;box-sizing:border-box;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));font-size:17px;line-height:1.5}
+#mx_a{font-family:inherit!important;font-size:24px!important;font-weight:700}.mx-sh p{margin:4px 0 12px;font-size:16.5px;color:#42517A}.mx-sh label{display:block;font-size:16px;font-weight:600;margin:10px 0 4px;color:var(--ink)}.mx-sh .mx-y{width:100%;min-height:60px;font-size:19px;font-weight:700;background:#0F6B4A;margin-top:12px}.mx-sh .mx-x{width:100%;margin-top:8px;background:#fff;color:var(--brand);border:1.5px solid var(--rule);box-shadow:none}
+.mx-sh .mx-w{color:#A3182A;font-weight:600;margin:6px 0 0}.mx-sh .mx-w:empty{display:none}
+@media(max-width:370px){.mx-t.g{gap:8px;padding:10px;font-size:17px!important}.mx-r .mx-m{gap:9px}.mx-r:has(.mx-e) .mx-m{flex-wrap:wrap}.mx-r:has(.mx-e) .mx-m>span{flex:1 1 60%}.mx-r:has(.mx-e) .mx-m>strong{flex:1 0 100%;padding-left:41px;margin-top:-6px}}
+#mxback{display:none}
+@media(max-width:999px){#mxback{display:inline-flex;align-items:center;min-height:46px;margin:8px 0 0;padding:4px 16px 4px 12px;font-size:16.5px;background:#fff;color:var(--brand);border:1.5px solid var(--rule);border-radius:12px;box-shadow:none}body.mxon #mxback,body.helper #mxback{display:none}body.mxon #totop{display:none!important}
+  #dock{grid-template-columns:repeat(5,minmax(0,1fr))}body.helper #dock{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}#dock button{font-size:14px;min-height:58px;position:relative}#dock button span{font-size:24px}body{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  #dock button em{position:absolute;top:2px;left:calc(50% + 8px);font-style:normal;font-size:13px;line-height:1.5;font-weight:700;background:#C0202E;color:#fff;border-radius:999px;min-width:20px;padding:0 5px;box-sizing:border-box}}
+@media screen and (max-width:700px){
+  .topbar .saved{font-size:13px}
+  .memsum .ms-g{grid-template-columns:minmax(0,1fr)}.hc-n{flex-wrap:wrap}#tab24 .mh-top>div{min-width:0;max-width:100%}#tab24 #rc_m{min-width:0;flex:1 1 0}.toast{top:78px;bottom:auto;z-index:420;font-size:16px;max-width:86vw;width:max-content}
+  body.fz1 .wrap>section:not(#tab70){zoom:1.12}body.fz2 .wrap>section{zoom:1.25}
+  .wrap>section:not(#tab70) button:not(.del):not(.gdb button){min-height:40px}
+  .wrap>section input[type=checkbox]:not([style*="opacity"]){min-width:22px;min-height:22px}
+}
+@media print{#mxback,.mx-sh{display:none!important}}
 /* ===== ภาพรวมใน 10 วินาที (แท็บ 69) ===== */
 .vg{position:relative;color:var(--ink)}.vg-top{margin:10px 0 10px}.vg-top h2{font-size:27px;line-height:1.4;margin:0;color:var(--ink)}.vg-top h2 b{display:inline-block;font-weight:700}.vg-top h2 .w{color:#A5460B}.vg-top p{margin:2px 0 0;font-size:15px;color:#42517A}
 .vg-ks{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
@@ -1254,7 +1306,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <div class="sb-brand"><span class="flag"><i></i><i></i><i></i></span><span class="sb-t">กบข.นข.<small>ระบบทะเบียนและรับชำระ</small></span></div>
 <div class="navtop" id="navtop">
   <b class="ng on" data-g="st" title="เริ่มที่นี่ · งานวันนี้"><span class="grp-ic">🏠</span><span class="nl">เริ่มที่นี่<small>งานวันนี้ · เรียนรู้ · มอบหมาย</small></span></b>
-  <div class="ngs" data-g="st"><b data-t="65" class="on"><span class="grp-ic">🏠</span>งานวันนี้</b><b data-t="66"><span class="grp-ic">🎓</span>เรียนรู้ใน 10 นาที</b><b data-t="67"><span class="grp-ic">🔎</span>ตรวจใบเสร็จ</b><b data-t="68"><span class="grp-ic">🤝</span>มอบหมายงาน</b></div>
+  <div class="ngs" data-g="st"><b data-t="65" class="on"><span class="grp-ic">🏠</span>งานวันนี้</b><b data-t="70"><span class="grp-ic">📱</span>ควบคุมบนมือถือ</b><b data-t="66"><span class="grp-ic">🎓</span>เรียนรู้ใน 10 นาที</b><b data-t="67"><span class="grp-ic">🔎</span>ตรวจใบเสร็จ</b><b data-t="68"><span class="grp-ic">🤝</span>มอบหมายงาน</b></div>
   <b class="ng" data-g="ov" title="ภาพรวมใน 10 วินาที · แดชบอร์ด · สรุปภาพรวม ๑ หน้า"><span class="grp-ic">📊</span><span class="nl">ภาพรวม<small>10 วินาที · แดชบอร์ด · สรุป ๑ หน้า</small></span></b>
   <div class="ngs" data-g="ov" hidden><b data-t="69"><span class="grp-ic">⏱️</span>ภาพรวมใน 10 วินาที</b><b data-t="23"><span class="grp-ic">📊</span>แดชบอร์ดละเอียด</b><b data-t="26"><span class="grp-ic">📄</span>สรุปภาพรวม ๑ หน้า</b></div>
   <b class="ng" data-g="ctl" title="ควบคุมเว็บไซต์ · แอปพลิเคชัน — อนุมัติทุกอย่างที่สมาชิกเห็น"><span class="grp-ic">🎛️</span><span class="nl">ควบคุมเว็บไซต์·แอป<small>ดูตัวอย่าง · อนุมัติ · ถอน</small></span></b>
@@ -1294,12 +1346,14 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 
 <div class="wrap">
 <div id="bnr" style="display:none;padding:10px 13px;border-radius:0 6px 6px 0;margin:0 0 14px"></div>
+<button type="button" id="mxback" class="noprint">‹ กลับหน้ามือถือ</button>
 <div id="gbar" class="noprint"></div>
 <section id="tab65" class="on"></section>
 <section id="tab66"></section>
 <section id="tab67"></section>
 <section id="tab68"></section>
 <section id="tab69"></section>
+<section id="tab70"></section>
 <section id="tab23"></section>
 <section id="tab20"></section>
 <section id="tab21"></section>
@@ -1431,7 +1485,7 @@ function freshS(){ return { contracts: DB.contracts.map(c=>({...c})), tx: DB.tx.
           ledger: [], ep: "", ef: "all", eq: "", oy: "", pp: "", py: "", ps: null, psq: "", pso: "no", rf: "", rt: "",
           em: "person", pk: "loan", pq: "", sp: null, pf: null, open: null, opPlan: null,
           nw: null, nsel: {}, nq: "", nf: null, npv: {}, dvf: "all", dvq: "", dvsel: null }; }
-let sel = null, tab = 65;
+let sel = null, tab = window.matchMedia && matchMedia("(max-width:700px)").matches ? 70 : 65;          // มือถือเปิดมาที่หน้าควบคุมบนมือถือ
 let ME = null, PRACT = null, _pend = false;          // ME = ผู้ช่วยที่เข้าด้วยรหัสมอบหมาย · PRACT = สำเนาข้อมูลก่อนเข้าโหมดฝึกหัด · _pend = มีงานที่ยังไม่บันทึก
 const txKey = t => `${t.a}|${t.d}|${t.t}|${t.m}`;
 const memOf = t => t.fixNo || t.no || S.acct[t.a] || "";   // ★ fixNo = ระบุเจ้าของเอง (ฝากชำระแทน)
@@ -18352,7 +18406,7 @@ function draw(){
   rebuildPeriods();                     // ★ ช่วงงวดเดินตามข้อมูลจริง — ย้อนดูได้ทุกปี
   // แท็บไหนพัง ให้พังแค่แท็บนั้น อย่าลากทั้งหน้าจอลงไปด้วย
   if(ME) gdBar();
-  [["tab65",drawNWHome],["tab66",drawNWLearn],["tab67",drawNWHc],["tab68",drawNWHelp],["tab69",drawNWGlance],["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
+  [["tab65",drawNWHome],["tab66",drawNWLearn],["tab67",drawNWHc],["tab68",drawNWHelp],["tab69",drawNWGlance],["tab70",drawNWMx],["tab23",drawNWDash],["tab20",drawNWLoan],["tab21",drawNWSave],["tab22",drawNWDiv],["tab24",drawNWRc],["tab25",drawNWLoanDash],["tab26",drawNWOverview],["tab27",drawNWMdb],["tab28",drawNWGuar],["tab29",drawNWLit],["tab30",drawNWCon],["tab31",drawNWExp],["tab34",drawNWSim],["tab35",drawNWWdp],["tab36",drawNWAllCons],["tab37",drawNWStmt],["tab38",drawNWJoin],["tab39",drawNWChk],["tab40",drawNWEarly],["tab41",drawNWBk],["tab42",drawNWLock],["tab43",drawNWAud],["tab44",drawNWCash],["tab45",drawNWRisk],["tab58",drawNWCoop],["tab59",drawNWPlan],["tab60",drawNWCtl],["tab61",drawNWPr],["tab62",drawNWCrd],["tab63",drawNWMv],["tab46",drawNWDvp],["tab47",drawNWYr],["tab48",drawNWPtl],["tab49",drawNWWdm],["tab50",drawNWDoc],["tab51",drawNWAgm],["tab53",drawNWInc],["tab54",drawNWRt],["tab56",drawNWPairTf],["tab57",drawNWSh],["tab52",drawNWSvd],["tab10",drawEntry],["tab11",drawOverview],["tab12",drawPeriods],["tab1",drawT1],["tab3",drawT3],
    ["tab4",drawT4],["tab5",drawT5],["tab6",drawT6],["tab7",drawT7],["tab8",drawT8],["tab9",drawT9]].forEach(([id,fn])=>{
     try{ fn(); }
     catch(err){ const el=$(id); if(el) el.innerHTML =
@@ -18726,6 +18780,7 @@ const GD = {
   66:["v", "เรียนวิธีใช้ระบบและลองทำแบบไม่บันทึกจริง", [], "สอน คู่มือ ฝึก วิธีใช้"],
   67:["v", "ตรวจใบเสร็จทีละใบก่อนให้สมาชิกเห็น", ["เลือกเดือน", "ดูทีละใบ ถูกต้องกด «ถูกต้อง ใบถัดไป»", "ครบทุกใบแล้วกดส่งผลตรวจ"], "ตรวจ อนุมัติใบเสร็จ"],
   68:["e", "ให้คนอื่นช่วยงานโดยไม่ต้องให้รหัสหลัก", ["ใส่ชื่อและเลือกงาน", "กดสร้างรหัส แล้วคัดลอกข้อความส่งให้คนนั้น", "เลิกใช้แล้วกดยกเลิกรหัส"], "ผู้ช่วย สิทธิ์ รหัส มอบหมาย กรรมการ"],
+  70:["e", "รับเงิน ดูสมาชิก และอนุมัติด้วยปุ่มใหญ่", [], "มือถือ โทรศัพท์ ตัวใหญ่ ควบคุม"],
   69:["v", "ดูสถานะทั้งกลุ่มให้เข้าใจใน 10 วินาที", [], "ภาพรวม กราฟ สรุป เงินทั้งหมด สถานะ"],
   23:["v", "ดูเงินหุ้น หนี้ และดอกเบี้ยของทั้งกลุ่ม", ["ดูตัวเลข 4 ช่องบน", "กดแท็บเพื่อดูกราฟเรื่องที่สนใจ"], "กราฟ ยอดรวม"],
   26:["v", "สรุปกลุ่มใน 1 หน้าสำหรับพิมพ์หรือเสนอที่ประชุม", ["เลือกเดือน", "ตรวจตัวเลข แล้วกดพิมพ์"], "รายงาน พิมพ์ ประชุม"],
@@ -18771,7 +18826,7 @@ const GD = {
 const gdName = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(!b) return ""; const c = b.cloneNode(true); c.querySelectorAll(".grp-ic,.dot,.ol-dot").forEach(x => x.remove()); return c.textContent.trim(); };
 function gdBar(){
   const e = $("gbar"); if(!e) return; const g = GD[tab];
-  if([65, 66, 67, 69].includes(tab) || ME){ e.innerHTML = ""; return; }
+  if([65, 66, 67, 69, 70].includes(tab) || ME){ e.innerHTML = ""; return; }
   if(OLD_TABS.includes(tab)){ e.innerHTML = '<div class="gdb"><span class="gdb-r y">ระบบเก่า</span><span class="gdb-d">เก็บไว้ดูย้อนหลัง งานประจำให้ใช้เมนูด้านบน</span></div>'; return; }
   if(!g){ e.innerHTML = ""; return; }
   const r = GD_R[g[0]], open = gdBar.open === tab;
@@ -18812,7 +18867,7 @@ async function hcLoad(force){
   try{ const r = bkJson(await gas("checkList", "")); if(r && r.error) throw new Error(r.error); NW_HC.list = (r && r.list) || []; NW_HC.err = ""; }catch(e){ NW_HC.err = hcErr(e); }
   if(!ME){ try{ const r = bkJson(await gas("helperList", "")); if(r && r.error) throw new Error(r.error); NW_HC.hp = (r && r.list) || []; NW_HC.today = (r && r.today) || ""; NW_HC.hErr = ""; }catch(e){ NW_HC.hErr = hcErr(e); } }
   NW_HC.busy = false; NW_HC.loaded = true;
-  if(tab === 65) drawNWHome(); if(tab === 67) drawNWHc(); if(tab === 68) drawNWHelp();
+  if(tab === 65) drawNWHome(); if(tab === 70 && MX.v === "home") drawNWMx(); if(tab === 67) drawNWHc(); if(tab === 68) drawNWHelp();
 }
 /* ใบเสร็จของเดือน + รหัสยอด: ตัวเลขเปลี่ยนหลังตรวจ = รหัสไม่ตรง ต้องตรวจใหม่ */
 function hcSet(p){
@@ -18972,6 +19027,191 @@ function drawNWHome(){
   hcLoad(false);
 }
 
+/* ---- ควบคุมบนมือถือ (แท็บ 70): หน้าแรก · รับเงิน · สมาชิก · อนุมัติ · เมนู ----
+   ใช้ข้อมูลและวิธีบันทึกชุดเดียวกับหน้าคอม จัดใหม่ให้แตะทีละแถว ปุ่มสูงอย่างน้อย 48 */
+const MX = {v:"home", q:"", mq:"", mf:"all", on:{}, rc:{}, no:"", undo:null, d:"", from:"mem"}, MX_FS = "kbk_fs";
+const mxFs = n => { document.body.classList.remove("fz0", "fz1", "fz2"); document.body.classList.add("fz" + n); };
+const mxFsGet = () => { try{ const v = localStorage.getItem(MX_FS); return v === null ? 1 : +v || 0; }catch(e){ return 1; } };
+const mxKind = x => nwState(x).kind === "loan" ? "ผู้กู้" : "ผู้ฝาก";
+function mxGo(v){ mxShut(); MX.v = v; if(tab !== 70) goTab(70); else drawNWMx(); window.scrollTo(0, 0); mxMark(); }
+function mxOpen(t){ mxShut(); goTab(t); window.scrollTo(0, 0); }
+/* รายการที่ต้องรับของงวดนี้ รวมเป็นรายคน (แผนชุดเดียวกับปุ่มบันทึกรับเงินทุกคนบนคอม) */
+function mxDue(){
+  const p = nwCurP(), by = {}, skip = {}, got = {};
+  nwBulkPlan("loan", p).concat(nwBulkPlan("save", p)).forEach(q => { if(q.act === "skip"){ skip[q.x.no] = q.x; return; } if(q.act !== "confirm" && q.act !== "fill") return;
+    const o = by[q.x.no] || (by[q.x.no] = {x:q.x, its:[], m:0}); o.its.push(q); o.m = r2(o.m + q.m); });
+  (S.tx || []).forEach(t => { if(t.d) nwStParts(t).forEach(q => { if(q.no && q.p === p) got[q.no] = r2((got[q.no] || 0) + q.amt); }); });
+  const paid = NW.people().map(x => ({x, m:r2(NW.all().filter(r => r.no === x.no && r.p === p).reduce((u, r) => u + (num(r.m) || nwSh(r)), 0))})).filter(o => o.m > 0.005);
+  const due = Object.values(by).sort((a, b) => String(a.x.no).localeCompare(String(b.x.no), "th", {numeric:true}));
+  return {p, due, paid, got, skip:Object.values(skip).filter(x => !by[x.no]), wait:r2(due.reduce((u, o) => u + o.m, 0)), had:r2(paid.reduce((u, o) => u + o.m, 0))};
+}
+/* ใบเสร็จของงวดล่าสุดที่มีเงินเข้าแล้ว แต่สมาชิกยังไม่เห็น */
+function mxRcWait(){ const p = nwLastPaidP(); if(!p) return {p:"", L:[]}; const C = nwPtlCfg(); return {p, L:NW.people().filter(x => nwRcPaid(x, p) && !nwPtlSeen(x.no, p, C)).map(x => ({x, m:nwRc(x, p).t.m}))}; }
+function mxCtl(){ const I = nwCtlItems(); return I.pr.filter(q => !q.on).length + I.an.filter(q => !q.on && q.ok).length + I.dv.filter(q => !q.on).length; }
+const mxWaitN = () => NW.on() && !ME ? mxRcWait().L.length + mxCtl() + NW_OL.list.length + apIds().length : 0;
+/* บันทึกรับเงิน: items = รายการจาก mxDue · ex = {k, amt, to} ส่วนที่โอนเกิน · เก็บแถวเดิมไว้ให้ย้อนกลับได้ */
+function mxRecord(L, d, ex){
+  const p = nwCurP(), snap = [], items = L.flatMap(o => o.its); if(!items.length) return "ไม่มีรายการให้บันทึก";
+  if(nwLockedP(p)) return "งวด " + thPer(p) + " ปิดแล้ว ปลดล็อกก่อนจึงบันทึกได้";
+  items.forEach(q => snap.push({no:q.x.no, k:q.k, rows:JSON.stringify(NW.rowsAll(q.a).filter(r => pNum(r.p) >= pNum(p)))}));
+  items.forEach(q => { const no = q.x.no;
+    if(q.act === "confirm"){ const r = NW.row(no, p, q.k); if(r){ delete r.exp; r.d = d; r.ts = Date.now(); } }
+    else { ceFill(q.x, q.a, p); NW.set(no, p, q.k, {d}); }
+    if(ex && ex.k === q.k && ex.amt > 0.004){ const r = NW.row(no, p, q.k), f = ex.to === "pri" ? "pri" : "sv";
+      NW.set(no, p, q.k, {[f]:r2(num(r[f]) + ex.amt), m:r2((num(r.m) || nwSh(r)) + ex.amt), src:""}); if(f === "sv") delete r.svA; ceChain(nwAcct(q.x, q.k), p); } });
+  const tot = r2(items.reduce((u, q) => u + num((NW.row(q.x.no, p, q.k) || {}).m), 0));
+  MX.on = {}; save();
+  MX.undo = {p, snap, chk:snap.map(s => mxSig(s, p)), t:L.length === 1 ? `รับเงิน ${L[0].x.name} ${B(tot)} บาทแล้ว` : `รับเงิน ${L.length} คน ${B(tot)} บาทแล้ว`};
+  return "";
+}
+const mxSig = (s, p) => { const r = NW.row(s.no, p, s.k); return r ? [r.m, r.int, r.pri, r.sh, r.shx, r.sv, r.d].map(v => v || 0).join("|") : ""; };
+function mxUndo(){
+  const U = MX.undo; if(!U) return; MX.undo = null;
+  if(nwLockedP(U.p) || U.snap.some((s, i) => mxSig(s, U.p) !== U.chk[i])){ toast("ย้อนกลับไม่ได้ เพราะรายการถูกแก้ไปแล้ว"); drawNWMx(); return; }
+  U.snap.forEach(s => { S.nw.rows = NW.raw().filter(r => !(r.no === s.no && r.prod === s.k && pNum(r.p) >= pNum(U.p))).concat(JSON.parse(s.rows)); });
+  save(); drawNWMx(); toast("ย้อนกลับแล้ว รายการกลับเป็นยังไม่จ่าย");
+}
+/* แผ่นล่าง (แทนกล่องถามของเบราว์เซอร์ ตัวใหญ่ อ่านง่าย) */
+function mxShut(){ const e = $("mx_sh"); if(e) e.remove(); }
+function mxSheet(html, bind){
+  mxShut(); const e = document.createElement("div"); e.id = "mx_sh"; e.className = "mx-sh noprint"; e.innerHTML = `<div role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(e);
+  e.onclick = q => { if(q.target === e || q.target.closest("[data-x]")) mxShut(); }; if(bind) bind(e); const f = e.querySelector("h2"); if(f){ f.tabIndex = -1; f.focus({preventScroll:true}); f.style.outline = "none"; }
+}
+function mxPayAll(L){
+  const tot = r2(L.reduce((u, o) => u + o.m, 0));
+  mxSheet(`<h2>รับเงิน ${L.length} คน</h2><p>${L.length <= 3 ? L.map(o => esc(o.x.name)).join(" · ") : esc(L[0].x.name) + " และอีก " + (L.length - 1) + " คน"}</p>
+    <div class="mx-k t"><span>รวม</span><b>${B(tot)} บาท</b></div><label for="mx_d">วันที่รับเงิน</label><input type="date" id="mx_d" value="${MX.d || nwToday()}">
+    <p class="mx-w" id="mx_w" role="alert"></p><button type="button" class="mx-y" id="mx_y">ยืนยันรับเงิน</button><button type="button" class="mx-x" data-x>ยังไม่บันทึก</button>`, e => {
+    $("mx_y").onclick = () => { const d = $("mx_d").value; if(!d){ $("mx_w").textContent = "เลือกวันที่รับเงินก่อน"; return; } MX.d = d === nwToday() ? "" : d; const w = mxRecord(L, d); if(w){ $("mx_w").textContent = w; return; } mxShut(); drawNWMx(); window.scrollTo(0, 0); }; });
+}
+/* รับเงินคนเดียว: ดูยอดแยก แก้ยอดที่โอนจริงได้ ส่วนเกินเลือกว่าจะเข้าสมัครใจหรือเงินต้น */
+function mxPayOne(o){
+  const st = nwState(o.x), main = o.its.find(q => q.k !== "free") || o.its[0], loan = main.k !== "free";
+  mxSheet(`<h2>${esc(o.x.name)}</h2><p>เลขที่ ${esc(o.x.no)} · งวด${nwPFull(nwCurP())}</p>${o.its.length > 1 ? o.its.map(q => `<div class="mx-k"><span>${NW_ACCS[q.k]}</span><b>${B(q.m)}</b></div>`).join("") : ""}
+    <div class="mx-k t"><span>ต้องจ่าย</span><b>${B(o.m)} บาท</b></div>
+    <label for="mx_a">ยอดที่โอนมาจริง</label><input type="number" inputmode="decimal" step="0.01" id="mx_a" value="${o.m}">
+    <div id="mx_ex" hidden><label for="mx_to">ส่วนที่เกิน <span id="mx_exn"></span></label><select id="mx_to"><option value="sv">เก็บเป็นหุ้นสมัครใจ</option>${loan ? '<option value="pri">ลดเงินต้น</option>' : ""}</select></div>
+    <label for="mx_d">วันที่รับเงิน</label><input type="date" id="mx_d" value="${MX.d || nwToday()}">
+    <p class="mx-w" id="mx_w" role="alert"></p><button type="button" class="mx-y" id="mx_y">ยืนยันรับเงิน</button><button type="button" class="mx-x" id="mx_full" hidden>เปิดหน้าละเอียดเพื่อแยกยอด</button><button type="button" class="mx-x" data-x>ยังไม่บันทึก</button>`, () => {
+    const upd = () => { const df = r2(+$("mx_a").value - o.m), low = df < -0.004; $("mx_ex").hidden = !(df > 0.004); $("mx_exn").textContent = df > 0.004 ? B(df) + " บาท" : ""; $("mx_y").disabled = low; $("mx_full").hidden = !low; $("mx_w").textContent = low ? "โอนมาไม่ครบ ต้องแยกยอดในหน้าละเอียด" : ""; };
+    $("mx_a").oninput = upd; $("mx_full").onclick = () => { mxShut(); nwGoMem(o.x.no); window.scrollTo(0, 0); };
+    $("mx_y").onclick = () => { const d = $("mx_d").value, ex = r2(+$("mx_a").value - o.m), to = $("mx_to").value; if(!d){ $("mx_w").textContent = "เลือกวันที่รับเงินก่อน"; return; }
+      if(ex > 0.004 && to === "sv" && st.shares + num(o.m) + ex > SHARE_CAP + 0.005 && st.shares + ex > SHARE_CAP + 0.005){ $("mx_w").textContent = `หุ้นจะเกินเพดาน ${B0(SHARE_CAP)} บาท`; return; }
+      if(ex > 0.004 && to === "pri"){ const pl = nwTimeline(main.a, true).rows.find(q => q.p === nwCurP()), v = (pl && (pl.r || pl.proj)) || {}; if(num(v.pri) + ex > nwBefore(main.a, nwCurP()).debt + 0.005){ $("mx_w").textContent = "มากกว่าหนี้ที่เหลือ ใช้หน้าปิดหนี้ก่อนกำหนด"; return; } }
+      MX.d = d === nwToday() ? "" : d; const w = mxRecord([o], d, ex > 0.004 ? {k:main.k, amt:ex, to} : null); if(w){ $("mx_w").textContent = w; return; } mxShut(); drawNWMx(); window.scrollTo(0, 0); }; });
+}
+function mxReceipt(x, p){
+  const c = nwRc(x, p), k = (l, v) => v > 0.005 ? `<div class="mx-k"><span>${l}</span><b>${B(v)}</b></div>` : "";
+  mxSheet(`<h2>ใบเสร็จ ${nwPFull(p)}</h2><p>${esc(x.no)} · ${esc(x.name)}</p>${k("ดอกเบี้ย", c.t.int)}${k("เงินต้น", c.t.pri)}${k("หุ้นประจำ", c.t.sh)}${k("หุ้นเพิ่ม", c.t.shx)}${k("หุ้นสมัครใจ", c.t.sv)}
+    <div class="mx-k t"><span>รวมรับ</span><b>${B(c.t.m)}</b></div>${c.loan ? `<div class="mx-k"><span>หนี้คงเหลือ</span><b>${B(c.debt)}</b></div>` : ""}<div class="mx-k"><span>หุ้นสะสม</span><b>${B(c.shares)}</b></div>
+    <button type="button" class="mx-x" id="mx_img">บันทึกใบเสร็จเป็นรูป</button><button type="button" class="mx-x" data-x>ปิด</button>`, () => { $("mx_img").onclick = () => nwxRun("ใบเสร็จ", () => nwxPng(nwRcDoc(x, p), `ใบเสร็จ-${p}-${x.no}`, [x.name])); });
+}
+/* ปุ่มย้อนกลับของมือถือ: ปิดแผ่น → กลับหน้าก่อน → หน้าแรก · คืน false เมื่ออยู่หน้าแรกแล้ว */
+function mxBack(){
+  if($("mx_sh")){ mxShut(); return true; } if(document.body.classList.contains("navopen")){ document.body.classList.remove("navopen"); return true; }
+  if(tab !== 70){ goTab(70); window.scrollTo(0, 0); return true; } if(MX.v === "one"){ mxGo(MX.from); return true; } if(MX.v !== "home"){ mxGo("home"); return true; } return false;
+}
+function mxMark(){
+  document.body.classList.toggle("mxon", tab === 70); if(ME) return; const d = $("dock"); if(!d) return;
+  d.querySelectorAll("button").forEach(b => { const on = tab === 70 && b.dataset.m === (MX.v === "one" ? MX.from : MX.v); b.classList.toggle("on", on); if(on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+}
+function mxBadge(n){ const b = document.querySelector('#dock [data-m="ok"]'); if(!b) return; let e = b.querySelector("em"); if(!n){ if(e) e.remove(); return; } if(!e){ e = document.createElement("em"); b.appendChild(e); } e.textContent = n > 99 ? "99+" : n; }
+const mxUndoHTML = () => MX.undo ? `<div class="mx-un" role="status"><span>✓ ${esc(MX.undo.t)}</span><button type="button" data-undo>ย้อนกลับ</button></div>` : "";
+const mxFace = x => { const u = (S.nw.photo || {})[x.no]; return u ? `<em><img src="${esc(u)}" alt=""></em>` : `<em>${esc(String(x.name || "").replace(/^(นาย|นางสาว|นาง|น\.ส\.|ว่าที่ร้อยตรี|ว่าที่ ร\.ต\.)\s*/, "").replace(/^[เแโใไ]/, "").slice(0, 1))}</em>`; };
+const mxBind = r => { r.querySelectorAll("[data-go]").forEach(b => b.onclick = () => mxOpen(+b.dataset.go)); r.querySelectorAll("[data-v]").forEach(b => b.onclick = () => mxGo(b.dataset.v));
+  r.querySelectorAll("[data-one]").forEach(b => b.onclick = () => { MX.no = b.dataset.one; MX.from = MX.v === "one" ? MX.from : MX.v; mxGo("one"); }); r.querySelectorAll("[data-undo]").forEach(b => b.onclick = mxUndo); };
+function drawNWMx(){
+  const el = $("tab70"); if(!el) return;
+  if(tab !== 70){ el.innerHTML = ""; return; }
+  if(!NW.on()){ el.innerHTML = '<div class="mx"><p class="mx-none">กำลังโหลดข้อมูล…</p></div>'; return; }
+  const f = {home:mxHome, pay:mxPay, mem:mxMem, one:mxOne, ok:mxOk, menu:mxMenu}[MX.v] || mxHome; f(el); mxBind(el); mxMark(); mxBadge(mxWaitN());
+}
+function mxHome(el){
+  const D = mxDue(), F = nwFlow(), left = F.L.filter(q => !q.ok && !q.opt), nx = left[0], all = r2(D.wait + D.had), pct = all > 0 ? Math.floor(D.had / all * 100) : 100, ok = mxWaitN(), C = nwCashData(), ow = nwChkData(D.p.slice(0, 4)).rows.filter(a => a.owe > 0.005);
+  const go = q => q.t === "รับเงิน" ? 'data-v="pay"' : q.t === "ให้สมาชิกเห็น" ? 'data-v="ok"' : `data-go="${q.go[0][0]}"`, sh = {"รับเงิน":"รับเงิน", "เทียบกับธนาคาร":"เทียบ<br>ธนาคาร", "ตรวจใบเสร็จ":"ตรวจ<br>ใบเสร็จ", "ให้สมาชิกเห็น":"ส่งให้<br>สมาชิก", "ปิดเดือนเก่า":"ปิดเดือน"};
+  const pay = nx && nx.t === "รับเงิน";
+  el.innerHTML = `<div class="mx">${mxUndoHTML()}
+    <div class="mx-hd"><div><h2>${nx ? `เหลืองาน ${left.length} ขั้น` : "งานเดือนนี้ครบแล้ว"}</h2><p>งวด${F.m}</p></div></div>
+    ${nx ? `<div class="mx-now"><b>${pay ? `เก็บเงินแล้ว ${pct}%` : nx.t}</b>${pay ? `<i class="mx-bar"><i style="width:${pct}%"></i></i><span>เหลือ ${D.due.length} คน ${B0(D.wait)} บาท</span>` : `<span>${esc(nx.s)}</span>`}<button type="button" ${go(nx)}>${pay ? "รับเงิน" : "ทำขั้นนี้"}</button></div>` : '<div class="mx-now ok"><b>✓ เรียบร้อยทั้งหมด</b><span>ไม่มีงานค้างของเดือนนี้</span></div>'}
+    <ol class="mx-st">${F.L.map((q, i) => `<li class="${q.ok ? "ok" : q === nx ? "now" : ""}"><button type="button" ${go(q)} aria-label="${q.t} ${q.ok ? "เสร็จแล้ว" : "ยังไม่เสร็จ"}"><i>${q.ok ? "✓" : i + 1}</i>${sh[q.t] || q.t}</button></li>`).join("")}</ol>
+    <div class="mx-2">
+      <button type="button" class="mx-t${C.avail < C.reserve || C.need > C.avail ? " w" : ""}" data-go="44"><small>ปล่อยกู้ได้อีก</small><strong>${B0(Math.max(0, C.avail))}</strong></button>
+      <button type="button" class="mx-t${ow.length ? " w" : ""}" data-go="39"><small>ค้างชำระ ${ow.length} คน</small><strong>${B0(r2(ow.reduce((u, a) => u + a.owe, 0)))}</strong></button>
+      ${[['data-v="pay"', "💵", "รับเงิน", D.due.length], ['data-v="mem"', "👥", "หาสมาชิก", 0], ['data-v="ok"', "✅", "อนุมัติ", ok], ['data-go="25"', "🏦", "ทำเรื่องกู้", 0], ['data-go="69"', "📊", "ภาพรวม", 0], ['data-go="24"', "🧾", "ใบเสร็จ", 0]].map(([a, i, t, n]) => `<button type="button" class="mx-t g" ${a}><i>${i}</i>${t}${n ? `<em class="mx-n">${n}</em>` : ""}</button>`).join("")}
+    </div></div>`;
+}
+function mxPay(el){
+  const D = mxDue(), F = MX.pf || "due", hit = x => !MX.q || `${x.no} ${x.name}`.toLowerCase().includes(MX.q.toLowerCase()), bank = D.due.filter(o => Math.abs((D.got[o.x.no] || 0) - o.m) < 0.5);
+  Object.keys(MX.on).forEach(k => { if(!D.due.some(o => o.x.no === k)) delete MX.on[k]; });
+  el.innerHTML = `<div class="mx">${mxUndoHTML()}<div class="mx-hd"><div><h2>รับเงิน ${thPer(D.p)}</h2><p>${D.due.length ? `ยังไม่จ่าย ${D.due.length} คน ${B0(D.wait)} บาท` : "รับครบทุกคนแล้ว"}</p></div></div>
+    <div class="mx-seg" role="group" aria-label="เลือกรายการ"><button type="button" data-pf="due" class="${F === "due" ? "on" : ""}">ยังไม่จ่าย ${D.due.length}</button><button type="button" data-pf="paid" class="${F === "paid" ? "on" : ""}">จ่ายแล้ว ${D.paid.length}</button></div>
+    <input type="search" id="mx_q" autocomplete="off" aria-label="ค้นหาสมาชิก" placeholder="ค้นชื่อหรือเลขสมาชิก" value="${esc(MX.q)}"><div id="mx_l"></div></div>`;
+  const list = () => { const box = $("mx_l");
+    if(F === "paid"){ const L = D.paid.filter(o => hit(o.x)); box.innerHTML = L.length ? `<div class="mx-l">${L.map(o => `<div class="mx-r"><button type="button" class="mx-m" data-rc="${esc(o.x.no)}"><span><b>${esc(o.x.name)}</b><small>${esc(o.x.no)} · แตะดูใบเสร็จ</small></span><strong>${B(o.m)}</strong></button></div>`).join("")}</div>` : '<p class="mx-none">ไม่พบรายชื่อ</p>';
+      box.querySelectorAll("[data-rc]").forEach(b => b.onclick = () => mxReceipt(NW.person(b.dataset.rc), D.p)); return; }
+    const L = D.due.filter(o => hit(o.x)), on = D.due.filter(o => MX.on[o.x.no]), tot = r2(on.reduce((u, o) => u + o.m, 0)), full = L.length > 0 && L.every(o => MX.on[o.x.no]);
+    box.innerHTML = !D.due.length ? `<p class="mx-none">✓ รับเงินครบแล้ว${D.skip.length ? ` แต่มี ${D.skip.length} คนที่เดือนก่อนยังไม่ลง` : ""}</p>${D.skip.length ? '<button type="button" class="ghost" style="width:100%" data-go="39">ดูคนที่ค้างเดือนก่อน</button>' : ""}` : `<div class="mx-seg">${L.length ? `<button type="button" id="mx_all">${full ? "ไม่เลือกเลย" : MX.q ? `เลือกที่ค้นเจอ ${L.length} คน` : "เลือกทุกคน"}</button>` : ""}${bank.length ? `<button type="button" id="mx_bk">เลือกคนที่เงินเข้าแล้ว ${bank.length}</button>` : ""}</div>
+      ${L.length ? `<div class="mx-l">${L.map(o => { const g = D.got[o.x.no] || 0, sel = !!MX.on[o.x.no]; return `<div class="mx-r${sel ? " on" : ""}"><button type="button" class="mx-m" data-p="${esc(o.x.no)}" role="checkbox" aria-checked="${sel}"><i>✓</i><span><b>${esc(o.x.name)}</b><small>${esc(o.x.no)} · ${mxKind(o.x)}</small>${g > 0.005 ? `<small class="mx-c${Math.abs(g - o.m) < 0.5 ? "" : " w"}">เงินเข้า ${B(g)}</small>` : ""}</span><strong>${B(o.m)}</strong></button><button type="button" class="mx-e" data-e="${esc(o.x.no)}" aria-label="แก้ยอดของ ${esc(o.x.name)}">แก้ยอด</button></div>`; }).join("")}</div>` : '<p class="mx-none">ไม่พบรายชื่อ</p>'}
+      ${D.skip.length ? `<button type="button" class="ghost" style="width:100%" data-go="39">มี ${D.skip.length} คนที่เดือนก่อนยังไม่ลง</button>` : ""}
+      <div class="mx-go"><button type="button" id="mx_go" ${on.length ? "" : "disabled"}>${on.length ? `รับเงิน ${on.length} คน · ${B(tot)} บาท` : "แตะชื่อคนที่จ่ายแล้ว"}</button></div>`;
+    mxBind(box);
+    box.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { MX.on[b.dataset.p] = !MX.on[b.dataset.p]; list(); });
+    box.querySelectorAll("[data-e]").forEach(b => b.onclick = () => mxPayOne(D.due.find(o => o.x.no === b.dataset.e)));
+    if($("mx_all")) $("mx_all").onclick = () => { L.forEach(o => { MX.on[o.x.no] = !full; }); list(); };
+    if($("mx_bk")) $("mx_bk").onclick = () => { bank.forEach(o => { MX.on[o.x.no] = true; }); list(); };
+    if($("mx_go")) $("mx_go").onclick = () => mxPayAll(on); };
+  el.querySelectorAll("[data-pf]").forEach(b => b.onclick = () => { MX.pf = b.dataset.pf; drawNWMx(); }); $("mx_q").oninput = e => { MX.q = e.target.value.trim(); list(); }; list();
+}
+function mxMem(el){
+  const owe = {}; nwChkData(nwCurP().slice(0, 4)).rows.forEach(a => { if(a.owe > 0.005) owe[a.x.no] = a.owe; });
+  const all = NW.people().map(x => ({x, st:nwState(x)})), F = {all:() => true, loan:a => a.st.kind === "loan", save:a => a.st.kind !== "loan", owe:a => owe[a.x.no]}, n = k => all.filter(F[k]).length;
+  el.innerHTML = `<div class="mx"><div class="mx-hd"><div><h2>สมาชิก ${all.length} คน</h2><p>แตะชื่อเพื่อดูยอดและรับเงิน</p></div></div>
+    <input type="search" id="mx_q" autocomplete="off" aria-label="ค้นหาสมาชิก" placeholder="ค้นชื่อหรือเลขสมาชิก" value="${esc(MX.mq)}">
+    <div class="mx-seg" role="group" aria-label="กลุ่มสมาชิก">${[["all", "ทุกคน"], ["loan", "ผู้กู้"], ["save", "ผู้ฝาก"], ["owe", "ค้าง"]].map(([k, t]) => `<button type="button" data-mf="${k}" class="${MX.mf === k ? "on" : ""}">${t} ${n(k)}</button>`).join("")}</div><div id="mx_l"></div></div>`;
+  const list = () => { const q = MX.mq.toLowerCase(), L = all.filter(F[MX.mf] || F.all).filter(a => !q || `${a.x.no} ${a.x.name}`.toLowerCase().includes(q));
+    $("mx_l").innerHTML = L.length ? `<div class="mx-l">${L.map(a => `<div class="mx-r"><button type="button" class="mx-m" data-one="${esc(a.x.no)}">${mxFace(a.x)}<span><b>${esc(a.x.name)}</b><small>${esc(a.x.no)} · ${a.st.debt > 0.005 ? `หนี้ ${B0(a.st.debt)}` : `หุ้น ${B0(a.st.shares)}`}</small>${owe[a.x.no] ? `<small class="mx-c b">ค้าง ${B0(owe[a.x.no])}</small>` : ""}</span><u>›</u></button></div>`).join("")}</div>` : '<p class="mx-none">ไม่พบรายชื่อ</p>'; mxBind($("mx_l")); };
+  el.querySelectorAll("[data-mf]").forEach(b => b.onclick = () => { MX.mf = b.dataset.mf; drawNWMx(); }); $("mx_q").oninput = e => { MX.mq = e.target.value.trim(); list(); }; list();
+}
+function mxOne(el){
+  const x = NW.person(MX.no); if(!x){ MX.v = "mem"; mxMem(el); return; }
+  const st = nwState(x), p = nwCurP(), D = mxDue(), o = D.due.find(q => q.x.no === x.no), pd = D.paid.find(q => q.x.no === x.no), tel = String((prof(x.no) || {}).tel || "").replace(/[^0-9+]/g, ""), sv = nwSvMem(x, p), ow = nwChkData(p.slice(0, 4)).rows.find(a => a.x.no === x.no);
+  const H = nwByPeriod(x).filter(q => q.m > 0.005 || q.sh > 0.005).reverse().slice(0, MX.more === x.no ? 99 : 4), ln = nwAccts(x).filter(a => a.prod !== "free" && nwStateA(a).debt > 0.005);
+  el.innerHTML = `<div class="mx"><button type="button" class="mx-bk" data-v="${MX.from}">‹ กลับ</button>${mxUndoHTML()}
+    <div class="mx-hd"><div><h2>${esc(x.name)}</h2><p>เลขที่ ${esc(x.no)} · ${mxKind(x)}</p></div>${tel ? `<a href="tel:${tel}" class="mx-c" style="padding:12px 16px;font-size:17px!important;text-decoration:none;white-space:nowrap">📞 โทร</a>` : ""}</div>
+    <div class="mx-2" style="margin:0 0 12px"><div class="mx-t"><small>หนี้คงเหลือ</small><strong>${B0(st.debt)}</strong></div><div class="mx-t"><small>หุ้นสะสม</small><strong>${B0(st.shares)}</strong></div></div>
+    <div class="mx-b"><b>งวด${nwPFull(p)}</b>${o ? `<div class="mx-k"><span>${pd ? "ยังเหลือ" : "ต้องจ่าย"}</span><b>${B(o.m)} บาท</b></div><button type="button" class="mx-y" id="mx_one" style="background:#0F6B4A">รับเงิน</button>` : pd ? `<div class="mx-k"><span>จ่ายแล้ว ✓</span><b>${B(pd.m)} บาท</b></div><button type="button" class="ghost" id="mx_rc">ดูใบเสร็จ</button>` : '<div class="mx-k"><span>ไม่มียอดต้องจ่าย</span></div>'}${ow && ow.owe > 0.005 ? `<div class="mx-k"><span>ค้างสะสม</span><b style="color:#A3182A">${B(ow.owe)}</b></div>` : ""}</div>
+    ${ln.map(a => { const t = nwTimeline(a, true), i = nwInstAt(a, p) || t.plan.m; return `<div class="mx-b"><b>${NW_ACCN[a.prod]}</b><div class="mx-k"><span>${nwNoLbl(a, p)}</span><b>งวดละ ${B(i)}</b></div>${nwSvAt(a, pFrom(pNum(p) + 1)) ? `<div class="mx-k"><span>สมัครใจ ${B(sv)}</span><b>รวมโอน ${B(r2(i + sv))}</b></div>` : ""}<div class="mx-k"><span>เหลือหนี้</span><b>${B(nwStateA(a).debt)}</b></div>${t.payoff ? `<div class="mx-k"><span>ผ่อนหมด</span><b>${thPer(t.payoff)}</b></div>` : ""}</div>`; }).join("")}
+    <h3>จ่ายล่าสุด</h3>${H.length ? `<div class="mx-l">${H.map(q => `<div class="mx-r"><button type="button" class="mx-m" data-hp="${q.p}"><span><b>${nwPFull(q.p)}</b><small>${q.pri > 0.005 ? `ต้น ${B0(q.pri)} · ดอก ${B0(q.int)} · หุ้น ${B0(q.sh)}` : `หุ้น ${B0(q.sh)}`}</small></span><strong>${B(q.m || q.sh)}</strong></button></div>`).join("")}</div>` : '<p class="mx-none">ยังไม่มีรายการ</p>'}
+    ${MX.more !== x.no && H.length === 4 ? '<button type="button" class="ghost" id="mx_more" style="width:100%;margin-bottom:10px">ดูทุกเดือน</button>' : ""}
+    <button type="button" class="ghost" id="mx_full" style="width:100%">แก้รายการ (หน้าละเอียด)</button></div>`;
+  if($("mx_one")) $("mx_one").onclick = () => mxPayOne(o); if($("mx_rc")) $("mx_rc").onclick = () => mxReceipt(x, p); if($("mx_more")) $("mx_more").onclick = () => { MX.more = x.no; const y = window.scrollY; drawNWMx(); window.scrollTo(0, y); };
+  $("mx_full").onclick = () => { nwGoMem(x.no); window.scrollTo(0, 0); }; el.querySelectorAll("[data-hp]").forEach(b => b.onclick = () => mxReceipt(x, b.dataset.hp));
+}
+function mxOk(el){
+  const W = mxRcWait(), L = W.L, on = L.filter(o => MX.rc[o.x.no]), full = L.length > 0 && on.length === L.length, row = (i, t, n, a, s) => `<div class="mx-r"><button type="button" class="mx-m" ${a}><em>${i}</em><span><b>${t}</b><small>${n ? s : "ไม่มีรายการรอ"}</small></span>${n ? `<strong class="mx-n">${n}</strong>` : ""}<u>›</u></button></div>`;
+  el.innerHTML = `<div class="mx"><div class="mx-hd"><div><h2>อนุมัติ</h2><p>สมาชิกเห็นเมื่อคุณอนุมัติเท่านั้น</p></div></div>
+    <div class="mx-l">${row("📲", "คำขอกู้", NW_OL.list.length, 'data-ol="1"', "ส่งมาจากมือถือสมาชิก")}${row("📝", "ผู้สมัครใหม่", apIds().length, 'data-go="38"', "รอตรวจและติดต่อกลับ")}${row("📢", "ข่าว ประกาศ ปันผล", mxCtl(), 'data-go="60"', "รออนุมัติให้สมาชิกเห็น")}</div>
+    <h3>ใบเสร็จ${W.p ? " " + nwPFull(W.p) : ""}</h3>${L.length ? `<div class="mx-seg"><button type="button" id="mx_all">${full ? "ไม่เลือกเลย" : `เลือกทั้ง ${L.length} คน`}</button></div>
+      <div class="mx-l">${L.map(o => { const s = !!MX.rc[o.x.no]; return `<div class="mx-r${s ? " on" : ""}"><button type="button" class="mx-m" data-p="${esc(o.x.no)}" role="checkbox" aria-checked="${s}"><i>✓</i><span><b>${esc(o.x.name)}</b><small>${esc(o.x.no)} · รับ ${B(o.m)}</small></span></button><button type="button" class="mx-e" data-e="${esc(o.x.no)}" aria-label="ดูใบเสร็จของ ${esc(o.x.name)}">ดู</button></div>`; }).join("")}</div>
+      <div class="mx-go"><button type="button" id="mx_go" ${on.length ? "" : "disabled"}>${on.length ? `ให้ ${on.length} คนเห็นใบเสร็จ` : "แตะชื่อที่ตรวจแล้ว"}</button></div>` : `<p class="mx-none">${W.p ? "✓ สมาชิกเห็นใบเสร็จครบแล้ว" : "ยังไม่มีใบเสร็จ"}</p>`}
+    <button type="button" class="ghost" data-go="24" style="width:100%;margin-top:12px">ถอนใบเสร็จ หรือดูเดือนอื่น</button></div>`;
+  el.querySelectorAll("[data-ol]").forEach(b => b.onclick = () => { olOpen(); window.scrollTo(0, 0); });
+  const again = () => { const y = window.scrollY; drawNWMx(); window.scrollTo(0, y); };
+  el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { MX.rc[b.dataset.p] = !MX.rc[b.dataset.p]; again(); }); el.querySelectorAll("[data-e]").forEach(b => b.onclick = () => mxReceipt(NW.person(b.dataset.e), W.p));
+  if($("mx_all")) $("mx_all").onclick = () => { L.forEach(o => { MX.rc[o.x.no] = !full; }); again(); };
+  if($("mx_go")) $("mx_go").onclick = () => mxSheet(`<h2>ให้ ${on.length} คนเห็นใบเสร็จ</h2><p>ใบเสร็จ ${nwPFull(W.p)} จะขึ้นในแอปของสมาชิกทันที</p><button type="button" class="mx-y" id="mx_y">ให้เห็นเลย</button><button type="button" class="mx-x" data-x>ยังไม่ส่ง</button>`, () => {
+    $("mx_y").onclick = () => { nwPtlSetRcNos(W.p, on.map(o => o.x.no), true); MX.rc = {}; mxShut(); drawNWMx(); window.scrollTo(0, 0); }; });
+}
+function mxMenu(el){
+  const G = [...document.querySelectorAll("#navtop .ngs")].map(g => { const h = document.querySelector(`#navtop .ng[data-g="${g.dataset.g}"]`), nl = h.querySelector(".nl"); return {ic:h.querySelector(".grp-ic").innerHTML, t:nl.firstChild.textContent, L:[...g.querySelectorAll("b[data-t]")].filter(b => b.dataset.t !== "70").map(b => +b.dataset.t)}; });
+  const row = t => { const b = document.querySelector(`nav b[data-t="${t}"]`), i = b && b.querySelector(".grp-ic"); return `<div class="mx-r"><button type="button" class="mx-m" data-go="${t}"><em>${i ? i.innerHTML : "•"}</em><span><b>${esc(gdName(t))}</b>${GD[t] ? `<small>${GD[t][1]}</small>` : ""}</span><u>›</u></button></div>`; };
+  el.innerHTML = `<div class="mx"><div class="mx-hd"><div><h2>เมนูทั้งหมด</h2><p>ทำได้ทุกอย่างเหมือนในคอม</p></div></div><input type="search" id="mx_q" autocomplete="off" aria-label="ค้นหาเมนู" placeholder="อยากทำอะไร เช่น ปันผล ขอกู้"><div id="mx_l"></div>
+    <div id="mx_gs">${G.map(g => `<details class="mx-g"><summary><i>${g.ic}</i>${esc(g.t)}</summary>${g.L.map(row).join("")}</details>`).join("")}</div>
+    <h3>ขนาดตัวอักษร</h3><div class="mx-fs">${["ปกติ", "ใหญ่", "ใหญ่มาก"].map((t, i) => `<button type="button" data-fs="${i}" class="${mxFsGet() === i ? "on" : ""}">${t}</button>`).join("")}</div></div>`;
+  $("mx_q").oninput = e => { const v = e.target.value.trim(), R = v ? gdFind(v) : []; $("mx_gs").hidden = !!v; $("mx_l").innerHTML = !v ? "" : R.length ? `<div class="mx-l">${R.map(r => row(r.t)).join("")}</div>` : '<p class="mx-none">ไม่พบ ลองใช้คำสั้นลง</p>'; mxBind($("mx_l")); };
+  el.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { try{ localStorage.setItem(MX_FS, b.dataset.fs); }catch(e){} mxFs(+b.dataset.fs); const y = window.scrollY; drawNWMx(); window.scrollTo(0, y); });
+}
+
 /* ---- เรียนรู้ใน 10 นาที ---- */
 const LS_LRN = "kbk_learn_v1", LRN = [
   {k:"map", m:1, t:"ระบบนี้มีอะไรบ้าง", d:["งานหลักวนทุกเดือน: รับเงิน เทียบธนาคาร ตรวจใบเสร็จ ให้สมาชิกเห็น ปิดเดือน", "หน้า «งานวันนี้» บอกว่าทำถึงขั้นไหน ไม่ต้องจำเมนู"], g:65, q:"ไม่รู้จะเริ่มตรงไหน ให้เปิดหน้าใด", a:["งานวันนี้", "ระบบเก่า"], c:0},
@@ -19085,7 +19325,7 @@ const helperNo = t => !!ME && !(HP_TABS[ME.role] || [67]).includes(t);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {69:"drawNWGlance",68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {70:"drawNWMx",69:"drawNWGlance",68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
@@ -19121,13 +19361,13 @@ $("bwTog").onchange = e => { document.body.classList.toggle("bw", e.target.check
   mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle("navopen"); }; document.body.appendChild(mb);
   document.addEventListener("click", e => { if(document.body.classList.contains("navopen") && !nv.contains(e.target)) document.body.classList.remove("navopen"); });
   const dock = document.createElement("div"); dock.id = "dock"; dock.className = "noprint";
-  dock.innerHTML = [[65, "🏠", "วันนี้"], [69, "📊", "ภาพรวม"], [24, "📒", "รับชำระ"], [44, "💰", "เงินกู้"], [60, "🎛️", "ควบคุม"], [0, "☰", "เมนู"]]
-    .map(([t, ic, nm]) => `<button type="button" data-d="${t}"><span>${ic}</span>${nm}</button>`).join("");
+  dock.innerHTML = [["home", "🏠", "หน้าแรก"], ["pay", "💵", "รับเงิน"], ["mem", "👥", "สมาชิก"], ["ok", "✅", "อนุมัติ"], ["menu", "☰", "เมนู"]]
+    .map(([v, ic, nm]) => `<button type="button" data-m="${v}"><span>${ic}</span>${nm}</button>`).join("");
   document.body.appendChild(dock);
-  const mark = () => dock.querySelectorAll("button").forEach(b => b.classList.toggle("on", +b.dataset.d === tab));
-  dock.onclick = e => { const b = e.target.closest("button"); if(!b) return; e.stopPropagation();
-    if(+b.dataset.d){ goTab(+b.dataset.d); window.scrollTo(0, 0); } else document.body.classList.toggle("navopen"); };
-  document.addEventListener("click", () => setTimeout(mark, 0)); mark();
+  dock.onclick = e => { const b = e.target.closest("button"); if(!b) return; e.stopPropagation(); if(b.dataset.m) mxGo(b.dataset.m); else if(+b.dataset.d){ goTab(+b.dataset.d); window.scrollTo(0, 0); } };
+  document.addEventListener("click", () => setTimeout(mxMark, 0)); mxFs(mxFsGet()); $("tab65").classList.toggle("on", tab === 65); $("tab70").classList.toggle("on", tab === 70); mxMark();
+  $("mxback").onclick = () => { goTab(70); window.scrollTo(0, 0); };
+  if(APP){ history.pushState({k:1}, ""); window.addEventListener("popstate", () => { if(mxBack()) history.pushState({k:1}, ""); else history.back(); }); }          // ปุ่มย้อนกลับของมือถือไม่ปิดแอปทันที
   if(!inGAS && REMOTE){ const box = document.querySelector(".tools .pe-more>div");
     if(box){ const x = document.createElement("button"); x.className = "ghost sm"; x.textContent = "ตัดการเชื่อมต่อเครื่องนี้";
       x.onclick = () => { if(confirm("เลิกต่อเครื่องนี้กับข้อมูลจริง? (ต้องใส่รหัสใหม่เมื่อใช้อีก)")){ localStorage.removeItem(REMOTE_KEY); localStorage.removeItem(TOK_KEY); location.reload(); } };
