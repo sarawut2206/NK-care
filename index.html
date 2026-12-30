@@ -584,6 +584,8 @@ nav .oldnav[hidden]{display:none!important}
 tr.hrow td{color:var(--soft);background:#FAFBFD}
 tr.prow td{color:var(--soft);font-style:italic}
 tr.prow.late td{background:#FFFBEF}
+tr.prow.due td{background:#F3F8FF;color:inherit;font-style:normal}tr.prow.due .ce{opacity:1}tr.prow.due .ce::placeholder{color:var(--ink,#14233F);opacity:1;font-style:normal}
+#reg_tbl td.ract,#reg_tbl th.ract{position:sticky;right:0;background:#fff;box-shadow:-6px 0 8px -6px rgba(11,42,102,.25)}#reg_tbl td.ract.pend{background:#F3F8FF}#reg_tbl th.ract{z-index:3;background:inherit}
 tr.grow td{color:var(--soft);background:#FAFBFD}
 tr.prow:hover td,tr.grow:hover td{background:var(--faint)}
 tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-bottom:1.5px solid var(--brand2)}
@@ -1229,7 +1231,7 @@ select.ncg.miss{border-color:#C0202E;background:#FFF6F6}
 table.ctb{width:100%;table-layout:auto}table.ctb th,table.ctb td{white-space:normal;vertical-align:middle}
 tr.gr-over td{background:#FFF8F8}
 .rc-grid{display:grid;grid-template-columns:minmax(380px,5fr) 6fr;gap:12px;align-items:start;margin:0 0 12px}
-.rc-pv{position:sticky;top:64px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(11,44,107,.08)}
+.rc-pv{scroll-margin-top:72px;position:sticky;top:64px;background:#fff;border:1px solid var(--rule);border-radius:14px;padding:12px;box-shadow:0 1px 4px rgba(11,44,107,.08)}
 .rc-pvb{overflow:auto;max-height:calc(100vh - 170px);background:#F4F6FA;border-radius:8px;padding:8px}
 .rc-cta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed #C9DAF8;padding-top:10px;margin-top:6px}
 .rc-cta .cta{padding:11px 22px;font-size:15.5px}
@@ -3358,7 +3360,10 @@ function nwTimeline(a, project){
   const rs = NW.rowsA(a), fr = NW.futA(a), byP = {}, fut = {}; rs.forEach(r => byP[r.p] = r); fr.forEach(r => fut[r.p] = r);
   const pl = nwPlan(a, true), ss = nwStarts(a), hzN = pNum(ss[ss.length - 1]) + nwHz(a) - 1;
   const a0 = pNum(P_ANCHOR), lastN = rs.length ? Math.max(a0 - 1, pNum(rs[rs.length - 1].p)) : a0 - 1, lastF = fr.length ? pNum(fr[fr.length - 1].p) : 0;
-  const out = []; let debt = a.debt0, shares = a.share0, stop = false, payoff = null, over = null;
+  const out = []; let debt = a.debt0, shares = a.share0, stop = false, payoff = null, over = null, sched = null;
+  // งวดในตารางสัญญา: ใช้เมื่อหนี้คงเหลือและยอดงวดละตรงกับสัญญาเท่านั้น (ดอกเบี้ย/เงินต้น/หุ้นเพิ่ม จะได้ตรงตาราง)
+  const schedAt = n => { if(sched === null){ const src = a.x && a.prod !== "free" ? nwSchedSrc(a.x, a.prod) : null; sched = src ? schedule({prod:NLP[a.prod], mode:src.mode || "calc", amt:src.amt, terms:src.terms, inst:src.inst, shareM:src.shareM, exFix:0}).rows : []; }
+    const r = sched[n - pNum(ss[ss.length - 1])]; return r && Math.abs(r.int - r2(debt * RATE)) < 0.05 && Math.abs(r.int + r.pri + r.sh - pl.m) < 0.5 ? r : null; };
   for(let n = a0; n <= Math.max(project ? hzN : 0, lastN, lastF); n++){
     const p = pFrom(n), r = byP[p], sv = nwSvAt(a, p);
     if(r){ debt = nwStep(debt, r); shares = r2(shares + nwShN(r)); out.push({p, r, debt, shares}); continue; }
@@ -3370,11 +3375,11 @@ function nwTimeline(a, project){
     if(stop || n > hzN) continue;
     if(debt > 0.005){
       if(!pl.m){ stop = true; out.push({p, warn:"ยังไม่มียอดงวดละ — ใส่ที่ «แก้ยอดยกมา» ท้ายหน้า", debt, shares}); continue; }
-      const int = r2(debt * RATE); let pri = r2(pl.m - int - pl.sh - pl.shx), m = r2(pl.m + sv);        // สะสมเพิ่มจ่ายเพิ่มจากงวดละตามสัญญา
+      const int = r2(debt * RATE), k = schedAt(n), psh = k ? k.base : pl.sh, pshx = k ? k.extra || 0 : pl.shx; let pri = k ? k.pri : r2(pl.m - int - psh - pshx), m = r2(pl.m + sv);        // สะสมเพิ่มจ่ายเพิ่มจากงวดละตามสัญญา
       if(pri <= 0){ stop = true; out.push({p, warn:"ยอดงวดละไม่พอจ่ายดอกเบี้ย + หุ้น — เพิ่มยอดงวดละ", debt, shares}); continue; }
-      if(pri >= debt - 0.005){ pri = debt; m = r2(int + pri + pl.sh + pl.shx + sv); }
-      debt = r2(debt - pri); shares = r2(shares + pl.sh + pl.shx + sv);
-      out.push({p, proj:{m, int, pri, sh:pl.sh, shx:pl.shx, sv:sv, bal:debt}, debt, shares});
+      if(pri >= debt - 0.005){ pri = debt; m = r2(int + pri + psh + pshx + sv); }
+      debt = r2(debt - pri); shares = r2(shares + psh + pshx + sv);
+      out.push({p, proj:{m, int, pri, sh:psh, shx:pshx, sv:sv, bal:debt}, debt, shares});
       if(debt <= 0.005){ stop = true; payoff = p; }
     } else if((pl.sh || pl.shx || sv) && !nwDepStop(a.no, p)){                             // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
       const psh = a.prod === "free" && a.x && a.x.acc && a.x.acc.free && a.x.acc.free.shH ? nwShMAt(a, p) : pl.sh;
@@ -3611,6 +3616,18 @@ function bindNwImport(){
   f.onchange = async e => { const file = e.target.files[0]; e.target.value = ""; if(file) nwImport(file.name, await file.text()); };
 }
 
+/* เปิดใบเสร็จของสมาชิกคนนั้น เดือนนั้น และจำไว้ให้กดกลับทะเบียนได้ */
+function nwGoRc(no, p){
+  S.rcBack = {t:tab, no}; S.rcm = p; S.rcv = no; S.rcf = "all"; S.rcq = ""; goTab(24);
+  const v = document.querySelector("#tab24 .rc-pv"); if(v) v.scrollIntoView({block:"start"});
+}
+/* หลังกดรับแล้ว: เดือนนั้นรับครบทุกสินเชื่อ → ไปใบเสร็จ · ยังมีรายการอื่นค้าง → อยู่หน้าเดิมและบอกว่าเหลืออะไร (ใบเสร็จรวมใบเดียว) */
+function nwAfterRec(x, a, p){
+  const left = nwStExp(x, p).items.filter(q => q.k !== a.prod && q.m > 0.005 && (q.act === "confirm" || q.act === "fill" || (q.act === "back" && !(q.o && q.o.part))));
+  if(left.length) toast("รับแล้ว ✓ — ยังเหลือ " + left.map(q => NW_ACCN[q.k]).join(", ") + " กดรับแล้วให้ครบ จะไปที่ใบเสร็จ");
+  else { toast("รับแล้ว ✓ — เปิดใบเสร็จ"); nwGoRc(x.no, p); }
+}
+document.addEventListener("click", e => { if(e.isTrusted && e.target.closest && e.target.closest("nav b[data-t]")) S.rcBack = null; }, true);
 /* ตารางของบัญชีย่อยหนึ่งบัญชี (สามัญ / ดูแลกัน / ฝากหุ้น) — ยกมา + ที่บันทึก + คาดการณ์ */
 function nwRegisterTable(a, editable, cvKey, cvSet){
   const loan = a.prod !== "free", E = editable;
@@ -3644,21 +3661,21 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
       <td class="l">${r.refi ? (() => { const over = num(r.loan) < r.refi.N - 0.005; return `<span class="pill grn" style="font-size:10px" title="${over ? "กู้ทับ — หักหนี้เดิมแล้ว" : "กู้ใหม่ ไม่มีหนี้เดิม"} · ยอดสัญญา ${B(r.refi.N)} เริ่มงวดที่ 1 ${thPer(r.refi.start)}">${over ? "กู้ทับ" : "กู้ใหม่"}</span> `; })() : ""}${E ? `<input class="ce cen" type="text" data-ce="${r.p}|note" value="${esc(r.note||"")}" placeholder="หมายเหตุ">` : esc(r.note||"")}${r.relief?" (ผ่อนผัน)":""}${r.src==="plan"?(E?' <span class="pill" style="font-size:10px" title="เติมจากตารางผ่อน — แก้ตัวเลขแล้วป้ายนี้หายไป">ตามตารางผ่อน</span>':" (ตามตารางผ่อน)"):""}${ok||E?"":" (ยอดแยกไม่ตรง)"}</td>
       ${E?`<td style="text-align:center;white-space:nowrap">${ok?(fut?'<span class="pill" style="font-size:10px" title="ยอดคาดการณ์ — ยอดแยกลงตัวแล้ว แต่ยังไม่ได้ยืนยันว่ารับเงินจริง (ถึงงวดแล้วกด «✓ รับแล้ว» เอง)">รอยืนยัน</span>':'<span class="pill grn" title="ดอกเบี้ย + เงินต้น + หุ้น = ยอดชำระ">✓</span>')
         :`<span class="pill red" title="ยอดแยกไม่เท่ายอดชำระ">ต่าง ${B(+(num(r.m) - num(r.int) - num(r.pri) - nwSh(r)).toFixed(2))}</span>${has(r.m) ? ` <button class="ghost sm" data-cesplit="${esc(r.p)}" title="แยกยอดชำระเป็น ดอกเบี้ย / หุ้น / เงินต้น ให้ (ช่องที่พิมพ์ไว้แล้วคงเดิม)">แยก</button>` : ""}`}</td>
-        <td style="white-space:nowrap">${fut && reach ? `<button class="ghost sm" data-ceok="${esc(r.p)}" title="ยืนยันว่ารับเงินงวดนี้แล้วตามตัวเลขในแถว">✓ รับแล้ว</button> ` : ""}<button class="del" data-nd="${esc(r.p)}" title="ลบ">×</button></td>`:""}</tr>`; }
+        <td class="ract${fut && reach ? " pend" : ""}" style="white-space:nowrap">${fut && reach ? `<button class="ghost sm" data-ceok="${esc(r.p)}" title="ยืนยันว่ารับเงินงวดนี้แล้วตามตัวเลขในแถว">✓ รับแล้ว</button> ` : !fut && (num(r.m) > 0.005 || nwRowTot(r) > 0.005) ? `<button class="ghost sm" data-gorc="${esc(r.p)}" title="เปิดใบเสร็จของเดือนนี้">🧾 ใบเสร็จ</button> ` : ""}<button class="del" data-nd="${esc(r.p)}" title="ลบ">×</button></td>`:""}</tr>`; }
     const past = pNum(o.p) <= curN, lbl = `<td class="l"><b>${nwNoLbl(a, o.p)}</b> · ${thPer(o.p)}${cvBtn(o.p)}</td>`;
     if(o.warn) return `<tr class="prow"><td class="l"><b>${nwNoLbl(a, o.p)}</b> · ${thPer(o.p)}</td><td colspan="${cols-1}" class="l" style="color:var(--danger)">⚠ ${o.warn}</td></tr>`;
-    const q = o.proj || {}, pill = o.gap ? `<span class="pill amb" style="font-size:10px">ยังไม่บันทึก</span>` : `<span class="pill${past?" amb":""}" style="font-size:10px">${past?"ยังไม่บันทึก":"คาดการณ์"}</span>`;
+    const q = o.proj || {}, due = E && past && !o.gap && !!o.proj, pill = due ? "" : o.gap ? `<span class="pill amb" style="font-size:10px">ยังไม่บันทึก</span>` : `<span class="pill${past?" amb":""}" style="font-size:10px">${past?"ยังไม่บันทึก":"คาดการณ์"}</span>`;
     const inp = (k, ph) => nc(o.p, k, "", ph);                    // ช่องว่าง: ตัวเลขจางๆ ในช่อง = ยอดคาดการณ์ (ยังไม่บันทึก)
-    return `<tr class="${o.gap ? "grow" : "prow" + (past ? " late" : "")}" ${E ? `data-np="${esc(o.p)}" style="cursor:pointer" title="พิมพ์ตัวเลขในช่องได้เลย หรือกด ⚡ ใส่ตามคาดการณ์ทั้งแถว"` : ""}>${lbl}
+    return `<tr class="${o.gap ? "grow" : "prow" + (due ? " due" : past ? " late" : "")}" ${E ? `data-np="${esc(o.p)}" style="cursor:pointer" title="พิมพ์ตัวเลขในช่องได้เลย รับเงินแล้วกด ✓ รับแล้ว"` : ""}>${due ? lbl.replace("</td>", ' <span class="pill amb" style="font-size:10px">รอยืนยันรับเงิน</span></td>') : lbl}
       <td class="l">${E ? `<input class="ce ced" type="date" data-ce="${o.p}|d" value="">` : pill}${E ? `<div>${pill}</div>` : ""}</td>
       ${loan ? (hasT ? `<td class="${cl}" style="color:#9AA6BC;font-style:italic">${q.m ? B(r2(num(q.m) - num(q.sv))) : ""}</td>` : inp("m", q.m)) + inp("int", q.int) + inp("pri", q.pri) : ""}
       ${inp("sh", q.sh) + inp("shx", q.shx) + inp("sv", q.sv)}${hasT ? (loan ? inp("m", q.m).replace("<td ", "<td data-tot ") : `<td data-tot class="${cl}" style="color:#9AA6BC;font-style:italic">${q.m ? B(q.m) : ""}</td>`) : ""}${hasCv ? "<td></td>" : ""}
       ${loan ? `<td class="${cl}">${o.gap ? "" : B(o.debt)}</td>` : ""}
       <td class="${cl}">${o.gap ? "" : B(o.shares)}</td><td class="l">${o.p===T.payoff?'<b style="color:var(--green)">งวดสุดท้าย — หนี้หมด</b>':""}</td>
-      ${E ? `<td></td><td style="text-align:center">${o.proj ? `<button class="ghost sm" data-cefill="${esc(o.p)}" title="ใส่ยอดตามคาดการณ์ทั้งแถว (แก้ได้ภายหลัง)">⚡</button>` : ""}</td>` : ""}</tr>`; };
+      ${E ? (due ? `<td style="text-align:center"><span class="pill" style="font-size:10px">รอยืนยัน</span></td><td class="ract pend" style="white-space:nowrap"><button class="ghost sm" data-cerec="${esc(o.p)}" title="ยืนยันว่ารับเงินงวดนี้แล้วตามตัวเลขในแถว">✓ รับแล้ว</button></td>` : `<td></td><td class="ract" style="text-align:center">${o.proj ? `<button class="ghost sm" data-cefill="${esc(o.p)}" title="ใส่ยอดตามคาดการณ์ทั้งแถว (แก้ได้ภายหลัง)">⚡</button>` : ""}</td>`) : ""}</tr>`; };
   return `<table class="${E?"":"kt"}"><thead><tr><th class="l">งวด</th><th class="l">วันที่รับ</th>
       ${loan ? `<th${hasT ? ' title="งวดละตามสัญญา ไม่รวมสมัครใจ"' : ""}>${hasT ? "งวดละ" : "ชำระรวม"}</th><th>ดอกเบี้ย</th><th>เงินต้น</th>` : ""}<th>หุ้นประจำ</th><th>หุ้นเพิ่ม</th><th title="ฝากสะสมเพิ่มเองตามความสมัครใจ นับรวมในทุนเรือนหุ้นสะสม">${hasT ? "สมัครใจ" : "สะสมเพิ่ม"}</th>${hasT ? '<th data-tot title="ยอดที่สมาชิกโอนจริง">รวมสมัครใจแล้ว</th>' : ""}${hasCv ? '<th title="ส่วนที่ขาด ชำระโดยหักจากทุนเรือนหุ้น">หักจากหุ้น</th>' : ""}
-      ${loan ? "<th>หนี้คงเหลือ</th>" : ""}<th>หุ้นสะสม</th><th class="l">หมายเหตุ</th>${E?'<th>ตรวจ</th><th></th>':""}</tr></thead><tbody>
+      ${loan ? "<th>หนี้คงเหลือ</th>" : ""}<th>หุ้นสะสม</th><th class="l">หมายเหตุ</th>${E?'<th>ตรวจ</th><th class="ract"></th>':""}</tr></thead><tbody>
     <tr class="orow"><td class="l" colspan="2"><b>ยกมา ณ 31 ธ.ค.68</b></td>
       ${loan ? '<td></td><td></td><td></td>' : ""}<td></td><td></td><td></td>${hasT ? "<td data-tot></td>" : ""}${hasCv ? "<td></td>" : ""}${loan ? `<td class="${cl}"><b>${B(a.debt0)}</b></td>` : ""}
       <td class="${cl}"><b>${B(a.share0)}</b></td><td></td>${tail}</tr>
@@ -3666,7 +3683,7 @@ function nwRegisterTable(a, editable, cvKey, cvSet){
     ${T.over ? `<tr><td colspan="${cols}" class="l" style="color:var(--danger)">⚠ ครบงวดที่ ${T.over.hz} แล้วยังเหลือหนี้ ${B(T.over.rem)} —
       ถ้าต้องการให้หมดภายในงวดที่ ${T.over.hz} ต้องส่งงวดละประมาณ <b>${B(T.over.need)}</b> (รวมหุ้น)</td></tr>` : ""}
     ${!T.rows.length ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">ยังไม่ได้บันทึกตั้งแต่ ม.ค.69</td></tr>` : ""}
-    ${T.rows.some(o => o.fut && pNum(o.p) <= curN) ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">แถวสีฟ้า «รอยืนยันรับเงิน» = ถึงงวดแล้วแต่ยังไม่ได้ยืนยัน — <b>ยังไม่นับในยอดหนี้/หุ้นปัจจุบันและใบสรุป</b> · รับเงินจริงแล้วให้กด «✓ รับแล้ว» รายแถว หรือ «บันทึกการชำระทุกคน» ที่ด้านบนของหน้าทะเบียน</td></tr>` : ""}
+    ${T.rows.some(o => (o.fut || (E && o.proj && !o.gap)) && pNum(o.p) <= curN) ? `<tr><td colspan="${cols}" class="hint" style="text-align:left">แถวสีฟ้า «รอยืนยันรับเงิน» = ถึงงวดแล้วแต่ยังไม่ได้ยืนยัน — <b>ยังไม่นับในยอดหนี้/หุ้นปัจจุบันและใบสรุป</b> · รับเงินจริงแล้วให้กด «✓ รับแล้ว» รายแถว (แถวที่รับแล้วจะมีปุ่ม «🧾 ใบเสร็จ») หรือ «บันทึกการชำระทุกคน» ที่ด้านบนของหน้าทะเบียน</td></tr>` : ""}
   </tbody></table>`;
 }
 
@@ -3889,7 +3906,7 @@ function nwRsBind(x, kind, prod){
 }
 function nwAcctView(x, kind, prod){
   const a = nwAcct(x, prod), stA = nwStateA(a), nf = nfFor(a), v = nf.vals, loanF = prod !== "free";
-  if(!S.rcv) S.rcv = {cvk:""};
+  if(!S.cvaLg) S.cvaLg = {cvk:""};
   const cvCur = pNum(nwCurP()), cvSet = new Set(loanF ? nwUnpaid(x, prod, pFrom(nwDue(pFrom(cvCur)) ? cvCur : cvCur - 1)).map(w => w.p) : []), cvO = loanF ? {x, a, pk:NLP[prod]} : null;      // งวดที่ถึงกำหนดแล้วและยังไม่มีเงินเข้า
   const inp = (k, lbl, sty) => `<div${sty?` style="${sty}"`:""}><label>${lbl}</label><input type="number" step="0.01" min="0" data-nf="${k}" value="${has(v[k])?v[k]:""}"></div>`;
   const opts = (()=>{ const o = []; for(let n = Math.max(pNum(nwCurP()) + 3, pNum(nf.p)); n >= pNum(P_ANCHOR); n--){ const p = pFrom(n);
@@ -3986,7 +4003,7 @@ function nwAcctView(x, kind, prod){
     <div class="tbl" id="reg_tbl" style="max-height:max(440px,70vh)">${nwRegisterTable(a, true, x.no + "|" + a.prod, cvSet)}</div>
     ${nwCvaUndoBtn()}
     ${nwPenHTML(x, a)}
-    ${cvO && S.rcv.cvk === x.no + "|" + a.prod ? nwCvaHTML(cvO, S.rcv) : ""}
+    ${cvO && S.cvaLg.cvk === x.no + "|" + a.prod ? nwCvaHTML(cvO, S.cvaLg) : ""}
     <div class="bar" style="margin-top:6px;flex-wrap:wrap">
       <label class="rlf"><input type="checkbox" id="np_on" ${S.nproj !== false ? "checked" : ""}> แสดงตารางคาดการณ์ถึงงวดที่ ${T0.hz}</label>
       <button class="ghost sm" id="np_more" title="ขยายตารางคาดการณ์ออกไปอีก 12 งวด">+ เพิ่มอีก 12 งวด</button>
@@ -4890,11 +4907,14 @@ function drawNW(kind){
   el.querySelectorAll("[data-ce]").forEach(i => i.addEventListener("change", () => {
     const [pp, kk] = i.dataset.ce.split("|"); ceApply(x, a, pp, kk, i.value); save();
     setTimeout(() => { const act = document.activeElement; redrawKeep(act && act.dataset && act.dataset.ce); }, 0); }));
-  if(a.prod !== "free") nwCvaBind({[x.no + "|" + a.prod]:{x, a, pk:NLP[a.prod]}}, S.rcv || (S.rcv = {cvk:""}), () => redrawKeep());
+  if(a.prod !== "free") nwCvaBind({[x.no + "|" + a.prod]:{x, a, pk:NLP[a.prod]}}, S.cvaLg || (S.cvaLg = {cvk:""}), () => redrawKeep());
   el.querySelectorAll("[data-nfall]").forEach(b => b.onclick = ev => { ev.stopPropagation(); S.nshowFut = S.nshowFut === b.dataset.nfall ? "" : b.dataset.nfall; redrawKeep(); });
   if($("due_all")) $("due_all").onclick = () => { const n = nwDueAll(x, a); save(); redrawKeep(); toast("บันทึกตามคาดการณ์แล้ว " + n + " งวด — แก้ตัวเลขรายงวดได้ในตาราง"); };
   el.querySelectorAll("[data-ceok]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const r = NW.row(x.no, b.dataset.ceok, a.prod);
-    if(r){ delete r.exp; if(!r.d) r.d = nwDate5(r.p); r.ts = Date.now(); } save(); redrawKeep(); toast("ยืนยันรับเงินแล้ว — นับเข้ายอดปัจจุบันแล้ว"); });
+    if(r){ delete r.exp; if(!r.d) r.d = nwDate5(r.p); r.ts = Date.now(); } save(); redrawKeep(); nwAfterRec(x, a, b.dataset.ceok); });
+  el.querySelectorAll("[data-cerec]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const p = b.dataset.cerec; ceFill(x, a, p);
+    const r = NW.row(x.no, p, a.prod); if(!r) return; delete r.exp; if(!r.d) r.d = nwDate5(p); r.ts = Date.now(); save(); redrawKeep(); nwAfterRec(x, a, p); });
+  el.querySelectorAll("[data-gorc]").forEach(b => b.onclick = ev => { ev.stopPropagation(); nwGoRc(x.no, b.dataset.gorc); });
   el.querySelectorAll("[data-cefill]").forEach(b => b.onclick = ev => { ev.stopPropagation(); ceFill(x, a, b.dataset.cefill); save(); redrawKeep(); toast("ใส่ตามคาดการณ์แล้ว — แก้ตัวเลขในช่องได้"); });
   el.querySelectorAll("[data-cesplit]").forEach(b => b.onclick = ev => { ev.stopPropagation(); const w = ceSplit(x, a, b.dataset.cesplit); save(); redrawKeep(); if(w) toast(w); });
   el.querySelectorAll("[data-np]").forEach(tr=>tr.onclick = (ev) => {
@@ -11081,12 +11101,13 @@ function drawNWRc(){
         <td class="amt hint">${c.loan ? B(c.debt) : ""}</td></tr>`).join("") || '<tr><td colspan="4" class="hint" style="text-align:left">ไม่พบ</td></tr>'}
       </tbody></table></div></div>
     ${cur ? `<div class="rc-pv"><div class="bar" style="margin:0 0 8px;flex-wrap:wrap"><span class="eyebrow" style="margin:0">👁 ตัวอย่าง · ${esc(cur.no)} ${esc(cur.name)}</span>
-      <span style="margin-left:auto;display:flex;gap:6px"><button class="sm" id="rc_p1">🖨 พิมพ์ใบนี้</button><button class="ghost sm" id="rc_p1w" title="บันทึกใบเสร็จใบนี้เป็นไฟล์ Word (.docx)">Word</button><button class="ghost sm" id="rc_p1i" title="บันทึกใบเสร็จใบนี้เป็นรูป PNG">รูป</button></span></div><div class="rc-pvb">${nwRcDoc(cur, p)}</div></div>` : '<div class="rc-pv hint">กดเลือกชื่อทางซ้ายเพื่อดูตัวอย่างใบเสร็จ</div>'}
+      <span style="margin-left:auto;display:flex;gap:6px">${S.rcBack && S.rcBack.no === cur.no ? `<button class="ghost sm" id="rc_back">‹ กลับทะเบียน</button>` : ""}<button class="sm" id="rc_p1">🖨 พิมพ์ใบนี้</button><button class="ghost sm" id="rc_p1w" title="บันทึกใบเสร็จใบนี้เป็นไฟล์ Word (.docx)">Word</button><button class="ghost sm" id="rc_p1i" title="บันทึกใบเสร็จใบนี้เป็นรูป PNG">รูป</button></span></div><div class="rc-pvb">${nwRcDoc(cur, p)}</div></div>` : '<div class="rc-pv hint">กดเลือกชื่อทางซ้ายเพื่อดูตัวอย่างใบเสร็จ</div>'}
   </div>
     ${withR.length ? `<details class="card rc-reg" style="overflow-x:auto"><summary class="eyebrow" style="cursor:pointer;margin:0">ตัวอย่างทะเบียนคุมใบเสร็จ ${nwPFull(p)}</summary>${nwRgDoc(p)}</details>` : ""}
   </div>
   <div class="nwdoc" id="nwdoc"></div>`;
   const redo = () => drawNWRc(), shift = d => { const n = pNum(p) + d; if(n >= pNum(P_ANCHOR) && n <= hiN){ S.rcm = pFrom(n); redo(); } };
+  if($("rc_back")) $("rc_back").onclick = () => { const b = S.rcBack; S.rcBack = null; goTab(b.t); window.scrollTo(0, 0); };
   $("rc_m").onchange = e => { S.rcm = e.target.value; redo(); };
   $("rc_ap").onchange = e => { (S.nw.rcapv || (S.nw.rcapv = {}))[p] = +e.target.value; save(); redo(); toast("เลือกผู้อนุมัติใบเสร็จ " + nwPFull(p) + " แล้ว"); };
   $("rc_apr").onclick = () => { const ok = nwPtlCfg().rcOk.includes(p); const lpd = nwLastPaidP(); if(!ok && (!lpd || pNum(p) > pNum(lpd))){ alert(`${nwPFull(p)} ยังไม่มีเงินเข้าจริง — อนุมัติให้สมาชิกเห็นไม่ได้\n\nอนุมัติได้ถึงเดือน ${lpd ? nwPFull(lpd) : "—"} (เดือนที่มีการรับชำระที่ยืนยันแล้ว)`); return; } if(!ok && !confirm(`อนุมัติใบเสร็จ ${nwPFull(p)} ให้สมาชิกทุกคนเห็นในพอร์ทัล?`)) return; nwPtlSetRc(p, !ok); toast(ok ? "ถอนการอนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…" : "อนุมัติแล้ว กำลังแจ้งไปยังลิงก์สมาชิก…"); redo(); };
