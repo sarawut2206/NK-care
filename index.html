@@ -3318,6 +3318,7 @@ function nwPlan(a, withFut){
   let sh = +a.shM || 0, shx = has(a.shxM) ? +a.shxM : 0;
   if(!has(a.shxM) && L && (num(L.sh) || num(L.shx))){ sh = num(L.sh); shx = num(L.shx); }
   else if(!sh && L){ sh = num(L.sh); }
+  if(a.prod === "free" && a.x && a.x.acc && a.x.acc.free && a.x.acc.free.shH) sh = +a.shM || 0;      // เคยเปลี่ยนยอดฝากประจำ = ใช้ยอดที่ตั้งล่าสุด
   if(a.prod === "free" && L && !(+a.shM) && (num(L.xfAmt) || sh < 0)) sh = Math.max(0, r2(sh - num(L.xfAmt)));      // หุ้นที่โอนเข้า/ออกครั้งเดียว ไม่ใช่ยอดฝากประจำเดือน
   return {m: (withFut && L && num(L.m)) ? r2(num(L.m) - num(L.sv)) : (+a.inst || (L ? r2(num(L.m) - num(L.sv)) : 0)), sh, shx, sv: +a.svM || 0};      // ยอดแถวรวมสะสมเพิ่มสมัครใจไว้แล้ว — งวดละตามสัญญาต้องไม่รวมส่วนนั้น
 }
@@ -3334,6 +3335,7 @@ function nwTimeline(a, project){
     const fx = fut[p];
     if(fx){ debt = nwStep(debt, fx); shares = r2(shares + nwShN(fx)); out.push({p, r:fx, fut:true, debt, shares}); continue; }       // ลงล่วงหน้าไว้แล้ว — ใช้เลขที่ลงไว้
     if(!project) continue;
+    if(a.prod === "free" && a.x && a.x.join && n < pNum(nwJoinP(a.x))) continue;          // ก่อนเป็นสมาชิก ไม่ต้องคาดการณ์
     if(n <= lastN){ out.push({p, gap:true, debt, shares}); continue; }               // ข้ามไปแล้ว ไม่ได้บันทึก — ไม่นับว่าจ่าย
     if(stop || n > hzN) continue;
     if(debt > 0.005){
@@ -3345,8 +3347,9 @@ function nwTimeline(a, project){
       out.push({p, proj:{m, int, pri, sh:pl.sh, shx:pl.shx, sv:sv, bal:debt}, debt, shares});
       if(debt <= 0.005){ stop = true; payoff = p; }
     } else if((pl.sh || pl.shx || sv) && !nwDepStop(a.no, p)){                             // ไม่มีหนี้ — หุ้นประจำต่อไปเรื่อยๆ
-      shares = r2(shares + pl.sh + pl.shx + sv);
-      out.push({p, proj:{m:r2(pl.sh + pl.shx + sv), int:0, pri:0, sh:pl.sh, shx:pl.shx, sv:sv, bal:0}, debt:0, shares, saver:true});
+      const psh = a.prod === "free" && a.x && a.x.acc && a.x.acc.free && a.x.acc.free.shH ? nwShMAt(a, p) : pl.sh;
+      shares = r2(shares + psh + pl.shx + sv);
+      out.push({p, proj:{m:r2(psh + pl.shx + sv), int:0, pri:0, sh:psh, shx:pl.shx, sv:sv, bal:0}, debt:0, shares, saver:true});
     }
   }
   if(project && debt > 0.005 && !stop && Math.max(lastN, lastF) < hzN){
@@ -3873,9 +3876,9 @@ function nwAcctView(x, kind, prod){
   const rfIn = (k, lbl, val, step) => `<div><label>${lbl}</label><input type="number" step="${step||"0.01"}" min="0" data-rf="${k}" value="${has(val) ? val : ""}"></div>`;
   // ผู้ฝากหุ้น: ลงทุกเดือนในช่วงที่เลือกครั้งเดียว (ฝากปกติทุกเดือน)
   const rgHTML = !loanF ? (() => {
-    const cur = nwCurP(); let first = null; for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const q = pFrom(n); if(!NW.row(x.no, q, prod)){ first = q; break; } }
-    const g = (S.nrg && S.nrg.no === x.no) ? S.nrg : (S.nrg = {no:x.no, from:first || P_ANCHOR, to:cur, sh:a.shM || "", shx:has(a.shxM) && a.shxM ? a.shxM : "", sv:a.svM || "", over:false, def:true});
-    const mo = sel => { const o = []; for(let n = pNum(P_ANCHOR); n <= pNum(cur); n++){ const q = pFrom(n); o.push(`<option value="${q}" ${q === sel ? "selected" : ""}>${nwNoLbl(a, q)} · ${thPer(q)}</option>`); } return o.join(""); };
+    const cur = nwCurP(), jp = nwJoinP(x), fr = NW.rowsAll(a)[0], lo = Math.min(pNum(cur), Math.max(pNum(P_ANCHOR), jp ? Math.min(pNum(jp), fr ? pNum(fr.p) : pNum(jp)) : 0)); let first = null; for(let n = lo; n <= pNum(cur); n++){ const q = pFrom(n); if(!NW.row(x.no, q, prod)){ first = q; break; } }
+    const g = (S.nrg && S.nrg.no === x.no) ? S.nrg : (S.nrg = {no:x.no, from:first || pFrom(lo), to:cur, sh:(a.prod === "free" ? nwShMAt(a, cur) : a.shM) || "", shx:has(a.shxM) && a.shxM ? a.shxM : "", sv:a.svM || "", over:false, def:true});
+    const mo = sel => { const o = []; for(let n = lo; n <= pNum(cur); n++){ const q = pFrom(n); o.push(`<option value="${q}" ${q === sel ? "selected" : ""}>${nwNoLbl(a, q)} · ${thPer(q)}</option>`); } return o.join(""); };
     const num2 = (k, lbl) => `<div><label>${lbl}</label><input type="number" step="0.01" min="0" data-rg="${k}" value="${has(g[k]) && g[k] !== "" ? g[k] : ""}"></div>`;
     return `<details class="opn" id="rg_box" open style="margin:10px 0"><summary>📅 บันทึกเป็นช่วงเดือน — ฝากปกติทุกเดือน ลงครั้งเดียวทั้งช่วง</summary>
       <p class="hint" style="margin:6px 0">เลือกช่วงเดือนแล้วใส่ยอดฝากต่อเดือนครั้งเดียว ระบบลงให้ทุกเดือนในช่วง <b>วันที่รับ = วันที่ 5 ของแต่ละเดือน</b> · เดือนที่มีบันทึกอยู่แล้วจะข้ามให้ (ติ๊กเขียนทับได้) · แก้รายเดือนทีหลังได้ในตาราง</p>
@@ -3889,6 +3892,18 @@ function nwAcctView(x, kind, prod){
         <label class="rlf"><input type="checkbox" data-rg="def" ${g.def ? "checked" : ""}> จำเป็นยอดประจำของคนนี้ (ใช้ในตารางคาดการณ์)</label>
         <button id="rg_go" style="margin-left:auto">บันทึกทั้งช่วง</button></div>
       <div class="pfchk" id="rg_info" style="margin-top:6px">${rgInfo(x, a, g)}</div></details>`;
+  })() : "";
+  // ผู้ฝากหุ้น: เปลี่ยนยอดฝากประจำ ตั้งแต่เดือนที่เลือกเป็นต้นไป
+  const shcHTML = !loanF ? (() => {
+    const cur = nwCurP(), jp = nwJoinP(x), fr = NW.rowsAll(a)[0];
+    let lo = [jp, fr && fr.p].filter(Boolean).sort()[0] || P_ANCHOR; if(pNum(lo) < pNum(P_ANCHOR)) lo = P_ANCHOR;
+    const g = (S.shc && S.shc.no === x.no) ? S.shc : (S.shc = {no:x.no, v:"", from:jp && pNum(jp) > pNum(cur) ? jp : cur});
+    const mo = []; for(let n = pNum(lo); n <= pNum(cur) + 12; n++){ const q = pFrom(n); mo.push(`<option value="${q}" ${q === g.from ? "selected" : ""}>${thPer(q)}</option>`); }
+    return `<div id="shc_box" style="margin:0 0 12px;padding:10px 12px;border:1.5px solid var(--green);border-radius:12px">
+      <b>✏️ เปลี่ยนยอดฝากประจำ</b>
+      <div class="bar" style="margin:6px 0 0;flex-wrap:wrap;gap:8px;align-items:center"><span>เดือนละ</span><input type="number" step="0.01" min="0" data-shc="v" value="${esc(g.v)}" placeholder="${a.shM || 500}" style="width:120px">
+        <span>บาท ตั้งแต่</span><select data-shc="from" style="width:auto">${mo.join("")}</select><span>เป็นต้นไป</span><button id="shc_go" style="margin-left:auto">ใช้ยอดใหม่</button></div>
+      <div id="shc_info" style="margin-top:6px">${nwShInfo(x, g)}</div></div>`;
   })() : "";
   // ชำระโดยหักทุนเรือนหุ้นชดเชย (เฉพาะคนที่ต้องใช้)
   const cvHTML = loanF ? (() => {
@@ -3930,10 +3945,11 @@ function nwAcctView(x, kind, prod){
           : T0.over ? `<div class="stat" style="border-top-color:var(--red)"><div class="k">เกินงวดที่ ${T0.over.hz}</div><div class="v" style="font-size:18px;color:var(--red)">เหลือ ${B0(T0.over.rem)}</div><div class="hint">ต้องส่งงวดละ ≈ ${B(T0.over.need)}</div></div>` : ""}
         <div class="stat"><div class="k">ดอกเบี้ยที่ชำระ</div><div class="v">${B(stA.int)}</div><div class="hint">ตั้งแต่ ม.ค.69</div></div>` : ""}
       <div class="stat"><div class="k">หุ้นสะสม (${NW_ACCS[prod]})</div><div class="v">${B(stA.shares)}</div><div class="hint">ยกมา ${B(a.share0)}</div></div>
-      ${!loanF ? `<div class="stat"><div class="k">หุ้นประจำเดือนละ</div><div class="v">${a.shM?B(a.shM):"—"}</div></div>` : ""}
+      ${!loanF ? `<div class="stat"><div class="k">หุ้นประจำเดือนละ</div><div class="v">${nwShMAt(a, nwCurP())?B(nwShMAt(a, nwCurP())):"—"}</div></div>` : ""}
       <div class="stat"><div class="k">บันทึกล่าสุด</div><div class="v" style="font-size:18px">${stA.last?thPer(stA.last):"ยังไม่มี"}</div></div>
     </div>
     ${startBar}
+    ${shcHTML}
     ${loanF ? `<details class="opn" id="ni_box" ${(S.nimp && S.nimp.no===x.no) || S.nimpOpen ? "open" : ""} style="margin-bottom:12px">
       <summary>📷 นำเข้าตารางผ่อน — เติมงวดที่ยังว่างจนถึงงวดปัจจุบัน</summary>${niHTML(x)}</details>` : ""}
     ${(() => { const d = nwDueList(a), n = d.fill.length + d.ok.length; return n ? `<div class="bar" style="margin:0 0 8px"><button class="cta" id="due_all">⚡ ใส่ตามคาดการณ์ทุกงวดที่ถึงแล้ว (${n} งวด)</button><span class="hint">กดครั้งเดียว บันทึกทุกงวดที่ถึงกำหนดตามยอดคาดการณ์ · แก้ตัวเลขรายงวดได้ภายหลัง · ไม่รวมงวดที่ข้ามไป</span></div>` : ""; })()}
@@ -4632,7 +4648,7 @@ function drawNW(kind){
         ${list.map(a=>`<button class="pl ${a.x.no===S.nsel[kind]?"on":""}" data-ns="${esc(a.x.no)}">
           <i class="ava" data-ph="${esc(a.x.no)}">👤</i><span class="no">${esc(a.x.no)}</span><b>${esc(a.x.name)}</b>
           <span class="amt">${B0(kind==="loan" ? a.st.debt : a.st.shares)}</span>
-          <span class="sub">${kind === "loan" ? `${a.st.lastPaid ? "จ่ายล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการชำระ"}${a.st.missed ? ` · <b style="color:var(--red)">ค้าง ${a.st.missed} งวด</b>` : ""}${a.st.wait.length ? ` · <b style="color:var(--brand2)">รอลงรับ ${a.st.wait.length}</b>` : ""}` : `${a.st.lastPaid ? "ฝากล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการฝาก"}${a.st.nAll ? ` · <b style="color:var(--red)">ยังไม่ฝาก ${a.st.nAll} งวด</b>` : ""}`}</span></button>`).join("")
+          <span class="sub">${kind === "loan" ? `${a.st.lastPaid ? "จ่ายล่าสุด " + thPer(a.st.lastPaid) : "ปีนี้ยังไม่มีการชำระ"}${a.st.missed ? ` · <b style="color:var(--red)">ค้าง ${a.st.missed} งวด</b>` : ""}${a.st.wait.length ? ` · <b style="color:var(--brand2)">รอลงรับ ${a.st.wait.length}</b>` : ""}` : `${a.st.lastPaid ? "ฝากล่าสุด " + thPer(a.st.lastPaid) : a.x.join && pNum(nwJoinP(a.x)) >= pNum(nwCurP()) ? "สมาชิกใหม่ · เริ่มฝาก " + thPer(nwJoinP(a.x)) : "ปีนี้ยังไม่มีการฝาก"}${a.st.nAll ? ` · <b style="color:var(--red)">ยังไม่ฝาก ${a.st.nAll} งวด</b>` : ""}`}</span></button>`).join("")
           || '<p class="hint" style="padding:10px 4px">ไม่พบ</p>'}
       </div>
       ${nwOutHTML()}
@@ -4770,6 +4786,14 @@ function drawNW(kind){
     }
   }
   nwPenBind(x, a, kind, el);
+  // ---- เปลี่ยนยอดฝากประจำ (ผู้ฝากหุ้น) ----
+  el.querySelectorAll("[data-shc]").forEach(i => i.addEventListener(i.tagName === "SELECT" ? "change" : "input", () => {
+    if(!S.shc) return; S.shc[i.dataset.shc] = i.value; const inf = $("shc_info"); if(inf) inf.innerHTML = nwShInfo(x, S.shc); }));
+  if($("shc_go")) $("shc_go").onclick = () => { const g = S.shc, v = r2(+(g && g.v) || 0);
+    if(!(v > 0)){ alert("ใส่ก่อนว่าจะฝากเดือนละกี่บาท"); return; }
+    const ch = nwShRows(x, g.from);
+    if(!confirm(`${x.name}: ฝากประจำเดือนละ ${B(v)} บาท ตั้งแต่ ${thPer(g.from)} เป็นต้นไป` + (ch.length ? `\nแก้เดือนที่ลงไว้แล้ว ${ch.length} เดือน (${ch.map(r => thPer(r.p)).join(", ")}) เป็นยอดใหม่ด้วย` : "") + "\n\nยืนยันหรือไม่?")) return;
+    nwShSet(x, g.from, v); S.nf = null; S.nrg = null; S.shc = null; save(); drawNW(kind); toast(`เปลี่ยนเป็นเดือนละ ${B(v)} บาท ตั้งแต่ ${thPer(g.from)} แล้ว`); };
   // ---- บันทึกเป็นช่วงเดือน (ผู้ฝากหุ้น) ----
   const rgState = () => (S.nrg && S.nrg.no === x.no) ? S.nrg : (S.nrg = {no:x.no});
   el.querySelectorAll("[data-rg]").forEach(i => i.addEventListener(i.tagName === "SELECT" || i.type === "checkbox" ? "change" : "input", () => {
@@ -4793,7 +4817,7 @@ function drawNW(kind){
     Object.assign(rf, {base, extra, inst: r2(pmt + base + extra)}); drawNW(kind); };
   if($("nf_split")) $("nf_split").onclick = () => { const w = nfSplit(a); if(w && !/^จ่ายเกิน/.test(w)){ alert(w); return; }
     drawNW(kind); if(w) $("nf_msg").textContent = w; };
-  if($("nf_norm")) $("nf_norm").onclick = () => { S.nf.vals.sh = +a.shM; if(+a.shxM) S.nf.vals.shx = +a.shxM; if(nwSvAt(a, S.nf.p)) S.nf.vals.sv = nwSvAt(a, S.nf.p); drawNW(kind); };
+  if($("nf_norm")) $("nf_norm").onclick = () => { S.nf.vals.sh = a.prod === "free" ? nwShMAt(a, S.nf.p) : +a.shM; if(+a.shxM) S.nf.vals.shx = +a.shxM; if(nwSvAt(a, S.nf.p)) S.nf.vals.sv = nwSvAt(a, S.nf.p); drawNW(kind); };
   $("nf_clear").onclick = () => { S.nf.vals = {}; S.nf.edit = false; S.nf.pfine = 0; drawNW(kind); };
   $("nf_save").onclick = () => {
     const v = S.nf.vals, isLoan = loanForm();
@@ -8979,8 +9003,26 @@ function nwFreeCover(x, p){
   }
   return res;
 }
+/* ผู้ฝากหุ้น: งวดแรกที่ต้องฝาก = งวดแรกที่ยังไม่ปิดรับ ณ วันสมัคร (สมัครหลังวันที่ 5 = เริ่มเดือนถัดไป) */
+const nwJoinP = x => { const p = x && x.join ? nwPOfDate(x.join) : ""; return p && x.join > nwWin(p).to ? pFrom(pNum(p) + 1) : p; };
+/* ยอดฝากประจำ ณ งวด p — A.shH = [{p: เดือนที่เริ่มยอดใหม่, old: ยอดก่อนหน้านั้น}] เรียงตาม p · เดือนหลังรายการสุดท้าย = shM */
+const nwShMAt = (a, p) => { const A = a.x && a.x.acc && a.x.acc[a.prod], h = A && A.shH && A.shH.find(q => pNum(p) < pNum(q.p)); return h ? +h.old || 0 : +a.shM || 0; };
+/* เดือนที่ลงไว้แล้วด้วยยอดประจำเดิม ตั้งแต่งวด p (ไม่แตะงวดที่ล็อก รายการโอนหุ้น และยอดที่ลงต่างจากยอดประจำ) */
+const nwShRows = (x, p) => { const a = nwAcct(x, "free"); return NW.rowsAll(a).filter(r => pNum(r.p) >= pNum(p) && !nwLockedP(r.p) && num(r.sh) > 0 && !num(r.cv) && !num(r.xfAmt) && Math.abs(num(r.sh) - nwShMAt(a, r.p)) < 0.005); };
+function nwShSet(x, p, v){
+  const a = nwAcct(x, "free"), old = nwShMAt(a, pFrom(pNum(p) - 1)), rows = nwShRows(x, p).map(r => ({p:r.p, m:r2(v + num(r.shx) + num(r.sv))}));
+  const A = nwAccRef(x, "free"); A.shH = (A.shH || []).filter(q => pNum(q.p) < pNum(p)).concat([{p, old}]); A.shM = v;
+  rows.forEach(r => NW.set(x.no, r.p, "free", {sh:v, m:r.m}));
+  return rows.length;
+}
+function nwShInfo(x, g){
+  const a = nwAcct(x, "free"), v = r2(+g.v || 0), old = nwShMAt(a, g.from);
+  if(!(v > 0)) return `<span class="hint">ตอนนี้ ${thPer(g.from)} ตั้งไว้เดือนละ ${old ? B(old) : "—"} บาท</span>`;
+  const ch = nwShRows(x, g.from);
+  return `<span class="pill grn">เดือนละ ${B(old)} → <b>${B(v)}</b> บาท ตั้งแต่ ${thPer(g.from)} เป็นต้นไป</span>` + (ch.length ? ` <span class="hint">แก้เดือนที่ลงไว้แล้วให้ด้วย ${ch.length} เดือน (${ch.map(r => thPer(r.p)).join(", ")})</span>` : "");
+}
 function nwUnpaid(x, k, toP){
-  const a = nwAcct(x, k), pl = nwPlan(a, true), byP = {}, out = [], joinP = x.join ? nwPOfDate(x.join) : "";
+  const a = nwAcct(x, k), pl = nwPlan(a, true), byP = {}, out = [], joinP = k === "free" ? nwJoinP(x) : x.join ? nwPOfDate(x.join) : "";
   NW.rowsAll(a).forEach(r => byP[r.p] = r);
   if(k === "free" && (!(+a.shM || +a.shxM || +a.svM) || nwState(x).shares >= SHARE_CAP - 0.005)) return out;
   if(k === "free" && nwDepStop(x.no, toP)) toP = pFrom(pNum(S.nw.nodep[x.no].p) - 1);
@@ -8992,7 +9034,7 @@ function nwUnpaid(x, k, toP){
       if(c){ d = r2(Math.max(0, d - c.pri)); adj = r2(adj + c.pri); out.push({p, ...c, bal:d, part:true}); } continue; }
     if(r && r.exp){ out.push({p, m:num(r.m) || nwSh(r), int:num(r.int), pri:num(r.pri), sh:num(r.sh), shx:num(r.shx), sv:num(r.sv), bal:num(r.bal), plan:true}); adj = 0; d = nwStep(d, r); continue; }
     if(joinP && pNum(p) < pNum(joinP)) { if(r) d = step(r); continue; }
-    if(k === "free"){ if(nwFreeCover(x, p)) continue; const sv0 = nwSvAt(a, p), m = r2((+a.shM || 0) + (+a.shxM || 0) + sv0); if(m > 0.005) out.push({p, m, int:0, pri:0, sh:+a.shM || 0, shx:+a.shxM || 0, sv:sv0, bal:0}); continue; }
+    if(k === "free"){ if(nwFreeCover(x, p)) continue; const sv0 = nwSvAt(a, p), sh0 = nwShMAt(a, p), m = r2(sh0 + (+a.shxM || 0) + sv0); if(m > 0.005) out.push({p, m, int:0, pri:0, sh:sh0, shx:+a.shxM || 0, sv:sv0, bal:0}); continue; }
     if(d > 0.005 && pl.m){
       const int = r2(d * RATE), m0 = Math.min(pl.m, r2(d + int + pl.sh + pl.shx)), pri = r2(Math.max(0, Math.min(d, m0 - int - pl.sh - pl.shx))), m = r2(int + pri + pl.sh + pl.shx + nwSvAt(a, p));
       if(r) d = step(r);
@@ -9059,6 +9101,7 @@ function nwStExp(x, p){
     if(r){ const m = num(r.m) || nwSh(r); exp += m; if(r.exp){ items.push({k, a, act:"confirm", m}); pend++; } else { rec += m; done++; items.push({k, a, act:"have", m}); const c = nwShort(r); if(c){ exp += c.m; items.push({k, a, act:"back", m:c.m, o:{p, ...c, part:true}}); pend++; } } return; }
     if(pNum(p) < pNum(nwCurP())){ const u = nwUnpaid(x, k, p).find(q => q.p === p); if(u){ exp += u.m; items.push({k, a, act:"back", m:u.m, o:u}); pend++; } return; }   // งวดที่ผ่านมาแล้วยังไม่จ่าย (ชำระย้อนหลังได้)
     if(k === "free" ? !(+a.shM || +a.shxM || +a.svM) : !(nwStateA(a).debt > 0.005)) return;
+    if(k === "free" && x.join && pNum(p) < pNum(nwJoinP(x))) return;                   // ยังไม่ถึงงวดแรกของสมาชิกใหม่
     if(k === "free" && (nwDepStop(x.no, p) || (nwFreeCover(x, p) && !nwSvAt(a, p)))) return;
     if(k === "free" && !NW.row(x.no, pFrom(pNum(p) - 1), k) && nwState(x).shares >= SHARE_CAP - 0.005) return;      // หุ้นครบเพดานและหยุดฝากแล้ว
     const o = nwTimeline(a, true).rows.find(q => q.p === p && q.proj);
