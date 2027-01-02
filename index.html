@@ -667,6 +667,8 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .rgf th{font-weight:700;text-align:center;vertical-align:middle}.rgf td.c{text-align:center}
 .rgf table.rgf-toc{margin-top:10px}
 .rgf tr{break-inside:avoid}
+.rgf.rgs{width:165mm}.rgf td.rgf-g{background:#eee!important}
+.rgf .rgf-ls th,.rgf .rgf-ls td{font-size:15pt;line-height:1.1;height:6.4mm;padding:0 5px}
 .rgf .rgf-sg{display:flex;justify-content:space-around;margin-top:0;text-align:center;line-height:1.7;break-inside:avoid}
 .nwrc,.nwrg{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.25;color:#000}
 .nwrc .rc-top,.nwrg .rc-top{display:flex;align-items:center;gap:16px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}
@@ -831,7 +833,8 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
   body.nwprint .nwdoc .receipt.nwr:not(.nwrc):not(.nwrg){padding-left:6mm!important;padding-right:1mm!important}
   body.nwprint .nwdoc .receipt.nwrg{page:reg;padding:0!important}
   body.nwprint .nwdoc .rgf{page:wide;width:auto;margin:0;break-after:page}
-  body.nwprint .nwdoc .rgf:last-child{break-after:auto}                         /* ทะเบียนคุม: หน้า A4 ขอบซ้าย ๒ ขวา ๑.๕ ซม. มีเลขหน้า */
+  body.nwprint .nwdoc .rgf:last-child{break-after:auto}
+  body.nwprint .nwdoc .rgf.rgs{page:doc}                         /* ทะเบียนคุม: หน้า A4 ขอบซ้าย ๒ ขวา ๑.๕ ซม. มีเลขหน้า */
   body.nwprint .nwdoc .nwrg table{page-break-inside:auto;break-inside:auto}              /* ตารางยาวต้องไหลต่อหน้าถัดไปได้ — ห้ามกันทั้งตารางไว้หน้าเดียว (เดิมทำให้หน้าแรกเหลือแต่หัวกระดาษ) */
   body.nwprint .nwdoc .nwrg table.rg-sum{page-break-inside:avoid;break-inside:avoid}
   body.nwprint .nwdoc .nwrg thead{display:table-header-group}
@@ -4280,7 +4283,7 @@ function nwPrint(html, name){
   { const sec = d.closest("section"); if(sec && d.closest(".nwscreen")) sec.appendChild(d); }          // nwdoc ที่อยู่ในกรอบหน้าจอ (.nwscreen) จะถูกซ่อนตอนพิมพ์ = หน้าเปล่า → ย้ายออกมาไว้ระดับแท็บ          // หลายแท็บมี #nwdoc — ใช้ของแท็บที่เปิดอยู่ (ไม่งั้นพิมพ์ลงแท็บที่ซ่อนอยู่ = หน้าว่าง)
   html = nwSignOffset(nwxFit(html)); d.innerHTML = html; NWX_LAST = {html, name:name || nwxGuessName(html)};
   document.body.classList.add("nwprint"); const t0 = document.title; document.title = nwxName(NWX_LAST.name);          // ชื่อไฟล์เริ่มต้นเมื่อเลือก «บันทึกเป็น PDF»
-  const land = html.indexOf('class="rgf') >= 0 || html.indexOf("kpage kl") >= 0 && !/class="kpage(?![^"]*kl)/.test(html);            // ทะเบียนตารางกว้างล้วน → A4 แนวนอน (เบราว์เซอร์รุ่นเก่าที่ไม่รู้จักหน้าแบบมีชื่อ)
+  const land = html.indexOf('class="rgf"') >= 0 || html.indexOf("kpage kl") >= 0 && !/class="kpage(?![^"]*kl)/.test(html);            // ทะเบียนตารางกว้างล้วน → A4 แนวนอน (เบราว์เซอร์รุ่นเก่าที่ไม่รู้จักหน้าแบบมีชื่อ)
   let sty = null; if(land){ sty = document.createElement("style"); sty.textContent = "@page{size:A4 landscape;margin:15mm 20mm 20mm 20mm}"; document.head.appendChild(sty); }
   setTimeout(()=>{ window.print(); document.body.classList.remove("nwprint"); document.title = t0; if(sty) sty.remove(); nwxBar(); }, 250);
 }
@@ -4545,13 +4548,13 @@ async function nwxOoxmlBody(pages, o, media){
 async function nwxDocx(html, base, o){
   o = o || {}; await nwxLoad("jz"); const st = nwxStage(html), segs = [], media = {n:0, map:{}, files:[]};
   try{ await (document.fonts && document.fonts.ready);
-    const kind = el => el.classList.contains("rgf") ? "reg" : !el.classList.contains("kpage") ? "plain" : el.classList.contains("kl") ? "wide" : el.classList.contains("kc") ? "con" : el.classList.contains("kd") ? "k14" : "let";
+    const kind = el => el.classList.contains("rgs") ? "regp" : el.classList.contains("rgf") ? "reg" : !el.classList.contains("kpage") ? "plain" : el.classList.contains("kl") ? "wide" : el.classList.contains("kc") ? "con" : el.classList.contains("kd") ? "k14" : "let";
     let cur = null;
     for(const el of [...st.children]){ const k = kind(el);
       if(!cur || cur.k !== k || (k !== "plain" && el.classList.contains("k1"))){ cur = {k, els:[]}; segs.push(cur); }          /* เอกสารใหม่ = section ใหม่ (เลขหน้าเริ่ม 1 ใหม่) */
       cur.els.push(el); }
-    for(const g of segs){ const kp = g.k !== "plain" && g.k !== "reg", Zk = o.Zk || (g.k === "let" ? NWX_K16 : NWX_K14), wide = g.k === "wide" || g.k === "reg";
-      g.m = g.k === "reg" ? {top:15, right:15, bottom:15, left:25} : kp ? {top:15, right:20, bottom:20, left:20} : {top:o.mt || 15, right:o.mr || 15, bottom:o.mb || 15, left:o.ml || 20};
+    for(const g of segs){ const kp = g.k !== "plain" && g.k !== "reg" && g.k !== "regp", Zk = o.Zk || (g.k === "let" ? NWX_K16 : NWX_K14), wide = g.k === "wide" || g.k === "reg";
+      g.m = g.k === "reg" ? {top:15, right:15, bottom:15, left:25} : g.k === "regp" ? {top:15, right:20, bottom:15, left:25} : kp ? {top:15, right:20, bottom:20, left:20} : {top:o.mt || 15, right:o.mr || 15, bottom:o.mb || 15, left:o.ml || 20};
       g.wTw = Math.round(((wide ? 297 : 210) - g.m.left - g.m.right) * 56.7);
       g.xml = await nwxOoxmlBody(g.els, {K:kp ? Zk : (o.K || 1), Z:kp ? Zk : 1, SC:o.SC || 0.85, let:g.k === "let", wTw:g.wTw, pageMode:kp ? () => ({K:Zk, let:g.k === "let"}) : null}, media); }
   } finally { st.remove(); }
@@ -4559,7 +4562,7 @@ async function nwxDocx(html, base, o){
   const ns = `xmlns:w="${NX.w}" xmlns:r="${NX.r}" xmlns:wp="${NX.wp}" xmlns:a="${NX.a}" xmlns:pic="${NX.pic}"`, SP0 = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>';
   const part = (tag, inner) => `${XH}<w:${tag} ${ns}>${inner}</w:${tag}>`, rp = z => `<w:rPr>${nxFN}<w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr>`, rel = (id, t, tg) => `<Relationship Id="${id}" Type="${NX.r}/${t}" Target="${tg}"/>`;
   let body = "", rels = "", ct = "";
-  segs.forEach((g, i) => { const kp = g.k !== "plain" && g.k !== "reg", fr = g.k === "con" ? "rIdFi" : "rIdFe", wide = g.k === "wide" || g.k === "reg";
+  segs.forEach((g, i) => { const kp = g.k !== "plain" && g.k !== "reg" && g.k !== "regp", fr = g.k === "con" ? "rIdFi" : "rIdFe", wide = g.k === "wide" || g.k === "reg";
     const sect = `<w:sectPr><w:headerReference w:type="default" r:id="${kp ? "rIdHn" : "rIdHe"}"/><w:headerReference w:type="first" r:id="rIdHe"/><w:footerReference w:type="default" r:id="${fr}"/><w:footerReference w:type="first" r:id="${fr}"/>${wide ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mm(g.m.top)}" w:right="${mm(g.m.right)}" w:bottom="${mm(g.m.bottom)}" w:left="${mm(g.m.left)}" w:header="${mm(7)}" w:footer="${mm(8)}" w:gutter="0"/><w:pgNumType w:start="1"/>${kp ? "<w:titlePg/>" : ""}</w:sectPr>`;
     body += g.xml + (i < segs.length - 1 ? `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sect}</w:pPr></w:p>` : sect); });
   zip.file("word/document.xml", `${XH}<w:document ${ns}><w:body>${body}</w:body></w:document>`);
@@ -18852,23 +18855,19 @@ function drAuto(){
     {ic:"🔁", nm:"หนังสือโอนหุ้น", next:`โอนหุ้น ${y}/${drP3(tfNext)}`, last:tfTop},
     {ic:"👥", nm:"เลขสมาชิก", next:drP3(mem + 1), last:mem ? drP3(mem) : "—", go:27}];
 }
-/* พิมพ์ตามแบบทะเบียนงานสารบรรณ: A4 แนวนอน ขาวดำ TH Sarabun New ตีเส้นทุกช่อง หนึ่งทะเบียนต่อหนึ่งแผ่น */
+/* พิมพ์: สมุดทะเบียน = A4 แนวตั้ง หน้าแรกสรุปเลขทุกทะเบียน ตามด้วยรายการ 3 ช่อง
+   หนังสือรับ/ส่ง พิมพ์เดี่ยว = แบบที่ 13-14 ของงานสารบรรณ (A4 แนวนอน) */
 const drClean = s => drAr(s).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/\s+—\s+/g, " ").trim();
 const drTitle = t => "ทะเบียน" + t.nm.replace(" · ", "และ");
 function drCols(k){          // [หัวช่อง, กว้าง %, ค่า, จัดกลาง]
   const code = r => r.no || r.code ? drCode(r) : "-", day = r => r.d ? thDay(r.d) : "-";
-  const date = (w, h) => [h || "ลงวันที่", w, day, 1], sj = w => ["เรื่อง", w, r => drClean(r.title)];
-  const note = (w, withTo) => ["หมายเหตุ", w, r => [r.void ? "ยกเลิกเลข" : "", withTo ? r.to : "", r.note, r.no || r.code ? "" : "ต้นฉบับไม่ได้ลงเลข"].filter(Boolean).join(" ")];
+  const date = w => ["ลงวันที่", w, day, 1], sj = w => ["เรื่อง", w, r => drClean(r.title)];
+  const note = w => ["หมายเหตุ", w, r => [r.void ? "ยกเลิกเลข" : "", r.note, r.no || r.code ? "" : "ต้นฉบับไม่ได้ลงเลข"].filter(Boolean).join(" ")];
   const to = w => ["ถึง", w, r => r.to || ""], act = w => ["การปฏิบัติ", w, r => r.act || ""];
   if(k === "in") return [["เลขทะเบียนรับ", 9, r => r.no || "-", 1], ["ที่", 13, r => r.ref || ""], date(11), ["จาก", 13, r => r.from || ""], to(12), sj(22), act(10), note(10)];
-  if(k === "out") return [["เลขทะเบียนส่ง", 9, r => r.no || "-", 1], ["ที่", 14, code, 1], date(11), ["จาก", 10, r => r.from || "กบข.นข."], to(13), sj(23), act(10), note(10)];
-  if(k === "dun") return [["เลขที่", 15, code, 1], date(12), to(20), sj(28), act(12), note(13)];
-  if(k === "cert") return [["เลขที่", 13, code, 1], date(13), ["ออกให้แก่", 22, r => r.to || ""], sj(35), note(17)];
-  if(k === "meet") return [["เลขที่รายงาน", 20, code, 1], date(14, "วันประชุม"), sj(48), note(18, 1)];
-  return [["เลขที่", 13, code, 1], date(14, k === "pr" ? "วันที่เผยแพร่" : ""), sj(54), note(19, 1)];
+  return [["เลขทะเบียนส่ง", 9, r => r.no || "-", 1], ["ที่", 14, code, 1], date(11), ["จาก", 10, r => r.from || "กบข.นข."], to(13), sj(23), act(10), note(10)];
 }
 const drYears = list => { const a = [...new Set(list.map(r => r.yr))].sort(); return !a.length ? String(drYearNow()) : a.length > 1 ? `${a[0]} - ${a[a.length - 1]}` : String(a[0]); };
-const drOrg = () => `<div class="rgf-o">${ORG}</div><div class="rgf-o">โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>`;
 function drSheet(t){
   const list = drList(t.k).slice().reverse(), cols = drCols(t.k), yrs = [...new Set(list.map(r => r.yr))].sort();
   const rows = [];
@@ -18884,16 +18883,35 @@ function drSheet(t){
     <div class="rgf-o">&nbsp;</div>
     <div class="rgf-sg"><div>ลงชื่อ ${dots} ผู้จัดทำทะเบียน<br>(${dots})</div><div>ลงชื่อ ${dots} ประธานคณะกรรมการ<br>( ${esc(CHAIR() || dots)} )</div></div></div>`;
 }
+const drHead = title => `<div class="rgf-t">${title}</div><div class="rgf-o">${ORG}</div><div class="rgf-o">โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div><div class="rgf-o">ข้อมูล ณ วันที่ ${nwThL(nwToday())}</div>`;
+function drSimple(keys, blank){          // รายการ 3 ช่อง อ่านง่าย · เก่าไปใหม่ · หลายทะเบียนคั่นด้วยแถวชื่อ
+  const line = r => { const more = [r.to, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).join(" ");
+    return `<tr><td class="c">${esc(r.no || r.code ? drCode(r) : "-")}</td><td class="c">${r.d ? thDay(r.d) : "-"}</td><td>${esc(drClean(r.title) + (more ? " (" + more + ")" : ""))}</td></tr>`; };
+  const rows = keys.flatMap(k => (keys.length > 1 ? [`<tr><td colspan="3" class="rgf-g"><b>${drTitle(drType(k))}</b></td></tr>`] : []).concat(drList(k).slice().reverse().map(line)));
+  for(let n = 0; n < blank; n++) rows.push(`<tr><td>&nbsp;</td><td></td><td></td></tr>`);
+  return `<table class="rgf-ls"><colgroup><col style="width:21%"><col style="width:15%"><col style="width:64%"></colgroup>
+    <thead><tr><th style="width:21%">เลขที่</th><th style="width:15%">ลงวันที่</th><th style="width:64%">เรื่อง</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+function drSummary(keys){
+  const rows = keys.map(k => { const r = drList(k).find(q => q.no || q.code); return [drTitle(drType(k)), r ? drCode(r) : "-", drNextCode(k, drYearNow())]; })
+    .concat(drAuto().map(a => ["ทะเบียน" + a.nm, a.last === "—" ? "-" : a.last, a.next]));
+  return `<table><colgroup><col style="width:44%"><col style="width:28%"><col style="width:28%"></colgroup>
+    <thead><tr><th style="width:44%">ทะเบียน</th><th style="width:28%">เลขล่าสุด</th><th style="width:28%">เลขถัดไป</th></tr></thead><tbody>
+    ${rows.map(([n, a, b]) => `<tr><td>${n}</td><td class="c">${esc(a)}</td><td class="c"><b>${esc(b)}</b></td></tr>`).join("")}</tbody></table>`;
+}
 function drPrintHTML(keys){
-  if(keys.length === 1) return drSheet(drType(keys[0]));
-  const all = keys.flatMap(k => drList(k));
-  const cover = `<div class="rgf">${logo()}<div class="rgf-o">ช่วยเหลือ · ดูแล · มั่นคง</div><div class="rgf-t rgf-big">สมุดทะเบียนหนังสือ</div>
-    ${drOrg()}<div class="rgf-o">ประจำปี พ.ศ. ${drYears(all)}</div>
-    <table class="rgf-toc"><colgroup><col style="width:12%"><col style="width:62%"><col style="width:26%"></colgroup>
-      <thead><tr><th style="width:12%">ลำดับ</th><th style="width:62%">ทะเบียน</th><th style="width:26%">จำนวนเรื่อง</th></tr></thead><tbody>
-      ${keys.map((k, n) => `<tr><td class="c">${n + 1}</td><td>${drTitle(drType(k))}</td><td class="c">${drList(k).length || "-"}</td></tr>`).join("")}</tbody></table>
-    <div class="rgf-o" style="margin-top:8px">จัดพิมพ์ ณ วันที่ ${nwThL(nwToday())}</div></div>`;
-  return cover + keys.map(k => drSheet(drType(k))).join("");
+  if(keys.length === 1){
+    const k = keys[0];
+    if(k === "in" || k === "out") return drSheet(drType(k));
+    return `<div class="rgf rgs">${logo()}${drHead(drTitle(drType(k)))}${drSimple([k], 5)}</div>`;
+  }
+  const dots = "........................................", full = keys.filter(k => drList(k).length);
+  return `<div class="rgf rgs">${logo()}<div class="rgf-o">ช่วยเหลือ · ดูแล · มั่นคง</div>${drHead("สมุดทะเบียนหนังสือ")}
+    ${drSummary(keys)}
+    <div class="rgf-o">&nbsp;</div><div class="rgf-o">&nbsp;</div>
+    <div class="rgf-sg"><div>ลงชื่อ ${dots}<br>ผู้จัดทำทะเบียน</div><div>ลงชื่อ ${dots}<br>( ${esc(CHAIR() || dots)} )<br>ประธานคณะกรรมการ</div></div></div>
+    <div class="rgf rgs"><div class="rgf-t">รายการหนังสือในทะเบียน</div>${drSimple(full, 0)}
+    <div>หมายเหตุ เครื่องหมาย - หมายถึงหนังสือเดิมที่ต้นฉบับไม่ได้ลงเลข</div></div>`;
 }
 function drawNWReg(){
   const el = $("tab71"); if(!el) return;
