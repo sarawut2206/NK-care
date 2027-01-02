@@ -522,6 +522,7 @@ td[data-tot]{background:#EFF5FF}td[data-tot] .ce{font-weight:700}
 .ds-chg{font-weight:700}.ds-chg.up{color:#0F6B4A}.ds-chg.dn{color:#B4452B}
 .ds .card{margin-bottom:14px}
 .ds-ttl{font-weight:700;color:var(--ink);margin-bottom:8px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+.ds-reg{width:100%;border-collapse:collapse}.ds-reg th,.ds-reg td{padding:7px 6px;border-bottom:1px solid var(--rule);text-align:left;overflow-wrap:anywhere;white-space:normal}.ds-reg td.c{text-align:center}.ds-reg th:not(:first-child){text-align:center}.ds-reg th:nth-child(2){white-space:nowrap}
 .ds-ttl .hint{font-weight:400}
 .ds-lg{margin-left:auto;font-size:12.5px;font-weight:500}.ds-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 12px}
 .ds-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
@@ -5353,6 +5354,13 @@ function drawNWSim(){
   el.querySelectorAll("[data-ss]").forEach(b => b.classList.toggle("on", b.dataset.ss === simSec()));
   drawNWGoal(); drawNWShc(); drawNWLt();
 }
+function dashReg(){                       // สรุปทะเบียนหนังสือบนแดชบอร์ด ใช้ข้อมูลชุดเดียวกับเมนูทะเบียน
+  drSyncPr();
+  const yr = drYearNow(), rows = DR_TYPES.map(t => { const L = drList(t.k).filter(r => !r.void), last = L.find(r => r.no || r.code);
+    return `<tr><td>${t.nm}</td><td class="c">${L.length}</td><td class="c">${last ? esc(drCode(last)) : "-"}</td><td class="c"><b>${esc(drNextCode(t.k, yr))}</b></td></tr>`; }).join("");
+  return `<div class="card"><div class="ds-ttl">ทะเบียนหนังสือ <button class="ghost sm" data-dsgo="71" style="margin-left:8px">เปิดทะเบียน</button></div>
+    <table class="ds-reg"><thead><tr><th>ทะเบียน</th><th>ฉบับ</th><th>เลขล่าสุด</th><th>เลขถัดไป</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function drawNWDash(){
   const el = $("tab23"); if(!el) return;
   const dsSec = (S.dsSec && S.dsSec !== "goal") ? S.dsSec : "ov";
@@ -5380,7 +5388,7 @@ function drawNWDash(){
       <div class="s">หนี้คงเหลือ ${B0(D.toT.dbt)} บาท · ${chg(D.toT.sh, D.shNow)} หุ้น / ${chg(D.toT.dbt, D.dbNow)} หนี้ จากปัจจุบัน</div></div>` : ""}
   </div>
 
-  <div class="ds-chips" id="ds_chips">${[["ov", "📈", "ภาพรวมทุนและหนี้"], ["int", "💰", "ดอกเบี้ยและปันผล"], ["fc", "🔮", "คาดการณ์ล่วงหน้า"], ["top", "🏆", "อันดับสมาชิก"], ["all", "☰", "ดูทั้งหมด"]].map(([k, i, t]) => `<button class="ds-chip${dsSec === k ? " on" : ""}" data-sec="${k}">${i} ${t}</button>`).join("")}</div>
+  <div class="ds-chips" id="ds_chips">${[["ov", "📈", "ภาพรวมทุนและหนี้"], ["int", "💰", "ดอกเบี้ยและปันผล"], ["fc", "🔮", "คาดการณ์ล่วงหน้า"], ["top", "🏆", "อันดับสมาชิก"], ["all", "☰", "ดูทั้งหมด"], ["reg", "📒", "ทะเบียนหนังสือ"]].map(([k, i, t]) => `<button class="ds-chip${dsSec === k ? " on" : ""}" data-sec="${k}">${i} ${t}</button>`).join("")}</div>
 
   <div class="ds-sec" data-sec="ov"${dsSec === "ov" || dsSec === "all" ? "" : " hidden"}>
   ${dashStory(D)}
@@ -5415,6 +5423,10 @@ function drawNWDash(){
   ${nwFcstHTML()}
   </div>
 
+  <div class="ds-sec" data-sec="reg"${dsSec === "reg" || dsSec === "all" ? "" : " hidden"}>
+  ${dashReg()}
+  </div>
+
   <div class="ds-sec" data-sec="top"${dsSec === "top" || dsSec === "all" ? "" : " hidden"}>
   <div class="ds-g2">
     <div class="card"><div class="ds-ttl">10 อันดับ ทุนเรือนหุ้นสะสมสูงสุด</div>${dashTop(D.ser, "shares", DSH.sh)}</div>
@@ -5422,6 +5434,7 @@ function drawNWDash(){
   </div>
   </div></div>`;
 
+  el.querySelectorAll("[data-dsgo]").forEach(b => b.onclick = () => { goTab(+b.dataset.dsgo); window.scrollTo(0, 0); });
   el.querySelectorAll(".ds-chip").forEach(b => b.onclick = () => { if(b.dataset.sec === "sim"){ goTab(34); return; } S.dsSec = b.dataset.sec;
     el.querySelectorAll(".ds-chip").forEach(x => x.classList.toggle("on", x === b)); el.querySelectorAll(".ds-sec").forEach(x => x.hidden = !(S.dsSec === "all" || x.dataset.sec === S.dsSec)); });
   const set = patch => { S.nw.dash = Object.assign({}, S.nw.dash || {}, patch); save(); drawNWDash(); };
