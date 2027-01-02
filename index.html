@@ -498,6 +498,7 @@ details.opn[open] summary{margin-bottom:9px}
   border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.18);z-index:80;opacity:0;
   transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+@media print{.toast{display:none!important}}
 
 /* ---------- เว็บใหม่ ---------- */
 .ce{width:86px;padding:3px 5px;font:inherit;font-size:12.5px;text-align:right;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px}
@@ -1359,8 +1360,8 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
   <div class="ngs" data-g="sim" hidden><b data-t="59"><span class="grp-ic">🧭</span>แผนล่วงหน้า · ความเสี่ยง</b><b data-t="64"><span class="grp-ic">🛡️</span>ติดตามความเสี่ยงการผ่อนชำระ</b></div>
   <b class="ng" data-g="mb" title="ฐานข้อมูลสมาชิก"><span class="grp-ic">👥</span><span class="nl">สมาชิก<small>สมัครใหม่ · ฐานข้อมูล · บัตร · สำรอง</small></span></b>
   <div class="ngs" data-g="mb" hidden><b data-t="38"><span class="grp-ic">📝</span>สมัครสมาชิก</b><b data-t="27"><span class="grp-ic">👥</span>ฐานข้อมูลสมาชิก</b><b data-t="62"><span class="grp-ic">🪪</span>บัตรสมาชิก</b><b data-t="57"><span class="grp-ic">🔄</span>โอนหุ้นให้สมาชิกใหม่</b><b data-t="41"><span class="grp-ic">🛡️</span>สำรอง / กู้คืนข้อมูล</b></div>
-  <b class="ng" data-g="dc" title="เอกสาร · ทะเบียนประกาศ"><span class="grp-ic">📑</span><span class="nl">เอกสาร<small>ทะเบียนประกาศ</small></span></b>
-  <div class="ngs" data-g="dc" hidden><b data-t="50"><span class="grp-ic">📑</span>ทะเบียนประกาศ</b></div>
+  <b class="ng" data-g="dc" title="เอกสาร · ทะเบียนหนังสือ · ประกาศ"><span class="grp-ic">📑</span><span class="nl">เอกสาร<small>ทะเบียนหนังสือ · ประกาศ</small></span></b>
+  <div class="ngs" data-g="dc" hidden><b data-t="71"><span class="grp-ic">📒</span>ทะเบียนหนังสือ</b><b data-t="50"><span class="grp-ic">📑</span>ทะเบียนประกาศ</b></div>
 </div>
 <div class="sb-old">
   <b id="oldbtn" class="oldbtn" title="เมนูทั้งหมดของระบบเดิม"><span class="grp-ic">🗂️</span>ระบบเก่า <span id="oldar">▾</span></b>
@@ -1418,6 +1419,7 @@ body.nwprint .nwdoc .cns table .ck{font-size:12pt!important}
 <section id="tab48"></section>
 <section id="tab49"></section>
 <section id="tab50"></section>
+<section id="tab71"></section>
 <section id="tab51"></section>
 <section id="tab53"></section>
 <section id="tab54"></section>
@@ -6383,7 +6385,7 @@ function nwTrackHTML(R){
     ${R.length ? `<div class="card" style="margin-top:12px" id="nt_letter"><div class="eyebrow">ออกหนังสือเตือน<button class="ghost sm" id="nt_print" style="margin-left:auto">พิมพ์หนังสือ</button></div>
       <div class="pf"><div style="grid-column:span 2"><label>สัญญา</label><select data-ntk="sel">${R.map(o => `<option value="${esc(key(o))}" ${key(o) === T.sel ? "selected" : ""}>${esc(o.x.no)} · ${esc(o.x.name)} · ${o.pk} · ค้าง ${o.rows.length} งวด</option>`).join("")}</select></div>
         <div><label>ประเภทหนังสือ</label><select data-ntk="kind"><option value="warn" ${T.kind === "warn" ? "selected" : ""}>แจ้งเตือนถึงผู้กู้</option><option value="guar" ${T.kind === "guar" ? "selected" : ""}>แจ้งผู้ค้ำประกัน</option><option value="all" ${T.kind === "all" ? "selected" : ""}>ชุดครบ: ผู้กู้ + ผู้ค้ำทุกคน</option><option value="final" ${T.kind === "final" ? "selected" : ""}>ทวงถามครั้งสุดท้าย</option><option value="ack" ${T.kind === "ack" ? "selected" : ""}>หนังสือรับสภาพหนี้ (ค้างเกิน 90 วัน)</option><option value="restr" ${T.kind === "restr" ? "selected" : ""}>รับสภาพหนี้ + ปรับโครงสร้างหนี้ (ตั้งต้นจากหนี้คงเหลือ)</option></select></div>
-        <div><label>เลขที่หนังสือ</label><input data-ntk="no" value="${esc(T.no)}" placeholder="กบข.นข. 69/…"></div>
+        <div><label>เลขที่หนังสือ</label><input data-ntk="no" value="${esc(T.no)}" placeholder="เว้นว่าง = ออกเลขให้ตอนพิมพ์"></div>
         <div><label>ลงวันที่</label><input type="date" data-ntk="d" value="${esc(T.d)}"></div>
         <div><label>ให้ชำระภายใน (วัน)</label><input type="number" data-ntk="days" value="${T.days}"></div>
         <div><label>ค่าทวงถาม (บาท/รอบหนังสือ ไม่เกิน 50 หรือ 100) — ว่าง = ไม่คิด</label><input type="number" step="0.01" min="0" data-ntk="fee" value="${esc(T.fee)}" placeholder="ไม่คิดค่าทวงถามอัตโนมัติ"></div>
@@ -8340,7 +8342,7 @@ function drawNWLoanDash(){
   el.querySelectorAll("[data-nla]").forEach(b => b.onclick = () => { T.sel = b.dataset.nla; T.kind = "ack"; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-nlr]").forEach(b => b.onclick = () => { T.sel = b.dataset.nlr; T.kind = "restr"; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
   el.querySelectorAll("[data-nlt]").forEach(b => b.onclick = () => { T.sel = b.dataset.nlt; redraw(); const t = $("nt_letter"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); });
-  if($("nt_print")) $("nt_print").onclick = () => { const o = byKey[T.sel]; if(o) nwPrint(nwLetter(o)); };
+  if($("nt_print")) $("nt_print").onclick = () => { const o = byKey[T.sel]; if(!o) return; const typed = T.no; T.no = drForDun(o, T); const h = nwLetter(o); T.no = typed; nwPrint(h); };
   nwCvaBind(byKey, T, redraw);
   if($("nt_csv")) $("nt_csv").onclick = () => csvOut("kbk-ค้างชำระ-เว็บใหม่.csv", [["ติดตามหนี้ค้าง", ["เลขสมาชิก", "ชื่อ", "สัญญา", "งวดละ", "จำนวนงวดที่ขาด", "ค้างติดต่อกัน", "ยอดค้าง", "หนี้คงเหลือ", "งวดที่ขาด"],
     R.map(o => [o.x.no, o.x.name, o.pk, f2(o.inst), o.rows.length, o.missed, f2(o.short), f2(o.debt), o.rows.map(w => thPer(w.p)).join(" ")])]]);
@@ -10874,6 +10876,7 @@ function nwBookDoc(blank){
       "<b>ทะเบียนผู้กู้ / ผู้ฝาก:</b> บันทึกรายเดือน นำเข้าตารางผ่อนจากรูป ลงล่วงหน้า ยืนยันรับเงินทุกคนครั้งเดียว · ปิดงวดรายเดือน (ล็อกข้อมูลย้อนหลัง ปลดล็อกต้องระบุเหตุผล)",
       "<b>ทะเบียนสัญญา:</b> เลขที่สัญญา วงเงิน งวด งวดละ ผู้ค้ำ ตรวจกับใบเสร็จให้ตรงกัน และปรับงวดละในทะเบียนผู้กู้ตามสัญญาให้เอง",
        "<b>เอกสารของแต่ละคน:</b> เมนู «สัญญาทั้งหมด» กดดูและพิมพ์สัญญาเต็ม หรือเฉพาะตารางผ่อน ของผู้กู้แต่ละสัญญา",
+      "<b>ทะเบียนหนังสือ:</b> เลขทะเบียนของประกาศ คำสั่ง ระเบียบ หนังสือส่ง หนังสือรับ หนังสือติดตามหนี้ หนังสือรับรอง รายงานการประชุม และประชาสัมพันธ์ บอกเลขถัดไป และพิมพ์ทะเบียนได้",
       "<b>แอปสมาชิก (พอร์ทัล):</b> สมาชิกดูหุ้น หนี้คงเหลือ งวดที่ผ่อน ใบเสร็จ และประกาศ ได้ทางมือถือ — ข้อมูลอัปเดตเมื่อเหรัญญิกกดส่งข้อมูลให้สมาชิก",
       "<b>กู้ยืม + ติดตามหนี้:</b> คำขอกู้ สัญญา ตารางชำระหนี้ หนังสือแจ้งเตือน/ทวงถาม/รับสภาพหนี้",
       "<b>เมนู:</b> แสดงเฉพาะงานที่ใช้ประจำ ส่วนที่ใช้นาน ๆ ครั้งอยู่ในปุ่ม «เมนูอื่น» ของแต่ละกลุ่ม",
@@ -18755,6 +18758,145 @@ function nwAnnDoc(a, ptl){
     <div class="ansg"><div class="sgl"><span>ลงชื่อ</span><span class="sgs">${img}</span></div>
       <div>( ${esc(CHAIR())} )</div><div>ประธานคณะกรรมการ</div><div class="sgo">${ORGF} (กบข.นข.)</div></div></div>`;
 }
+/* ============ ทะเบียนหนังสือ — เลขทะเบียนของหนังสือทุกชนิด (ตัวเลขอารบิก) ============ */
+const drYY = y => String(y).slice(-2), drP3 = n => String(n).padStart(3, "0");
+const drPlain = (n, y) => `${n}/${y}`;
+const DR_TYPES = [
+  {k:"ann",  ic:"📣", nm:"ประกาศ",             f:drPlain},
+  {k:"cmd",  ic:"📌", nm:"คำสั่ง",              f:drPlain},
+  {k:"rule", ic:"📘", nm:"ระเบียบ · ข้อตกลง",    f:drPlain},
+  {k:"out",  ic:"📤", nm:"หนังสือส่ง",           f:(n, y) => `กบข.นข. ${drYY(y)}/${drP3(n)}`},
+  {k:"in",   ic:"📥", nm:"หนังสือรับ",           f:(n, y) => `รับ ${drYY(y)}/${drP3(n)}`},
+  {k:"dun",  ic:"⚠️", nm:"หนังสือติดตามหนี้",     f:(n, y, s) => `ตห.${s || "ก"} ${drYY(y)}/${drP3(n)}`},
+  {k:"cert", ic:"🏅", nm:"หนังสือรับรอง",         f:drPlain},
+  {k:"meet", ic:"🗒️", nm:"รายงานการประชุม",      f:(n, y) => `ปจ.กบข.นข. ${drYY(y)}/${drP3(n)}`},
+  {k:"pr",   ic:"📢", nm:"ประชาสัมพันธ์",         f:(n, y) => `ปชส. ${n}/${y}`}];
+/* หนังสือเดิมก่อนมีเมนูนี้ (เฉพาะเรื่องของกลุ่ม ไม่มีชื่อบุคคล) · no:0 = ต้นฉบับไม่ได้ลงเลข */
+const DR_OLD = [
+  ["meet", 2568, 1, "2025-03-29", "ประชุมใหญ่ — จัดตั้งกลุ่มและรับรองข้อตกลง"],
+  ["meet", 2568, 2, "2025-12-25", "ประชุมใหญ่สามัญ — รายงานผลการบริหารและการปันผล"],
+  ["ann", 2568, 0, "2025-03-27", "ทะเบียนสมาชิกกลาง"],
+  ["ann", 2568, 0, "2025-03-27", "การเปลี่ยนชื่อและกำหนดตราสัญลักษณ์ของกลุ่ม"],
+  ["ann", 2568, 0, "", "การใช้ตราสัญลักษณ์และความหมาย"],
+  ["cmd", 2568, 0, "", "แต่งตั้งคณะกรรมการบริหารกลุ่มบุคคล ประจำปี 2568"],
+  ["out", 2568, 0, "2025-03-24", "เชิญประชุมใหญ่สามัญประจำปี 2568"],
+  ["cert", 2568, 0, "", "หนังสือรับรองกลุ่มบุคคล"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยการค้ำประกัน"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยการติดตามหนี้และการออกหนังสือติดตามหนี้"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยการพ้นสมาชิกภาพ"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยการเปลี่ยนผู้กู้และการรับช่วงหนี้"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยอัตราการฝากเงินหุ้นตามระยะเวลาการกู้ยืม"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยการจำแนกประเภทลูกหนี้ตามพฤติกรรมการชำระหนี้"],
+  ["rule", 2568, 0, "", "ระเบียบว่าด้วยแนวทางการลงนามและการรับรองเอกสาร"],
+  ["rule", 2569, 0, "2026-12-21", "ข้อตกลงกลุ่มบุคคล ฉบับปรับปรุง (ตามมติประชุมใหญ่)"]
+].map(a => ({t:a[0], yr:a[1], no:a[2], d:a[3], title:a[4], old:true}));
+const drType = k => DR_TYPES.find(t => t.k === k) || DR_TYPES[0];
+const drReg = () => (S.nw.docreg || (S.nw.docreg = []));
+const drYearNow = () => +nwToday().slice(0, 4) + 543;
+const drCode = r => r.code || (r.no ? drType(r.t).f(r.no, r.yr, r.sub) : "—");
+const drKey = r => (r.yr || 0) * 100000 + (r.no || 0);
+function drList(t){
+  const own = ((S.nw && S.nw.docreg) || []).concat(DR_OLD).filter(r => r.t === t);
+  const ann = t === "ann" ? nwAnnList().map(a => ({t, yr:+a.yr, no:+a.no, d:a.d, title:a.title, note:a.st === "ประกาศใช้" ? "" : a.st, ann:true})) : [];
+  return ann.concat(own).sort((a, b) => drKey(b) - drKey(a) || String(b.d || "").localeCompare(String(a.d || "")));
+}
+const drNextNo = (t, yr) => t === "ann" ? nwAnnNext(yr) : drList(t).filter(r => r.yr === yr).reduce((m, r) => Math.max(m, r.no || 0), 0) + 1;
+const drNextCode = (t, yr, sub) => drType(t).f(drNextNo(t, yr), yr, sub);
+function drAdd(e){
+  const r = Object.assign({id:"D" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), no:drNextNo(e.t, e.yr)}, e);
+  drReg().push(r); return r;
+}
+const drDateTh = s => { const m = /(\d+)\s+(\S+)\s+(\d{4})/.exec(String(s || "")); if(!m) return ""; const i = MTH_TH.indexOf(m[2]);
+  return i < 0 ? "" : `${+m[3] - 543}-${String(i + 1).padStart(2, "0")}-${String(+m[1]).padStart(2, "0")}`; };
+/* โปสเตอร์ที่อนุมัติแล้ว ได้เลขเองตามลำดับเก่าไปใหม่ (เก็บไว้ เลขไม่เลื่อนแม้ลบรายการ) */
+function drSyncPr(){
+  const have = new Set(((S.nw && S.nw.docreg) || []).map(r => r.src).filter(Boolean));
+  const add = (S.nw.pr || []).filter(p => p && p.ok && !have.has(p.id)).reverse().map(p => ({p, d:drDateTh(p.okAt) || nwToday()})).sort((a, b) => a.d.localeCompare(b.d));
+  if(!add.length) return;
+  add.forEach(({p, d}) => drAdd({t:"pr", yr:+d.slice(0, 4) + 543, d, title:p.title || "(ไม่มีชื่อเรื่อง)", src:p.id}));
+  save();
+}
+/* หนังสือติดตามหนี้: พิมพ์แล้วลงทะเบียนให้เอง · ฉบับเดิมพิมพ์ซ้ำได้เลขเดิม */
+function drForDun(o, T){
+  const sub = T.kind === "guar" ? "ค" : T.kind === "all" ? "ก/ค" : "ก", d = T.d || nwToday(), yr = +d.slice(0, 4) + 543;
+  const src = [o.x.no, o.a.prod, T.kind, d].join("|"), typed = String(T.no || "").trim();
+  const hit = drReg().find(r => r.t === "dun" && (typed ? drCode(r) === typed : r.src === src));
+  if(hit) return drCode(hit);
+  const what = {warn:"แจ้งเตือนการค้างชำระ", guar:"แจ้งผู้ค้ำประกัน", all:"แจ้งผู้กู้และผู้ค้ำประกัน", final:"บอกกล่าวทวงถามครั้งสุดท้าย", ack:"รับสภาพหนี้", restr:"ปรับโครงสร้างหนี้"}[T.kind] || "ติดตามหนี้";
+  const e = {t:"dun", sub, yr, d, src, title:what, to:o.x.name};
+  if(typed){ const m = /^ตห\.\S+ \d{2}[/](\d+)$/.exec(typed); e.code = typed; e.no = m ? +m[1] : 0; }
+  const r = drAdd(e); save(); setTimeout(() => toast("ลงทะเบียนหนังสือ " + drCode(r)), 900); return drCode(r);
+}
+/* เลขที่ระบบอื่นออกเองอยู่แล้ว — ดูอย่างเดียว */
+function drAuto(){
+  const y = drYY(drYearNow()), seq = s => { const m = /(\d{2})[/](\d+)\s*$/.exec(String(s || "")); return m ? +m[1] * 100000 + +m[2] : 0; };
+  const top = a => a.filter(seq).sort((p, q) => seq(q) - seq(p))[0] || "—";
+  const con = top(nwCons().concat(S.contracts, nwApps().filter(a => a.status !== "ยกเลิก")).map(c => String(c.code || "")));
+  const tf = (S.nw.xfer || []).map(x => String(x.no || "")), tfTop = top(tf);
+  const tfNext = tf.filter(s => s.includes(" " + y + "/")).reduce((m, s) => Math.max(m, seq(s) % 100000), 0) + 1;
+  const mem = (S.nw.people || []).reduce((m, p) => Math.max(m, parseInt(p.no, 10) || 0), 0);
+  return [{ic:"📝", nm:"สัญญาเงินกู้", next:nwNextConNo(nwToday()), last:con, go:24},
+    {ic:"🔁", nm:"หนังสือโอนหุ้น", next:`โอนหุ้น ${y}/${drP3(tfNext)}`, last:tfTop},
+    {ic:"👥", nm:"เลขสมาชิก", next:drP3(mem + 1), last:mem ? drP3(mem) : "—", go:27}];
+}
+function drPrintHTML(keys){
+  const one = keys.length === 1;
+  const head = one ? "" : `${logo()}<div class="kt1">สมุดทะเบียนหนังสือ</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div><div class="kmeta2"><span>ข้อมูล ณ ${thDay(nwToday())}</span></div>`;
+  return `<div class="receipt">` + head + keys.map(k => { const t = drType(k), list = drList(k).slice().reverse();
+    return `<div style="page-break-inside:avoid;margin:0 0 14px">${one ? logo() : ""}<div class="kt1">ทะเบียน${t.nm}</div>
+      ${one ? `<div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>` : ""}
+      <div class="kmeta2"><span>${one ? "ข้อมูล ณ " + thDay(nwToday()) : ""}</span><span>เลขถัดไปปี ${drYearNow()}: <b>${esc(drNextCode(k, drYearNow()))}</b></span></div>
+      <table class="kt"><thead><tr><th>ลำดับ</th><th class="l">เลขทะเบียน</th><th class="l">ลงวันที่</th><th class="l">เรื่อง</th><th class="l">ถึง / หมายเหตุ</th></tr></thead><tbody>
+      ${list.map((r, n) => `<tr><td>${n + 1}</td><td class="l" style="white-space:nowrap">${esc(drCode(r))}</td><td class="l" style="white-space:nowrap">${r.d ? thDay(r.d) : "—"}</td><td class="l">${esc(r.title || "")}</td><td class="l">${esc([r.to, r.void ? "ยกเลิกเลข" : "", r.note].filter(Boolean).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="5">ยังไม่มีรายการ</td></tr>`}
+      </tbody></table></div>`; }).join("") + "</div>";
+}
+function drawNWReg(){
+  const el = $("tab71"); if(!el) return;
+  if(!NW.on()){ el.innerHTML = nwStartHTML("ทะเบียนหนังสือ"); bindNwImport(); return; }
+  drSyncPr();
+  const yr = drYearNow(), sel = S.drSel || "ann", T = drType(sel), list = drList(sel), F = S.drForm;
+  const card = (on, attr, ic, nm, next, last) => `<button type="button" class="ghost" ${attr.startsWith("style") ? "tabindex=\"-1\"" : attr} style="display:block;text-align:left;width:100%;padding:8px 10px;white-space:normal;${on ? "border:2px solid var(--green);" : ""}">
+    <div style="font-size:13px">${ic} ${nm}</div><div style="font-size:16px;font-weight:700;line-height:1.35;overflow-wrap:anywhere">${esc(next)}</div><div class="hint" style="margin:0;font-size:12px">ล่าสุด ${esc(last)}</div></button>`;
+  const grid = inner => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin-top:8px">${inner}</div>`;
+  const lastOf = k => { const r = drList(k).find(q => q.no); return r ? drCode(r) : "ยังไม่มีเลข"; };
+  el.innerHTML = `<div class="card"><div class="eyebrow">ทะเบียนหนังสือ · เลขถัดไปของปี ${yr}<button class="ghost sm" id="dr_all" style="margin-left:auto">🖨 พิมพ์ทุกทะเบียน</button></div>
+      ${grid(DR_TYPES.map(t => card(t.k === sel, `data-drt="${t.k}"`, t.ic, t.nm, drNextCode(t.k, yr), lastOf(t.k))).join(""))}
+      <div class="hint" style="margin:10px 0 0">เลขที่ระบบออกให้เองอยู่แล้ว</div>
+      ${grid(drAuto().map(a => card(false, a.go ? `data-drgo="${a.go}"` : `style="cursor:default"`, a.ic, a.nm, a.next, a.last)).join(""))}</div>
+    <div class="card"><div class="eyebrow">ทะเบียน${T.nm}<button class="ghost sm" id="dr_pr" style="margin-left:auto">🖨 พิมพ์</button></div>
+      ${F ? `<div class="pf"><div><label>วันที่</label><input type="date" id="dr_d" value="${esc(F.d)}"></div>
+        ${sel === "dun" ? `<div><label>ถึง</label><select id="dr_sub">${[["ก", "ผู้กู้"], ["ค", "ผู้ค้ำประกัน"], ["ก/ค", "ผู้กู้และผู้ค้ำ"]].map(([v, n]) => `<option value="${v}"${F.sub === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>` : ""}
+        <div style="grid-column:span 2"><label>เรื่อง</label><input id="dr_title" value="${esc(F.title)}"></div>
+        <div style="grid-column:span 2"><label>ถึง / หมายเหตุ</label><input id="dr_to" value="${esc(F.to)}"></div></div>
+        <div class="bar" style="gap:8px;margin:8px 0 0"><button id="dr_ok">✓ บันทึก${F.id ? "" : " และออกเลข"}</button><button class="ghost" id="dr_x">ปิด</button></div>`
+      : `<div class="bar" style="margin:4px 0"><button id="dr_new">${sel === "pr" ? "＋ ทำโปสเตอร์ประชาสัมพันธ์" : `＋ ออกเลข ${esc(drNextCode(sel, yr))}`}</button></div>`}
+      ${list.map(r => `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid var(--rule);padding:8px 0;${r.void ? "opacity:.55;" : ""}">
+        <b style="min-width:132px">${esc(drCode(r))}</b>
+        <div style="flex:1;min-width:180px"><div${r.void ? ' style="text-decoration:line-through"' : ""}>${esc(r.title || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">${[r.d ? thDay(r.d) : "", r.to, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
+        ${r.id ? `<button class="ghost sm" data-dre="${esc(r.id)}">แก้ไข</button><button class="ghost sm" data-drv="${esc(r.id)}">${r.void ? "เลิกยกเลิก" : "ยกเลิกเลข"}</button>` : ""}</div>`).join("") || `<p class="hint">ยังไม่มีรายการ</p>`}
+    </div><div id="nwdoc" class="nwdoc"></div>`;
+  const go = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(b) b.click(); };
+  el.querySelectorAll("[data-drt]").forEach(b => b.onclick = () => { S.drSel = b.dataset.drt; S.drForm = null; drawNWReg(); });
+  el.querySelectorAll("[data-drgo]").forEach(b => b.onclick = () => go(+b.dataset.drgo));
+  $("dr_pr").onclick = () => nwPrint(drPrintHTML([sel]), "ทะเบียน" + T.nm);
+  $("dr_all").onclick = () => nwPrint(drPrintHTML(DR_TYPES.map(t => t.k)), "ทะเบียนหนังสือทั้งหมด");
+  if($("dr_new")) $("dr_new").onclick = () => {
+    if(sel === "pr"){ go(61); return; }
+    if(sel === "ann"){ go(50); if($("ann_new")) $("ann_new").click(); return; }
+    S.drForm = {d:nwToday(), title:"", to:"", sub:"ก"}; drawNWReg(); $("dr_title").focus(); };
+  if($("dr_x")) $("dr_x").onclick = () => { S.drForm = null; drawNWReg(); };
+  if($("dr_ok")) $("dr_ok").onclick = () => {
+    const d = $("dr_d").value || nwToday(), v = {d, title:$("dr_title").value.trim(), to:$("dr_to").value.trim()};
+    if(!v.title){ toast("ใส่ชื่อเรื่องก่อน"); $("dr_title").focus(); return; }
+    if($("dr_sub")) v.sub = $("dr_sub").value;
+    if(F.id){ const r = drReg().find(q => q.id === F.id); if(r) Object.assign(r, v); }
+    else toast("ได้เลข " + drCode(drAdd(Object.assign({t:sel, yr:+d.slice(0, 4) + 543}, v))));
+    S.drForm = null; save(); drawNWReg(); };
+  el.querySelectorAll("[data-dre]").forEach(b => b.onclick = () => { const r = drReg().find(q => q.id === b.dataset.dre); if(!r) return;
+    S.drForm = {id:r.id, d:r.d || nwToday(), title:r.title || "", to:r.to || "", sub:r.sub || "ก"}; drawNWReg(); });
+  el.querySelectorAll("[data-drv]").forEach(b => b.onclick = () => { const r = drReg().find(q => q.id === b.dataset.drv); if(!r) return;
+    if(!r.void && !confirm("ยกเลิกเลข " + drCode(r) + " ? (เลขยังอยู่ในทะเบียน ไม่นำกลับมาใช้)")) return; r.void = !r.void; save(); drawNWReg(); });
+}
 function drawNWDoc(){
   const el = $("tab50"); if(!el) return;
   if(!NW.on()){ el.innerHTML = nwStartHTML("ทะเบียนประกาศ"); bindNwImport(); return; }
@@ -19550,7 +19692,7 @@ const helperNo = t => !!ME && !(HP_TABS[ME.role] || [67]).includes(t);
 
 /* ============ เดินระบบ ============ */
 function all(){ draw(); save(); banner(); }
-const TABFN = {70:"drawNWMx",69:"drawNWGlance",68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
+const TABFN = {71:"drawNWReg",70:"drawNWMx",69:"drawNWGlance",68:"drawNWHelp",67:"drawNWHc",66:"drawNWLearn",65:"drawNWHome",64:"drawNWRiskPay",63:"drawNWMv",62:"drawNWCrd",61:"drawNWPr",60:"drawNWCtl",59:"drawNWPlan",58:"drawNWCoop",57:"drawNWSh",52:"drawNWSvd",56:"drawNWPairTf",54:"drawNWRt",53:"drawNWInc",51:"drawNWAgm",50:"drawNWDoc",49:"drawNWWdm",48:"drawNWPtl",47:"drawNWYr",46:"drawNWDvp",45:"drawNWRisk",44:"drawNWCash",43:"drawNWAud",42:"drawNWLock",41:"drawNWBk",40:"drawNWEarly",39:"drawNWChk",23:"drawNWDash",20:"drawNWLoan",21:"drawNWSave",22:"drawNWDiv",24:"drawNWRc",25:"drawNWLoanDash",26:"drawNWOverview",27:"drawNWMdb",28:"drawNWGuar",29:"drawNWLit",30:"drawNWCon",31:"drawNWExp",34:"drawNWSim",35:"drawNWWdp",36:"drawNWAllCons",37:"drawNWStmt",38:"drawNWJoin",1:"drawT1",3:"drawT3",4:"drawT4",5:"drawT5",6:"drawT6",7:"drawT7",8:"drawT8",9:"drawT9",
                10:"drawEntry",11:"drawOverview",12:"drawPeriods"};
 const OLD_TABS = [10,11,9,12,7,1,8,3,5,6,4];
 $("oldbtn").onclick = () => {
