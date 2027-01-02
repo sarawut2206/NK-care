@@ -1493,6 +1493,10 @@ const PROD = {
               note:"ฝากหุ้นอย่างเดียว — ไม่มีหนี้ ไม่มีดอกเบี้ย ไม่ต้องมีผู้ค้ำ ถอนคืนได้ตามข้อ 7"},
 };
 const NODEBT = p => PROD[p] && PROD[p].method === "none";
+/* ผู้ค้ำประกัน: PROD.guar = จำนวนขั้นต่ำ · เพิ่มได้สูงสุด GUAR_TOP คนเมื่อหุ้นค้ำยังไม่ครอบคลุมเงินกู้ · เก็บที่ช่อง g1–g4 ของสัญญา/คำขอ */
+const GUAR_TOP = 4, GKEY = ["g1", "g2", "g3", "g4"];
+const gList = c => GKEY.map(k => (c && c[k]) || ""), gAll = c => gList(c).filter(Boolean), gTop = P => P && P.guar ? GUAR_TOP : 0;
+const gSlots = (P, arr) => !P || !P.guar ? 0 : Math.max(P.guar, arr.slice(0, GUAR_TOP).reduce((m, v, i) => v ? i + 1 : m, 0));
 
 /* ---- เพดานทุนเรือนหุ้น 60,000 -----------------------------------------
    หุ้นสะสมของสมาชิก = ยกมา + ที่ฝากมาแล้วในปีนี้
@@ -1611,7 +1615,8 @@ async function doSave(){
   let ok = false;
   try{
     if(await otherSaved()){ _saving = false; _again = false; showStale(); return false; }
-    const r = await gas("saveState", JSON.stringify(pack()));
+    let cov = null; try{ cov = nwCovPack(); }catch(e){}          // ใช้ตรวจคำขอกู้จากแอปสมาชิก (ไม่ถูกโหลดกลับเข้าโปรแกรม)
+    const r = await gas("saveState", JSON.stringify(Object.assign(pack(), {cov})));
     const j = typeof r === "string" ? JSON.parse(r) : r;
     if(j && j.error) throw new Error(j.error);
     ok = true; _lastSaved = Date.now(); if(!_again) _pend = false;
@@ -3904,7 +3909,7 @@ function nwRsBind(x, kind, prod){
     const p0 = nwIsoPer(G.d), p1 = p0 ? pFrom(pNum(p0) + 1) : "", code = dup ? dup.code : nwNextConNo(G.d), c0 = nwCon(x.no, pk);
     nwRsCases().push({id:"RS" + Math.random().toString(36).slice(2, 7), no:x.no, k:prod, prod:pk, at:nwToday(), d:G.d, code, doc:G.doc || "", ref:G.ref || "", why:(G.why || RS_WHY).trim(), apD:G.apD || "", apT:G.apT || "", apPl:G.apPl || "",
       N:P.N, shM:P.shM, pmt:P.pmt, startDebt:P.startDebt, principal:P.principal, loss:P.board ? "board" : "none", L:P.L, Lfull:P.Lfull, ded:P.ded, mode:G.mode, S:P.S, backSh:!!G.backSh, shArr:P.shArr, cashDue:P.cashDue,
-      p1, g1:gs[0] || "", g2:gs[1] || "", oldCode:c0 && c0.code || "", status:"รอลงนาม", ack:nwAckDoc(P.o, G.doc, G.d, 15, 0, 0, P.RS)});
+      p1, g1:gs[0] || "", g2:gs[1] || "", g3:gs[2] || "", g4:gs[3] || "", oldCode:c0 && c0.code || "", status:"รอลงนาม", ack:nwAckDoc(P.o, G.doc, G.d, 15, 0, 0, P.RS)});
     S.nlv = S.nlv || {}; S.nlv.tab = "rs"; save(); toast("บันทึกแล้ว — ไปที่แท็บ «ปรับโครงสร้างหนี้» เพื่อพิมพ์สัญญาใหม่"); goTab(25); };
 }
 function nwAcctView(x, kind, prod){
@@ -5673,7 +5678,7 @@ function olHTML(){
   return `<div class="card" style="border-left:4px solid ${NW_OL.list.length ? "#C8323C" : "var(--rule)"}"><div class="eyebrow">📲 คำขอจากมือถือสมาชิก${NW_OL.list.length ? ` <span class="pill red">รอพิจารณา ${NW_OL.list.length}</span>` : ""}
     <button class="ghost sm" data-ol="refresh" style="float:right">↻ ดึงคำขอ</button></div>
     ${NW_OL.list.length ? NW_OL.list.map(q => `<div style="border-top:1px solid var(--rule);padding:8px 0"><b>${esc(q.name)}</b> <span class="hint">${esc(q.no)} · ${esc(String(q.ts).slice(0, 16))}</span>
-      <div>${esc(q.type)} <b>${B0(q.amt)}</b> บาท · เงินคงเหลือในสลิป ${B0(q.left)} บาท/เดือน</div><div class="hint" style="margin:0">ผู้ค้ำ: ${[q.g1n, q.g2n].filter(Boolean).map(esc).join(" · ")}</div>
+      <div>${esc(q.type)} <b>${B0(q.amt)}</b> บาท${q.n ? ` · ${q.n} งวด` : ""} · เงินคงเหลือในสลิป ${B0(q.left)} บาท/เดือน</div><div class="hint" style="margin:0">ผู้ค้ำ: ${[q.g1n, q.g2n, q.g3n, q.g4n].filter(Boolean).map(esc).join(" · ")}${q.cov ? ` · <b style="color:${q.cov === "ครอบคลุม" ? "#0F6B4A" : "#B4452B"}">หุ้นค้ำ${esc(q.cov)}</b>` : ""}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" data-ol="calc|${esc(q.id)}">🧮 คำนวณวงเงิน</button><button class="ghost sm" data-ol="อนุมัติ|${esc(q.id)}">✓ อนุมัติ + คัดลอกข้อความ</button><button class="ghost sm" data-ol="ไม่อนุมัติ|${esc(q.id)}">✗ ไม่อนุมัติ + คัดลอกข้อความ</button></div></div>`).join("")
     : `<p class="hint">ยังไม่มีคำขอที่รอพิจารณา</p>`}</div>`;
 }
@@ -5683,7 +5688,7 @@ async function olAct(v){
   if(act === "calc"){
     if(!NW.person(q.no)){ alert("ไม่พบสมาชิกเลขที่ " + q.no + " ในทะเบียน"); return; }
     const k = q.k === "dk" ? "dk" : "sam", a = nwAcct(NW.person(q.no), k);
-    (S.nlc || (S.nlc = {}))[k] = {no:q.no, M:q.left, want:q.amt, B:(a && a.shM) || 500, N:Math.min(36, PROD[NLP[k]].maxTerms || 36), i:1, p1:firstDue(), g1:q.g1, g2:q.g2, d:nwToday(), code:"", go:true};
+    (S.nlc || (S.nlc = {}))[k] = {no:q.no, M:q.left, want:q.amt, B:(a && a.shM) || 500, N:Math.min(+q.n || 36, PROD[NLP[k]].maxTerms || 36), i:1, p1:firstDue(), g1:q.g1, g2:q.g2, g3:q.g3 || "", g4:q.g4 || "", d:nwToday(), code:"", go:true};
     Object.assign(S.nlv || (S.nlv = {}), {tab:"req", k}); window.scrollTo(0, 0); drawNWLoanDash(); toast("ใส่ข้อมูลคำขอในเครื่องคำนวณแล้ว ตรวจแล้วกดบันทึกคำขอกู้"); return;
   }
   if(!confirm(`บันทึกผล «${act}» คำขอของ ${q.name} ${q.type} ${B0(q.amt)} บาท?`)) return;
@@ -5704,22 +5709,22 @@ function nwNextConNo(dateISO){
   return `กบขนข-${yy}/${String(mx + 1).padStart(3, "0")}`;
 }
 const nwCodeUsed = (code, exceptId) => nwCons().concat(S.contracts).some(c => String(c.code || "").trim() === code && c.id !== exceptId) || nwApps().some(a => a.status !== "ยกเลิก" && a.code === code && a.id !== exceptId);
-const nwAppCon = a => ({id:a.cid || ("NC" + a.id), no:a.no, prod:a.prod, k:a.k, d:a.dc || "", p1:a.p1 || "", amt:a.P0, terms:a.N, inst:a.M, shareM:a.B, mode:"calc", exFix:0, g1:a.g1 || "", g2:a.g2 || "",
+const nwAppCon = a => ({id:a.cid || ("NC" + a.id), no:a.no, prod:a.prod, k:a.k, d:a.dc || "", p1:a.p1 || "", amt:a.P0, terms:a.N, inst:a.M, shareM:a.B, mode:"calc", exFix:0, g1:a.g1 || "", g2:a.g2 || "", g3:a.g3 || "", g4:a.g4 || "",
   open:0, legacy:false, ben:{}, want:a.want || 0, code:a.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok"});
-const nwAppApplyDoc = a => { const ao = {no:a.no, prod:a.prod, M:a.M, Mmax:a.Mmax || a.M, B:a.B, N:a.N, i:a.i, P0:a.P0, want:a.want, cap:a.cap, g1:a.g1, g2:a.g2, code:a.code, rf:nwAppRf(a)}; return docApply(ao) + docApplyConsents(ao, a.dc); };
+const nwAppApplyDoc = a => { const ao = {no:a.no, prod:a.prod, M:a.M, Mmax:a.Mmax || a.M, B:a.B, N:a.N, i:a.i, P0:a.P0, want:a.want, cap:a.cap, g1:a.g1, g2:a.g2, g3:a.g3, g4:a.g4, code:a.code, rf:nwAppRf(a)}; return docApply(ao) + docApplyConsents(ao, a.dc); };
 const nwAppFullDoc = a => nwConDocs(nwAppCon(a), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
 const nwApprN = a => new Set((a.appr || []).map(q => q.name)).size;
 function nwAppWhyNotFull(a){
-  const P = PROD[a.prod], w = [], gs = [a.g1, a.g2].slice(0, P.guar).filter(Boolean);
+  const P = PROD[a.prod], w = [], gs = gAll(a);
   { const dl = S.nw.dual; if(dl && dl.on && nwApprN(a) < 2) w.push(`ต้องมีกรรมการอนุมัติครบ 2 คน (ตอนนี้ ${nwApprN(a)} คน) — ไปที่เมนู «บัญชีและปันผล → งบ · ความเสี่ยง · จำลอง» แท็บ ⑤`); }
-  if(!a.code) w.push("ยังไม่มีเลขที่สัญญา"); if(!a.dc) w.push("ยังไม่ได้เลือกวันที่ทำสัญญา"); if(gs.length < P.guar) w.push(`ต้องมีผู้ค้ำ ${P.guar} คน (เลือกไว้ ${gs.length} คน)`);
-  if(a.status !== "สำเร็จ"){ const C = nwAppCov(a); if(C && !C.covered && !C.ok) w.push(`หุ้นว่างของผู้ค้ำไม่พอ (เกณฑ์สัญญาตั้งแต่ 1 ม.ค. 2570) ขาด ${B0(C.P - C.tot)} บาท — ทางออก: เพิ่มหุ้นประจำ${C.Bs !== null ? "เป็น " + B0(C.Bn) + " บาท/เดือน" : ""}${C.vNeed > 0 ? " · ให้ผู้กู้ฝากหุ้นสมัครใจเพิ่ม " + B0(C.vNeed) + " บาท" : ""}${C.capCovF >= 1000 ? " · ลดวงเงินเหลือ " + B0(C.capCovF) + " บาท" : ""} · หรือเปลี่ยนผู้ค้ำ`); }
+  if(!a.code) w.push("ยังไม่มีเลขที่สัญญา"); if(!a.dc) w.push("ยังไม่ได้เลือกวันที่ทำสัญญา"); if(gs.length < P.guar) w.push(`ต้องมีผู้ค้ำอย่างน้อย ${P.guar} คน (เลือกไว้ ${gs.length} คน)`); if(new Set(gs).size < gs.length) w.push("ผู้ค้ำซ้ำกัน");
+  if(a.status !== "สำเร็จ"){ const C = nwAppCov(a); if(C && !C.covered && !C.ok) w.push(`หุ้นว่างของผู้ค้ำไม่พอ (เกณฑ์สัญญาตั้งแต่ 1 ม.ค. 2570) ขาด ${B0(C.P - C.tot)} บาท — ทางออก: เพิ่มหุ้นประจำ${C.Bs !== null ? "เป็น " + B0(C.Bn) + " บาท/เดือน" : ""}${C.vNeed > 0 ? " · ให้ผู้กู้ฝากหุ้นสมัครใจเพิ่ม " + B0(C.vNeed) + " บาท" : ""}${C.capCovF >= 1000 ? " · ลดวงเงินเหลือ " + B0(C.capCovF) + " บาท" : ""} · หรือเปลี่ยนผู้ค้ำ${gs.length < GUAR_TOP ? ` หรือเพิ่มผู้ค้ำ (ได้ถึง ${GUAR_TOP} คน)` : ""}`); }
   return w;
 }
 /* ตรวจหุ้นว่างของผู้ค้ำของคำขอที่บันทึกแล้ว (เฉพาะสัญญาลงวันที่ตั้งแต่ 1 ม.ค. 2570 · คำขอรวมหนี้คู่โอนมีเกณฑ์ของตัวเอง) */
 function nwAppCov(a){
   if(a.merge || !a.dc || !nwFreeOn({d:a.dc})) return null;
-  return nwCover(a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), {no:a.no, g1:a.g1, g2:a.g2, d:a.dc}, {P0:a.P0, N:a.N, B:a.B, M:a.Mmax || a.M, Mpay:a.M, dSh:0});
+  return nwCover(a.k || (a.prod === "ดูแลกัน" ? "dk" : "sam"), {no:a.no, g1:a.g1, g2:a.g2, g3:a.g3, g4:a.g4, d:a.dc}, {P0:a.P0, N:a.N, B:a.B, M:a.Mmax || a.M, Mpay:a.M, dSh:0});
 }
 function nwAppCovTag(a, done){
   if(done) return ""; const C = nwAppCov(a); if(!C) return ""; const good = C.covered || C.ok;
@@ -5730,6 +5735,7 @@ function nwAppFinalize(a){
   const old = nwCons().filter(q => q.no === a.no && q.prod === a.prod && q.code && q.code !== a.code); if(old.length) a.prevCons = old.map(q => Object.assign({}, q));          // เก็บสัญญาเดิมไว้คืนตอนยกเลิก
   S.nw.cons = nwCons().filter(q => !(q.no === a.no && q.prod === a.prod)); S.nw.cons.push(c);          // สัญญาใหม่แทนที่ร่าง/สัญญาเดิมของประเภทเดียวกัน
   nwSetGuar(a.no, a.prod, 0, c.g1); if(c.g2) nwSetGuar(a.no, a.prod, 1, c.g2);
+  [2, 3].forEach(i => { if(c[GKEY[i]] || ((S.nw.guar || {})[a.no + "|" + a.prod] || [])[i]) nwSetGuar(a.no, a.prod, i, c[GKEY[i]] || ""); });          // คนที่ 3–4: ใส่ตามคำขอ หรือล้างของสัญญาเดิม
   a.status = "สำเร็จ"; a.cid = c.id; a.doneAt = nwToday();
 }
 /* สร้างสัญญาย้อนหลัง — คำขอที่ถูกยกเลิกไปแต่มีงวดรับเงินแล้วค้างในทะเบียน = กู้คืนคำขอเดิม (เลขที่/วงเงิน/ผู้ค้ำเดิม) */
@@ -5745,7 +5751,7 @@ function nwAppRestore(a){
 function nwConMake(no, k){
   const x = NW.person(no); if(!x) return null; const pk = NLP[k], c = nwCon(no, pk) || nwConDraft(x, k), g = nwGuarRaw(no, pk);
   if(!c.code){ c.code = nwNextConNo(c.d); c.codeUser = true; }
-  if(!c.g1 && g[0]) c.g1 = g[0]; if(!c.g2 && g[1]) c.g2 = g[1];
+  GKEY.forEach((f, i) => { if(!c[f] && g[i]) c[f] = g[i]; });
   return c;
 }
 /* ตารางผ่อนตามสัญญาฉบับเต็ม → ใส่ลงทะเบียนผู้กู้ทุกงวด (สถานะ «ลงล่วงหน้า รอยืนยันรับเงิน» ยังไม่นับเป็นเงินรับจริง) เริ่มจากเดือนที่ 1 ของสัญญา
@@ -5970,7 +5976,7 @@ function nwApAct(el, redraw, act, a){
 }
 /* รายการปรับโครงสร้างหนี้ที่บันทึกแล้ว — ยอดตั้งต้น/งวด/หุ้นถูกเก็บไว้ตามที่ตกลง สัญญาใหม่ออกจากข้อมูลนี้ (ยังไม่แก้ทะเบียนผู้กู้) */
 const nwRsCases = () => (S.nw.rsCases || (S.nw.rsCases = []));
-const nwRsCon = rc => ({id:"NC" + rc.id, no:rc.no, prod:rc.prod, k:rc.k, d:rc.d, p1:rc.p1 ? perDueISO(rc.p1) : "", amt:rc.startDebt, terms:rc.N, inst:r2(rc.pmt + (+rc.shM || 0)), shareM:+rc.shM || 0, mode:"old", exFix:0, g1:rc.g1 || "", g2:rc.g2 || "",
+const nwRsCon = rc => ({id:"NC" + rc.id, no:rc.no, prod:rc.prod, k:rc.k, d:rc.d, p1:rc.p1 ? perDueISO(rc.p1) : "", amt:rc.startDebt, terms:rc.N, inst:r2(rc.pmt + (+rc.shM || 0)), shareM:+rc.shM || 0, mode:"old", exFix:0, g1:rc.g1 || "", g2:rc.g2 || "", g3:rc.g3 || "", g4:rc.g4 || "",
   open:0, legacy:false, ben:{}, want:0, code:rc.code, codeUser:true, fromNW:true, fromApp:true, conf:"ok", rs:rc});
 const nwRsConDoc = rc => nwConDocs(nwRsCon(rc), {loan:1, guar:1, consent:1, sched:1, mode:"full"}, "full");
 const nwRsAllDoc = rc => nwRsConDoc(rc) + (rc.ack || "");
@@ -6018,7 +6024,7 @@ function nwRsCasesHTML(){
   if(!L.length) return `<p class="hint">ยังไม่มีรายการ — เปิดหน้าผู้กู้ที่ค้างชำระ (เมนูทะเบียนผู้กู้) แล้วกดปุ่ม «💾 บันทึก → ทำสัญญาใหม่» ในกล่อง «🔄 ปรับโครงสร้างหนี้»</p>`;
   const b = (act, id, t, cls) => `<button class="${cls || "ghost"} sm" data-rsc="${act}|${esc(id)}">${t}</button>`;
   return `<p class="hint" style="margin:0 0 8px">ผู้กู้และผู้ค้ำต้องลงนามพร้อมกัน · เอกสารชุดนี้ให้ฝ่ายกฎหมายหรือที่ปรึกษาตรวจร่างก่อนใช้ · กด «✅ ลงนามครบแล้ว» เมื่อลงนามจริง ระบบจะลงหนี้ใหม่เข้าทะเบียนผู้กู้และปิดงวดที่ค้างเดิมให้ (ไม่นับค้าง ไม่เตือนอีก)</p>
-    ${L.map(rc => { const done = rc.status === "ลงนามแล้ว", gs = [rc.g1, rc.g2].filter(Boolean);
+    ${L.map(rc => { const done = rc.status === "ลงนามแล้ว", gs = gAll(rc);
       return `<div class="keybox" style="margin:0 0 10px;border-left:4px solid ${done ? "var(--green)" : "var(--red)"}">
         <div class="bar" style="margin:0 0 4px"><span class="no">${esc(rc.no)}</span><b>${esc(nwNmOf(rc.no))}</b> <span class="pill ${done ? "grn" : "amb"}">${esc(rc.status)}${done && rc.signed ? " " + thDay(rc.signed) : ""}</span><span class="hint" style="margin-left:auto">สัญญาเลขที่ ${esc(rc.code)} · บันทึก ${thDay(rc.at)}</span></div>
         <div class="hint" style="margin:0 0 4px">ยอดหนี้ตั้งต้น <b>${B(rc.startDebt)}</b> บาท · ${rc.N} งวด · งวดละ ${B(rc.pmt)}${rc.shM ? " + หุ้น " + B(rc.shM) : ""} · เริ่ม ${rc.p1 ? thPer(rc.p1) : "—"} · ${rc.loss === "board" ? "คิดค่าสูญเสียรายได้ตามมติ " + B(rc.L) : "ไม่คิดค่าสูญเสียรายได้"}</div>
@@ -6052,7 +6058,7 @@ function nwAppsHTML(){
   return `<p class="hint" style="margin:0 0 8px">ขั้นตอน: <b>① บันทึกคำขอกู้</b> → ② พิมพ์แบบคำขอให้ลงนาม → <b>③ อนุมัติแล้วกด «✅ อนุมัติ + บันทึกสัญญา»</b> ปุ่มเดียว ระบบลงยอดเงินกู้และตารางผ่อนในทะเบียนผู้กู้ นับงวดที่ 1, 2, … ให้ทันที (พิมพ์สัญญาฉบับเต็มก่อนหรือหลังก็ได้)</p>
     ${bad.length ? `<div class="keybox" style="margin:0 0 8px;border-left:4px solid var(--red)"><b style="color:var(--red)">มี ${bad.length} รายการที่ยังไม่เข้าทะเบียนจริง</b> (ระบบรุ่นก่อนลงงวดผิดปี): ${bad.map(a => esc(nwNmOf(a.no))).join(", ")} <button class="sm" id="ap_fixall">เข้าทะเบียนใหม่ให้ถูกต้อง (${bad.length})</button></div>` : ""}
     ${list.length ? `<div class="tbl" style="max-height:70vh"><table class="apt"><colgroup><col style="width:30%"><col style="width:23%"><col style="width:19%"><col style="width:28%"></colgroup><thead><tr><th class="l">ผู้ขอกู้ / สัญญา</th><th class="l">ยอดอนุมัติ</th><th class="l">ทำสัญญา / งวดที่ 1</th><th class="l">อนุมัติ / เอกสาร</th></tr></thead><tbody>
-      ${list.map(a => { const ok = a.status === "สำเร็จ", gs = [a.g1, a.g2].filter(Boolean), p1 = nwAppP1(a), broken = nwAppBadReg(a), inReg = !!a.reg && !broken;
+      ${list.map(a => { const ok = a.status === "สำเร็จ", gs = gAll(a), p1 = nwAppP1(a), broken = nwAppBadReg(a), inReg = !!a.reg && !broken;
         return `<tr><td class="l"><span class="no">${esc(a.no)}</span><b>${esc(nwNmOf(a.no))}</b><div class="hint">${esc(a.code)} · ${a.prod} · ขอเมื่อ ${thDay(a.at)}</div><div class="hint">ผู้ค้ำ: ${gs.map(g => `${esc(g)} ${esc(nwNmOf(g))}`).join(" · ") || "ยังไม่เลือก"}</div>${nwAppCovTag(a, ok)}</td>
           <td class="l">${ok ? `<b>${B(a.P0)}</b> บาท<div class="hint">${a.N} งวด · ผ่อน ${B(a.M)}/เดือน</div>` : `<div class="ap-in"><input class="ce" type="number" step="1000" min="1000" data-napa="${esc(a.id)}|P0" value="${a.P0}" title="แก้ยอดที่อนุมัติ — คำนวณยอดผ่อนใหม่ให้"> บาท</div><div class="ap-in"><input class="ce" type="number" min="3" max="72" data-napa="${esc(a.id)}|N" value="${a.N}" style="width:58px" title="แก้จำนวนงวด"> งวด · ผ่อน <b>${B(a.M)}</b></div>${a.want > 0 && Math.abs(a.want - a.P0) > 0.5 ? `<div class="hint" style="color:#B4452B">ขอ ${B0(a.want)} → อนุมัติ ${B0(a.P0)}</div>` : ""}<div class="hint">สูงสุดตามความสามารถ ${B0(a.cap || a.P0)}${a.Mmax && a.M > a.Mmax + 0.005 ? ` · <span style="color:#B4452B">ผ่อนเกินที่หักได้ ${B0(a.Mmax)}</span>` : ""}</div>`}${(() => { const E = nwAppRf(a); return E ? `<div class="hint" style="color:var(--green)">หักหนี้เดิม ${B(E.rest)}<br><b>จ่ายให้ผู้กู้ ${B(r2(a.P0 - E.rest))}</b></div>` : ""; })()}</td>
           <td class="l">${ok ? `${thDay(a.dc)}<div class="hint">งวดที่ 1 ${thPer(a.reg && !broken ? a.reg.p1 : p1)}</div>${nwAppP1Bad(a) ? `<div style="color:var(--red);font-weight:600;margin:4px 0">⚠ งวดที่ 1 ไม่อยู่หลังวันทำสัญญา</div>${nwAppP1(a) === perOfISO(a.dc) ? btn("dcfix", a, "วันทำสัญญา = " + thDay(nwConPrev(nwAppP1Iso(a))), "sm") + " " : ""}${btn("p1fix", a, "แก้เป็นงวดแรก " + thPer(perOfISO(firstDue(a.dc))), nwAppP1(a) === perOfISO(a.dc) ? "ghost sm" : "sm")}` : ""}` : `<div class="ap-in"><input class="ce ced" type="date" data-napd="${esc(a.id)}" value="${esc(a.dc || "")}"></div><div class="ap-in">งวดที่ 1 <select data-napp="${esc(a.id)}" style="width:auto">${per(p1, a.dc)}</select></div>`}</td>
@@ -6061,7 +6067,7 @@ function nwAppsHTML(){
 }
 
 /* ---------- เกณฑ์หุ้นคุ้มเงินกู้ ----------
-   ① หุ้นผู้กู้ + หุ้นผู้ค้ำ ≥ เงินกู้ → ไม่ต้องเพิ่มหุ้นประจำ
+   ① หุ้นผู้กู้ + หุ้นผู้ค้ำ (2–4 คน) ≥ เงินกู้ → ไม่ต้องเพิ่มหุ้นประจำ
    ② ไม่คุ้ม → หุ้นประจำต้องพอให้ ณ 70% ของงวด หุ้นผู้กู้ (เดิม + ที่ส่งสะสม) ≥ หนี้ที่เหลือ */
 const NW_COV_PCT = 70;
 /* ---------- หุ้นว่างของผู้ค้ำ (สัญญาลงวันที่ตั้งแต่ 1 ม.ค. 2570) ----------
@@ -6072,29 +6078,39 @@ const nwFreeOn = g => String((g && g.d) || nwToday()) >= NW_FREE_FROM;
 function nwFreeInfo(gnos, skipKey, meNo){
   const rows = nwConRows(), apps = nwApps().filter(q => q.status === "ขอกู้" && !q.reg), out = {};
   const unsec = (no, debt) => { const bx = NW.person(no), st = bx ? nwState(bx) : null; if(!st || !(st.debt > 0.005)) return debt; return debt * Math.max(0, 1 - st.shares / st.debt); };
-  gnos.forEach(no => { const x = NW.person(no); if(!x) return; const st = nwState(x), loads = []; let cross = false;
+  gnos.forEach(no => { const x = NW.person(no); if(!x) return; const st = nwState(x), loads = [], det = {l:[], p:[]}; let cross = false;
     rows.forEach(r => { const pk = NLP[r.k], key = r.x.no + "|" + pk, gs = nwGuarRaw(r.x.no, pk).filter(Boolean);
       if(r.x.no === no){ if(gs.includes(meNo)) cross = true; return; }
       if(key === skipKey || !gs.includes(no)) return;
-      loads.push(r2(unsec(r.x.no, r.st.debt) / gs.length)); });
-    apps.forEach(q => { const key = q.no + "|" + q.prod, gs = [q.g1, q.g2].filter(Boolean);
+      loads.push(r2(unsec(r.x.no, r.st.debt) / gs.length)); det.l.push([key, loads[loads.length - 1]]); });
+    apps.forEach(q => { const key = q.no + "|" + q.prod, gs = gAll(q);
       if(q.no === no){ if(gs.includes(meNo)) cross = true; return; }
       if(key === skipKey || !gs.includes(no)) return;
       const bx = NW.person(q.no), fr = bx ? Math.max(0, nwState(bx).shares - nwState(bx).debt) : 0;
-      loads.push(r2(Math.max(0, (+q.P0 || 0) - fr) / gs.length)); });
-    const pendOwn = r2(apps.filter(q => q.no === no && (q.no + "|" + q.prod) !== skipKey).reduce((u, q) => u + (+q.P0 || 0), 0)), own = r2(st.debt + pendOwn), load = r2(loads.reduce((u, v) => u + v, 0));
-    out[no] = {own, load, n:loads.length, cross, free:r2(Math.max(0, st.shares - own - load))}; });
+      loads.push(r2(Math.max(0, (+q.P0 || 0) - fr) / gs.length)); det.l.push([key, loads[loads.length - 1]]); });
+    const pend = apps.filter(q => q.no === no && (q.no + "|" + q.prod) !== skipKey); pend.forEach(q => det.p.push([q.no + "|" + q.prod, r2(+q.P0 || 0)]));
+    const pendOwn = r2(pend.reduce((u, q) => u + (+q.P0 || 0), 0)), own = r2(st.debt + pendOwn), load = r2(loads.reduce((u, v) => u + v, 0));
+    out[no] = {own, load, det, n:loads.length, cross, free:r2(Math.max(0, st.shares - own - load))}; });
   return out;
+}
+/* ข้อมูลย่อให้เซิร์ฟเวอร์ตรวจคำขอกู้จากแอปสมาชิกด้วยเกณฑ์เดียวกับ nwCover — ส่งพร้อมการบันทึก เก็บฝั่งเซิร์ฟเวอร์เท่านั้น สมาชิกเห็นแค่ผล «ครอบคลุม / ไม่ครอบคลุม»
+   s = หุ้น · d = หนี้ตนเอง · p = คำขอกู้ของตนเองที่รออยู่ · l = ส่วนที่ผูกกับสัญญาที่ค้ำ */
+function nwCovPack(){
+  if(!NW.on()) return null;
+  const ppl = NW.people(), F = nwFreeInfo(ppl.map(x => x.no), "", ""), m = {};
+  ppl.forEach(x => { const st = nwState(x), f = F[x.no], o = {s:r2(st.shares), d:r2(st.debt)}; if(!f) return;
+    if(f.det.p.length) o.p = f.det.p; if(f.det.l.length) o.l = f.det.l; m[x.no] = o; });
+  return {at:nwToday(), m};
 }
 function nwCover(k, g, R){
   const x = g.no ? NW.person(g.no) : null; if(!x) return null;
-  const P = R.P0, N = R.N, ng = PROD[NLP[k]].guar, fr = nwFreeOn(g);
+  const gn = gAll(g).filter(no => NW.person(no)), P = R.P0, N = R.N, ng = Math.max(PROD[NLP[k]].guar, gn.length), fr = nwFreeOn(g);
   const S0 = r2(nwState(x).shares + num(R.dSh) + num(g.dSh) + (fr ? num(g.vol) : 0)), o = {pct:NW_COV_PCT, D0:S0};
-  const gn = [g.g1, g.g2].slice(0, ng).filter(no => no && NW.person(no)), FI = fr ? nwFreeInfo(gn, g.no + "|" + NLP[k], g.no) : {};
+  const FI = fr ? nwFreeInfo(gn, g.no + "|" + NLP[k], g.no) : {};
   const partF = r2(Math.max(0, P - S0) / ng);                          // ส่วนที่ผู้ค้ำแต่ละคนต้องรับผิด (เกณฑ์หุ้นว่าง)
   const G = gn.map(no => { const q = NW.person(no), st = nwState(q), f = FI[no];
     return fr ? {x:q, sh:st.shares, debt:f.own, load:f.load, n:f.n, cross:f.cross, free:f.free, use:r2(Math.min(f.free, partF))} : {x:q, sh:st.shares, debt:st.debt}; });
-  const tot = r2(S0 + G.reduce((u, q) => u + (fr ? q.use : q.sh), 0)), covered = tot >= P - 0.005;
+  const tot = r2(S0 + G.reduce((u, q) => u + (fr ? q.use : q.sh), 0)), covered = tot >= P - (ng > 2 ? 0.05 : 0.005);          // หาร 3 คนเหลือเศษสตางค์
   const need = amt => S0 >= amt ? 0 : nwShSolve(amt, N, 1, o);
   const cur = nwShCalc(P, R.B, N, o), Bs = need(P), ok = covered || cur.cover >= 1 - 1e-9;
   const Bn = ok || Bs === null ? R.B : Math.max(R.B, Bs), Mn = reqPayment(P, Bn, N, RATE, false), after = nwShCalc(P, Bn, N, o);
@@ -6128,7 +6144,8 @@ function nwCoverHTML(k, g, R, kk){
     const more = fr ? `<div style="margin-top:8px;padding-top:6px;border-top:1px dashed #E5A3A8"><div><b>ทางออกอื่น</b> (ถ้ายังยืนยันใช้ผู้ค้ำชุดนี้)</div>
         ${C.vNeed > 0 ? `<div style="margin-top:4px">② ให้ผู้กู้ฝาก<b>หุ้นสมัครใจ</b>เพิ่มก่อนทำสัญญา <b>${B0(C.vNeed)}</b> บาท ${pair ? "" : `<button class="sm" data-covv="${kk || k}|${r2(C.vol + C.vNeed)}">ใช้หุ้นสมัครใจ ${B0(C.vNeed)}</button>`}</div>` : ""}
         ${C.capCovF >= 1000 ? `<div style="margin-top:4px">③ ลดวงเงินเหลือ <b>${B0(C.capCovF)}</b> บาท (หุ้นว่างรองรับพอดี) <button class="sm" data-cov="${kk || k}|${C.B}|${C.capCovF}">ใช้วงเงิน ${B0(C.capCovF)}</button></div>` : ""}
-        <div style="margin-top:4px">④ เปลี่ยนผู้ค้ำเป็นคนที่มีหุ้นว่างอย่างน้อยคนละ ${B0(C.part)} บาท</div></div>` : "";
+        <div style="margin-top:4px">④ เปลี่ยนผู้ค้ำเป็นคนที่มีหุ้นว่างอย่างน้อยคนละ ${B0(C.part)} บาท</div>
+        ${C.G.length === ng && ng < GUAR_TOP && !pair ? `<div style="margin-top:4px">⑤ <b>เพิ่มผู้ค้ำคนที่ ${ng + 1}</b> แบ่งเป็น ${ng + 1} คน ต้องมีหุ้นว่างเหลือคนละ ${B0(Math.max(0, C.P - C.S0) / (ng + 1))} บาท <button class="sm" data-nlc="addg|${kk || k}">+ เพิ่มผู้ค้ำ</button></div>` : ""}</div>` : "";
     body = box(false, `<b style="font-size:17px;color:#C0202E">⚠ ${fr ? "หุ้นว่างไม่พอ" : "ไม่คุ้ม"} — ขาด ${B0(C.P - C.tot)} และหุ้นประจำ ${B0(C.B)} ยังไม่พอ</b>
       <div>งวดที่ ${C.k} (${NW_COV_PCT}%) หนี้เหลือ ${B0(C.cur.rk.bal)} แต่หุ้นผู้กู้มี ${B0(C.cur.rk.cum)}</div>
       ${C.Bs === null ? `<div style="margin-top:6px"><b>หุ้นที่ต้องใช้สูงเกินไป</b> — ต้องลดวงเงิน</div>`
@@ -6172,7 +6189,8 @@ function nwLoanCardHTML0(k, o){
       <div class="stat"><div class="k">ทุนเรือนหุ้นสะสม</div><div class="v" style="font-size:18px">${B(nwState(x).shares + num(g.dSh))}</div></div>
       <div class="stat"><div class="k">หนี้สามัญ</div><div class="v" style="font-size:18px">${B(nwStateA(nwAcct(x, "sam")).debt)}</div></div>
       <div class="stat"><div class="k">หนี้ดูแลกัน</div><div class="v" style="font-size:18px">${B(nwStateA(nwAcct(x, "dk")).debt)}</div></div></div>` : "";
-  const gsel = n => P.guar >= n ? `<div><label>ผู้ค้ำที่ ${n}</label><select data-nlf="${kk}|g${n}">${opts(g["g" + n])}</select></div>` : "";
+  const gShow = Math.min(GUAR_TOP, Math.max(gSlots(P, gList(g)), o && o.embed ? 0 : +g.gn || 0));
+  const gsel = n => gShow >= n ? `<div><label>ผู้ค้ำที่ ${n}</label><select data-nlf="${kk}|g${n}">${opts(g["g" + n])}</select></div>` : "";
   const inp = (f, lbl, step, extra) => `<div><label>${lbl}</label><input type="number" step="${step || "0.01"}" data-nlf="${kk}|${f}" value="${has(g[f]) && g[f] !== "" ? g[f] : ""}" ${extra || ""}></div>`;
   const res = !g.go ? "" : R.err ? `<p class="hint" style="color:var(--danger);margin:8px 0 0">⚠ ${R.err}</p>` : (() => {
     const {M, B: bs, N, cap, P0, Mpay, s, over, slack, want} = R, p1 = g.p1 || firstDue();
@@ -6190,7 +6208,7 @@ function nwLoanCardHTML0(k, o){
         <div class="stat"><div class="k">ดอกเบี้ยรวม</div><div class="v">${B0(s.totInt)} <small>บาท</small></div></div>
         <div class="stat"><div class="k">เงินฝากหุ้นรวม</div><div class="v">${B0(s.totSh)} <small>บาท</small></div></div>
         <div class="stat"><div class="k">รวมที่จ่ายทั้งหมด</div><div class="v">${B0(s.totPay)} <small>บาท</small></div></div></div>
-      <div class="pf" style="margin-top:6px">${gsel(1)}${gsel(2)}
+      <div class="pf" style="margin-top:6px">${gsel(1)}${gsel(2)}${gsel(3)}${gsel(4)}${gShow && gShow < GUAR_TOP && !(o && o.embed) ? `<div><label>&nbsp;</label><button class="ghost" data-nlc="addg|${kk}" title="ใช้เมื่อหุ้นค้ำยังไม่ครอบคลุมเงินกู้ — เพิ่มได้ถึง ${GUAR_TOP} คน">+ ผู้ค้ำคนที่ ${gShow + 1}</button></div>` : ""}
         <div><label>วันที่ทำสัญญา</label><input type="date" data-nlf="${kk}|d" value="${esc(g.d || "")}"></div>
         <div><label>เลขที่สัญญา</label><input data-nlf="${kk}|code" value="${esc(g.code || "")}" placeholder="ออกอัตโนมัติ: ${esc(nwNextConNo(g.d))}" title="ว่าง = ออกเลขต่อจากเลขที่สัญญาล่าสุดให้เอง"></div></div>
       ${nwCoverHTML(k, g, R, kk)}
@@ -6204,9 +6222,9 @@ function nwLoanCardHTML0(k, o){
   })();
   return `<div class="card" id="nl_${k}">
     <div class="eyebrow">ขอกู้ — สินเชื่อ${PK}<span class="hint" style="font-weight:400">${P.note}</span></div>
-    ${k === "dk" ? `<div class="keybox" style="margin:0 0 8px"><b>โควตาสินเชื่อดูแลกัน</b> · วงเงินไม่เกิน ${B0(P.maxAmt)} บาท/ราย · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar} คน ·
+    ${k === "dk" ? `<div class="keybox" style="margin:0 0 8px"><b>โควตาสินเชื่อดูแลกัน</b> · วงเงินไม่เกิน ${B0(P.maxAmt)} บาท/ราย · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar}–${GUAR_TOP} คน ·
         ใช้ไปแล้ว <b>${B0(dkUsed)}</b> จาก ${B0(P.quota)} (เหลือ <b>${B0(Math.max(0, P.quota - dkUsed))}</b>) · ผู้กู้ <b>${dkN}</b> / ${P.slots} ราย</div>`
-      : `<div class="keybox" style="margin:0 0 8px"><b>สินเชื่อสามัญ</b> · ไม่จำกัดวงเงินตายตัว (ตามความสามารถชำระ) · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar} คน</div>`}
+      : `<div class="keybox" style="margin:0 0 8px"><b>สินเชื่อสามัญ</b> · ไม่จำกัดวงเงินตายตัว (ตามความสามารถชำระ) · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar}–${GUAR_TOP} คน</div>`}
     <div class="pf">
       <div style="grid-column:span 2"><label>ผู้ขอกู้ (สมาชิก)</label><select data-nlf="${kk}|no">${opts(g.no, o && o.only)}</select></div>
       ${inp("M", "ยอดที่หักได้/เดือน (M)")}${inp("want", "วงเงินที่ผู้กู้ขอ (ว่าง = ใช้เพดาน)")}${inp("B", "หุ้นประจำ/งวด (B)")}${inp("N", "จำนวนงวด", "1")}
@@ -6225,13 +6243,13 @@ function nwLoanCardHTML(k, o){
 }
 /* ผู้ค้ำของสัญญา: ตามสัญญา (ทำย้อนหลัง/ระบบเก่า) ก่อน ถ้าไม่มีใช้ที่เลือกไว้ในหน้าหนังสือเตือน (S.nw.guar) */
 function nwGuarOf(no, pk){ const P = PROD[pk], c = nwCon(no, pk), g = (S.nw.guar || {})[no + "|" + pk] || [], o = c && c.fromNW ? nwOldCon(no, pk) : null;
-  return [(c && c.g1) || g[0] || (o && o.g1), (c && c.g2) || g[1] || (o && o.g2)].filter(Boolean).slice(0, P.guar); }
+  return GKEY.map((f, i) => (c && c[f]) || g[i] || (o && o[f])).filter(Boolean).slice(0, gTop(P)); }
 /* ผู้ค้ำช่องนี้มาจากสัญญาระบบเก่า (ข้อมูลเดิม) และยังไม่ได้บันทึกลงร่างสัญญาใหม่? */
-function nwGuarFromOld(no, pk, i){ const c = nwCon(no, pk), g = (S.nw.guar || {})[no + "|" + pk] || [], o = c && c.fromNW ? nwOldCon(no, pk) : null, f = i ? "g2" : "g1";
+function nwGuarFromOld(no, pk, i){ const c = nwCon(no, pk), g = (S.nw.guar || {})[no + "|" + pk] || [], o = c && c.fromNW ? nwOldCon(no, pk) : null, f = GKEY[i];
   return !!(o && o[f] && !c[f] && !g[i]); }
 function nwSetGuar(no, pk, i, v){
-  const c = nwCon(no, pk); if(c) c[i ? "g2" : "g1"] = v;
-  if(!S.nw.guar) S.nw.guar = {}; const a = S.nw.guar[no + "|" + pk] || ["", ""]; a[i] = v; S.nw.guar[no + "|" + pk] = a;
+  const c = nwCon(no, pk); if(c) c[GKEY[i]] = v;
+  if(!S.nw.guar) S.nw.guar = {}; const a = S.nw.guar[no + "|" + pk] || ["", ""]; while(a.length < i) a.push(""); a[i] = v; S.nw.guar[no + "|" + pk] = a;
 }
 /* หักทุนเรือนหุ้นชำระแทน สำหรับผู้ค้างชำระ · ดอกเบี้ยผิดนัดใช้กฎเดียวกับหนังสือเตือน (nwDunCalc): เฉพาะเงินต้นที่ค้างเกิน 90 วัน อัตราไม่ให้รวมดอกเบี้ยปกติเกินเพดาน */
 /* ค่าปรับผิดนัดเมื่อต้องหักหุ้น: ค่าเริ่มต้นเป็นเงินคงที่ต่องวด (20 บาท แก้ได้) · เลือกคิดเป็น % ของยอดที่หักก็ได้ */
@@ -6378,7 +6396,7 @@ function nwTrackHTML(R){
         const opts = sel => `<option value="">— เลือกผู้ค้ำ —</option>` + ppl.filter(q => q.no !== so.x.no).map(q => `<option value="${esc(q.no)}" ${q.no === sel ? "selected" : ""}>${esc(q.no)} ${esc(q.name)}</option>`).join("");
         const need = (T.kind === "guar" || T.kind === "all") && !gs.length;
         return `<div class="pf" style="margin-top:6px"><div style="grid-column:span 4"><label>ผู้ค้ำประกันของสัญญานี้ (สินเชื่อ${so.pk} ต้องมีผู้ค้ำ ${P.guar} คน) — เลือกที่นี่ได้ ระบบจำไว้ใช้ออกหนังสือแจ้งผู้ค้ำ${need ? ' <b style="color:var(--danger)">· ยังไม่ได้ระบุผู้ค้ำ หนังสือแจ้งผู้ค้ำจะเว้นชื่อไว้</b>' : ""}</label></div>
-          ${[0, 1].filter(i => i < P.guar).map(i => `<div style="grid-column:span 2"><label>ผู้ค้ำที่ ${i + 1}</label><select data-ngu="${esc(so.x.no)}|${so.pk}|${i}">${opts(gs[i])}</select></div>`).join("")}</div>`; })()}
+          ${Array.from({length:Math.max(P.guar, gs.length)}, (_, i) => i).map(i => `<div style="grid-column:span 2"><label>ผู้ค้ำที่ ${i + 1}</label><select data-ngu="${esc(so.x.no)}|${so.pk}|${i}">${opts(gs[i])}</select></div>`).join("")}</div>`; })()}
       <div id="nt_doc"></div></div>` : ""}`;
 }
 
@@ -6885,7 +6903,7 @@ function nwConDashHTML(){
         return `<tr class="${r.over ? "gr-over" : ""}"><td class="amt">${i}</td>
         <td class="l"><div><span class="no">${esc(x.no)}</span><b>${esc(x.name)}</b> <span class="pill ${k === "dk" ? "amb" : ""}">${pk}</span></div>
           <input class="ce cen" type="text" data-ncn="${key}" value="${esc((c && c.code) || "")}" placeholder="— ยังไม่มีเลขที่สัญญา —" style="width:150px;margin-top:3px">${r.off ? '<div class="hint" style="color:var(--danger)" title="เลขที่ไม่ตรงลำดับตามวันที่ทำสัญญา — กด «ออกเลขที่สัญญา» เพื่อเรียงใหม่ (เลขที่พิมพ์เองไม่ถูกแตะ)">⚠ ไม่ตรงลำดับวันที่</div>' : ""}${c && c.code ? "" : (L => `<div style="margin-top:4px"><button class="sm" data-ncnew="${key}">${L ? "↩ กู้คืน + สร้างสัญญา " + esc(L.code) : "✚ สร้างสัญญา"}</button>${L ? '<div class="hint" style="color:var(--danger)">คำขอถูกยกเลิก แต่มีงวดที่รับเงินแล้ว</div>' : ""}</div>`)(nwAppLost(x.no, pk))}</td>
-        <td class="l" style="background:#F4FBF7">${Array.from({length:P.guar}, (_, i) => { const v = r.raw[i] || "", fo = v && nwGuarFromOld(x.no, pk, i); return `<div class="gl"><span class="gn">${i + 1}</span>${gSel(key, i, v)}${gBadge(v)}${fo ? '<span class="gb" title="ผู้ค้ำนี้มาจากสัญญาระบบเก่า ยังไม่ได้บันทึกลงสัญญาใหม่ — กด «ใช้ผู้ค้ำจากข้อมูลเดิม» ด้านบน หรือเลือกใหม่">ข้อมูลเดิม</span>' : ""}</div>`; }).join("")}</td>
+        <td class="l" style="background:#F4FBF7">${Array.from({length:Math.max(P.guar, r.raw.length)}, (_, i) => { const v = r.raw[i] || "", fo = v && nwGuarFromOld(x.no, pk, i); return `<div class="gl"><span class="gn">${i + 1}</span>${gSel(key, i, v)}${gBadge(v)}${fo ? '<span class="gb" title="ผู้ค้ำนี้มาจากสัญญาระบบเก่า ยังไม่ได้บันทึกลงสัญญาใหม่ — กด «ใช้ผู้ค้ำจากข้อมูลเดิม» ด้านบน หรือเลือกใหม่">ข้อมูลเดิม</span>' : ""}</div>`; }).join("")}</td>
         <td class="l"><input class="ce ced" type="date" data-nct="${key}" value="${esc((c && c.d) || r.d || "")}">${c ? "" : '<div class="hint">ประมาณ</div>'}<div class="hint">งวดที่ 1: ${r.fd ? thDayS(r.fd) : "—"} ${srcPill(r)}${r.fut ? ' <span class="pill amb" title="ลงล่วงหน้าไว้ ยังไม่ถึงงวดที่ 1 — ยังไม่นับในยอดปัจจุบัน">ล่วงหน้า</span>' : ""}</div>${old(r) ? '<div class="hint" style="color:var(--danger)">⚠ ควรเป็นเดือน ${thPer(pFrom(pNum(nwIsoPer(r.fd)) - 1))} (เดือนก่อนงวดที่ 1) <button class="ghost sm" data-ncfix="${key}">แก้ให้</button></div>' : ""}</td>
         <td class="amt">${c ? B(c.amt) : "—"}<div class="hint">${c ? `${c.terms} งวด · งวดละ ${B(c.inst || a.inst)}` : ""}</div>${nwApRange(ap)}${c ? (c.fitSt === "ok" ? '<div><span class="pill grn" title="ผ่อนตามสัญญานี้แล้ว หนี้ตรงกับใบเสร็จรับเงินในทะเบียนผู้กู้ทุกเดือน">✓ ตรงใบเสร็จ</span></div>' : c.fitSt === "fix" ? '<div><span class="pill amb" title="วงเงิน/งวด/งวดละ ในสัญญานี้ ผ่อนแล้วหนี้ไม่ตรงกับใบเสร็จรับเงิน — กด ⋯ เครื่องมือ → 🔧 ปรับ ให้ตรงตามทะเบียน">⚠ ไม่ตรงใบเสร็จ</span></div>' : '<div class="hint" title="ไม่พบวงเงิน/งวดละที่ผ่อนแล้วตรงกับใบเสร็จรับเงินทุกเดือน (อาจมีโปะ/ชำระพิเศษ) — ตรวจทะเบียนผู้กู้">ตรวจทะเบียน</div>') : ""}</td>
         <td class="amt"><b>${B(st.debt)}</b><div>${nwConStat(r)}</div></td>
@@ -6913,7 +6931,7 @@ function nwConRegDoc0(){
       <table class="kt"><thead><tr><th>ที่</th><th class="l">เลขที่สัญญา</th><th class="l">ผู้กู้</th><th class="l">ประเภท</th><th class="l">วันที่ทำสัญญา</th><th class="l">ส่งงวดที่ 1</th><th>วงเงิน</th><th>งวด</th><th>งวดละ</th><th class="l">ผู้ค้ำประกัน</th><th>หนี้คงเหลือ</th></tr></thead><tbody>
       ${part.map((r, j) => { const c = r.c, fd = r.fd; return `<tr><td class="n">${i * per + j + 1}</td><td class="l">${esc((c && c.code) || "—")}</td><td class="l">${esc(r.x.no)} ${esc(r.x.name)}</td><td class="l">${NLP[r.k]}</td>
         <td class="l">${(c && c.d) || r.d ? thDayS((c && c.d) || r.d) : "—"}${r.fut ? " (ล่วงหน้า)" : ""}</td><td class="l">${fd ? thDayS(fd) : "—"}</td><td class="n">${c ? B(c.amt) : "—"}</td><td class="n">${c ? c.terms : "—"}</td><td class="n">${r.a.inst ? B(r.a.inst) : c ? B(c.inst) : "—"}</td>
-        <td class="l">${c ? [c.g1, c.g2].filter(Boolean).map(g => esc(nwNmOf(g))).join(", ") || "—" : "—"}</td><td class="n">${B(r.st.debt)}</td></tr>`; }).join("")}
+        <td class="l">${c ? gAll(c).map(g => esc(nwNmOf(g))).join(", ") || "—" : "—"}</td><td class="n">${B(r.st.debt)}</td></tr>`; }).join("")}
       ${i === pages - 1 ? `<tr class="hl"><td></td><td class="l" colspan="5"><b>รวม ${R.length} ฉบับ</b></td><td class="n"><b>${B(r2(R.reduce((u, r) => u + (r.c ? +r.c.amt || 0 : 0), 0)))}</b></td><td></td><td></td><td></td><td class="n"><b>${B(r2(R.reduce((u, r) => u + r.st.debt, 0)))}</b></td></tr>` : ""}</tbody></table>
       ${i === pages - 1 ? nwConYearPrint() : ""}
       ${i === pages - 1 ? `<div class="ksigs" style="grid-template-columns:1fr 1fr;max-width:420px;margin:14px auto 0">${sigOf("กรรมการฝ่ายติดตามหนี้", DEBT())}${sigOf("ประธานคณะกรรมการ", CHAIR())}</div>` : ""}`, "ผู้จัดทำ"); }).join("");
@@ -7095,13 +7113,13 @@ function nwSignGuide(c, html){
   pages.forEach(p => { if(!cur || p.classList.contains("k1")){ cur = {pages:[], spots:[]}; docs.push(cur); } cur.pages.push(p); if(p.classList.contains("kend")) cur = null; });
   if(docs.length < 2) return html;
   const sq = t => String(t || "").replace(/\s+/g, ""), clean = t => String(t || "").replace(/["\\<>]/g, "");
-  const nm = {b:nwNmOf(c.no), g1:c.g1 ? nwNmOf(c.g1) : "", g2:c.g2 ? nwNmOf(c.g2) : "", w1:c.w1 || "", w2:c.w2 || "", chair:CHAIR()};
+  const nm = {b:nwNmOf(c.no), g1:c.g1 ? nwNmOf(c.g1) : "", g2:c.g2 ? nwNmOf(c.g2) : "", g3:c.g3 ? nwNmOf(c.g3) : "", g4:c.g4 ? nwNmOf(c.g4) : "", w1:c.w1 || "", w2:c.w2 || "", chair:CHAIR()};
   const bd = re => ((BOARD.list.find(q => re.test(q.r)) || {}).n) || "";
   nm.vice = bd(/รองประธาน/); nm.fin = bd(/การเงิน/); nm.debt = bd(/ติดตามหนี้/);
-  const TT = {b:"ผู้กู้", g1:"ผู้ค้ำคนที่ 1", g2:"ผู้ค้ำคนที่ 2", w1:"พยานคนที่ 1", w2:"พยานคนที่ 2", w:"พยาน", debt:"กรรมการฝ่ายติดตามหนี้", fin:"กรรมการฝ่ายการเงิน", vice:"รองประธาน", chair:"ประธาน"};
+  const TT = {b:"ผู้กู้", g1:"ผู้ค้ำคนที่ 1", g2:"ผู้ค้ำคนที่ 2", g3:"ผู้ค้ำคนที่ 3", g4:"ผู้ค้ำคนที่ 4", w1:"พยานคนที่ 1", w2:"พยานคนที่ 2", w:"พยาน", debt:"กรรมการฝ่ายติดตามหนี้", fin:"กรรมการฝ่ายการเงิน", vice:"รองประธาน", chair:"ประธาน"};
   const who = (role, all) => { const r = sq(role);
     if(/^ผู้กู้|^ผู้ขอกู้/.test(r)) return "b";
-    if(/^ผู้ค้ำ/.test(r)){ const m = r.match(/ที่([12])/); if(m) return "g" + m[1]; return nm.g2 && sq(all).includes(sq(nm.g2)) ? "g2" : "g1"; }
+    if(/^ผู้ค้ำ/.test(r)){ const m = r.match(/ที่([1-4])/); if(m) return "g" + m[1]; return ["g4", "g3", "g2"].find(k => nm[k] && sq(all).includes(sq(nm[k]))) || "g1"; }
     if(/^พยาน/.test(r)) return /1/.test(r) ? "w1" : /2/.test(r) ? "w2" : "w";
     if(/^รองประธาน/.test(r)) return "vice";
     if(/^ประธาน|^ผู้ให้กู้|^ผู้รับความยินยอม/.test(r)) return "chair";
@@ -7122,10 +7140,10 @@ function nwSignGuide(c, html){
     const t = d.pages[0].querySelector(".kt1") || d.pages[0].querySelector(".kt2, .h"), tx = t ? t.textContent : "";
     d.t = /ตารางการชำระ/.test(tx) ? "ตารางชำระหนี้" : /หักเงินสะสม/.test(tx) ? "ใบยินยอมหักเงินสะสม" : /ยินยอม/.test(tx) ? "หนังสือยินยอมค้ำ" : /ค้ำประกัน/.test(tx) ? "สัญญาค้ำประกัน" : /สัญญา/.test(tx) ? "สัญญาเงินกู้" : clean(tx).trim().slice(0, 30);
     const sg = (d.pages[0].querySelector(".pgsig") || {}).textContent || "";
-    d.own = /ผู้กู้/.test(sg) ? "b" : /ผู้ค้ำ/.test(sg) ? ((d.spots.find(q => q.w === "g1" || q.w === "g2") || {}).w || "g1") : "";
-    if(d.own === "g1" || d.own === "g2") d.t += " (" + TT[d.own] + ")";
+    d.own = /ผู้กู้/.test(sg) ? "b" : /ผู้ค้ำ/.test(sg) ? ((d.spots.find(q => GKEY.includes(q.w)) || {}).w || "g1") : "";
+    if(GKEY.includes(d.own)) d.t += " (" + TT[d.own] + ")";
   });
-  const order = ["b", "g1", "g2", "w1", "w2", "w", "debt", "fin", "vice", "chair"], all = [].concat(...docs.map(d => d.spots));
+  const order = ["b", ...GKEY, "w1", "w2", "w", "debt", "fin", "vice", "chair"], all = [].concat(...docs.map(d => d.spots));
   all.forEach(q => { if(!order.includes(q.w)) order.push(q.w); });
   const rows = order.map(k => ({k, list:all.filter(q => q.w === k), ini:docs.filter(d => d.own === k).map(d => d.k)})).filter(r => r.list.length || r.ini.length);
   const id = "sg" + String(c.id || c.no).replace(/[^A-Za-z0-9]/g, "");
@@ -7151,7 +7169,7 @@ function nwSignGuide(c, html){
 
 function nwConDocs(c0, pick, mode){
   const c = Object.assign({}, c0, {ben: (c0.ben && Object.values(c0.ben).some(Boolean)) ? c0.ben : (prof(c0.no).ben || {})});   // ผู้รับผลประโยชน์: ของสัญญานี้ ถ้าไม่ระบุใช้ตามฐานข้อมูลสมาชิก
-  const gN = PROD[c.prod].guar === 2 ? 2 : 1;
+  const gN = Math.max(1, gSlots(PROD[c.prod], gList(c)));
   if(mode === "short") return contractHTML(c, gCap(c), !!pick.sched) + g50Pages(c);
   let out = ""; if(pick.loan) out += docLoan(c);
   if(pick.guar) for(let i = 1; i <= gN; i++) out += docGuar(c, i);
@@ -7166,7 +7184,7 @@ function nwRetroHTML(){
   const list = cons.filter(c => f === "all" || (f === "sam") === (c.prod === "สามัญ")).sort((u, v) => String(u.no).localeCompare(String(v.no), "th", {numeric:true}) || u.prod.localeCompare(v.prod));
   const opts = sel => `<option value="">—</option>` + people.map(p => `<option value="${esc(p.no)}" ${p.no === sel ? "selected" : ""}>${esc(p.no)} ${esc(p.name)}</option>`).join("");
   const sel = list.filter(c => c.sel !== false), noG = list.filter(c => { const P = PROD[c.prod]; return (P.guar >= 1 && !c.g1) || (P.guar >= 2 && !c.g2); }).length;
-  const per = new Set(); list.forEach(c => [c.no, c.g1, c.g2].forEach(n => n && per.add(n)));
+  const per = new Set(); list.forEach(c => [c.no, ...gAll(c)].forEach(n => n && per.add(n)));
   const noProf = [...per].filter(n => !prof(n).cid || !prof(n).addr).length;
   const inp = (c, f2, w, type) => `<input class="ce" type="${type || "number"}" step="0.01" data-ncf="${c.id}|${f2}" value="${esc(c[f2] === undefined || c[f2] === 0 && f2 === "exFix" ? "" : c[f2])}" style="width:${w}px">`;
   return `<p class="hint" style="margin:0 0 8px">ทำสัญญาให้ผู้กู้ที่มีหนี้อยู่แล้วแต่ยังไม่มีสัญญา — ระบบถอดวงเงินและจำนวนงวดจากงวดละ หุ้น และหนี้ยกมาในทะเบียนให้ ตรวจแก้ได้ แล้วใส่ผู้ค้ำและพิมพ์ชุดสัญญา (สัญญาเงินกู้ · สัญญาค้ำ · หนังสือยินยอม · ตารางชำระหนี้)</p>
@@ -7181,7 +7199,7 @@ function nwRetroHTML(){
           <td class="amt">${a ? B(nwStateA(a).debt) : "—"}</td><td class="amt">${inp(c, "amt", 96)}</td><td class="amt">${inp(c, "terms", 52)}</td><td class="amt">${inp(c, "inst", 84)}</td><td class="amt">${inp(c, "shareM", 70)}</td>
           <td class="l"><input class="ce ced" type="date" data-ncf="${c.id}|d" value="${esc(c.d || "")}"></td><td class="l"><input class="ce ced" type="date" data-ncf="${c.id}|p1" value="${esc(c.p1 || "")}"></td>
           <td class="l"><input class="ce cen" type="text" data-ncf="${c.id}|code" value="${esc(c.code || "")}" style="width:170px"></td>
-          <td class="l">${P.guar >= 1 ? `<select data-ncf="${c.id}|g1" style="width:150px">${opts(c.g1)}</select>` : "—"}</td><td class="l">${P.guar >= 2 ? `<select data-ncf="${c.id}|g2" style="width:150px">${opts(c.g2)}</select>` : "—"}</td>
+          <td class="l">${P.guar >= 1 ? `<select data-ncf="${c.id}|g1" style="width:150px">${opts(c.g1)}</select>` : "—"}</td><td class="l">${P.guar >= 2 ? `<select data-ncf="${c.id}|g2" style="width:150px">${opts(c.g2)}</select>` : c.g2 || c.g3 || c.g4 ? "" : "—"}${GKEY.slice(P.guar >= 2 ? 2 : 1).filter(f => c[f]).map(f => `<select data-ncf="${c.id}|${f}" style="width:150px;margin-top:3px" title="ผู้ค้ำคนที่ ${f[1]}">${opts(c[f])}</select>`).join("")}</td>
           <td class="l">${df === null ? '<span class="pill amb">ประมาณ</span>' : Math.abs(df) <= 1 ? `<span class="pill grn" title="ตารางผ่อนตามสัญญานี้ ณ ${ck.at} = ${B(ck.sched)} ตรงกับทะเบียน ${B(ck.reg)}">ตรงทะเบียน</span>` : `<span class="pill ${Math.abs(df) <= 100 ? "amb" : "red"}" title="ตารางผ่อน ณ ${ck.at} = ${B(ck.sched)} · ทะเบียน ${B(ck.reg)}">ต่าง ${B(df)}</span>`}</td>
           <td style="white-space:nowrap"><button class="ghost sm" data-nrd="${c.id}" title="กรอกข้อมูลบุคคลของผู้กู้/ผู้ค้ำ พยาน ผู้รับผลประโยชน์">รายละเอียด</button> <button class="ghost sm" data-nrp="${c.id}">พิมพ์</button> <button class="ghost sm" data-nrw="${c.id}" title="บันทึกเป็นไฟล์ Word (.docx)">Word</button> <button class="ghost sm" data-ncr="${c.id}" title="ถอดวงเงิน/งวดจากทะเบียนใหม่อีกครั้ง">⟲</button> <button class="del" data-ncd="${c.id}" title="ลบร่างนี้">×</button></td></tr>`; }).join("")}
       </tbody></table></div>
@@ -7494,7 +7512,7 @@ function nwMcBind(el, no){
 function nwMdbEditor(no){
   const x = NW.person(no); if(!x) return "";
   const p = prof(no), g = (f, l, t, o) => mfIn(no, f, l, t, o), st = nwState(x);
-  const myCons = nwCons().filter(c => c.no === no), gOf = nwCons().filter(c => c.g1 === no || c.g2 === no);
+  const myCons = nwCons().filter(c => c.no === no), gOf = nwCons().filter(c => gAll(c).includes(no));
   return `<div class="card" id="mdb_ed" style="border-left:4px solid var(--brand2)">
     <div class="eyebrow">${nkAvaHTML(no)}<span class="no">${esc(no)}</span>${esc(x.name)} <span class="pill ${st.debt > 0.005 ? "" : "grn"}">${st.debt > 0.005 ? "ผู้กู้" : "ผู้ฝาก"}</span>
       <span data-mpill="${esc(no)}">${nwMdbPill(no)}</span>
@@ -7678,7 +7696,7 @@ function drawNWMdb(){
    ข้อมูลมาจากทะเบียนสัญญา (สัญญาล่าสุดที่ยังมีหนี้) · แจ้งเตือนเมื่อค้ำเกิน / ผู้ค้ำไม่ครบ / ผู้ค้ำซ้ำหรือค้ำตัวเอง / ผู้ค้ำไม่ใช่สมาชิก / ผู้ค้ำค้างชำระ / เลขที่สัญญาซ้ำ */
 const nwGMax = () => { if(annG()) return 5; const v = +((S.nw && S.nw.dash) || {}).gmax; return v >= 1 ? Math.round(v) : GUAR_MAX; };
 function nwGuarRaw(no, pk){ const P = PROD[pk], c = nwCon(no, pk), g = (S.nw.guar || {})[no + "|" + pk] || [], o = c && c.fromNW ? nwOldCon(no, pk) : null;
-  return [(c && c.g1) || g[0] || (o && o.g1) || "", (c && c.g2) || g[1] || (o && o.g2) || ""].slice(0, P.guar); }
+  const r = GKEY.map((f, i) => (c && c[f]) || g[i] || (o && o[f]) || ""); return r.slice(0, gSlots(P, r)); }          // ความยาว = ขั้นต่ำของประเภท หรือเท่าที่ใส่ไว้ (ไม่เกิน 4)
 /* เลขที่สัญญาค้ำ: ที่กรอกไว้ ถ้าไม่มีใช้ ผู้ค้ำ-ลำดับ- เลขที่สัญญากู้ (ตรงกับที่พิมพ์ในสัญญาค้ำ) */
 const nwGCode = (c, i) => !c ? "" : ((c.gc && c.gc[i]) || (c.code ? `ผู้ค้ำ-${i + 1}- ${c.code}` : ""));
 
@@ -7695,7 +7713,7 @@ function nwGuarData(){
     if(!w.r.c) add("amb", "ยังไม่มีสัญญา (ยังไม่ได้เตรียมร่างสัญญา)"); else if(!w.code) add("amb", "ยังไม่มีเลขที่สัญญากู้");
     if(w.code && codes[w.code].length > 1) add("red", "เลขที่สัญญากู้ซ้ำกับสัญญาอื่น");
     const have = w.raw.filter(Boolean).length; if(have < w.P.guar) add("amb", `ต้องมีผู้ค้ำ ${w.P.guar} คน มีแล้ว ${have} คน`);
-    if(w.raw[0] && w.raw[0] === w.raw[1]) add("red", "ผู้ค้ำสองคนเป็นคนเดียวกัน");
+    { const gf = w.raw.filter(Boolean); if(new Set(gf).size < gf.length) add("red", gf.length > 2 ? "มีผู้ค้ำซ้ำกัน" : "ผู้ค้ำสองคนเป็นคนเดียวกัน"); }
     w.raw.forEach((g, i) => { if(!g) return; const gx = NW.person(g), gn = `ผู้ค้ำที่ ${i + 1} (${g} ${nwNmOf(g)})`;
       if(g === w.r.x.no) add("red", `${gn} เป็นคนเดียวกับผู้กู้`);
       if(!gx) add("red", `${gn} ไม่อยู่ในทะเบียนสมาชิก หรือลาออกแล้ว`); else if(nwState(gx).missed > 0) add("amb", `${gn} มีงวดค้างชำระของตนเอง`);
@@ -7712,16 +7730,16 @@ function nwGuarData(){
       full:guars.filter(g => g.full).length, over:guars.filter(g => g.over).length, ok, bad:rows.length - ok, noCode:rows.filter(w => !w.code).length}};
 }
 /* กำหนดผู้ค้ำ: ตรวจก่อน ถ้าค้ำเกิน/ซ้ำ/ไม่ใช่สมาชิก ฯลฯ แจ้งเตือนและถามยืนยัน — คืน true = ให้บันทึกได้ */
-function nwGuarCheck(no, pk, i, v){
+function nwGuarCheck(no, pk, i, v, list){
   if(!v) return true; const gmax = nwGMax(), why = [];
   const keys = new Set(), me = no + "|" + pk;                          // 1 สัญญา = ผู้กู้ + ประเภทสินเชื่อ
   nwConRows().forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g === v) keys.add(r.x.no + "|" + NLP[r.k]); }));
-  nwApps().forEach(q => { if(q.status === "ขอกู้" && [q.g1, q.g2].includes(v)) keys.add(q.no + "|" + q.prod); });
+  nwApps().forEach(q => { if(q.status === "ขอกู้" && gAll(q).includes(v)) keys.add(q.no + "|" + q.prod); });
   keys.delete(me);
   const cnt = keys.size, next = cnt + 1;
   if(next > gmax) why.push(`ค้ำเกินเพดาน — ${v} ${nwNmOf(v)} ค้ำอยู่แล้ว ${cnt} ${gUnit()} เพดาน ${gmax} ${gUnit()} (จะเป็น ${next})`);
   if(v === no) why.push("ผู้ค้ำเป็นคนเดียวกับผู้กู้");
-  const other = nwGuarRaw(no, pk)[1 - i]; if(other && other === v) why.push("ผู้ค้ำซ้ำกับผู้ค้ำอีกคนของสัญญานี้");
+  if((list || nwGuarRaw(no, pk)).some((g, j) => j !== i && g === v)) why.push("ผู้ค้ำซ้ำกับผู้ค้ำอีกคนของสัญญานี้");
   const gx = NW.person(v); if(!gx) why.push("ไม่อยู่ในทะเบียนสมาชิก หรือลาออกแล้ว"); else if(nwState(gx).missed > 0) why.push(`มีงวดค้างชำระของตนเอง ${nwState(gx).missed} งวด`);
   if(!why.length) return true;
   return confirm(`⚠ แจ้งเตือนการค้ำประกัน\n\n${why.map(w => "• " + w).join("\n")}\n\nข้อตกลงไม่อนุญาตให้ค้ำเกินเงื่อนไข — ต้องการกำหนดผู้ค้ำนี้ต่อไปหรือไม่?`);
@@ -7739,7 +7757,7 @@ function nwGuarRegDoc0(){
     return pg(i + 1, pages1, `${head("ทะเบียนคุมสัญญาเงินกู้และผู้ค้ำประกัน")}
       <table class="kt"><thead><tr><th>ที่</th><th class="l">เลขที่สัญญากู้</th><th class="l">ผู้กู้</th><th class="l">ประเภท</th><th class="l">ผู้ค้ำที่ 1</th><th class="l">เลขที่สัญญาค้ำ 1</th><th class="l">ผู้ค้ำที่ 2</th><th class="l">เลขที่สัญญาค้ำ 2</th></tr></thead><tbody>
       ${part.map(w => `<tr><td class="n">${w.n}</td><td class="l">${esc(w.code) || "—"}</td><td class="l">${esc(w.r.x.no)} ${esc(w.r.x.name)}</td><td class="l">${w.pk}</td>
-        <td class="l">${nm(w.raw[0])}</td><td class="l">${w.raw[0] ? esc(nwGCode(w.r.c, 0)) || "—" : "—"}</td><td class="l">${w.P.guar >= 2 ? nm(w.raw[1]) : "ไม่ต้องมี"}</td><td class="l">${w.P.guar >= 2 && w.raw[1] ? esc(nwGCode(w.r.c, 1)) || "—" : "—"}</td></tr>`).join("")}</tbody></table>`, "ผู้จัดทำ"); }).join("");
+        <td class="l">${nm(w.raw[0])}</td><td class="l">${w.raw[0] ? esc(nwGCode(w.r.c, 0)) || "—" : "—"}</td><td class="l">${w.raw.length > 2 ? w.raw.slice(1).map((g, j) => `${j + 2}) ${nm(g)}`).join("<br>") : w.raw.length > 1 ? nm(w.raw[1]) : "ไม่ต้องมี"}</td><td class="l">${w.raw.slice(1).filter(Boolean).length ? w.raw.slice(1).map((g, j) => g ? esc(nwGCode(w.r.c, j + 1)) || "—" : "—").join("<br>") : "—"}</td></tr>`).join("")}</tbody></table>`, "ผู้จัดทำ"); }).join("");
   const p2 = Array.from({length:pages2}, (_, i) => { const part = G.guars.slice(i * per2, (i + 1) * per2);
     return pg(i + 1, pages2, `${head("ทะเบียนคุมผู้ค้ำประกัน")}
       <table class="kt"><thead><tr><th class="l">ผู้ค้ำประกัน</th><th>ค้ำอยู่ / เพดาน</th><th class="l">สัญญาที่ค้ำ (เลขที่สัญญากู้ · ผู้กู้)</th><th>หนี้คงเหลือรวม</th><th class="l">สถานะ</th></tr></thead><tbody>
@@ -7800,10 +7818,10 @@ function drawNWGuar(){
   const opts = (w, i) => `<option value="">— ยังไม่เลือก —</option>` + ppl.filter(q => q.no !== w.r.x.no).map(q => { const n = cntFor(q.no, {key:w.key, i}), tag = n >= gmax ? ` · ค้ำ ${n}/${gmax} ⚠` : n ? ` · ค้ำ ${n}/${gmax}` : "";
     return `<option value="${esc(q.no)}" ${q.no === w.raw[i] ? "selected" : ""}>${esc(q.no)} ${esc(q.name)}${tag}</option>`; }).join("");
   const pill = w => !w.issues.length ? '<span class="pill grn">ปกติ</span>' : w.issues.some(q => q.lvl === "red") ? `<span class="pill red" title="${esc(w.issues.map(q => q.t).join(" · "))}">ผิดเงื่อนไข ${w.issues.length}</span>` : `<span class="pill amb" title="${esc(w.issues.map(q => q.t).join(" · "))}">ต้องแก้ ${w.issues.length}</span>`;
-  const gcell = (w, i) => { if(i >= w.P.guar) return '<td class="l"><span class="hint">ไม่ต้องมีผู้ค้ำคนที่ 2</span></td><td></td>';
-    const g = w.raw[i], c = w.r.c, def = nwGCode(c, i);
-    return `<td class="l"><select data-gsel="${esc(w.r.x.no + "|" + w.r.k + "|" + i)}" style="width:210px">${opts(w, i)}</select></td>
-      <td class="l">${g ? (c ? `<input class="ce cen" type="text" data-gcg="${esc(w.r.x.no + "|" + w.r.k + "|" + i)}" value="${esc((c.gc && c.gc[i]) || "")}" placeholder="${esc(def || "ต้องมีเลขที่สัญญากู้ก่อน")}" style="width:190px">` : '<span class="hint">ยังไม่มีสัญญา</span>') : "—"}</td>`; };
+  const gcell = (w, i) => { if(i >= Math.max(w.P.guar, w.raw.length)) return '<td class="l"><span class="hint">ไม่ต้องมีผู้ค้ำคนที่ 2</span></td><td></td>';
+    const c = w.r.c, ix = i === 0 ? [0] : Array.from({length:Math.max(w.P.guar, w.raw.length) - 1}, (_, j) => j + 1);          // ช่องที่สองรวมผู้ค้ำคนที่ 2–4
+    return `<td class="l">${ix.map(j => `<select data-gsel="${esc(w.r.x.no + "|" + w.r.k + "|" + j)}" style="width:210px${j > 1 ? ";margin-top:3px" : ""}">${opts(w, j)}</select>`).join("")}</td>
+      <td class="l">${ix.map(j => w.raw[j] ? (c ? `<input class="ce cen" type="text" data-gcg="${esc(w.r.x.no + "|" + w.r.k + "|" + j)}" value="${esc((c.gc && c.gc[j]) || "")}" placeholder="${esc(nwGCode(c, j) || "ต้องมีเลขที่สัญญากู้ก่อน")}" style="width:190px${j > 1 ? ";margin-top:3px" : ""}">` : '<span class="hint">ยังไม่มีสัญญา</span>') : "—").join("")}</td>`; };
   const showG = all ? ppl.map(x => G.guars.find(g => g.no === x.no) || {no:x.no, x, name:x.name, list:[], n:0, debt:0, over:false, full:false, arrears:nwState(x).missed > 0}).sort((a, b) => b.n - a.n || String(a.no).localeCompare(String(b.no), "th", {numeric:true})) : G.guars;
   const donut = [{l:"ปกติ", v:ST.ok, c:"#1B7F5A"}, {l:"มีเรื่องต้องแก้", v:ST.bad, c:"#C4570F"}];
   const gv = S.gv === "reg" ? "reg" : "one", vb = (k, t) => `<button class="stp-t ${gv === k ? "on" : ""}" style="flex:1 1 240px;padding:9px 12px;font-size:16px" data-gv="${k}"><span>${t}</span></button>`;
@@ -7844,7 +7862,7 @@ function drawNWGuar(){
         ${showG.map(g => `<tr><td class="l"><span class="no">${esc(g.no)}</span><b>${esc(g.name)}</b></td><td class="amt"><span class="pill ${g.over ? "red" : g.full ? "amb" : g.n ? "" : "grn"}">${g.n} / ${gmax}</span></td>
           <td class="l" style="white-space:normal">${g.list.map(e => `${esc((e.r.c && e.r.c.code) || "—")} · ${esc(e.r.x.name)} · <span class="hint">${esc(nwGCode(e.r.c, e.i) || "—")}</span>`).join("<br>") || '<span class="hint">—</span>'}</td><td class="amt">${g.n ? B(g.debt) : "—"}</td>
           <td class="l">${g.over ? '<span class="pill red">ค้ำเกินเพดาน</span>' : g.full ? '<span class="pill amb">ครบเพดาน</span>' : `<span class="pill grn">ค้ำเพิ่มได้อีก ${gmax - g.n}</span>`}${g.arrears ? ' <span class="pill red">มีงวดค้างเอง</span>' : ""}</td></tr>`).join("") || '<tr><td colspan="5" class="hint" style="text-align:left">ยังไม่มีผู้ค้ำ</td></tr>'}</tbody></table></div>
-      <p class="hint" style="margin:8px 0 0">นับเฉพาะสัญญาที่ยังมีหนี้คงเหลือ · เงื่อนไขที่ตรวจ: ค้ำไม่เกิน ${gmax} ${gUnit()} · สามัญมีผู้ค้ำ 2 คน ดูแลกัน 1 คน · ต้องเป็นสมาชิกที่ยังไม่ลาออก · ไม่ค้ำตัวเอง/ไม่ซ้ำกัน · ผู้ค้ำต้องไม่ค้างชำระ · เลขที่สัญญากู้/ค้ำไม่ซ้ำ</p></div></div>
+      <p class="hint" style="margin:8px 0 0">นับเฉพาะสัญญาที่ยังมีหนี้คงเหลือ · เงื่อนไขที่ตรวจ: ค้ำไม่เกิน ${gmax} ${gUnit()} · สามัญมีผู้ค้ำอย่างน้อย 2 คน ดูแลกัน 1 คน (เพิ่มได้ถึง ${GUAR_TOP} คน) · ต้องเป็นสมาชิกที่ยังไม่ลาออก · ไม่ค้ำตัวเอง/ไม่ซ้ำกัน · ผู้ค้ำต้องไม่ค้างชำระ · เลขที่สัญญากู้/ค้ำไม่ซ้ำ</p></div></div>
     <div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY; drawNWGuar(); window.scrollTo(0, y); };
   const conOf = key => { const [no, k] = key.split("|"), x = NW.person(no); if(!x) return null; return nwCon(no, NLP[k]) || nwConDraft(x, k); };
@@ -7899,7 +7917,7 @@ function nwLitItems(cs){
   const L = cs.L, P = cs.P, ck = id => !!L.ck[id], people = [[cs.o.x.no, "ผู้กู้"]].concat(cs.gs.map((g, i) => [g, "ผู้ค้ำ " + (i + 1)])).filter(q => q[0]);
   const lack = people.filter(q => { const p = prof(q[0]); return !(p.cid && p.addr); }).map(q => `${q[1]} ${nwNmOf(q[0])}`);
   const mine = (cs.logTo("ผู้กู้")), withProof = mine.filter(e => e.ref || e.got).length;
-  const gi = cs.gw ? cs.gw.issues : [], need = P.guar, have = cs.gs.filter(Boolean).length;
+  const gi = cs.gw ? cs.gw.issues : [], have = cs.gs.filter(Boolean).length, need = P.guar && Math.max(P.guar, have);
   return [
     {id:"con", g:"สัญญาและหลักฐานการกู้ยืม", t:"สัญญาเงินกู้ในทะเบียนมีเลขที่สัญญา", auto:true, ok:!!(cs.c && cs.c.code), d:cs.c && cs.c.code ? cs.c.code : "ยังไม่มีสัญญา/เลขที่สัญญา — ไปแท็บ กู้ยืม + ติดตามหนี้ › ทะเบียนสัญญา"},
     {id:"sign", g:"สัญญาและหลักฐานการกู้ยืม", t:"สัญญาเงินกู้ตัวจริง ลงลายมือชื่อผู้กู้ (+ ผู้ให้กู้ / พยาน) ครบ", law:"ม.653 — กู้เกิน 2,000 บาทต้องมีหลักฐานเป็นหนังสือลงชื่อผู้ยืม", crit:true},
@@ -7928,7 +7946,7 @@ function nwLitData(){
     const key = o.x.no + "|" + o.a.prod, pk = o.pk, P = PROD[pk], c = nwCon(o.x.no, pk), L = nwLitR(key), gs = nwGuarOf(o.x.no, pk), D = nwDunCalc(o, today, "");
     const logTo = who => L.log.filter(e => who === "ผู้กู้" ? e.to === "ผู้กู้" : (e.to === who || e.to === "ผู้ค้ำทุกคน"));
     const rows = D.rx.map(w => { const due = nwDate5(w.p), dl90 = litAdd(due, 60);
-      const cov = P.guar === 0 ? true : Array.from({length:P.guar}, (_, i) => !!gs[i] && L.log.some(e => e.d >= due && e.d <= dl90 && (e.to === "ผู้ค้ำทุกคน" || e.to === "ผู้ค้ำ" + (i + 1)))).every(Boolean);
+      const cov = P.guar === 0 ? true : Array.from({length:Math.max(P.guar, gs.length)}, (_, i) => !!gs[i] && L.log.some(e => e.d >= due && e.d <= dl90 && (e.to === "ผู้ค้ำทุกคน" || e.to === "ผู้ค้ำ" + (i + 1)))).every(Boolean);
       return Object.assign({}, w, {due, dl90, cov, late:!cov && dl90 < today, left:nwDays(today, dl90)}); });
     const unc = rows.filter(w => !w.cov && !w.late), nextLeft = unc.length ? Math.min(...unc.map(w => w.left)) : null;
     const attN = BOARD.list.filter((b, i) => L.att && L.att[i]).length, quorum = +nwLit().quorum > 0 ? Math.round(+nwLit().quorum) : Math.floor(BOARD.list.length / 2) + 1;
@@ -8084,7 +8102,7 @@ function drawNWLit(){
       <div class="eyebrow" style="margin-top:12px">บันทึกการส่งหนังสือแจ้ง/ทวงถาม <span class="hint" style="font-weight:400">— ใช้คำนวณกำหนดบอกกล่าวผู้ค้ำ 60 วัน (ม.686) ถึงผู้ค้ำเลือก «ผู้ค้ำทุกคน» ได้</span></div>
       <div class="pf" style="margin:6px 0">
         <div><label>หนังสือ</label><select id="ln_kind">${Object.keys(LIT_KINDS).map(v => `<option value="${v}">${LIT_KINDS[v]}</option>`).join("")}</select></div>
-        <div><label>ส่งถึง</label><select id="ln_to"><option>ผู้กู้</option>${sel.P.guar >= 1 ? '<option>ผู้ค้ำทุกคน</option><option>ผู้ค้ำ1</option>' : ""}${sel.P.guar >= 2 ? "<option>ผู้ค้ำ2</option>" : ""}</select></div>
+        <div><label>ส่งถึง</label><select id="ln_to"><option>ผู้กู้</option>${sel.P.guar >= 1 ? '<option>ผู้ค้ำทุกคน</option><option>ผู้ค้ำ1</option>' : ""}${[2, 3, 4].filter(n => n <= Math.max(sel.P.guar, sel.gs.length)).map(n => `<option>ผู้ค้ำ${n}</option>`).join("")}</select></div>
         <div><label>วันที่ส่ง</label><input type="date" id="ln_d" value="${today}"></div>
         <div><label>วิธีส่ง</label><select id="ln_how">${LIT_HOW.map(v => `<option>${v}</option>`).join("")}</select></div>
         <div><label>เลขอ้างอิง (เช่น เลขพัสดุ)</label><input id="ln_ref"></div>
@@ -8180,7 +8198,7 @@ function drawNWLit(){
 
 /* รายละเอียดสัญญา (กดแถวในตารางทำสัญญาย้อนหลัง) — ข้อมูลบุคคลของผู้กู้/ผู้ค้ำ + พยาน + ผู้รับผลประโยชน์ของสัญญานี้ */
 function nwRetroDetail(c){
-  const P = PROD[c.prod], ppl = [[c.no, "ผู้กู้"]]; if(P.guar >= 1 && c.g1) ppl.push([c.g1, "ผู้ค้ำที่ 1"]); if(P.guar >= 2 && c.g2) ppl.push([c.g2, "ผู้ค้ำที่ 2"]);
+  const P = PROD[c.prod], ppl = [[c.no, "ผู้กู้"]]; if(P.guar >= 1 && c.g1) ppl.push([c.g1, "ผู้ค้ำที่ 1"]); GKEY.slice(1).forEach((f, i) => { if(c[f]) ppl.push([c[f], "ผู้ค้ำที่ " + (i + 2)]); });
   const b = c.ben || {}, bi = (f, l) => `<div><label>${l}</label><input data-ncb="${c.id}|${f}" value="${esc(b[f] || "")}"></div>`;
   return `<div class="card" id="nr_det" style="border-left:4px solid var(--gold);margin-top:10px">
     <div class="eyebrow">รายละเอียดสัญญา · ${esc(c.code || "")} · ${esc(nwNmOf(c.no))} (${esc(c.prod)})<button class="ghost sm" data-nrdc="1" style="margin-left:auto">ปิด</button></div>
@@ -8242,10 +8260,11 @@ function drawNWLoanDash(){
   el.querySelectorAll("[data-covv]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.covv.split("|"), g = S.nlc[k]; if(!g) return; g.vol = +v > 0 ? +v : ""; redraw(); toast(g.vol ? "ใส่หุ้นสมัครใจที่ผู้กู้ต้องฝากเพิ่มแล้ว" : "ล้างหุ้นสมัครใจแล้ว"); });
   el.querySelectorAll("[data-nlc]").forEach(b => b.onclick = () => { const [act, k] = b.dataset.nlc.split("|"), g = S.nlc[k], PK = NLP[k];
     if(act === "calc"){ if(!g.no){ alert("เลือกผู้ขอกู้ก่อน"); return; } g.go = true; redraw(); const t = $("nl_" + k); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    if(act === "addg"){ g.gn = Math.min(GUAR_TOP, Math.max(gSlots(PROD[PK], gList(g)), +g.gn || 0) + 1); redraw(); const t = el.querySelector(`[data-nlf="${k}|g${g.gn}"]`); if(t) t.focus(); return; }
     const C = nwLoanCalc(k, g); if(C.err){ alert(C.err); return; }
     const p1 = g.p1 || firstDue();
     const wd = act.endsWith("w"), emit = (h, nm) => wd ? nwxRun(nm + " → Word", () => nwxDocx(h, nm + "-" + nwNmOf(g.no))) : nwPrint(h, nm);
-    if(act === "apply" || act === "applyw"){ const ao = {no:g.no, prod:PK, M:C.Mpay, Mmax:C.M, B:C.B, N:C.N, i:C.i, P0:C.P0, want:C.want, cap:C.cap, g1:g.g1, g2:g.g2, code:(g.code || "").trim() || nwNextConNo(g.d)};
+    if(act === "apply" || act === "applyw"){ const ao = {no:g.no, prod:PK, M:C.Mpay, Mmax:C.M, B:C.B, N:C.N, i:C.i, P0:C.P0, want:C.want, cap:C.cap, g1:g.g1, g2:g.g2, g3:g.g3, g4:g.g4, code:(g.code || "").trim() || nwNextConNo(g.d)};
       const rx = NW.person(g.no); if(rx){ const E = nwRefiEst(rx, k, p1); if(E.debt > 0.005) ao.rf = E; }
       emit(docApply(ao) + (g.cons !== false ? docApplyConsents(ao, g.d) : ""), "แบบคำขอกู้เงิน"); }
     else if(act === "sched" || act === "schedw") emit(docSched({prod:PK, mode:"calc", amt:C.P0, terms:C.N, inst:C.Mpay, shareM:C.B, no:g.no, code:(g.code || "").trim(), d:g.d, p1}), "ตารางชำระหนี้");
@@ -8254,11 +8273,11 @@ function drawNWLoanDash(){
       if(dup && !confirm(`${nwNmOf(g.no)} มีคำขอกู้สินเชื่อ${PK}ที่ยังไม่เสร็จอยู่แล้ว (เลขที่ ${dup.code})\n\nบันทึกคำขอใหม่เพิ่มหรือไม่?`)) return;
       const code = (g.code || "").trim() || nwNextConNo(g.d);
       if(nwCodeUsed(code)){ alert(`เลขที่สัญญา ${code} ถูกใช้แล้ว — เว้นว่างช่องเลขที่สัญญาเพื่อให้ออกเลขใหม่ หรือกรอกเลขอื่น`); return; }
-      for(const [i, v] of [g.g1, g.g2].slice(0, P.guar).entries()) if(v && !nwGuarCheck(g.no, PK, i, v)) return;
+      for(const [i, v] of gList(g).entries()) if(v && !nwGuarCheck(g.no, PK, i, v, gList(g))) return;
       if(!confirm(`บันทึกคำขอกู้สินเชื่อ${PK}\nผู้ขอกู้: ${g.no} ${nwNmOf(g.no)}\nวงเงิน ${B(C.P0)} บาท · ${C.N} งวด · ผ่อนเดือนละ ${B(C.Mpay)} บาท\nเลขที่สัญญา: ${code}\n\nยังไม่ใช่การอนุมัติ — ผู้ขอกู้และผู้ค้ำต้องกรอก/ลงนามเอกสารคำขอ แล้วรออนุมัติก่อนพิมพ์สัญญาฉบับเต็ม`)) return;
-      const rec = {id:"A" + Math.random().toString(36).slice(2, 8), status:"ขอกู้", no:g.no, k, prod:PK, P0:C.P0, N:C.N, M:C.Mpay, Mmax:C.M, B:C.B, i:C.i, want:C.want, cap:C.cap, g1:g.g1 || "", g2:g.g2 || "", p1, dc:g.d || "", code, at:nwToday()};
+      const rec = {id:"A" + Math.random().toString(36).slice(2, 8), status:"ขอกู้", no:g.no, k, prod:PK, P0:C.P0, N:C.N, M:C.Mpay, Mmax:C.M, B:C.B, i:C.i, want:C.want, cap:C.cap, g1:g.g1 || "", g2:g.g2 || "", g3:g.g3 || "", g4:g.g4 || "", p1, dc:g.d || "", code, at:nwToday()};
       if(nwFreeOn(g) && num(g.vol) > 0) rec.vol = num(g.vol);
-      nwApps().push(rec); g.code = ""; g.vol = ""; S.nlv.tab = "apps"; save(); redraw(); const t = $("nl_apps"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
+      nwApps().push(rec); g.code = ""; g.vol = ""; g.gn = 0; S.nlv.tab = "apps"; save(); redraw(); const t = $("nl_apps"); if(t) t.scrollIntoView({behavior:"smooth", block:"start"});
       toast(`บันทึกคำขอกู้แล้ว — เลขที่สัญญา ${code}`); } });
   // คำขอกู้ → สัญญาฉบับเต็ม → ลงทะเบียน
   el.querySelectorAll("[data-napa]").forEach(i => i.addEventListener("change", () => { const [id, f] = i.dataset.napa.split("|"), a = nwApps().find(q => q.id === id); if(!a || a.status === "สำเร็จ") return;
@@ -8334,7 +8353,7 @@ function drawNWLoanDash(){
     if(!confirm(`เตรียมร่างสัญญาย้อนหลัง ${todo.length} ฉบับ (สามัญ ${todo.filter(o => o[1] === "sam").length} · ดูแลกัน ${todo.filter(o => o[1] === "dk").length})\n\nระบบถอดวงเงินและจำนวนงวดจากทะเบียนให้ — ตรวจแก้และใส่ผู้ค้ำก่อนพิมพ์`)) return;
     todo.forEach(([x, k]) => nwConDraft(x, k)); save(); redraw(); toast(`เตรียมร่างสัญญาแล้ว ${todo.length} ฉบับ — ตรวจวงเงิน/งวด แล้วใส่ผู้ค้ำ`); };
   el.querySelectorAll("[data-ncf]").forEach(i => i.addEventListener("change", () => { const [id, f2] = i.dataset.ncf.split("|"), c = conOf(id); if(!c) return;
-    if((f2 === "g1" || f2 === "g2") && i.value && !nwGuarCheck(c.no, c.prod, f2 === "g1" ? 0 : 1, i.value)){ i.value = c[f2] || ""; return; }
+    if(GKEY.includes(f2) && i.value && !nwGuarCheck(c.no, c.prod, GKEY.indexOf(f2), i.value)){ i.value = c[f2] || ""; return; }
     c[f2] = ["amt", "terms", "inst", "shareM"].includes(f2) ? (i.value === "" ? 0 : +i.value) : i.value; if(f2 === "code") c.codeUser = !!i.value.trim(); if(f2 === "d"){ c.dUser = !!i.value; delete c.dAuto; } if(f2 === "terms") c.terms = Math.max(1, Math.round(c.terms)); if(f2 === "amt") c.amtUser = true; c.conf = ""; save(); if(["w1", "w2", "note"].includes(f2)) return; redrawR(); }));
   el.querySelectorAll("[data-ncs]").forEach(i => i.onchange = () => { const c = conOf(i.dataset.ncs); if(c){ c.sel = i.checked; save(); redrawR(); } });
   el.querySelectorAll("[data-ncr]").forEach(b => b.onclick = () => { const c = conOf(b.dataset.ncr), x = c && NW.person(c.no); if(!x) return;
@@ -8676,8 +8695,8 @@ function drawNWCon(){
   if($("nc_pr")) $("nc_pr").onclick = () => nwPrint(nwConRegDoc());
   if($("nc_prw")) $("nc_prw").onclick = () => nwxRun("ทะเบียนสัญญา → Word", () => nwxDocx(nwConRegDoc(), "ทะเบียนสัญญา", {K:1.1}));
   if($("nc_csv")) $("nc_csv").onclick = () => { const R = nwConRows();
-    csvOut("kbk-ทะเบียนสัญญา.csv", [["ทะเบียนสัญญา", ["ลำดับ", "เลขที่สัญญา", "เลขสมาชิก", "ผู้กู้", "ประเภท", "วันที่ส่งงวดที่ 1", "วันที่ทำสัญญา", "วงเงิน", "งวด", "งวดละ", "ผู้ค้ำ 1", "ผู้ค้ำ 2", "หนี้คงเหลือ", "ค้าง (งวด)"],
-      R.map((r, i) => { const c = r.c || {}; return [i + 1, c.code || "", r.x.no, r.x.name, NLP[r.k], r.fd, c.d || r.d || "", c.amt ? f2(c.amt) : "", c.terms || "", f2(r.a.inst || c.inst || 0), c.g1 ? c.g1 + " " + nwNmOf(c.g1) : "", c.g2 ? c.g2 + " " + nwNmOf(c.g2) : "", f2(r.st.debt), r.st.missed || 0]; })],
+    csvOut("kbk-ทะเบียนสัญญา.csv", [["ทะเบียนสัญญา", ["ลำดับ", "เลขที่สัญญา", "เลขสมาชิก", "ผู้กู้", "ประเภท", "วันที่ส่งงวดที่ 1", "วันที่ทำสัญญา", "วงเงิน", "งวด", "งวดละ", "ผู้ค้ำ 1", "ผู้ค้ำ 2", "หนี้คงเหลือ", "ค้าง (งวด)", "ผู้ค้ำ 3", "ผู้ค้ำ 4"],
+      R.map((r, i) => { const c = r.c || {}; return [i + 1, c.code || "", r.x.no, r.x.name, NLP[r.k], r.fd, c.d || r.d || "", c.amt ? f2(c.amt) : "", c.terms || "", f2(r.a.inst || c.inst || 0), c.g1 ? c.g1 + " " + nwNmOf(c.g1) : "", c.g2 ? c.g2 + " " + nwNmOf(c.g2) : "", f2(r.st.debt), r.st.missed || 0, c.g3 ? c.g3 + " " + nwNmOf(c.g3) : "", c.g4 ? c.g4 + " " + nwNmOf(c.g4) : ""]; })],
       ["รายละเอียดแต่ละสัญญา", ["ปี", "วันที่ส่งงวดที่ 1", "เลขสมาชิก", "ผู้กู้", "ประเภทสินเชื่อ", "ชนิด", "ยอดสัญญา", "หักหนี้เก่า", "เงินที่ได้รับ", "หมายเหตุ"],
         (() => { const U = nwConYearSum(R); return U.items.map(i => [i.y || "ก่อน พ.ค.68", i.d || "", i.x.no, i.x.name, NLP[i.k], NW_KIND[i.kind], i.N ? f2(i.N) : "", i.D ? f2(i.D) : "", i.amt ? f2(i.amt) : "", i.fut ? "ล่วงหน้า" : ""]); })()],
       ["สรุปรายปี (สัญญาใหม่ = ยอดเต็ม · กู้ทบ = เฉพาะเงินส่วนต่างที่ได้รับ)", ["ปี", "ประเภท", "สัญญาใหม่ (สัญญา)", "สัญญาใหม่ ยอดเต็ม", "กู้ทบ (สัญญา)", "กู้ทบ เงินส่วนต่างที่ได้รับ", "รวมสัญญา", "รวมยอดปล่อย"],
@@ -10821,7 +10840,7 @@ function nwBookDoc(blank){
 
     ${head("๒ ผลิตภัณฑ์เงินกู้และเงินฝากหุ้น")}
     <table class="kt kw"><thead><tr><th class="l" style="width:21%">ประเภท</th><th class="l">เงื่อนไขหลัก</th></tr></thead><tbody>
-      <tr><td><b>สินเชื่อสามัญ</b></td><td>ดอกเบี้ย ${(RATE * 100).toFixed(0)}% ต่อเดือนแบบลดต้นลดดอก · ผ่อนไม่เกิน ${P1.maxTerms} งวด · ผู้ค้ำประกัน ${P1.guar} คน · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปคงเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</td></tr>
+      <tr><td><b>สินเชื่อสามัญ</b></td><td>ดอกเบี้ย ${(RATE * 100).toFixed(0)}% ต่อเดือนแบบลดต้นลดดอก · ผ่อนไม่เกิน ${P1.maxTerms} งวด · ผู้ค้ำประกัน ${P1.guar} คน เพิ่มได้ถึง ${GUAR_TOP} คนเมื่อหุ้นค้ำไม่ครอบคลุมเงินกู้ · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปคงเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</td></tr>
       <tr><td><b>สินเชื่อดูแลกัน</b></td><td>ดอกเบี้ยคิดแบบเดียวกัน · วงเงินไม่เกิน ${B0(P2.maxAmt)} บาทต่อราย · ผ่อนไม่เกิน ${P2.maxTerms} งวด · ผู้ค้ำประกัน ${P2.guar} คน · โควตารวม ${B0(P2.quota)} บาท (${P2.slots} ราย)</td></tr>
       <tr><td><b>ฝากหุ้น</b></td><td>ฝากหุ้นอย่างเดียว ไม่มีหนี้และไม่มีดอกเบี้ย ถอนคืนได้ตามระเบียบการถอนทุน · ผู้กู้ต้องฝากหุ้นประจำทุกงวด และฝากหุ้นเพิ่มตามระยะเวลาการกู้ (สัญญาตั้งแต่ พ.ย.68 ใช้หุ้นเพิ่มขั้นบันได 8–18% ของยอดงวด) · สมาชิกฝากสะสมหุ้นสมัครใจเพิ่มได้ ครั้งเดียวหรือประจำทุกเดือน</td></tr>
     </tbody></table>
@@ -13813,7 +13832,7 @@ function contractHTML(c, cap, withSch){
   const m  = DB.members.find(z=>z.no===c.no) || {name:memName(c.no),no:c.no};
   const P  = PROD[c.prod];
   const s  = schedule(c);
-  const gs = [c.g1, c.g2].filter(Boolean).slice(0, P.guar)
+  const gs = gAll(c).slice(0, gTop(P))
               .map(g => DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const dot = (w=200) => `<span class="dot" style="min-width:${w}px"></span>`;
   const F = (v,w=180) => v ? `<b class="fill">${esc(v)}</b>` : dot(w);
@@ -14043,8 +14062,8 @@ const DOC_AGREEREF = "ข้อตกลงกลุ่มบุคคลแล�
    ใช้กับสัญญาลงวันที่ตั้งแต่ DOC_G50 เท่านั้น (ถ้ามติที่ประชุมเลื่อนวัน แก้ค่าเดียวตรงนี้) */
 const DOC_G50 = "2026-12-21";
 const docG50 = c => ((S.ncd && S.ncd.ver) || "") !== "old" && ((c && c.d) || nwToday()) >= DOC_G50;
-const g50N = c => [c.g1, c.g2].filter(Boolean).slice(0, PROD[c.prod].guar).length || PROD[c.prod].guar || 1;
-const g50Pct = n => 50 / Math.max(1, n);
+const g50N = c => gAll(c).slice(0, gTop(PROD[c.prod])).length || PROD[c.prod].guar || 1;
+const g50Pct = n => Math.floor(5000 / Math.max(1, n)) / 100;          // 3 คน = 16.66 (ปัดลง รวมกันไม่เกิน 50)
 const DOC_G50_BASE = "เมื่อผู้กู้ค้างชำระ 3 งวดติดต่อกัน ผู้ค้ำประกันรับผิดรวมกันไม่เกินร้อยละ 50 ของเงินต้นและดอกเบี้ยของงวดที่ค้าง ไม่รวมเงินฝากหุ้นและค่าปรับ";
 const g50Share = n => n > 1 ? `ผู้ค้ำประกัน ${n} คน รับผิดคนละไม่เกินร้อยละ ${g50Pct(n)} แยกส่วนกัน ไม่รับผิดแทนกัน` : `ผู้ค้ำประกัน 1 คน รับผิดไม่เกินร้อยละ 50`;
 /* ---------- ผู้ค้ำตามประกาศที่ 1/2569 — มีผลเมื่อสถานะในทะเบียนประกาศเป็น «ประกาศใช้» และสัญญาลงวันที่ตั้งแต่วันประกาศ ---------- */
@@ -14071,7 +14090,7 @@ const g50UL = c => { const n = g50N(c); return `<ul class="ul"><li>เมื่�
   ${a1LI(c, `<li>ค้างครบ 12 งวดติดต่อกัน ผู้ค้ำประกันรับผิดสูงสุดร้อยละ 80 ของยอดหนี้คงเหลือ โดยนับรวมยอดที่ชำระหรือหักไปแล้ว</li>`)}</ul>`; };
 
 function docG50Consent(c, idx, blank, signed){
-  const gno = [c.g1, c.g2][idx - 1]; if(!gno && !blank) return "";
+  const gno = gList(c)[idx - 1]; if(!gno && !blank) return "";
   const m = DB.members.find(z=>z.no===c.no) || {name:memName(c.no), no:c.no};
   const g = gno ? (DB.members.find(z=>z.no===gno) || {no:gno, name:memName(gno)}) : {no:"", name:""};
   const pct = g50Pct(g50N(c)), cap = gCap(c);
@@ -14114,7 +14133,7 @@ function docG50Notice(c){
 /* หน้าแนบท้ายของสัญญาแบบใหม่: ใบยินยอมผู้ค้ำคนละ 1 หน้า + ประกาศ 1 หน้า */
 function g50Pages(c){
   if(!docG50(c)) return "";
-  const out = [1, 2].slice(0, PROD[c.prod].guar).map(i => docG50Consent(c, i)).join("");
+  const out = [1, 2, 3, 4].slice(0, gSlots(PROD[c.prod], gList(c))).map(i => docG50Consent(c, i)).join("");
   return out ? out + docG50Notice(c) : "";
 }
 const g50PageCount = c => (g50Pages(c).match(/class="kpage/g) || []).length;
@@ -14141,7 +14160,7 @@ function party(role, name, no, p){ return `<div class="pt">
 function docLoan(c){
   const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no}, P=PROD[c.prod], s=schedule(c);
-  const gs=[c.g1,c.g2].filter(Boolean).slice(0,P.guar).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
+  const gs=gAll(c).slice(0,gTop(P)).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const cap=gCap(c), ben=c.ben||{};
   const code = c.code ? `<b class="f">${esc(c.code)}</b>` : `กบขนข – 69 / <span class="dt" style="min-width:110px"></span>`;
 
@@ -14153,7 +14172,7 @@ function docLoan(c){
     <p><b>1.</b> ${ORG} (ต่อไปนี้เรียกว่า "ผู้ให้กู้") ซึ่งดำเนินการโดยคณะกรรมการบริหารที่ดำรงตำแหน่งในวาระปัจจุบัน</p>
     ${party('<b>2.</b> นาย/นาง/นางสาว', m.name, m.no, prof(m.no))}<div class="sub">(ต่อไปนี้เรียกว่า "ผู้กู้")</div>
     ${gs[0]?party('<b>3.</b> นาย/นาง/นางสาว', gs[0].name, gs[0].no, prof(gs[0].no))+'<div class="sub">(ผู้ค้ำประกันที่ 1)</div>':""}
-    ${gs[1]?party('<b>4.</b> นาย/นาง/นางสาว', gs[1].name, gs[1].no, prof(gs[1].no))+'<div class="sub">(ผู้ค้ำประกันที่ 2)</div>':""}
+    ${gs[1]?party('<b>4.</b> นาย/นาง/นางสาว', gs[1].name, gs[1].no, prof(gs[1].no))+'<div class="sub">(ผู้ค้ำประกันที่ 2)</div>':""}${gs.slice(2).map((g, i) => party(`<b>${i + 5}.</b> นาย/นาง/นางสาว`, g.name, g.no, prof(g.no)) + `<div class="sub">(ผู้ค้ำประกันที่ ${i + 3})</div>`).join("")}
     <p style="margin-top:10px">โดยทั้งสองฝ่ายตกลงทำสัญญากู้ยืมเงินกันโดยมีเงื่อนไขดังต่อไปนี้</p>
     <div class="h">ข้อ 1. รายละเอียดการกู้ยืม</div>
     <p class="i">1.1 ${ORGF} (ต่อไปนี้เรียกว่า 'กลุ่มบุคคล') เป็นการรวมตัวของข้าราชการครูและบุคลากรที่มีวัตถุประสงค์เพื่อให้สินเชื่อแก่สมาชิก โดยไม่มีสถานะเป็นนิติบุคคล แต่มีอำนาจดำเนินการตามข้อตกลงที่สมาชิกตกลงร่วมกัน</p>
@@ -14262,7 +14281,7 @@ function docLoan(c){
     <p class="i" style="break-inside:avoid">8.7 สัญญานี้ไม่ทำให้สิทธิเรียกร้องของผู้ให้กู้ตามสัญญาเดิม สัญญาค้ำประกัน และข้อตกลงของกลุ่มบุคคลสิ้นไป การรับชำระหรือผ่อนผันไม่ถือเป็นการสละสิทธิ</p>
     <table class="kt sg" style="break-inside:avoid"><thead><tr><th style="width:150px">ตำแหน่ง</th><th>ลงชื่อรับทราบและยินยอมตามข้อ 8 ทุกข้อ</th></tr></thead><tbody>
       <tr><td>ผู้กู้</td><td>ลงชื่อ: ...............................</td></tr>
-      ${[c.g1, c.g2].filter(Boolean).map((g, i) => `<tr><td>ผู้ค้ำประกันที่ ${i + 1}</td><td>ลงชื่อ: ...............................</td></tr>`).join("")}
+      ${gAll(c).map((g, i) => `<tr><td>ผู้ค้ำประกันที่ ${i + 1}</td><td>ลงชื่อ: ...............................</td></tr>`).join("")}
     </tbody></table>`; })() : "";
 
   const p6 = `<div class="h">คำยืนยันของผู้กู้และผู้ค้ำประกัน</div>
@@ -14302,7 +14321,7 @@ function docGAck(c, gno){
 function docGuar(c, idx){
   const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no};
-  const gno=[c.g1,c.g2][idx-1]; if(!gno) return "";
+  const gno=gList(c)[idx-1]; if(!gno) return "";
   const g=DB.members.find(z=>z.no===gno)||{no:gno,name:memName(gno)};
   const cap=gCap(c);
   const code = c.code ? `<b class="f">${esc(c.code)}</b>` : `กบขนข – 69 / <span class="dt" style="min-width:110px"></span>`;
@@ -14400,7 +14419,7 @@ function docGuar(c, idx){
 function docConsent(c, idx, blank){
   const v2 = docV2(c);
   const m=DB.members.find(z=>z.no===c.no)||{name:memName(c.no),no:c.no};
-  const gno=[c.g1,c.g2][idx-1]; if(!gno && !blank) return "";
+  const gno=gList(c)[idx-1]; if(!gno && !blank) return "";
   const g=gno ? (DB.members.find(z=>z.no===gno)||{no:gno,name:memName(gno)}) : {no:"",name:""}; const p=gno ? prof(g.no) : {};
   const cap=gCap(c), P=PROD[c.prod];
   const isDK = c.prod==="ดูแลกัน";
@@ -14431,7 +14450,7 @@ function docConsent(c, idx, blank){
     <p class="i2">ซึ่งจะระบุซ้ำใน “สัญญาค้ำประกัน ผู้ค้ำ-${idx}- ${esc(c.code)||"…………"}”</p>
     <p class="i"><b>2. จำนวนผู้ค้ำประกันของโครงการนี้</b><br>
       ${isDK?'แม้ข้อตกลงทั่วไปจะกำหนดผู้ค้ำ 2 คนขึ้นไป แต่สำหรับ <b>โครงการพิเศษ “สินเชื่อดูแลกัน”</b> นี้ ใช้ <b>ผู้ค้ำ 1 คน</b> ตามประกาศโครงการและมติคณะกรรมการ'
-             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ'}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 สัญญา</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
+             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ'}${g50N(c) > P.guar ? ` · สัญญานี้มีผู้ค้ำประกันเพิ่มเป็น <b>${g50N(c)} คน</b> เพื่อให้หลักประกันครอบคลุมเงินกู้` : ""}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 สัญญา</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
     <p class="i"><b>3. ระดับความรับผิดตามระยะเวลาค้างชำระของผู้กู้</b> (อิงหมวดที่ 6)</p>
     ${docG50(c) ? `<ul class="ul"><li>ค้าง 3 งวดติดต่อกัน: ผู้ค้ำรวมกันไม่เกิน <b>50%</b> ของเงินต้นและดอกเบี้ยงวดที่ค้าง (${g50N(c) > 1 ? "คนละ " + g50Pct(g50N(c)) + "%" : "1 คน 50%"}) หักตามใบยินยอมแนบท้าย</li>${a1LI(c, `<li>ค้าง 12 งวดติดต่อกัน: <b>สูงสุด 80%</b> ของยอดหนี้คงเหลือ ไม่เกินวงเงินตามข้อ 1</li>`)}</ul>` : `<ul class="ul"><li>ค้าง 3 เดือน: ผู้ค้ำร่วมรับผิด <b>20%</b> ของยอดค้าง เฉพาะเดือนที่ 2–3</li>
       <li>ค้าง 6 เดือน: ผู้ค้ำร่วมรับผิด <b>50%</b> ของยอดค้าง เฉพาะเดือนที่ 4–6</li>
@@ -14755,9 +14774,9 @@ function nwBurden(no){
 }
 
 function docApplyConsents(o, d){
-  const P = PROD[o.prod] || PROD["สามัญ"], tmp = {no:o.no, prod:o.prod, mode:"calc", amt:o.P0, terms:o.N, inst:o.M, shareM:o.B, d:d || "", code:o.code || "", g1:o.g1 || "", g2:o.g2 || ""};
-  let out = ""; for(let i = 1; i <= Math.min(2, P.guar || 0); i++) out += docConsent(tmp, i, true);
-  if(docG50(tmp)) for(let i = 1; i <= Math.min(2, P.guar || 0); i++) out += docG50Consent(tmp, i, true);
+  const P = PROD[o.prod] || PROD["สามัญ"], tmp = {no:o.no, prod:o.prod, mode:"calc", amt:o.P0, terms:o.N, inst:o.M, shareM:o.B, d:d || "", code:o.code || "", g1:o.g1 || "", g2:o.g2 || "", g3:o.g3 || "", g4:o.g4 || ""}, gN = gSlots(P, gList(tmp));
+  let out = ""; for(let i = 1; i <= gN; i++) out += docConsent(tmp, i, true);
+  if(docG50(tmp)) for(let i = 1; i <= gN; i++) out += docG50Consent(tmp, i, true);
   return out;
 }
 function docApply(o){
@@ -14765,7 +14784,7 @@ function docApply(o){
   const p = prof(o.no), P = PROD[o.prod] || PROD["สามัญ"];
   const R = runMember(m);
   const G = guarOf(o.no).filter(g=>g.r.bal>0.005);
-  const gs = [o.g1,o.g2].filter(Boolean).slice(0,P.guar).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
+  const gs = gAll(o).slice(0,gTop(P)).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const tmp = {prod:o.prod, mode:"calc", amt:o.P0, terms:o.N, inst:o.M, shareM:o.B};
   const s = schedule(tmp), cap = Math.ceil((o.P0 + s.totInt)/1000)*1000;
   const need = DOCS_REQ.filter(x=>x[2]!==2 || P.guar>0);
@@ -14818,8 +14837,8 @@ function docApply(o){
     </tbody></table>
     <p class="kh">เกณฑ์พิจารณา: สัญญาข้อ 6.4 — คณะกรรมการอาจระงับสิทธิ์การกู้ของสมาชิกที่มีประวัติผิดนัดเกิน 3 ครั้งภายใน 24 เดือน</p>
 
-    <div class="ksec">ส่วนที่ 4 · ผู้ค้ำประกันที่เสนอ <span class="kh">(โครงการนี้ต้องมีผู้ค้ำ ${P.guar} คน · ต้องเป็นสมาชิกกลุ่มบุคคลฯ)</span></div>
-    ${Array.from({length:P.guar}).map((_,i)=>{const g=gs[i]||{name:"",no:""}; const gp=prof(g.no);
+    <div class="ksec">ส่วนที่ 4 · ผู้ค้ำประกันที่เสนอ <span class="kh">(โครงการนี้ต้องมีผู้ค้ำ ${gs.length > P.guar ? `อย่างน้อย ${P.guar}` : P.guar} คน · ต้องเป็นสมาชิกกลุ่มบุคคลฯ)</span></div>
+    ${Array.from({length:Math.max(P.guar, gs.length)}).map((_,i)=>{const g=gs[i]||{name:"",no:""}; const gp=prof(g.no);
       return `<div class="kf"><span>ผู้ค้ำที่ ${i+1} ชื่อ–สกุล ${V(g.name,210)}</span><span>เลขที่สมาชิก ${V(g.no,60)}</span>
         <span>โทร ${V(gp.tel,100)}</span></div>
       <div class="kf" style="margin-bottom:7px"><span>เลขประจำตัวประชาชน ${CID(gp.cid)}</span>
@@ -14837,7 +14856,7 @@ function docApply(o){
     <table class="kt"><thead><tr><th style="width:34px">แนบ</th><th class="l">รายการหลักฐาน</th>
       <th class="l">หมายเหตุ</th><th style="width:60px">จำนวน</th><th style="width:56px">เจ้าหน้าที่</th></tr></thead><tbody>
     ${need.map(([t,n,k])=>`<tr><td class="c">☐</td><td class="l">${t}</td><td class="l kh">${n}</td>
-      <td class="c">${k===2?`${P.guar} ชุด`:"1 ชุด"}</td><td class="c">☐</td></tr>`).join("")}
+      <td class="c">${k===2?`${Math.max(P.guar, gs.length)} ชุด`:"1 ชุด"}</td><td class="c">☐</td></tr>`).join("")}
     </tbody></table>
     <div class="keybox"><b>ข้อควรทราบเรื่องหลักฐาน</b>
       <ul class="ul"><li>สำเนาทุกฉบับต้อง<b>ลงลายมือชื่อรับรองสำเนาถูกต้อง</b>โดยเจ้าของเอกสาร</li>

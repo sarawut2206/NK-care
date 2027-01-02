@@ -364,6 +364,7 @@ body.arr .wrap{animation:sp-arr .7s cubic-bezier(.2,.8,.2,1) both}
 .cc-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
 .cc-g div{background:#fff;border:1px solid var(--c-line);border-radius:12px;padding:8px 10px;min-width:0}
 .cc-g span{display:block;font-size:13px;color:var(--c-soft)}.cc-g b{display:block;font-size:17px;color:var(--c-navy);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ln-add{width:100%;margin-top:12px;padding:11px;border:1.5px dashed #9DB4DC;border-radius:12px;background:#F5F8FE;color:#1F4591;font:inherit;font-weight:700;cursor:pointer}
 .cc-v{border-radius:12px;padding:10px 12px;margin-top:10px;font-size:15px;line-height:1.5}
 .cc-v.ok{background:#EAF7F1;border:1.5px solid #8FD3B6;color:#0B5A3E}.cc-v.no{background:#FDECEE;border:1.5px solid #F3B4BA;color:#8A1B24}
 .cc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cc-chips button{width:auto;padding:7px 12px;font-size:15px;border-radius:999px;background:#fff;border:1.5px solid #B9C7E2;color:var(--c-navy);font-weight:600}.cc-chips button.on{background:var(--c-navy);color:#fff;border-color:var(--c-navy)}
@@ -724,7 +725,7 @@ function fatal(t){ $("fatal").textContent = t; show("fatal", true); show("login"
 /* เปิดจาก nk-care.online (ไม่ใช่หน้า /exec): ทำให้ google.script.run ใช้งานได้ โดยส่งคำสั่งไปที่เซิร์ฟเวอร์ Apps Script ด้วย POST — ถ้าเซิร์ฟเวอร์ยังไม่ได้อัปเดตหรือเชื่อมไม่ได้ พาไปหน้าเดิมให้เอง */
 var GAS_EXEC = "https:\/\/script.google.com\/a\/macros\/nk.ac.th\/s\/AKfycbznwpyTNOCbL1srUObf_8_HMHNYxSpKpF0ZvUQ6ShmhvGda-GeD-ithjJHFshcdX9hB2A\/exec";
 if(typeof google === "undefined" || !google.script || !google.script.run){
-  var RPC_OK = {portalLogin:1, portalNewsOpen:1, portalNews:1, portalAck:1, portalLoan:1, portalSurvey:1, portalSurveyOpen:1, memberFormInfo:1, memberSubmit:1, portalPushInfo:1, portalPushSub:1, portalPushOff:1, portalPrImg:1};
+  var RPC_OK = {portalLogin:1, portalNewsOpen:1, portalNews:1, portalAck:1, portalLoan:1, portalLoanCheck:1, portalSurvey:1, portalSurveyOpen:1, memberFormInfo:1, memberSubmit:1, portalPushInfo:1, portalPushSub:1, portalPushOff:1, portalPrImg:1};
   var rpcCall = function(fn, args){
     return fetch(GAS_EXEC, {method:"POST", body:JSON.stringify({action:"rpc", fn:fn, args:args}), credentials:"omit", referrerPolicy:"no-referrer"})
       .then(function(r){ return r.json(); })
@@ -1385,45 +1386,95 @@ function ccBind(){
   ccChips(); ccUpd();
   var u = $("cc_use"); if(u) u.onclick = function(){
     var ty = $("ln_type"), am = $("ln_amt"); if(!ty || !am) return;
-    ty.value = CC.t; ty.onchange(); am.value = Math.round(+CC.amt || 0); $("lnm").scrollIntoView({behavior:"smooth", block:"start"}); };
+    ty.value = CC.t; ty.onchange(); am.value = Math.round(+CC.amt || 0); if($("ln_n")) $("ln_n").value = Math.floor(+CC.n) || ""; lnUpd(true); $("lnm").scrollIntoView({behavior:"smooth", block:"start"}); };
 }
 function lnSt(st){ return st === "รอพิจารณา" ? "รอคณะกรรมการพิจารณา" : "คณะกรรมการรับเรื่องแล้ว จะแจ้งผลเป็นการส่วนตัว"; }
 function drawLn(sent){
   var box = $("v_ln"), L = D.loan; if(!L || !L.on){ box.innerHTML = ccHTML(false); ccBind(); return; }
   var opts = '<option value="">— เลือกผู้ค้ำ —</option>' + L.members.map(function(m){ return '<option value="' + esc(m.no) + '">' + esc(m.name) + '</option>'; }).join("");
-  var h = "";
+  var h = "", v2 = lnV2();
+  LN = {n:0, key:"", st:"", t:0};
   if(sent) h += '<div class="card"><h2><span class="ico">✅</span>ส่งคำขอเรียบร้อยแล้ว</h2><p>คณะกรรมการจะพิจารณาและแจ้งผลให้ท่านเป็นการส่วนตัว</p></div>';
   if(L.last) h += '<div class="card"><h2><span class="ico">📨</span>คำขอล่าสุดของท่าน</h2><p><b>' + esc(L.last.type) + ' ' + B(L.last.amt) + ' บาท</b><br><span class="hint">ส่งเมื่อ ' + esc(String(L.last.ts).slice(0, 16)) + ' · ' + lnSt(L.last.st) + '</span></p></div>';
   h += ccHTML(true);
   h += '<form class="card" id="lnm" novalidate autocomplete="off"><h2><span class="ico">📝</span>ยื่นคำขอกู้</h2>'
-    + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ 2 คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ 1 คน)</option></select>'
+    + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ ' + (v2 ? "2–4" : "2") + ' คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ ' + (v2 ? "1–4" : "1") + ' คน)</option></select>'
     + '<label for="ln_amt">ยอดเงินที่ต้องการกู้ (บาท)</label><input id="ln_amt" type="number" inputmode="numeric" min="1">'
+    + (v2 ? '<label for="ln_n">จำนวนงวดที่ต้องการผ่อน (ไม่เกิน <span id="ln_mx">72</span> งวด)</label><input id="ln_n" type="number" inputmode="numeric" min="1">' : "")
     + '<label for="ln_left">เงินคงเหลือต่อเดือนในสลิปเงินเดือน (บาท)</label><input id="ln_left" type="number" inputmode="numeric" min="1">'
-    + '<label for="ln_g1">ผู้ค้ำประกันคนที่ 1</label><select id="ln_g1">' + opts + '</select>'
-    + '<div id="ln_b2"><label for="ln_g2">ผู้ค้ำประกันคนที่ 2</label><select id="ln_g2">' + opts + '</select></div>'
+    + '<div id="ln_m"></div>'
+    + [1, 2, 3, 4].slice(0, v2 ? 4 : 2).map(function(i){ return '<div id="ln_b' + i + '"><label for="ln_g' + i + '">ผู้ค้ำประกันคนที่ ' + i + '</label><select id="ln_g' + i + '">' + opts + '</select></div>'; }).join("")
+    + (v2 ? '<button type="button" class="ln-add" id="ln_add"></button><div id="ln_cov" aria-live="polite"></div>' : "")
     + '<label class="chk"><input type="checkbox" id="ln_ok"> ข้าพเจ้าทราบว่านี่เป็นเพียงคำขอ คณะกรรมการเป็นผู้อนุมัติ และได้แจ้งผู้ค้ำประกันแล้ว</label>'
     + '<div id="ln_err" class="msg e hide"></div><button type="submit" class="go" id="ln_send" style="margin-top:12px">ส่งคำขอกู้</button></form>';
   box.innerHTML = h;
-  $("ln_type").onchange = function(){ show("ln_b2", this.value !== "dk"); };
+  $("ln_type").onchange = function(){ LN.n = 0; lnUpd(true); };
+  ["ln_amt", "ln_n", "ln_left"].forEach(function(id){ if(!$(id)) return; $(id).oninput = function(){ lnUpd(false); }; $(id).onchange = function(){ lnUpd(true); }; });
+  [1, 2, 3, 4].forEach(function(i){ if($("ln_g" + i)) $("ln_g" + i).onchange = function(){ lnUpd(true); }; });
+  if($("ln_add")) $("ln_add").onclick = function(){ LN.n = lnShown() + 1; lnUpd(false); $("ln_g" + LN.n).focus(); };
+  lnUpd(false);
   ccBind();
   $("lnm").onsubmit = function(ev){ ev.preventDefault(); lnSend(); };
+}
+/* ผู้ค้ำ 2–4 คน (ดูแลกัน 1–4) · เซิร์ฟเวอร์ตรวจว่าหุ้นค้ำครอบคลุมเงินกู้หรือไม่ ตอบแค่ใช่/ไม่ใช่ ไม่ส่งยอดของผู้อื่นมาที่นี่ · เซิร์ฟเวอร์รุ่นเก่า = แบบฟอร์มเดิม */
+var LN = {n:0, key:"", st:"", t:0};
+function lnV2(){ return !!(D && D.loan && D.loan.v >= 2); }
+function lnNeed(){ return $("ln_type").value === "dk" ? 1 : 2; }
+function lnShown(){ var n = Math.max(lnNeed(), LN.n); if(lnV2()) for(var i = n + 1; i <= 4; i++) if($("ln_g" + i).value) n = i; return n; }
+function lnObj(){
+  var o = {type:$("ln_type").value, amt:Math.round(+$("ln_amt").value || 0), left:Math.round(+$("ln_left").value || 0)}, n = lnShown(), j = 0, i, v;
+  if(lnV2()) o.n = Math.floor(+$("ln_n").value || 0);
+  for(i = 1; i <= n; i++){ v = $("ln_g" + i).value; if(v){ j++; o["g" + j] = v; } }
+  o.c = j; return o;
+}
+function lnDup(o){ var s = {}, i; for(i = 1; i <= o.c; i++){ if(s[o["g" + i]]) return true; s[o["g" + i]] = 1; } return false; }
+function lnMaxN(){ var k = $("ln_type").value, x = ((D.me && D.me.sm && D.me.sm.lim) || {})[k] || {}; return +x.n || (k === "dk" ? 36 : 72); }
+function lnUpd(check){
+  var i, n = lnShown(), o, h = "";
+  for(i = 1; i <= 4; i++) if($("ln_b" + i)) show("ln_b" + i, i <= n);
+  if(!lnV2()) return;
+  o = lnObj(); $("ln_mx").textContent = lnMaxN(); $("ln_n").max = lnMaxN();
+  show("ln_add", n < 4); $("ln_add").textContent = "+ เพิ่มผู้ค้ำคนที่ " + (n + 1);
+  if(o.amt > 0 && o.n >= 1 && o.n <= lnMaxN()){
+    var b = ccB().v, M = ccReq(o.amt, b, o.n);
+    if(ccOk(M, b, o.n)) h = '<div class="cc-v ' + (o.left > 0 && M > o.left + 0.005 ? "no" : "ok") + '">ผ่อนเดือนละประมาณ <b>' + B(M) + '</b> บาท (รวมหุ้นประจำ)' + (o.left > 0 && M > o.left + 0.005 ? '<br>⚠ เกินเงินคงเหลือในสลิป ลองเพิ่มงวดหรือลดยอดกู้' : "") + '</div>';
+  } else if(o.n > lnMaxN()) h = '<div class="cc-v no">ผ่อนได้ไม่เกิน ' + lnMaxN() + ' งวด</div>';
+  $("ln_m").innerHTML = h;
+  var key = [o.type, o.amt, o.g1, o.g2, o.g3, o.g4].join("|");
+  if(key !== LN.key){ LN.key = key; LN.st = ""; clearTimeout(LN.t); }
+  if(check && !LN.st && o.amt > 0 && o.c >= lnNeed() && !lnDup(o)){ LN.st = "wait"; LN.t = setTimeout(function(){ lnCheck(key, o); }, 400); }
+  lnCovDraw(o);
+}
+function lnCovDraw(o){
+  var c = $("ln_cov"), n = lnShown(), s = LN.st; if(!c) return;
+  c.innerHTML = lnDup(o) ? '<div class="cc-v no">เลือกผู้ค้ำซ้ำกัน กรุณาเลือกคนละท่าน</div>'
+    : s === "wait" ? '<p class="hint">⏳ กำลังตรวจว่าหุ้นค้ำครอบคลุมเงินกู้หรือไม่…</p>'
+    : s === "ok" ? '<div class="cc-v ok"><b>✓ หุ้นค้ำครอบคลุมเงินกู้แล้ว</b> ส่งคำขอได้</div>'
+    : s === "no" ? '<div class="cc-v no"><b>⚠ หุ้นค้ำยังไม่ครอบคลุมเงินกู้ ยังส่งไม่ได้</b><br>' + (o.c < n ? "เลือกผู้ค้ำคนที่ " + n + " เพิ่ม หรือลดยอดกู้" : "เปลี่ยนผู้ค้ำเป็นท่านที่มีหุ้นมากกว่านี้ หรือลดยอดกู้") + '</div>' : "";
+  $("ln_send").disabled = s === "no"; $("ln_send").style.cursor = s === "no" ? "not-allowed" : "";
+}
+function lnNo(o){ LN.st = "no"; if(o.c >= lnShown() && o.c < 4) LN.n = o.c + 1; lnUpd(false); }          // ไม่ครอบคลุม → เปิดช่องผู้ค้ำคนถัดไปให้
+function lnCheck(key, o){
+  var who = D, done = function(st){ if(D !== who || LN.key !== key || !$("ln_cov")) return; if(st === "no") lnNo(o); else { LN.st = st; lnCovDraw(lnObj()); } };
+  google.script.run.withSuccessHandler(function(r){ var j; try{ j = JSON.parse(r); }catch(x){ j = {}; } done(j.ok && j.st ? j.st : "na"); })
+    .withFailureHandler(function(){ done("na"); }).portalLoanCheck(who.me.no, KEY, JSON.stringify(o));
 }
 function lnProblem(t){ var e = $("ln_err"); e.textContent = t; show("ln_err", true); e.scrollIntoView({behavior:"smooth", block:"center"}); }
 function lnSend(){
   show("ln_err", false);
-  var o = {type:$("ln_type").value, amt:+$("ln_amt").value || 0, left:+$("ln_left").value || 0, g1:$("ln_g1").value, g2:$("ln_g2").value};
+  var o = lnObj(), need = lnNeed();
   if(o.amt <= 0) return lnProblem("กรุณากรอกยอดเงินที่ต้องการกู้");
   if(o.left <= 0) return lnProblem("กรุณากรอกเงินคงเหลือต่อเดือนในสลิป");
-  if(!o.g1 || (o.type !== "dk" && !o.g2)) return lnProblem("กรุณาเลือกผู้ค้ำประกันให้ครบ " + (o.type === "dk" ? 1 : 2) + " คน");
-  if(o.type !== "dk" && o.g1 === o.g2) return lnProblem("ผู้ค้ำทั้ง 2 คนต้องไม่ซ้ำกัน");
-  if(o.type === "dk") o.g2 = "";
+  if(lnV2() && !(o.n >= 1 && o.n <= lnMaxN())) return lnProblem("กรุณากรอกจำนวนงวด 1 ถึง " + lnMaxN() + " งวด");
+  if(o.c < need) return lnProblem("กรุณาเลือกผู้ค้ำประกันให้ครบ " + need + " คน");
+  if(lnDup(o)) return lnProblem("ผู้ค้ำประกันต้องไม่ซ้ำกัน");
   if(!$("ln_ok").checked) return lnProblem("กรุณาติ๊กรับทราบก่อนส่ง");
   var b = $("ln_send"), who = D; b.disabled = true; b.textContent = "⏳ กำลังส่ง…";
   function fail(t){ b.disabled = false; b.textContent = "ส่งคำขอกู้"; lnProblem(t); }
   google.script.run.withSuccessHandler(function(r){
     if(D !== who) return;
     var j; try{ j = JSON.parse(r); }catch(x){ j = {error:"ระบบตอบกลับผิดรูปแบบ ลองใหม่อีกครั้ง"}; }
-    if(j.error) return fail(j.error);
+    if(j.error){ fail(j.error); if(j.st === "no" && lnV2()) lnNo(o); return; }
     D.loan.last = j.last; drawLn(true); window.scrollTo(0, 0);
   }).withFailureHandler(function(x){ if(D !== who) return; fail("ส่งไม่สำเร็จ: " + ((x && x.message) || x)); }).portalLoan(who.me.no, KEY, JSON.stringify(o));
 }
