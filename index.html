@@ -18790,6 +18790,7 @@ const DR_OLD = [
   ["rule", 2568, 0, "", "ระเบียบว่าด้วยแนวทางการลงนามและการรับรองเอกสาร"],
   ["rule", 2569, 0, "2026-12-21", "ข้อตกลงกลุ่มบุคคล ฉบับปรับปรุง (ตามมติประชุมใหญ่)"]
 ].map(a => ({t:a[0], yr:a[1], no:a[2], d:a[3], title:a[4], old:true}));
+const drAr = s => String(s || "").replace(/[๐-๙]/g, c => c.charCodeAt(0) - 3664);          // เลขไทยในชื่อเรื่อง แสดงเป็นอารบิก
 const drType = k => DR_TYPES.find(t => t.k === k) || DR_TYPES[0];
 const drReg = () => (S.nw.docreg || (S.nw.docreg = []));
 const drYearNow = () => +nwToday().slice(0, 4) + 543;
@@ -18847,7 +18848,7 @@ function drPrintHTML(keys){
       ${one ? `<div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>` : ""}
       <div class="kmeta2"><span>${one ? "ข้อมูล ณ " + thDay(nwToday()) : ""}</span><span>เลขถัดไปปี ${drYearNow()}: <b>${esc(drNextCode(k, drYearNow()))}</b></span></div>
       <table class="kt"><thead><tr><th>ลำดับ</th><th class="l">เลขทะเบียน</th><th class="l">ลงวันที่</th><th class="l">เรื่อง</th><th class="l">ถึง / หมายเหตุ</th></tr></thead><tbody>
-      ${list.map((r, n) => `<tr><td>${n + 1}</td><td class="l" style="white-space:nowrap">${esc(drCode(r))}</td><td class="l" style="white-space:nowrap">${r.d ? thDay(r.d) : "—"}</td><td class="l">${esc(r.title || "")}</td><td class="l">${esc([r.to, r.void ? "ยกเลิกเลข" : "", r.note].filter(Boolean).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="5">ยังไม่มีรายการ</td></tr>`}
+      ${list.map((r, n) => `<tr><td>${n + 1}</td><td class="l" style="white-space:nowrap">${esc(drCode(r))}</td><td class="l" style="white-space:nowrap">${r.d ? thDay(r.d) : "—"}</td><td class="l">${esc(drAr(r.title))}</td><td class="l">${esc([r.to, r.void ? "ยกเลิกเลข" : "", r.note].filter(Boolean).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="5">ยังไม่มีรายการ</td></tr>`}
       </tbody></table></div>`; }).join("") + "</div>";
 }
 function drawNWReg(){
@@ -18872,7 +18873,7 @@ function drawNWReg(){
       : `<div class="bar" style="margin:4px 0"><button id="dr_new">${sel === "pr" ? "＋ ทำโปสเตอร์ประชาสัมพันธ์" : `＋ ออกเลข ${esc(drNextCode(sel, yr))}`}</button></div>`}
       ${list.map(r => `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid var(--rule);padding:8px 0;${r.void ? "opacity:.55;" : ""}">
         <b style="min-width:132px">${esc(drCode(r))}</b>
-        <div style="flex:1;min-width:180px"><div${r.void ? ' style="text-decoration:line-through"' : ""}>${esc(r.title || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">${[r.d ? thDay(r.d) : "", r.to, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
+        <div style="flex:1;min-width:180px"><div${r.void ? ' style="text-decoration:line-through"' : ""}>${esc(drAr(r.title) || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">${[r.d ? thDay(r.d) : "", r.to, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
         ${r.id ? `<button class="ghost sm" data-dre="${esc(r.id)}">แก้ไข</button><button class="ghost sm" data-drv="${esc(r.id)}">${r.void ? "เลิกยกเลิก" : "ยกเลิกเลข"}</button>` : ""}</div>`).join("") || `<p class="hint">ยังไม่มีรายการ</p>`}
     </div><div id="nwdoc" class="nwdoc"></div>`;
   const go = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(b) b.click(); };
