@@ -658,6 +658,16 @@ tr.orow td{background:var(--faint);border-top:1.5px solid var(--brand2);border-b
 .ovp .st-fc span{font-size:12.5pt}.ovp .st-fc b{font-size:19pt;line-height:1.1}.ovp .st-fc small{font-size:12pt}
 .ovp .ov-sig{display:grid;grid-template-columns:1fr 1fr;gap:20px;text-align:center;font-size:14pt}
 .ovp .ov-sig .ln{border-bottom:1px dotted #000;margin:14px 10px 2px}.ovp .ov-dt{grid-column:1/-1;text-align:left;font-size:12pt}
+.rgf{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.2;color:#000;background:#fff;width:257mm}
+.rgf *{color:#000!important;font-family:inherit!important}
+.rgf .rgf-t{font-size:20pt;font-weight:700;text-align:center}.rgf .rgf-big{font-size:26pt}.rgf .rgf-o{text-align:center}
+.rgf .klogo{text-align:center}.rgf .lgi{height:24mm;width:auto}
+.rgf table{width:100%;border-collapse:collapse;table-layout:fixed;margin:6px 0 0;border:1px solid #000}
+.rgf th,.rgf td{border:1px solid #000!important;padding:1px 6px;font-size:16pt;font-weight:400;line-height:1.15;height:7.2mm;text-align:left;vertical-align:top;background:#fff!important;position:static;text-transform:none;letter-spacing:0;white-space:normal;overflow-wrap:break-word}
+.rgf th{font-weight:700;text-align:center;vertical-align:middle}.rgf td.c{text-align:center}
+.rgf table.rgf-toc{margin-top:10px}
+.rgf tr{break-inside:avoid}
+.rgf .rgf-sg{display:flex;justify-content:space-around;margin-top:0;text-align:center;line-height:1.7;break-inside:avoid}
 .nwrc,.nwrg{font-family:"TH Sarabun New","Sarabun",sans-serif;font-size:16pt;line-height:1.25;color:#000}
 .nwrc .rc-top,.nwrg .rc-top{display:flex;align-items:center;gap:16px;border-bottom:1.5px solid #000;padding-bottom:8px;margin-bottom:10px}
 .nwrc .rc-top img,.nwrg .rc-top img{height:24mm;width:auto;display:block}
@@ -819,7 +829,9 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 @media print{
   body.nwprint .nwdoc .receipt.nwrc{padding-left:6mm!important;padding-right:1mm!important;page-break-inside:avoid}      /* ใบเสร็จ ๑ ใบ/หน้า: ขอบซ้าย ๒ ซม. ขวา ๑.๕ ซม. (ขอบหน้ากระดาษ ๑.๔ ซม. + ระยะเสริม) ขยายออกซ้าย-ขวา */
   body.nwprint .nwdoc .receipt.nwr:not(.nwrc):not(.nwrg){padding-left:6mm!important;padding-right:1mm!important}
-  body.nwprint .nwdoc .receipt.nwrg{page:reg;padding:0!important}                         /* ทะเบียนคุม: หน้า A4 ขอบซ้าย ๒ ขวา ๑.๕ ซม. มีเลขหน้า */
+  body.nwprint .nwdoc .receipt.nwrg{page:reg;padding:0!important}
+  body.nwprint .nwdoc .rgf{page:wide;width:auto;margin:0;break-after:page}
+  body.nwprint .nwdoc .rgf:last-child{break-after:auto}                         /* ทะเบียนคุม: หน้า A4 ขอบซ้าย ๒ ขวา ๑.๕ ซม. มีเลขหน้า */
   body.nwprint .nwdoc .nwrg table{page-break-inside:auto;break-inside:auto}              /* ตารางยาวต้องไหลต่อหน้าถัดไปได้ — ห้ามกันทั้งตารางไว้หน้าเดียว (เดิมทำให้หน้าแรกเหลือแต่หัวกระดาษ) */
   body.nwprint .nwdoc .nwrg table.rg-sum{page-break-inside:avoid;break-inside:avoid}
   body.nwprint .nwdoc .nwrg thead{display:table-header-group}
@@ -4268,7 +4280,7 @@ function nwPrint(html, name){
   { const sec = d.closest("section"); if(sec && d.closest(".nwscreen")) sec.appendChild(d); }          // nwdoc ที่อยู่ในกรอบหน้าจอ (.nwscreen) จะถูกซ่อนตอนพิมพ์ = หน้าเปล่า → ย้ายออกมาไว้ระดับแท็บ          // หลายแท็บมี #nwdoc — ใช้ของแท็บที่เปิดอยู่ (ไม่งั้นพิมพ์ลงแท็บที่ซ่อนอยู่ = หน้าว่าง)
   html = nwSignOffset(nwxFit(html)); d.innerHTML = html; NWX_LAST = {html, name:name || nwxGuessName(html)};
   document.body.classList.add("nwprint"); const t0 = document.title; document.title = nwxName(NWX_LAST.name);          // ชื่อไฟล์เริ่มต้นเมื่อเลือก «บันทึกเป็น PDF»
-  const land = html.indexOf("kpage kl") >= 0 && !/class="kpage(?![^"]*kl)/.test(html);            // ทะเบียนตารางกว้างล้วน → A4 แนวนอน (เบราว์เซอร์รุ่นเก่าที่ไม่รู้จักหน้าแบบมีชื่อ)
+  const land = html.indexOf('class="rgf') >= 0 || html.indexOf("kpage kl") >= 0 && !/class="kpage(?![^"]*kl)/.test(html);            // ทะเบียนตารางกว้างล้วน → A4 แนวนอน (เบราว์เซอร์รุ่นเก่าที่ไม่รู้จักหน้าแบบมีชื่อ)
   let sty = null; if(land){ sty = document.createElement("style"); sty.textContent = "@page{size:A4 landscape;margin:15mm 20mm 20mm 20mm}"; document.head.appendChild(sty); }
   setTimeout(()=>{ window.print(); document.body.classList.remove("nwprint"); document.title = t0; if(sty) sty.remove(); nwxBar(); }, 250);
 }
@@ -4533,13 +4545,13 @@ async function nwxOoxmlBody(pages, o, media){
 async function nwxDocx(html, base, o){
   o = o || {}; await nwxLoad("jz"); const st = nwxStage(html), segs = [], media = {n:0, map:{}, files:[]};
   try{ await (document.fonts && document.fonts.ready);
-    const kind = el => !el.classList.contains("kpage") ? "plain" : el.classList.contains("kl") ? "wide" : el.classList.contains("kc") ? "con" : el.classList.contains("kd") ? "k14" : "let";
+    const kind = el => el.classList.contains("rgf") ? "reg" : !el.classList.contains("kpage") ? "plain" : el.classList.contains("kl") ? "wide" : el.classList.contains("kc") ? "con" : el.classList.contains("kd") ? "k14" : "let";
     let cur = null;
     for(const el of [...st.children]){ const k = kind(el);
       if(!cur || cur.k !== k || (k !== "plain" && el.classList.contains("k1"))){ cur = {k, els:[]}; segs.push(cur); }          /* เอกสารใหม่ = section ใหม่ (เลขหน้าเริ่ม 1 ใหม่) */
       cur.els.push(el); }
-    for(const g of segs){ const kp = g.k !== "plain", Zk = o.Zk || (g.k === "let" ? NWX_K16 : NWX_K14), wide = g.k === "wide";
-      g.m = kp ? {top:15, right:20, bottom:20, left:20} : {top:o.mt || 15, right:o.mr || 15, bottom:o.mb || 15, left:o.ml || 20};
+    for(const g of segs){ const kp = g.k !== "plain" && g.k !== "reg", Zk = o.Zk || (g.k === "let" ? NWX_K16 : NWX_K14), wide = g.k === "wide" || g.k === "reg";
+      g.m = g.k === "reg" ? {top:15, right:15, bottom:15, left:25} : kp ? {top:15, right:20, bottom:20, left:20} : {top:o.mt || 15, right:o.mr || 15, bottom:o.mb || 15, left:o.ml || 20};
       g.wTw = Math.round(((wide ? 297 : 210) - g.m.left - g.m.right) * 56.7);
       g.xml = await nwxOoxmlBody(g.els, {K:kp ? Zk : (o.K || 1), Z:kp ? Zk : 1, SC:o.SC || 0.85, let:g.k === "let", wTw:g.wTw, pageMode:kp ? () => ({K:Zk, let:g.k === "let"}) : null}, media); }
   } finally { st.remove(); }
@@ -4547,7 +4559,7 @@ async function nwxDocx(html, base, o){
   const ns = `xmlns:w="${NX.w}" xmlns:r="${NX.r}" xmlns:wp="${NX.wp}" xmlns:a="${NX.a}" xmlns:pic="${NX.pic}"`, SP0 = '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>';
   const part = (tag, inner) => `${XH}<w:${tag} ${ns}>${inner}</w:${tag}>`, rp = z => `<w:rPr>${nxFN}<w:sz w:val="${z}"/><w:szCs w:val="${z}"/></w:rPr>`, rel = (id, t, tg) => `<Relationship Id="${id}" Type="${NX.r}/${t}" Target="${tg}"/>`;
   let body = "", rels = "", ct = "";
-  segs.forEach((g, i) => { const kp = g.k !== "plain", fr = g.k === "con" ? "rIdFi" : "rIdFe", wide = g.k === "wide";
+  segs.forEach((g, i) => { const kp = g.k !== "plain" && g.k !== "reg", fr = g.k === "con" ? "rIdFi" : "rIdFe", wide = g.k === "wide" || g.k === "reg";
     const sect = `<w:sectPr><w:headerReference w:type="default" r:id="${kp ? "rIdHn" : "rIdHe"}"/><w:headerReference w:type="first" r:id="rIdHe"/><w:footerReference w:type="default" r:id="${fr}"/><w:footerReference w:type="first" r:id="${fr}"/>${wide ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mm(g.m.top)}" w:right="${mm(g.m.right)}" w:bottom="${mm(g.m.bottom)}" w:left="${mm(g.m.left)}" w:header="${mm(7)}" w:footer="${mm(8)}" w:gutter="0"/><w:pgNumType w:start="1"/>${kp ? "<w:titlePg/>" : ""}</w:sectPr>`;
     body += g.xml + (i < segs.length - 1 ? `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sect}</w:pPr></w:p>` : sect); });
   zip.file("word/document.xml", `${XH}<w:document ${ns}><w:body>${body}</w:body></w:document>`);
@@ -18840,16 +18852,48 @@ function drAuto(){
     {ic:"🔁", nm:"หนังสือโอนหุ้น", next:`โอนหุ้น ${y}/${drP3(tfNext)}`, last:tfTop},
     {ic:"👥", nm:"เลขสมาชิก", next:drP3(mem + 1), last:mem ? drP3(mem) : "—", go:27}];
 }
+/* พิมพ์ตามแบบทะเบียนงานสารบรรณ: A4 แนวนอน ขาวดำ TH Sarabun New ตีเส้นทุกช่อง หนึ่งทะเบียนต่อหนึ่งแผ่น */
+const drClean = s => drAr(s).replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, "").replace(/\s+—\s+/g, " ").trim();
+const drTitle = t => "ทะเบียน" + t.nm.replace(" · ", "และ");
+function drCols(k){          // [หัวช่อง, กว้าง %, ค่า, จัดกลาง]
+  const code = r => r.no || r.code ? drCode(r) : "-", day = r => r.d ? thDay(r.d) : "-";
+  const date = (w, h) => [h || "ลงวันที่", w, day, 1], sj = w => ["เรื่อง", w, r => drClean(r.title)];
+  const note = (w, withTo) => ["หมายเหตุ", w, r => [r.void ? "ยกเลิกเลข" : "", withTo ? r.to : "", r.note, r.no || r.code ? "" : "ต้นฉบับไม่ได้ลงเลข"].filter(Boolean).join(" ")];
+  const to = w => ["ถึง", w, r => r.to || ""], act = w => ["การปฏิบัติ", w, r => r.act || ""];
+  if(k === "in") return [["เลขทะเบียนรับ", 9, r => r.no || "-", 1], ["ที่", 13, r => r.ref || ""], date(11), ["จาก", 13, r => r.from || ""], to(12), sj(22), act(10), note(10)];
+  if(k === "out") return [["เลขทะเบียนส่ง", 9, r => r.no || "-", 1], ["ที่", 14, code, 1], date(11), ["จาก", 10, r => r.from || "กบข.นข."], to(13), sj(23), act(10), note(10)];
+  if(k === "dun") return [["เลขที่", 15, code, 1], date(12), to(20), sj(28), act(12), note(13)];
+  if(k === "cert") return [["เลขที่", 13, code, 1], date(13), ["ออกให้แก่", 22, r => r.to || ""], sj(35), note(17)];
+  if(k === "meet") return [["เลขที่รายงาน", 20, code, 1], date(14, "วันประชุม"), sj(48), note(18, 1)];
+  return [["เลขที่", 13, code, 1], date(14, k === "pr" ? "วันที่เผยแพร่" : ""), sj(54), note(19, 1)];
+}
+const drYears = list => { const a = [...new Set(list.map(r => r.yr))].sort(); return !a.length ? String(drYearNow()) : a.length > 1 ? `${a[0]} - ${a[a.length - 1]}` : String(a[0]); };
+const drOrg = () => `<div class="rgf-o">${ORG}</div><div class="rgf-o">โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>`;
+function drSheet(t){
+  const list = drList(t.k).slice().reverse(), cols = drCols(t.k), yrs = [...new Set(list.map(r => r.yr))].sort();
+  const rows = [];
+  yrs.forEach(y => {
+    if(yrs.length > 1) rows.push(`<tr><td colspan="${cols.length}" class="c"><b>พ.ศ. ${y}</b></td></tr>`);
+    list.filter(r => r.yr === y).forEach(r => rows.push(`<tr>${cols.map(c => `<td${c[3] ? ' class="c"' : ""}>${esc(c[2](r))}</td>`).join("")}</tr>`)); });
+  while(rows.length < 12) rows.push(`<tr>${cols.map(() => "<td>&nbsp;</td>").join("")}</tr>`);
+  const dots = "........................................";
+  return `<div class="rgf"><div class="rgf-t">${drTitle(t)}</div>
+    <div class="rgf-o">${ORG} โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div><div class="rgf-o">ประจำปี พ.ศ. ${drYears(list)}</div>
+    <table><colgroup>${cols.map(c => `<col style="width:${c[1]}%">`).join("")}</colgroup>
+      <thead><tr>${cols.map(c => `<th style="width:${c[1]}%">${c[0]}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>
+    <div class="rgf-o">&nbsp;</div>
+    <div class="rgf-sg"><div>ลงชื่อ ${dots} ผู้จัดทำทะเบียน<br>(${dots})</div><div>ลงชื่อ ${dots} ประธานคณะกรรมการ<br>( ${esc(CHAIR() || dots)} )</div></div></div>`;
+}
 function drPrintHTML(keys){
-  const one = keys.length === 1;
-  const head = one ? "" : `${logo()}<div class="kt1">สมุดทะเบียนหนังสือ</div><div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div><div class="kmeta2"><span>ข้อมูล ณ ${thDay(nwToday())}</span></div>`;
-  return `<div class="receipt">` + head + keys.map(k => { const t = drType(k), list = drList(k).slice().reverse();
-    return `<div style="page-break-inside:avoid;margin:0 0 14px">${one ? logo() : ""}<div class="kt1">ทะเบียน${t.nm}</div>
-      ${one ? `<div class="kt2">${ORG}<br>โรงเรียนมัธยมวัดหนองแขม (กบข.นข.)</div>` : ""}
-      <div class="kmeta2"><span>${one ? "ข้อมูล ณ " + thDay(nwToday()) : ""}</span><span>เลขถัดไปปี ${drYearNow()}: <b>${esc(drNextCode(k, drYearNow()))}</b></span></div>
-      <table class="kt"><thead><tr><th>ลำดับ</th><th class="l">เลขทะเบียน</th><th class="l">ลงวันที่</th><th class="l">เรื่อง</th><th class="l">ถึง / หมายเหตุ</th></tr></thead><tbody>
-      ${list.map((r, n) => `<tr><td>${n + 1}</td><td class="l" style="white-space:nowrap">${esc(drCode(r))}</td><td class="l" style="white-space:nowrap">${r.d ? thDay(r.d) : "—"}</td><td class="l">${esc(drAr(r.title))}</td><td class="l">${esc([r.to, r.void ? "ยกเลิกเลข" : "", r.note].filter(Boolean).join(" · "))}</td></tr>`).join("") || `<tr><td colspan="5">ยังไม่มีรายการ</td></tr>`}
-      </tbody></table></div>`; }).join("") + "</div>";
+  if(keys.length === 1) return drSheet(drType(keys[0]));
+  const all = keys.flatMap(k => drList(k));
+  const cover = `<div class="rgf">${logo()}<div class="rgf-o">ช่วยเหลือ · ดูแล · มั่นคง</div><div class="rgf-t rgf-big">สมุดทะเบียนหนังสือ</div>
+    ${drOrg()}<div class="rgf-o">ประจำปี พ.ศ. ${drYears(all)}</div>
+    <table class="rgf-toc"><colgroup><col style="width:12%"><col style="width:62%"><col style="width:26%"></colgroup>
+      <thead><tr><th style="width:12%">ลำดับ</th><th style="width:62%">ทะเบียน</th><th style="width:26%">จำนวนเรื่อง</th></tr></thead><tbody>
+      ${keys.map((k, n) => `<tr><td class="c">${n + 1}</td><td>${drTitle(drType(k))}</td><td class="c">${drList(k).length || "-"}</td></tr>`).join("")}</tbody></table>
+    <div class="rgf-o" style="margin-top:8px">จัดพิมพ์ ณ วันที่ ${nwThL(nwToday())}</div></div>`;
+  return cover + keys.map(k => drSheet(drType(k))).join("");
 }
 function drawNWReg(){
   const el = $("tab71"); if(!el) return;
@@ -18868,12 +18912,13 @@ function drawNWReg(){
       ${F ? `<div class="pf"><div><label>วันที่</label><input type="date" id="dr_d" value="${esc(F.d)}"></div>
         ${sel === "dun" ? `<div><label>ถึง</label><select id="dr_sub">${[["ก", "ผู้กู้"], ["ค", "ผู้ค้ำประกัน"], ["ก/ค", "ผู้กู้และผู้ค้ำ"]].map(([v, n]) => `<option value="${v}"${F.sub === v ? " selected" : ""}>${n}</option>`).join("")}</select></div>` : ""}
         <div style="grid-column:span 2"><label>เรื่อง</label><input id="dr_title" value="${esc(F.title)}"></div>
-        <div style="grid-column:span 2"><label>ถึง / หมายเหตุ</label><input id="dr_to" value="${esc(F.to)}"></div></div>
+        ${[["ref", "ที่ (เลขหนังสือของผู้ส่ง)", ["in"]], ["from", "จาก", ["in"]], ["to", sel === "cert" ? "ออกให้แก่" : "ถึง", ["in", "out", "dun", "cert"]], ["act", "การปฏิบัติ", ["in", "out", "dun"]], ["note", "หมายเหตุ", null]]
+          .filter(f => !f[2] || f[2].includes(sel)).map(([k, n]) => `<div><label>${n}</label><input id="dr_${k}" value="${esc(F[k] || "")}"></div>`).join("")}</div>
         <div class="bar" style="gap:8px;margin:8px 0 0"><button id="dr_ok">✓ บันทึก${F.id ? "" : " และออกเลข"}</button><button class="ghost" id="dr_x">ปิด</button></div>`
       : `<div class="bar" style="margin:4px 0"><button id="dr_new">${sel === "pr" ? "＋ ทำโปสเตอร์ประชาสัมพันธ์" : `＋ ออกเลข ${esc(drNextCode(sel, yr))}`}</button></div>`}
       ${list.map(r => `<div style="display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid var(--rule);padding:8px 0;${r.void ? "opacity:.55;" : ""}">
         <b style="min-width:132px">${esc(drCode(r))}</b>
-        <div style="flex:1;min-width:180px"><div${r.void ? ' style="text-decoration:line-through"' : ""}>${esc(drAr(r.title) || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">${[r.d ? thDay(r.d) : "", r.to, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
+        <div style="flex:1;min-width:180px"><div${r.void ? ' style="text-decoration:line-through"' : ""}>${esc(drAr(r.title) || "(ยังไม่มีชื่อเรื่อง)")}</div><div class="hint" style="margin:0">${[r.d ? thDay(r.d) : "", r.ref, r.from, r.to, r.act, r.note, r.void ? "ยกเลิกเลข" : ""].filter(Boolean).map(esc).join(" · ")}</div></div>
         ${r.id ? `<button class="ghost sm" data-dre="${esc(r.id)}">แก้ไข</button><button class="ghost sm" data-drv="${esc(r.id)}">${r.void ? "เลิกยกเลิก" : "ยกเลิกเลข"}</button>` : ""}</div>`).join("") || `<p class="hint">ยังไม่มีรายการ</p>`}
     </div><div id="nwdoc" class="nwdoc"></div>`;
   const go = t => { const b = document.querySelector(`nav b[data-t="${t}"]`); if(b) b.click(); };
@@ -18887,14 +18932,15 @@ function drawNWReg(){
     S.drForm = {d:nwToday(), title:"", to:"", sub:"ก"}; drawNWReg(); $("dr_title").focus(); };
   if($("dr_x")) $("dr_x").onclick = () => { S.drForm = null; drawNWReg(); };
   if($("dr_ok")) $("dr_ok").onclick = () => {
-    const d = $("dr_d").value || nwToday(), v = {d, title:$("dr_title").value.trim(), to:$("dr_to").value.trim()};
+    const d = $("dr_d").value || nwToday(), v = {d, title:$("dr_title").value.trim()};
+    ["ref", "from", "to", "act", "note"].forEach(k => { if($("dr_" + k)) v[k] = $("dr_" + k).value.trim(); });
     if(!v.title){ toast("ใส่ชื่อเรื่องก่อน"); $("dr_title").focus(); return; }
     if($("dr_sub")) v.sub = $("dr_sub").value;
     if(F.id){ const r = drReg().find(q => q.id === F.id); if(r) Object.assign(r, v); }
     else toast("ได้เลข " + drCode(drAdd(Object.assign({t:sel, yr:+d.slice(0, 4) + 543}, v))));
     S.drForm = null; save(); drawNWReg(); };
   el.querySelectorAll("[data-dre]").forEach(b => b.onclick = () => { const r = drReg().find(q => q.id === b.dataset.dre); if(!r) return;
-    S.drForm = {id:r.id, d:r.d || nwToday(), title:r.title || "", to:r.to || "", sub:r.sub || "ก"}; drawNWReg(); });
+    S.drForm = {id:r.id, d:r.d || nwToday(), title:r.title || "", to:r.to || "", ref:r.ref, from:r.from, act:r.act, note:r.note, sub:r.sub || "ก"}; drawNWReg(); });
   el.querySelectorAll("[data-drv]").forEach(b => b.onclick = () => { const r = drReg().find(q => q.id === b.dataset.drv); if(!r) return;
     if(!r.void && !confirm("ยกเลิกเลข " + drCode(r) + " ? (เลขยังอยู่ในทะเบียน ไม่นำกลับมาใช้)")) return; r.void = !r.void; save(); drawNWReg(); });
 }
