@@ -1014,7 +1014,7 @@ var LOAN_FOLDER_DEFAULT = "";
 var SHEET_LOAN = "คำขอกู้ออนไลน์";
 var LOAN_HEAD = ["รหัส","เวลาที่ส่ง","เลขสมาชิก","ชื่อ","ประเภทสินเชื่อ","ยอดขอกู้","เงินคงเหลือต่อเดือน","เลขผู้ค้ำ 1","ผู้ค้ำ 1","เลขผู้ค้ำ 2","ผู้ค้ำ 2","สถานะ","เวลาดำเนินการ","ไฟล์สำรอง","จำนวนงวด","เลขผู้ค้ำ 3","ผู้ค้ำ 3","เลขผู้ค้ำ 4","ผู้ค้ำ 4","หุ้นค้ำประกัน"];      // ช่องใหม่ต่อท้ายเท่านั้น
 var LOAN_TYPE = {sam:"สินเชื่อสามัญ", dk:"สินเชื่อดูแลกัน"};
-var LOAN_NEED = {sam:2, dk:1}, LOAN_TERMS = {sam:72, dk:36}, LOAN_GMAX = 4, LOAN_CHK = 20;      // ผู้ค้ำขั้นต่ำ · งวดสูงสุด · ผู้ค้ำสูงสุด · จำนวนครั้งที่ให้ตรวจต่อคน
+var LOAN_NEED = {sam:2, dk:1}, LOAN_TERMS = {sam:72, dk:36}, LOAN_GMAX = {sam:4, dk:2}, LOAN_CHK = 20;      // ผู้ค้ำขั้นต่ำ · งวดสูงสุด · ผู้ค้ำสูงสุด · จำนวนครั้งที่ให้ตรวจต่อคน
 
 function loanSheet_(create){
   var sh = ss_().getSheetByName(SHEET_LOAN);
@@ -1079,7 +1079,7 @@ function loanChkLeft_(no, max){
 function loanPick_(o, k, no){          // ตรวจรายชื่อผู้ค้ำที่ส่งมา
   var all = formMembers_(), by = {}, seen = {}, out = [], need = LOAN_NEED[k], i;
   all.forEach(function(m){ by[m.no] = m; });
-  for(i = 1; i <= LOAN_GMAX; i++){
+  for(i = 1; i <= LOAN_GMAX[k]; i++){
     var g = String(o["g" + i] || ""); if(!g) continue;
     if(!by[g] || g === no || seen[g]) return {error:"ผู้ค้ำต้องเป็นสมาชิก ไม่ใช่ผู้กู้ และไม่ซ้ำกัน"};
     seen[g] = 1; out.push(by[g]);
@@ -1087,7 +1087,7 @@ function loanPick_(o, k, no){          // ตรวจรายชื่อผ�
   if(out.length < need) return {error:"เลือกผู้ค้ำประกันให้ครบ " + need + " คน"};
   return {me:by[no], gs:out};
 }
-function loanMore_(n){ return "หุ้นค้ำประกันยังไม่ครอบคลุมเงินกู้ " + (n < LOAN_GMAX ? "กรุณาเพิ่มผู้ค้ำคนที่ " + (n + 1) + " หรือลดยอดกู้" : "กรุณาเปลี่ยนผู้ค้ำ หรือลดยอดกู้"); }
+function loanMore_(n, k){ return "หุ้นค้ำประกันยังไม่ครอบคลุมเงินกู้ " + (n < LOAN_GMAX[k] ? "กรุณาเพิ่มผู้ค้ำคนที่ " + (n + 1) + " หรือลดยอดกู้" : "กรุณาเปลี่ยนผู้ค้ำ หรือลดยอดกู้"); }
 
 /* ตรวจก่อนส่ง — ตอบแค่ ครอบคลุม / ไม่ครอบคลุม */
 function portalLoanCheck(no, pin, payload){
@@ -1125,7 +1125,7 @@ function portalLoan(no, pin, payload){
     if(rows.filter(function(q){ return q.no === no && q.ts.slice(0, 10) === today; }).length >= 5) return JSON.stringify({error:"วันนี้ส่งคำขอหลายครั้งแล้ว กรุณาติดต่อฝ่ายการเงิน"});
     if(!loanChkLeft_(no, 10)) return JSON.stringify({error:"ส่งหลายครั้งแล้ว กรุณารอสักครู่ หรือติดต่อฝ่ายการเงิน"});
     var cov = loanCover_(loanCov_(), no, k, amt, gs.map(function(g){ return g.no; }));
-    if(cov === false) return JSON.stringify({error:loanMore_(gs.length), st:"no"});
+    if(cov === false) return JSON.stringify({error:loanMore_(gs.length, k), st:"no"});
     var ws = loanSheet_(true), id = Utilities.getUuid().slice(0, 8), url = "";
     rows.forEach(function(q){ if(q.no === no && q.k === k && q.st === "รอพิจารณา") ws.getRange(q.row, 12, 1, 2).setValues([["ส่งใหม่แทน", ts]]); });
     try{

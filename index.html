@@ -786,6 +786,7 @@ table.kct .kc-f{background:none;border:0;padding:2px;min-width:0;cursor:pointer;
 .nwrg td.sg{height:9mm}
 .nwrg .rg-sum{margin-top:12px;page-break-inside:avoid}
 .anndoc,body.nwprint .nwdoc .receipt.anndoc{font-family:"TH Sarabun New","Sarabun",sans-serif!important;font-size:15.5pt!important;line-height:1.28!important;zoom:1!important}
+.anndoc.anfit,body.nwprint .nwdoc .receipt.anndoc.anfit{font-size:15pt!important;line-height:1.18!important}.anfit .anh2{margin:3px 0 0}@media print{body.nwprint:has(.anndoc.anfit){padding-bottom:0!important}}   /* ฉบับยาว: บีบให้จบในแผ่นเดียวพร้อมลายเซ็น */
 .anndoc .ano,.anndoc .ant,.anndoc .ans{text-align:center;font-weight:700}
 .anndoc .ant{font-size:20pt!important;margin-top:2px}.anndoc .ans{border-bottom:3px double #0b1f4b;padding-bottom:5px;margin-bottom:7px}
 .anndoc .anh2{font-weight:700;color:#0b1f4b;margin:5px 0 1px}
@@ -1485,9 +1486,9 @@ function rebuildPeriods(){
   for(let n = start; n <= end + 36; n++){ const p = pFrom(n); PLBL[p] = pLabel(p); }
 }
 const PROD = {
-  "สามัญ":   {method:"reduce", maxAmt:0,     maxTerms:72, guar:2, quota:0,      slots:0,
+  "สามัญ":   {method:"reduce", maxAmt:0,     maxTerms:72, guar:2, gmax:4, quota:0,      slots:0,
               note:"ลดต้นลดดอก · ดอกเบี้ยคิดจากเงินต้นคงเหลือ (สัญญาข้อ 2.5)"},
-  "ดูแลกัน": {method:"reduce", maxAmt:35000, maxTerms:36, guar:1, quota:150000, slots:10,
+  "ดูแลกัน": {method:"reduce", maxAmt:35000, maxTerms:36, guar:1, gmax:2, quota:150000, slots:10,
               note:"ลดต้นลดดอก · ดอกเบี้ยคิดจากเงินต้นคงเหลือ 1%/เดือน เช่นเดียวกับสามัญ"},
   "ฝากหุ้น": {method:"none",   maxAmt:0,     maxTerms:0,  guar:0, quota:0,      slots:0,
               note:"ฝากหุ้นอย่างเดียว — ไม่มีหนี้ ไม่มีดอกเบี้ย ไม่ต้องมีผู้ค้ำ ถอนคืนได้ตามข้อ 7"},
@@ -1495,7 +1496,7 @@ const PROD = {
 const NODEBT = p => PROD[p] && PROD[p].method === "none";
 /* ผู้ค้ำประกัน: PROD.guar = จำนวนขั้นต่ำ · เพิ่มได้สูงสุด GUAR_TOP คนเมื่อหุ้นค้ำยังไม่ครอบคลุมเงินกู้ · เก็บที่ช่อง g1–g4 ของสัญญา/คำขอ */
 const GUAR_TOP = 4, GKEY = ["g1", "g2", "g3", "g4"];
-const gList = c => GKEY.map(k => (c && c[k]) || ""), gAll = c => gList(c).filter(Boolean), gTop = P => P && P.guar ? GUAR_TOP : 0;
+const gList = c => GKEY.map(k => (c && c[k]) || ""), gAll = c => gList(c).filter(Boolean), gTop = P => P && P.guar ? (P.gmax || GUAR_TOP) : 0, gRange = P => P.guar + "–" + gTop(P);
 const gSlots = (P, arr) => !P || !P.guar ? 0 : Math.max(P.guar, arr.slice(0, GUAR_TOP).reduce((m, v, i) => v ? i + 1 : m, 0));
 
 /* ---- เพดานทุนเรือนหุ้น 60,000 -----------------------------------------
@@ -1683,7 +1684,7 @@ function drawWarn(){
 function warnHTML(c, kind, no, d, days){
   const m = DB.members.find(z=>z.no===c.no)||{no:c.no, name:memName(c.no)}, x = runContract(c), P = PROD[c.prod];
 
-  const gs = [c.g1,c.g2].filter(Boolean).slice(0,P.guar).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
+  const gs = gAll(c).slice(0,gTop(P)).map(g=>DB.members.find(z=>z.no===g)||{no:g,name:memName(g)});
   const arr = x.rows.filter(w=>!w.pre && !w.future && w.short>0.005 && !w.relief);
   const totShort = +arr.reduce((s,w)=>s+w.short,0).toFixed(2);
   const totFee = +Math.min(x.rows.reduce((s,w)=>s+(w.fee||0),0), nwFeeCap(c.inst, arr.length)).toFixed(2);
@@ -5717,7 +5718,7 @@ const nwApprN = a => new Set((a.appr || []).map(q => q.name)).size;
 function nwAppWhyNotFull(a){
   const P = PROD[a.prod], w = [], gs = gAll(a);
   { const dl = S.nw.dual; if(dl && dl.on && nwApprN(a) < 2) w.push(`ต้องมีกรรมการอนุมัติครบ 2 คน (ตอนนี้ ${nwApprN(a)} คน) — ไปที่เมนู «บัญชีและปันผล → งบ · ความเสี่ยง · จำลอง» แท็บ ⑤`); }
-  if(!a.code) w.push("ยังไม่มีเลขที่สัญญา"); if(!a.dc) w.push("ยังไม่ได้เลือกวันที่ทำสัญญา"); if(gs.length < P.guar) w.push(`ต้องมีผู้ค้ำอย่างน้อย ${P.guar} คน (เลือกไว้ ${gs.length} คน)`); if(new Set(gs).size < gs.length) w.push("ผู้ค้ำซ้ำกัน");
+  if(!a.code) w.push("ยังไม่มีเลขที่สัญญา"); if(!a.dc) w.push("ยังไม่ได้เลือกวันที่ทำสัญญา"); if(gs.length < P.guar) w.push(`ต้องมีผู้ค้ำอย่างน้อย ${P.guar} คน (เลือกไว้ ${gs.length} คน)`); if(gs.length > gTop(P)) w.push(`${a.prod}มีผู้ค้ำได้ไม่เกิน ${gTop(P)} คน (เลือกไว้ ${gs.length} คน)`); if(new Set(gs).size < gs.length) w.push("ผู้ค้ำซ้ำกัน");
   if(a.status !== "สำเร็จ"){ const C = nwAppCov(a); if(C && !C.covered && !C.ok) w.push(`หุ้นว่างของผู้ค้ำไม่พอ (เกณฑ์สัญญาตั้งแต่ 1 ม.ค. 2570) ขาด ${B0(C.P - C.tot)} บาท — ทางออก: เพิ่มหุ้นประจำ${C.Bs !== null ? "เป็น " + B0(C.Bn) + " บาท/เดือน" : ""}${C.vNeed > 0 ? " · ให้ผู้กู้ฝากหุ้นสมัครใจเพิ่ม " + B0(C.vNeed) + " บาท" : ""}${C.capCovF >= 1000 ? " · ลดวงเงินเหลือ " + B0(C.capCovF) + " บาท" : ""} · หรือเปลี่ยนผู้ค้ำ${gs.length < GUAR_TOP ? ` หรือเพิ่มผู้ค้ำ (ได้ถึง ${GUAR_TOP} คน)` : ""}`); }
   return w;
 }
@@ -6145,7 +6146,7 @@ function nwCoverHTML(k, g, R, kk){
         ${C.vNeed > 0 ? `<div style="margin-top:4px">② ให้ผู้กู้ฝาก<b>หุ้นสมัครใจ</b>เพิ่มก่อนทำสัญญา <b>${B0(C.vNeed)}</b> บาท ${pair ? "" : `<button class="sm" data-covv="${kk || k}|${r2(C.vol + C.vNeed)}">ใช้หุ้นสมัครใจ ${B0(C.vNeed)}</button>`}</div>` : ""}
         ${C.capCovF >= 1000 ? `<div style="margin-top:4px">③ ลดวงเงินเหลือ <b>${B0(C.capCovF)}</b> บาท (หุ้นว่างรองรับพอดี) <button class="sm" data-cov="${kk || k}|${C.B}|${C.capCovF}">ใช้วงเงิน ${B0(C.capCovF)}</button></div>` : ""}
         <div style="margin-top:4px">④ เปลี่ยนผู้ค้ำเป็นคนที่มีหุ้นว่างอย่างน้อยคนละ ${B0(C.part)} บาท</div>
-        ${C.G.length === ng && ng < GUAR_TOP && !pair ? `<div style="margin-top:4px">⑤ <b>เพิ่มผู้ค้ำคนที่ ${ng + 1}</b> แบ่งเป็น ${ng + 1} คน ต้องมีหุ้นว่างเหลือคนละ ${B0(Math.max(0, C.P - C.S0) / (ng + 1))} บาท <button class="sm" data-nlc="addg|${kk || k}">+ เพิ่มผู้ค้ำ</button></div>` : ""}</div>` : "";
+        ${C.G.length === ng && ng < gTop(PROD[NLP[k]]) && !pair ? `<div style="margin-top:4px">⑤ <b>เพิ่มผู้ค้ำคนที่ ${ng + 1}</b> แบ่งเป็น ${ng + 1} คน ต้องมีหุ้นว่างเหลือคนละ ${B0(Math.max(0, C.P - C.S0) / (ng + 1))} บาท <button class="sm" data-nlc="addg|${kk || k}">+ เพิ่มผู้ค้ำ</button></div>` : ""}</div>` : "";
     body = box(false, `<b style="font-size:17px;color:#C0202E">⚠ ${fr ? "หุ้นว่างไม่พอ" : "ไม่คุ้ม"} — ขาด ${B0(C.P - C.tot)} และหุ้นประจำ ${B0(C.B)} ยังไม่พอ</b>
       <div>งวดที่ ${C.k} (${NW_COV_PCT}%) หนี้เหลือ ${B0(C.cur.rk.bal)} แต่หุ้นผู้กู้มี ${B0(C.cur.rk.cum)}</div>
       ${C.Bs === null ? `<div style="margin-top:6px"><b>หุ้นที่ต้องใช้สูงเกินไป</b> — ต้องลดวงเงิน</div>`
@@ -6189,7 +6190,7 @@ function nwLoanCardHTML0(k, o){
       <div class="stat"><div class="k">ทุนเรือนหุ้นสะสม</div><div class="v" style="font-size:18px">${B(nwState(x).shares + num(g.dSh))}</div></div>
       <div class="stat"><div class="k">หนี้สามัญ</div><div class="v" style="font-size:18px">${B(nwStateA(nwAcct(x, "sam")).debt)}</div></div>
       <div class="stat"><div class="k">หนี้ดูแลกัน</div><div class="v" style="font-size:18px">${B(nwStateA(nwAcct(x, "dk")).debt)}</div></div></div>` : "";
-  const gShow = Math.min(GUAR_TOP, Math.max(gSlots(P, gList(g)), o && o.embed ? 0 : +g.gn || 0));
+  const gShow = Math.max(gSlots(P, gList(g)), Math.min(gTop(P), o && o.embed ? 0 : +g.gn || 0));
   const gsel = n => gShow >= n ? `<div><label>ผู้ค้ำที่ ${n}</label><select data-nlf="${kk}|g${n}">${opts(g["g" + n])}</select></div>` : "";
   const inp = (f, lbl, step, extra) => `<div><label>${lbl}</label><input type="number" step="${step || "0.01"}" data-nlf="${kk}|${f}" value="${has(g[f]) && g[f] !== "" ? g[f] : ""}" ${extra || ""}></div>`;
   const res = !g.go ? "" : R.err ? `<p class="hint" style="color:var(--danger);margin:8px 0 0">⚠ ${R.err}</p>` : (() => {
@@ -6208,7 +6209,7 @@ function nwLoanCardHTML0(k, o){
         <div class="stat"><div class="k">ดอกเบี้ยรวม</div><div class="v">${B0(s.totInt)} <small>บาท</small></div></div>
         <div class="stat"><div class="k">เงินฝากหุ้นรวม</div><div class="v">${B0(s.totSh)} <small>บาท</small></div></div>
         <div class="stat"><div class="k">รวมที่จ่ายทั้งหมด</div><div class="v">${B0(s.totPay)} <small>บาท</small></div></div></div>
-      <div class="pf" style="margin-top:6px">${gsel(1)}${gsel(2)}${gsel(3)}${gsel(4)}${gShow && gShow < GUAR_TOP && !(o && o.embed) ? `<div><label>&nbsp;</label><button class="ghost" data-nlc="addg|${kk}" title="ใช้เมื่อหุ้นค้ำยังไม่ครอบคลุมเงินกู้ — เพิ่มได้ถึง ${GUAR_TOP} คน">+ ผู้ค้ำคนที่ ${gShow + 1}</button></div>` : ""}
+      <div class="pf" style="margin-top:6px">${gsel(1)}${gsel(2)}${gsel(3)}${gsel(4)}${gShow && gShow < gTop(P) && !(o && o.embed) ? `<div><label>&nbsp;</label><button class="ghost" data-nlc="addg|${kk}" title="ใช้เมื่อหุ้นค้ำยังไม่ครอบคลุมเงินกู้ — เพิ่มได้ถึง ${gTop(P)} คน">+ ผู้ค้ำคนที่ ${gShow + 1}</button></div>` : ""}
         <div><label>วันที่ทำสัญญา</label><input type="date" data-nlf="${kk}|d" value="${esc(g.d || "")}"></div>
         <div><label>เลขที่สัญญา</label><input data-nlf="${kk}|code" value="${esc(g.code || "")}" placeholder="ออกอัตโนมัติ: ${esc(nwNextConNo(g.d))}" title="ว่าง = ออกเลขต่อจากเลขที่สัญญาล่าสุดให้เอง"></div></div>
       ${nwCoverHTML(k, g, R, kk)}
@@ -6222,9 +6223,9 @@ function nwLoanCardHTML0(k, o){
   })();
   return `<div class="card" id="nl_${k}">
     <div class="eyebrow">ขอกู้ — สินเชื่อ${PK}<span class="hint" style="font-weight:400">${P.note}</span></div>
-    ${k === "dk" ? `<div class="keybox" style="margin:0 0 8px"><b>โควตาสินเชื่อดูแลกัน</b> · วงเงินไม่เกิน ${B0(P.maxAmt)} บาท/ราย · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar}–${GUAR_TOP} คน ·
+    ${k === "dk" ? `<div class="keybox" style="margin:0 0 8px"><b>โควตาสินเชื่อดูแลกัน</b> · วงเงินไม่เกิน ${B0(P.maxAmt)} บาท/ราย · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${gRange(P)} คน ·
         ใช้ไปแล้ว <b>${B0(dkUsed)}</b> จาก ${B0(P.quota)} (เหลือ <b>${B0(Math.max(0, P.quota - dkUsed))}</b>) · ผู้กู้ <b>${dkN}</b> / ${P.slots} ราย</div>`
-      : `<div class="keybox" style="margin:0 0 8px"><b>สินเชื่อสามัญ</b> · ไม่จำกัดวงเงินตายตัว (ตามความสามารถชำระ) · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${P.guar}–${GUAR_TOP} คน</div>`}
+      : `<div class="keybox" style="margin:0 0 8px"><b>สินเชื่อสามัญ</b> · ไม่จำกัดวงเงินตายตัว (ตามความสามารถชำระ) · ไม่เกิน ${P.maxTerms} งวด · ผู้ค้ำ ${gRange(P)} คน</div>`}
     <div class="pf">
       <div style="grid-column:span 2"><label>ผู้ขอกู้ (สมาชิก)</label><select data-nlf="${kk}|no">${opts(g.no, o && o.only)}</select></div>
       ${inp("M", "ยอดที่หักได้/เดือน (M)")}${inp("want", "วงเงินที่ผู้กู้ขอ (ว่าง = ใช้เพดาน)")}${inp("B", "หุ้นประจำ/งวด (B)")}${inp("N", "จำนวนงวด", "1")}
@@ -7732,6 +7733,7 @@ function nwGuarData(){
 /* กำหนดผู้ค้ำ: ตรวจก่อน ถ้าค้ำเกิน/ซ้ำ/ไม่ใช่สมาชิก ฯลฯ แจ้งเตือนและถามยืนยัน — คืน true = ให้บันทึกได้ */
 function nwGuarCheck(no, pk, i, v, list){
   if(!v) return true; const gmax = nwGMax(), why = [];
+  if(PROD[pk] && i >= gTop(PROD[pk])) why.push(`${pk}มีผู้ค้ำได้ไม่เกิน ${gTop(PROD[pk])} คน`);
   const keys = new Set(), me = no + "|" + pk;                          // 1 สัญญา = ผู้กู้ + ประเภทสินเชื่อ
   nwConRows().forEach(r => nwGuarRaw(r.x.no, NLP[r.k]).forEach(g => { if(g === v) keys.add(r.x.no + "|" + NLP[r.k]); }));
   nwApps().forEach(q => { if(q.status === "ขอกู้" && gAll(q).includes(v)) keys.add(q.no + "|" + q.prod); });
@@ -7862,7 +7864,7 @@ function drawNWGuar(){
         ${showG.map(g => `<tr><td class="l"><span class="no">${esc(g.no)}</span><b>${esc(g.name)}</b></td><td class="amt"><span class="pill ${g.over ? "red" : g.full ? "amb" : g.n ? "" : "grn"}">${g.n} / ${gmax}</span></td>
           <td class="l" style="white-space:normal">${g.list.map(e => `${esc((e.r.c && e.r.c.code) || "—")} · ${esc(e.r.x.name)} · <span class="hint">${esc(nwGCode(e.r.c, e.i) || "—")}</span>`).join("<br>") || '<span class="hint">—</span>'}</td><td class="amt">${g.n ? B(g.debt) : "—"}</td>
           <td class="l">${g.over ? '<span class="pill red">ค้ำเกินเพดาน</span>' : g.full ? '<span class="pill amb">ครบเพดาน</span>' : `<span class="pill grn">ค้ำเพิ่มได้อีก ${gmax - g.n}</span>`}${g.arrears ? ' <span class="pill red">มีงวดค้างเอง</span>' : ""}</td></tr>`).join("") || '<tr><td colspan="5" class="hint" style="text-align:left">ยังไม่มีผู้ค้ำ</td></tr>'}</tbody></table></div>
-      <p class="hint" style="margin:8px 0 0">นับเฉพาะสัญญาที่ยังมีหนี้คงเหลือ · เงื่อนไขที่ตรวจ: ค้ำไม่เกิน ${gmax} ${gUnit()} · สามัญมีผู้ค้ำอย่างน้อย 2 คน ดูแลกัน 1 คน (เพิ่มได้ถึง ${GUAR_TOP} คน) · ต้องเป็นสมาชิกที่ยังไม่ลาออก · ไม่ค้ำตัวเอง/ไม่ซ้ำกัน · ผู้ค้ำต้องไม่ค้างชำระ · เลขที่สัญญากู้/ค้ำไม่ซ้ำ</p></div></div>
+      <p class="hint" style="margin:8px 0 0">นับเฉพาะสัญญาที่ยังมีหนี้คงเหลือ · เงื่อนไขที่ตรวจ: ค้ำไม่เกิน ${gmax} ${gUnit()} · สามัญมีผู้ค้ำ ${gRange(PROD["สามัญ"])} คน ดูแลกัน ${gRange(PROD["ดูแลกัน"])} คน · ต้องเป็นสมาชิกที่ยังไม่ลาออก · ไม่ค้ำตัวเอง/ไม่ซ้ำกัน · ผู้ค้ำต้องไม่ค้างชำระ · เลขที่สัญญากู้/ค้ำไม่ซ้ำ</p></div></div>
     <div class="nwdoc" id="nwdoc"></div>`;
   const redraw = () => { const y = window.scrollY; drawNWGuar(); window.scrollTo(0, y); };
   const conOf = key => { const [no, k] = key.split("|"), x = NW.person(no); if(!x) return null; return nwCon(no, NLP[k]) || nwConDraft(x, k); };
@@ -8260,7 +8262,7 @@ function drawNWLoanDash(){
   el.querySelectorAll("[data-covv]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.covv.split("|"), g = S.nlc[k]; if(!g) return; g.vol = +v > 0 ? +v : ""; redraw(); toast(g.vol ? "ใส่หุ้นสมัครใจที่ผู้กู้ต้องฝากเพิ่มแล้ว" : "ล้างหุ้นสมัครใจแล้ว"); });
   el.querySelectorAll("[data-nlc]").forEach(b => b.onclick = () => { const [act, k] = b.dataset.nlc.split("|"), g = S.nlc[k], PK = NLP[k];
     if(act === "calc"){ if(!g.no){ alert("เลือกผู้ขอกู้ก่อน"); return; } g.go = true; redraw(); const t = $("nl_" + k); if(t) t.scrollIntoView({behavior:"smooth", block:"start"}); return; }
-    if(act === "addg"){ g.gn = Math.min(GUAR_TOP, Math.max(gSlots(PROD[PK], gList(g)), +g.gn || 0) + 1); redraw(); const t = el.querySelector(`[data-nlf="${k}|g${g.gn}"]`); if(t) t.focus(); return; }
+    if(act === "addg"){ g.gn = Math.min(gTop(PROD[PK]), Math.max(gSlots(PROD[PK], gList(g)), +g.gn || 0) + 1); redraw(); const t = el.querySelector(`[data-nlf="${k}|g${g.gn}"]`); if(t) t.focus(); return; }
     const C = nwLoanCalc(k, g); if(C.err){ alert(C.err); return; }
     const p1 = g.p1 || firstDue();
     const wd = act.endsWith("w"), emit = (h, nm) => wd ? nwxRun(nm + " → Word", () => nwxDocx(h, nm + "-" + nwNmOf(g.no))) : nwPrint(h, nm);
@@ -8606,7 +8608,7 @@ function drawNWShc(){
         ${keyRows.map(m => { const r = rec.rows[m - 1]; if(!r) return ""; return `<tr${m === rec.k ? ' style="background:var(--faint);font-weight:700"' : ""}><td class="amt">${m}${m === rec.k ? " 📍ตรวจ" : m === rec.be ? " 🏁คุ้มทุน" : ""}</td><td class="amt">${Math.round(m / N * 100)}%</td><td class="amt">${B0(r.bal)}</td><td class="amt">${B0(r.cum)}</td><td class="amt" style="color:${r.cover >= 1 ? "#0F6B4A" : "#B4452B"}">${r.bal > 0.005 ? Math.round(r.cover * 100) + "%" : "ปิดแล้ว"}</td><td class="amt">${r.gap ? B0(r.gap) : "—"}</td></tr>`; }).join("")}</tbody></table></div>
       <div class="bar" style="margin-top:8px;flex-wrap:wrap"><button class="ghost sm" id="shc_csv">📥 ส่งออกตารางผ่อน CSV</button></div>
       <p class="hint" style="margin:8px 0 0">💡 <b>ทางลัดคิดในใจ:</b> หุ้นประจำ ≈ 27–31% ของ (วงเงิน ÷ จำนวนงวด = ${B0(rule)}) ≈ ${B0(rlo)}–${B0(rhi)} บาท (ประมาณหยาบ ใช้ตัวเลขจริงเป็นหลัก) · งวดสั้น (≤ 24) ต้องใช้หุ้นประจำสูงมาก ควรใช้หุ้นแรกเข้า ลดวงเงิน หรือเพิ่มผู้ค้ำ</p>
-      <p class="hint" style="margin:6px 0 0">⚠️ ช่วงก่อนถึง ${pct}% ยังไม่ปลอดภัยจากหุ้นอย่างเดียว ต้องพึ่งผู้ค้ำ (สามัญ 2 คน) · ยังไม่นับดอกเบี้ยค้าง · การหักหุ้นชำระหนี้ต้องมีข้อยินยอมเป็นหนังสือจากผู้กู้ (ให้ทนายตรวจ) · ยอดผ่อนใหม่ต้องผ่านเกณฑ์เงินเหลือในสลิป ≥ 30%</p></div></details></div><div class="nwdoc" id="nwdoc"></div>`;
+      <p class="hint" style="margin:6px 0 0">⚠️ ช่วงก่อนถึง ${pct}% ยังไม่ปลอดภัยจากหุ้นอย่างเดียว ต้องพึ่งผู้ค้ำ (สามัญ ${gRange(PROD["สามัญ"])} คน) · ยังไม่นับดอกเบี้ยค้าง · การหักหุ้นชำระหนี้ต้องมีข้อยินยอมเป็นหนังสือจากผู้กู้ (ให้ทนายตรวจ) · ยอดผ่อนใหม่ต้องผ่านเกณฑ์เงินเหลือในสลิป ≥ 30%</p></div></details></div><div class="nwdoc" id="nwdoc"></div>`;
   const set = (k, v) => { S.shc[k] = v; drawNWShc(); };
   el.querySelectorAll("[data-shc]").forEach(i => i.addEventListener("change", () => { const k = i.dataset.shc; set(k, k === "N" ? Math.min(72, Math.max(3, Math.round(+i.value) || 72)) : +i.value || 0); }));
   el.querySelectorAll("[data-shcn]").forEach(b => b.onclick = () => set("N", +b.dataset.shcn));
@@ -10113,7 +10115,7 @@ function nwJoinDoc(f0, wd){
     <ul class="ul">
       <li>กลุ่มไม่เป็นนิติบุคคลและไม่ใช่สถาบันการเงิน เงินสะสมไม่ได้รับการคุ้มครองเงินฝาก ไม่รับประกันผลตอบแทน ปันผลและเฉลี่ยคืนเป็นไปตามมติที่ประชุมใหญ่</li>
       <li>ส่งหุ้นประจำรายเดือนทุกงวด ชำระภายในวันที่ 5 ของทุกเดือน (โอนได้ตั้งแต่วันที่ 25 ของเดือนก่อนหน้า)</li>
-      <li>กู้ได้ 2 ประเภท: <b>สามัญ</b> ดอกเบี้ย 1% ต่อเดือน (ลดต้นลดดอก) ไม่เกิน 72 งวด ผู้ค้ำ 2 คน · <b>ดูแลกัน</b> ไม่เกิน 35,000 บาท ไม่เกิน 36 งวด ผู้ค้ำ 1 คน · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</li>
+      <li>กู้ได้ 2 ประเภท: <b>สามัญ</b> ดอกเบี้ย 1% ต่อเดือน (ลดต้นลดดอก) ไม่เกิน 72 งวด ผู้ค้ำ ${gRange(PROD["สามัญ"])} คน · <b>ดูแลกัน</b> ไม่เกิน 35,000 บาท ไม่เกิน 36 งวด ผู้ค้ำ ${gRange(PROD["ดูแลกัน"])} คน (หุ้นค้ำต้องครอบคลุมเงินกู้) · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</li>
       <li>ผู้กู้ต้องฝากหุ้นประจำทุกงวดและฝากหุ้นเพิ่มตามระเบียบ · ผู้ค้ำต้องเป็นสมาชิกที่ไม่ค้างชำระ ค้ำได้ไม่เกิน ${nwGMax()} สัญญา</li>
       <li>ถอนทุนคืน: ยื่นคำร้องเป็นหนังสือ คืนเป็นรอบทุก 6 เดือน (2 คนต่อรอบ) ตามสภาพคล่อง · ต้องปิดหนี้และไม่มีภาระค้ำประกัน</li></ul>
     <div class="ksec">ส่วนที่ 6 · คำรับรองและความยินยอม (รวมคุณสมบัติผู้สมัคร)</div>
@@ -10840,8 +10842,8 @@ function nwBookDoc(blank){
 
     ${head("๒ ผลิตภัณฑ์เงินกู้และเงินฝากหุ้น")}
     <table class="kt kw"><thead><tr><th class="l" style="width:21%">ประเภท</th><th class="l">เงื่อนไขหลัก</th></tr></thead><tbody>
-      <tr><td><b>สินเชื่อสามัญ</b></td><td>ดอกเบี้ย ${(RATE * 100).toFixed(0)}% ต่อเดือนแบบลดต้นลดดอก · ผ่อนไม่เกิน ${P1.maxTerms} งวด · ผู้ค้ำประกัน ${P1.guar} คน เพิ่มได้ถึง ${GUAR_TOP} คนเมื่อหุ้นค้ำไม่ครอบคลุมเงินกู้ · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปคงเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</td></tr>
-      <tr><td><b>สินเชื่อดูแลกัน</b></td><td>ดอกเบี้ยคิดแบบเดียวกัน · วงเงินไม่เกิน ${B0(P2.maxAmt)} บาทต่อราย · ผ่อนไม่เกิน ${P2.maxTerms} งวด · ผู้ค้ำประกัน ${P2.guar} คน · โควตารวม ${B0(P2.quota)} บาท (${P2.slots} ราย)</td></tr>
+      <tr><td><b>สินเชื่อสามัญ</b></td><td>ดอกเบี้ย ${(RATE * 100).toFixed(0)}% ต่อเดือนแบบลดต้นลดดอก · ผ่อนไม่เกิน ${P1.maxTerms} งวด · ผู้ค้ำประกัน ${gRange(P1)} คน หุ้นค้ำต้องครอบคลุมเงินกู้ · วงเงินตามความสามารถชำระ (เงินสุทธิในสลิปคงเหลือไม่น้อยกว่า 30% หลังหักยอดผ่อน)</td></tr>
+      <tr><td><b>สินเชื่อดูแลกัน</b></td><td>ดอกเบี้ยคิดแบบเดียวกัน · วงเงินไม่เกิน ${B0(P2.maxAmt)} บาทต่อราย · ผ่อนไม่เกิน ${P2.maxTerms} งวด · ผู้ค้ำประกัน ${gRange(P2)} คน · โควตารวม ${B0(P2.quota)} บาท (${P2.slots} ราย)</td></tr>
       <tr><td><b>ฝากหุ้น</b></td><td>ฝากหุ้นอย่างเดียว ไม่มีหนี้และไม่มีดอกเบี้ย ถอนคืนได้ตามระเบียบการถอนทุน · ผู้กู้ต้องฝากหุ้นประจำทุกงวด และฝากหุ้นเพิ่มตามระยะเวลาการกู้ (สัญญาตั้งแต่ พ.ย.68 ใช้หุ้นเพิ่มขั้นบันได 8–18% ของยอดงวด) · สมาชิกฝากสะสมหุ้นสมัครใจเพิ่มได้ ครั้งเดียวหรือประจำทุกเดือน</td></tr>
     </tbody></table>
 
@@ -11641,6 +11643,7 @@ function checks(){
     if (P.maxTerms && c.terms > P.maxTerms) vio.push(`${c.no} ${c.prod} ${c.terms} งวด เกิน ${P.maxTerms}`);
     if (!c.legacy && P.guar===2 && !(c.g1 && c.g2)) vio.push(`${c.no} สามัญ ต้องมีผู้ค้ำ 2 คน`);
     if (!c.legacy && P.guar===1 && !c.g1) vio.push(`${c.no} ดูแลกัน ต้องมีผู้ค้ำ 1 คน`);
+    if (P.guar && docG4(c) && gAll(c).length > gTop(P)) vio.push(`${c.no} ${c.prod} มีผู้ค้ำได้ไม่เกิน ${gTop(P)} คน`);
   });
   out.push({ok:!vio.length, t:"ทุกสัญญาอยู่ในกรอบระเบียบของผลิตภัณฑ์",
     p: vio.length ? vio.map(v=>`• ${v}`).join("<br>") : "วงเงิน จำนวนงวด และจำนวนผู้ค้ำ ถูกต้องตามประกาศโครงการทุกฉบับ"});
@@ -13887,7 +13890,7 @@ function contractHTML(c, cap, withSch){
           <td><b>ยอดรวมทั้งหมดที่จ่าย</b></td><td class="n"><b>${B(s.totPay)}</b></td></tr>
     </tbody></table>
 
-    <div class="ksec">ส่วนที่ 3 · ผู้ค้ำประกัน (รายละเอียดตามสัญญาค้ำประกันแนบ)</div>
+    <div class="ksec">ส่วนที่ 3 · ผู้ค้ำประกัน (${docG4(c) ? `${gs.length} คน ตาม${g4Ref()} หุ้นค้ำต้องครอบคลุมเงินกู้` : "รายละเอียดตามสัญญาค้ำประกันแนบ"})</div>
     ${gs.map((g,i)=>`<div class="kf"><span>ผู้ค้ำประกันที่ ${i+1} <b class="fill">${esc(g.name)}</b></span>
       <span>เลขที่สมาชิก <b class="fill">${g.no}</b></span>
       <span>วงเงินรับผิดสูงสุด <b class="fill">${B(cap)}</b> บาท</span></div>`).join("")}
@@ -14070,6 +14073,11 @@ const g50Share = n => n > 1 ? `ผู้ค้ำประกัน ${n} คน 
 function annG(){ return nwAnnList().find(a => a.id === NW_ANN1.id && a.st === "ประกาศใช้") || null; }
 function docA1(c){ const a = ((S.ncd && S.ncd.ver) || "") === "old" ? null : annG(); return a && ((c && c.d) || nwToday()) >= a.d ? a : null; }
 const a1Ref = () => { const a = annG(); return a ? `ประกาศที่ ${a.no}/${a.yr}` : ""; };
+/* ประกาศจำนวนผู้ค้ำรายประเภท: ใช้ในเอกสารของสัญญาลงวันที่ตั้งแต่วันประกาศ สัญญาเก่าพิมพ์ข้อความเดิม */
+function annGuar(){ return nwAnnList().find(a => a.id === NW_ANN3.id && a.st === "ประกาศใช้") || null; }
+function docG4(c){ const a = ((S.ncd && S.ncd.ver) || "") === "old" ? null : annGuar(); return a && ((c && c.d) || nwToday()) >= a.d ? a : null; }
+const g4Ref = () => { const a = annGuar(); return a ? `ประกาศที่ ${a.no}/${a.yr}` : ""; };
+const g4Line = c => docG4(c) ? `สัญญานี้มีผู้ค้ำประกัน ${g50N(c)} คน ตาม${g4Ref()} (สินเชื่อ${c.prod}มีได้ ${gRange(PROD[c.prod])} คน) รับผิดแยกส่วนเท่า ๆ กัน` : "";
 /* วงเงินรับผิดต่อผู้ค้ำ 1 คน: ค่าที่กรอกเอง > ส่วนเท่า ๆ กันตามประกาศ > ค่าเดิม */
 function gCap(c){ return c.cap || (docA1(c) ? Math.ceil(capOf(c) / g50N(c)) : capOf(c)); }
 const a1Each = c => docA1(c) && g50N(c) > 1 ? "คนละ " : "";
@@ -14118,7 +14126,7 @@ function docG50Notice(c){
     <p class="i2">เพื่อคุ้มครองเงินของสมาชิก ตามที่ประกาศในที่ประชุมใหญ่สามัญประจำปี 2569 เมื่อวันที่ 21 ธันวาคม พ.ศ. 2569 จึงประกาศดังนี้</p>
     <p class="i">ข้อ 1 เมื่อผู้กู้ค้างชำระงวดแรก กลุ่มบุคคลจะมีหนังสือแจ้งผู้ค้ำประกันภายใน 60 วันนับแต่วันผิดนัด</p>
     <p class="i">ข้อ 2 ${DOC_G50_BASE}</p>
-    <p class="i">ข้อ 3 ผู้ค้ำประกัน 1 คน รับผิดไม่เกินร้อยละ 50 ผู้ค้ำประกัน 2 คน รับผิดคนละไม่เกินร้อยละ 25 แยกส่วนกัน ไม่เป็นลูกหนี้ร่วมและไม่รับผิดแทนกัน</p>
+    <p class="i">ข้อ 3 ผู้ค้ำประกัน 1 คน รับผิดไม่เกินร้อยละ 50 ผู้ค้ำประกัน 2 คน รับผิดคนละไม่เกินร้อยละ 25${g50N(c) > 2 || docG4(c) ? " ผู้ค้ำประกัน 3 คน คนละไม่เกินร้อยละ 16.66 ผู้ค้ำประกัน 4 คน คนละไม่เกินร้อยละ 12.5" : ""} แยกส่วนกัน ไม่เป็นลูกหนี้ร่วมและไม่รับผิดแทนกัน</p>
     <p class="i">ข้อ 4 ให้หักจากเงินสะสมของผู้ค้ำประกันที่ให้ความยินยอมเป็นหนังสือ เมื่อพ้น 15 วันนับแต่ได้รับหนังสือแจ้งยอด ผู้ค้ำประกันจะเลือกชำระเป็นเงินแทนก็ได้</p>
     <p class="i">ข้อ 5 หากผู้กู้ชำระยอดที่หักไปแล้วในภายหลัง ให้คืนเข้าเงินสะสมของผู้ค้ำประกันตามส่วน</p>
     <p class="i">ข้อ 6 ใช้กับสัญญาเงินกู้ลงวันที่ตั้งแต่ ${thDate(DOC_G50)} โดยผู้ค้ำประกันลงนามใบยินยอมพร้อมสัญญาค้ำประกัน</p>
@@ -14179,7 +14187,7 @@ function docLoan(c){
     ${c.rs ? `<p class="i">1.2 ผู้กู้ตกลงรับสภาพหนี้ และให้ถือเงินต้นคงเหลือตามที่ผู้กู้ชำระจริง ณ วันที่ทำสัญญานี้ จำนวน <b class="f">${B(c.amt)}</b> บาท (<b class="f">${bahtText(c.amt)}</b>) เป็นยอดหนี้ตั้งต้นของสัญญานี้ <b>โดยไม่มีการจ่ายเงินกู้เพิ่ม</b> (ปรับโครงสร้างหนี้${c.rs.oldCode ? ` จากสัญญาเดิมเลขที่ ${esc(c.rs.oldCode)}` : ""})</p>` : `<p class="i">1.2 ผู้ให้กู้ตกลงให้ผู้กู้ยืมเงินจำนวน <b class="f">${B(c.amt)}</b> บาท
       (<b class="f">${bahtText(c.amt)}</b>)</p>`}
     <p class="i">1.3 ผู้กู้ตกลงกู้ยืมเงินและยอมรับเงื่อนไขการชำระคืนเงินกู้และดอกเบี้ยตามที่กำหนดไว้ในข้อตกลงของกลุ่มบุคคล</p>
-    ${v2 ? `<p class="i">1.4 ผู้ค้ำประกันค้ำประกันการกู้ยืมครั้งนี้ตามสัญญาค้ำประกันที่ทำแยกต่างหาก โดยไม่เป็นลูกหนี้ร่วม</p>` : `<p class="i">1.4 ผู้ค้ำประกันยินยอมค้ำประกันการกู้ยืมเงินครั้งนี้และรับผิดชอบตามเงื่อนไขที่กำหนด</p>`}
+    ${v2 ? `<p class="i">1.4 ผู้ค้ำประกันค้ำประกันการกู้ยืมครั้งนี้ตามสัญญาค้ำประกันที่ทำแยกต่างหาก โดยไม่เป็นลูกหนี้ร่วม${g4Line(c) ? " · " + g4Line(c) : ""}</p>` : `<p class="i">1.4 ผู้ค้ำประกันยินยอมค้ำประกันการกู้ยืมเงินครั้งนี้และรับผิดชอบตามเงื่อนไขที่กำหนด</p>`}
     ${v2 ? `<p class="i">1.5 ${DOC_AGREEREF} เป็นส่วนหนึ่งของสัญญานี้ หากข้อใดขัดกับสัญญานี้หรือกฎหมาย ให้บังคับตามกฎหมายและสัญญานี้ตามลำดับ</p>` : `<p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>`}
     ${c.rs ? `<p class="i">1.6 สัญญานี้เป็นการปรับโครงสร้างหนี้เดิม ยอดตามข้อ 1.2 คือเงินต้นคงเหลือที่ผู้กู้รับสภาพหนี้ ไม่ใช่วงเงินกู้ใหม่ จึงไม่ใช้การคำนวณเพดานวงเงินกู้ตามระบบ รายละเอียดการชำระและเงื่อนไขพิเศษอยู่ในข้อ 8</p>` : `    <p class="i">1.6 วงเงินกู้สูงสุดของผู้กู้ในสัญญานี้ คำนวณจากระบบเพดานวงเงินของกลุ่มบุคคล โดยพิจารณาจาก<br>
       &nbsp;&nbsp;&nbsp;(1) ความสามารถในการชำระหนี้รายเดือน &nbsp;(2) ยอดเงินฝากหุ้นประจำ และ &nbsp;(3) จำนวนงวดที่เลือกผ่อนชำระ<br>
@@ -14338,7 +14346,7 @@ function docGuar(c, idx){
     <div class="h">ข้อ 1. การค้ำประกันและภาระผูกพัน</div>
     <p class="i">1.1 ผู้ค้ำประกันตกลงค้ำประกันหนี้ตาม <b>เลขที่สัญญา:</b> ${code} ของผู้กู้ ครอบคลุมเงินต้น ดอกเบี้ยตามสัญญา ดอกเบี้ยผิดนัด ค่าธรรมเนียมทวงถาม และค่าใช้จ่ายตามที่กฎหมายให้เรียกได้ ภายใต้วงเงินรับผิดสูงสุดตามข้อ 1.2</p>
     <div class="capbox">1.2 <b>วงเงินรับผิดสูงสุดของผู้ค้ำประกัน:</b> <b class="f big">${B(cap)}</b> บาท<br>
-      ( <b class="f">${bahtText(cap)}</b> )</div>
+      ( <b class="f">${bahtText(cap)}</b> )${docG4(c) ? ` · ผู้ค้ำ ${g50N(c)} คน ตาม${g4Ref()}` : ""}</div>
     ${v2 ? `<p class="i">1.3 ผู้ค้ำประกันรับจะชำระหนี้แทนผู้กู้เมื่อผู้กู้ผิดนัด ตามลำดับขั้นและวงเงินรับผิดสูงสุดในสัญญานี้ ${DOC_NOTJOINT}</p>` : `<p class="i">1.3 ผู้ค้ำประกันรับรองว่าผู้กู้จะปฏิบัติตามข้อกำหนดของสัญญาเงินกู้ และจะร่วมรับผิดชอบในกรณีที่ผู้กู้ผิดนัดชำระหนี้</p>`}
     <p class="i">1.4 ผู้ค้ำประกันให้คำมั่นว่าหากผู้กู้ผิดนัดชำระหนี้ ผู้ค้ำประกันจะรับผิดชอบตามลำดับขั้นของการค้ำประกันที่กำหนดไว้ใน "สัญญาเงินกู้ของกลุ่มบุคคล" โดยไม่มีข้อโต้แย้งใดๆ</p>
     ${v2 ? `<p class="i">1.5 ${DOC_AGREEREF} เป็นส่วนหนึ่งของสัญญานี้ หากข้อใดขัดกับกฎหมายให้บังคับตามกฎหมาย</p>` : `<p class="i">1.5 ข้อตกลงของ${ORGF} ซึ่งแนบท้ายกับสัญญานี้ ถือเป็นส่วนหนึ่งของสัญญาฉบับนี้ และมีผลผูกพันทางกฎหมายเทียบเท่ากับเงื่อนไขที่ระบุไว้ในสัญญานี้</p>`}
@@ -14449,8 +14457,8 @@ function docConsent(c, idx, blank){
       (ตัวอักษร <b class="f">${bahtText(cap)}</b>)</div>
     <p class="i2">ซึ่งจะระบุซ้ำใน “สัญญาค้ำประกัน ผู้ค้ำ-${idx}- ${esc(c.code)||"…………"}”</p>
     <p class="i"><b>2. จำนวนผู้ค้ำประกันของโครงการนี้</b><br>
-      ${isDK?'แม้ข้อตกลงทั่วไปจะกำหนดผู้ค้ำ 2 คนขึ้นไป แต่สำหรับ <b>โครงการพิเศษ “สินเชื่อดูแลกัน”</b> นี้ ใช้ <b>ผู้ค้ำ 1 คน</b> ตามประกาศโครงการและมติคณะกรรมการ'
-             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ'}${g50N(c) > P.guar ? ` · สัญญานี้มีผู้ค้ำประกันเพิ่มเป็น <b>${g50N(c)} คน</b> เพื่อให้หลักประกันครอบคลุมเงินกู้` : ""}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 สัญญา</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
+      ${docG4(c) ? `ผู้ค้ำประกัน ${g50N(c)} คน ตาม${g4Ref()} หุ้นค้ำต้องครอบคลุมเงินกู้` : (isDK?'แม้ข้อตกลงทั่วไปจะกำหนดผู้ค้ำ 2 คนขึ้นไป แต่สำหรับ <b>โครงการพิเศษ “สินเชื่อดูแลกัน”</b> นี้ ใช้ <b>ผู้ค้ำ 1 คน</b> ตามประกาศโครงการและมติคณะกรรมการ'
+             :'สินเชื่อสามัญกำหนดให้มี <b>ผู้ค้ำประกัน 2 คน</b> ตามข้อตกลงกลุ่มบุคคลฯ') + (g50N(c) > P.guar ? ` · สัญญานี้มีผู้ค้ำประกันเพิ่มเป็น <b>${g50N(c)} คน</b> เพื่อให้หลักประกันครอบคลุมเงินกู้` : "")}${docA1(c) ? `<br>ค้ำได้ <b>ไม่เกิน 5 สัญญา</b> กรรมการค้ำได้แต่ต้องงดออกเสียง (${a1Ref()})` : ""}</p>
     <p class="i"><b>3. ระดับความรับผิดตามระยะเวลาค้างชำระของผู้กู้</b> (อิงหมวดที่ 6)</p>
     ${docG50(c) ? `<ul class="ul"><li>ค้าง 3 งวดติดต่อกัน: ผู้ค้ำรวมกันไม่เกิน <b>50%</b> ของเงินต้นและดอกเบี้ยงวดที่ค้าง (${g50N(c) > 1 ? "คนละ " + g50Pct(g50N(c)) + "%" : "1 คน 50%"}) หักตามใบยินยอมแนบท้าย</li>${a1LI(c, `<li>ค้าง 12 งวดติดต่อกัน: <b>สูงสุด 80%</b> ของยอดหนี้คงเหลือ ไม่เกินวงเงินตามข้อ 1</li>`)}</ul>` : `<ul class="ul"><li>ค้าง 3 เดือน: ผู้ค้ำร่วมรับผิด <b>20%</b> ของยอดค้าง เฉพาะเดือนที่ 2–3</li>
       <li>ค้าง 6 เดือน: ผู้ค้ำร่วมรับผิด <b>50%</b> ของยอดค้าง เฉพาะเดือนที่ 4–6</li>
@@ -14707,11 +14715,12 @@ function drawT5(){
   if(!cur.code) bad.push("ยังไม่มีเลขที่สัญญา");
   if(P.guar===2 && !(cur.g1&&cur.g2)) bad.push("ต้องมีผู้ค้ำ 2 คน");
   if(P.guar===1 && !cur.g1) bad.push("ต้องมีผู้ค้ำ 1 คน");
+  if(P.guar && gAll(cur).length > gTop(P)) bad.push("ผู้ค้ำได้ไม่เกิน " + gTop(P) + " คน");
   if(!s.ok) bad.push("ยอดงวดละไม่พอปิดหนี้ภายในจำนวนงวดที่ระบุ");
   const noProf = people.filter(([no])=>!prof(no).cid || !prof(no).addr).map(([no,r])=>r);
   if(noProf.length) bad.push(`ยังไม่มีเลขบัตร/ที่อยู่ของ ${noProf.join(", ")} (พิมพ์ได้ แต่จะเว้นช่องให้เขียนมือ)`);
 
-  const gN = P.guar===2 ? 2 : 1;
+  const gN = Math.max(1, gSlots(P, gList(cur)));
   const pages = (docPick.loan?7:0) + (docPick.guar?5*gN:0) + (docPick.consent?2*gN:0) + (docPick.sched?1:0) + (docPick.guar||docPick.consent?g50PageCount(cur):0);
   const hard = bad.filter(x=>!x.startsWith("ยังไม่มีเลขบัตร"));
   $("k_warn").innerHTML = hard.length ? `<b style="color:var(--red)">ยังพิมพ์ไม่ได้:</b> ${hard.join(" · ")}`
@@ -14837,7 +14846,7 @@ function docApply(o){
     </tbody></table>
     <p class="kh">เกณฑ์พิจารณา: สัญญาข้อ 6.4 — คณะกรรมการอาจระงับสิทธิ์การกู้ของสมาชิกที่มีประวัติผิดนัดเกิน 3 ครั้งภายใน 24 เดือน</p>
 
-    <div class="ksec">ส่วนที่ 4 · ผู้ค้ำประกันที่เสนอ <span class="kh">(โครงการนี้ต้องมีผู้ค้ำ ${gs.length > P.guar ? `อย่างน้อย ${P.guar}` : P.guar} คน · ต้องเป็นสมาชิกกลุ่มบุคคลฯ)</span></div>
+    <div class="ksec">ส่วนที่ 4 · ผู้ค้ำประกันที่เสนอ <span class="kh">(${docG4(null) && P.guar ? `เลือกได้ ${gRange(P)} คน หุ้นค้ำต้องครอบคลุมเงินกู้ ตาม${g4Ref()}` : `โครงการนี้ต้องมีผู้ค้ำ ${gs.length > P.guar ? `อย่างน้อย ${P.guar}` : P.guar} คน`} · ต้องเป็นสมาชิกกลุ่มบุคคลฯ)</span></div>
     ${Array.from({length:Math.max(P.guar, gs.length)}).map((_,i)=>{const g=gs[i]||{name:"",no:""}; const gp=prof(g.no);
       return `<div class="kf"><span>ผู้ค้ำที่ ${i+1} ชื่อ–สกุล ${V(g.name,210)}</span><span>เลขที่สมาชิก ${V(g.no,60)}</span>
         <span>โทร ${V(gp.tel,100)}</span></div>
@@ -17018,7 +17027,7 @@ function nwAgmPay(X){
 /* ใบยินยอมและรับทราบข้อตกลง (ประกาศ 1/2569 ข้อ 2–4) ของสัญญาที่ลงก่อนวันประกาศ — สัญญาละ 1 แผ่น + ใบติดตามการลงนาม */
 function nwCnsRows(){
   const a = annG(), from = a ? a.d : NW_ANN1.d, all = nwConRows().map(r => {
-    const pk = NLP[r.k], guar = PROD[pk].guar, raw = nwGuarRaw(r.x.no, pk).slice(0, guar), c = r.c || {};
+    const pk = NLP[r.k], raw = nwGuarRaw(r.x.no, pk), guar = raw.length, c = r.c || {};
     return {r, pk, guar, raw, code:c.code || "", d:c.d || r.d || "", cap:r.c ? capOf(r.c) : 0, who:raw.map(g => g ? nwNmOf(g) : "")}; });
   return {from, sign:all.filter(w => !w.d || w.d < from), fresh:all.filter(w => w.d && w.d >= from)};
 }
@@ -17064,7 +17073,7 @@ function nwCnsTrack(R){
     <div class="ttl">ใบติดตามการลงนามใบยินยอม</div>
     <div class="sub">ฝ่ายติดตามหนี้ ${esc(DEBT())} · ${R.sign.length} สัญญา · กำหนดครบ 31 มกราคม 2570</div>
     <table class="sg"><thead><tr><th style="width:8mm">ที่</th><th style="width:45mm">สัญญา</th><th>ผู้กู้</th><th>ผู้ค้ำ 1</th><th>ผู้ค้ำ 2</th></tr></thead><tbody>
-      ${R.sign.map((w, i) => `<tr><td class="c">${i + 1}</td><td>${esc(w.code) || "—"} <span class="ck">${w.pk}</span></td><td>${box(w.r.x.name)}</td><td>${box(w.who[0])}</td><td>${w.guar > 1 ? box(w.who[1]) : "—"}</td></tr>`).join("")}
+      ${R.sign.map((w, i) => `<tr><td class="c">${i + 1}</td><td>${esc(w.code) || "—"} <span class="ck">${w.pk}</span></td><td>${box(w.r.x.name)}</td><td>${box(w.who[0])}</td><td>${w.guar > 1 ? w.who.slice(1).map(box).join("<br>") : "—"}</td></tr>`).join("")}
     </tbody></table>
     ${R.fresh.length ? `<p class="note"><b>ไม่ต้องเซ็นใบนี้</b> เพราะเป็นสัญญาใหม่ที่มีเงื่อนไขอยู่ในสัญญาแล้ว : ${R.fresh.map(w => esc(w.code) + " " + esc(w.r.x.name)).join(" · ")}</p>` : ""}
     <p class="note">ติ๊ก ☐ เมื่อได้รับลายเซ็นของคนนั้นแล้ว (ทั้งยินยอมและไม่ยินยอม)</p></div>`;
@@ -18630,6 +18639,26 @@ const NW_ANN1 = {id:"A2569-1", yr:2569, no:1, d:"2026-12-21", st:"ประก�
   "5.1 ประกาศนี้ใช้บังคับตั้งแต่วันประกาศเป็นต้นไป",
   "5.2 ประกาศนี้ **ครอบคลุมสัญญากู้และสัญญาค้ำประกันที่ทำไว้แล้วก่อนวันประกาศ** ด้วย เมื่อผู้กู้และผู้ค้ำประกันลงนามในหนังสือยินยอม ผู้ที่ไม่ลงนามใช้เงื่อนไขตามสัญญาเดิม",
   "5.3 กลุ่มจะจัดทำหนังสือให้ผู้กู้และผู้ค้ำประกันแสดงความประสงค์และลงนาม ภายในเดือนมกราคม พ.ศ. 2570"].join("\n")};
+/* ประกาศจำนวนผู้ค้ำประกันรายประเภท (สามัญ 2–4 · ดูแลกัน 1–2) และการค้ำให้ครอบคลุมวงเงินกู้ */
+const NW_ANN3 = {id:"A2570-1", yr:2570, no:1, d:"2027-01-02", pd:"2027-01-02", st:"ประกาศใช้", fit:1, vote:"", rec:"", title:"จำนวนผู้ค้ำประกันและการค้ำประกันให้ครอบคลุมวงเงินกู้", body:[
+  "เพื่อให้สมาชิกช่วยเหลือกันได้ และรักษาเงินของสมาชิกทุกคน ไม่ให้ผู้ค้ำประกันน้อยจนหลักประกันไม่ครอบคลุมเงินกู้ คณะกรรมการอาศัยข้อตกลงกลุ่มบุคคล หมวดที่ 3 ข้อ 3 จึงประกาศ ดังนี้",
+  "ข้อ 1 จำนวนผู้ค้ำประกันต่อหนึ่งสัญญา",
+  "1.1 สินเชื่อสามัญ ผู้ค้ำประกัน **อย่างน้อย 2 คน ไม่เกิน 4 คน**",
+  "1.2 สินเชื่อดูแลกัน ผู้ค้ำประกัน **อย่างน้อย 1 คน ไม่เกิน 2 คน**",
+  "1.3 ผู้กู้เลือกจำนวนผู้ค้ำเองในช่วงนี้ ผู้ค้ำต้องเป็นสมาชิกที่ไม่ค้างชำระ และค้ำได้ไม่เกิน 5 สัญญา",
+  "ข้อ 2 การค้ำประกันต้องครอบคลุมวงเงินกู้",
+  "2.1 เงินสะสมของผู้กู้ รวมกับ **หุ้นว่าง** ของผู้ค้ำทุกคน ต้องไม่น้อยกว่าวงเงินที่ขอกู้",
+  "2.2 หุ้นว่าง คือ เงินสะสมของผู้ค้ำ หักหนี้ตนเองและส่วนที่ค้ำสัญญาอื่นซึ่งยังไม่มีเงินสะสมรองรับ นับได้ไม่เกินคนละ (เงินกู้ − เงินสะสมผู้กู้) ÷ จำนวนผู้ค้ำ",
+  "2.3 ถ้าไม่ครอบคลุม **ผู้กู้ต้องเลือกผู้ค้ำให้ครอบคลุม** หรือเพิ่มเงินสะสม หรือลดวงเงินกู้",
+  "ตัวอย่าง : กู้ 100,000 บาท เงินสะสมผู้กู้ 20,000 บาท ค้ำ 2 คน ต้องมีหุ้นว่างคนละ 40,000 · ค้ำ 4 คน คนละ 20,000",
+  "ข้อ 3 ความรับผิดของผู้ค้ำประกัน",
+  "3.1 รับผิดแยกส่วนเท่า ๆ กัน ไม่เป็นลูกหนี้ร่วม และไม่รับผิดแทนกัน",
+  "3.2 ผู้กู้ค้าง 3 งวดติดต่อกัน ผู้ค้ำรวมกันไม่เกินร้อยละ 50 ของงวดที่ค้าง คือ คนละไม่เกินร้อยละ 50, 25, 16.66 หรือ 12.5 เมื่อค้ำ 1, 2, 3 หรือ 4 คน",
+  "3.3 ผู้กู้ไม่ชำระติดต่อกัน 12 เดือน ให้เป็นไปตามประกาศที่ 1/2569 ข้อ 3",
+  "ข้อ 4 การมีผลใช้บังคับ",
+  "4.1 ใช้กับคำขอกู้ สัญญาเงินกู้ และสัญญาค้ำประกันที่ทำตั้งแต่วันประกาศเป็นต้นไป",
+  "4.2 สัญญาที่ลงนามไว้ก่อนวันประกาศ **ไม่เปลี่ยนแปลง** ใช้ตามสัญญาเดิม",
+  "4.3 ให้เสนอที่ประชุมใหญ่เห็นชอบเพื่อบรรจุในข้อตกลงกลุ่มบุคคลในการประชุมครั้งถัดไป"].join("\n")};
 /* แม่แบบประกาศ: แนวทางบริหารเงินของกลุ่ม + การโอนทุนเรือนหุ้นให้สมาชิกใหม่ (ไม่มีเลขบัญชี ไม่มีชื่อบุคคล — กด «ประกาศใหม่จากแม่แบบ» แล้วตรวจแก้ก่อนใช้) */
 const NW_ANN_TPL = {title:"แนวทางการบริหารเงินของกลุ่มและการโอนทุนเรือนหุ้นให้สมาชิกใหม่", body:[
   "เพื่อให้สมาชิกทุกคนเข้าใจตรงกัน และรักษาเงินของสมาชิกทุกคน คณะกรรมการจึงประกาศแนวทางการบริหารเงินของ กบข.นข. และการโอนทุนเรือนหุ้นให้สมาชิกใหม่ ดังนี้",
@@ -18689,7 +18718,12 @@ const nwAnnUp = a => {                                        // ฉบับท
   if(line(body, "5.2 ") && line(body, "5.2 ").includes("ก่อนใช้เงื่อนไขเดิม")) body = body.replace(line(body, "5.2 "), () => now("5.2 ") + "\n" + now("5.3 "));
   return Object.assign({}, a, {body});
 };
-const nwAnnList = () => (S.nw && Array.isArray(S.nw.ann)) ? S.nw.ann.map(nwAnnUp) : [NW_ANN1];   // ยังไม่เคยแก้ = ฉบับตั้งต้น โดยยังไม่เขียนลงข้อมูล
+const nwAnnList = () => {                                     // ฉบับตั้งต้นของโปรแกรมแสดงโดยยังไม่เขียนลงข้อมูล · ลบแล้วไม่กลับมา
+  const L = (S.nw && Array.isArray(S.nw.ann)) ? S.nw.ann.map(nwAnnUp) : [NW_ANN1];
+  if(L.some(a => a.id === NW_ANN3.id) || ((S.nw && S.nw.annGone) || []).includes(NW_ANN3.id)) return L;
+  const no = L.filter(a => +a.yr === NW_ANN3.yr).reduce((m, a) => Math.max(m, +a.no || 0), 0) + 1;
+  return L.concat(Object.assign({}, NW_ANN3, {no}));
+};
 const nwAnnNext = yr => nwAnnList().filter(a => +a.yr === yr).reduce((m, a) => Math.max(m, +a.no || 0), 0) + 1;
 function nwAnnPublish(ids, mode){
   const t = thDay(nwToday()) + " " + new Date().toLocaleTimeString("th-TH", {hour:"2-digit", minute:"2-digit"});
@@ -18712,7 +18746,7 @@ const nwAnnDay = d => thDate(d).replace(/<[^>]*>/g, "").replace(" เดือ�
 function nwAnnDoc(a, ptl){
   if(a.img) return `<div class="receipt kpage anndoc anpic" style="padding:0;overflow:hidden"><img src="${esc(a.img)}" crossorigin="anonymous" alt="${esc(a.title)}" style="width:100%;display:block"></div>`;     // ประกาศแบบรูปภาพ (โปสเตอร์) แสดงรูปเต็มหน้า
   const sg = (S.nw && S.nw.sig && a.sgOk !== false) ? S.nw.sig : "", img = sg ? `<img src="${ptl ? "SIG_SRC" : sg}" alt="ลายเซ็น">` : "";
-  return `<div class="receipt kpage anndoc">${logo()}
+  return `<div class="receipt kpage anndoc${a.fit ? " anfit" : ""}">${logo()}
     <div class="anv">ช่วยเหลือ · ดูแล · มั่นคง</div>
     <div class="anf-t">${a.st === "ร่าง" ? "(ร่าง) " : ""}ประกาศ ที่ ${esc(a.no)} / ${esc(a.yr)}<br>เรื่อง ${esc(a.title)}</div>
     ${nwAnnBody(a)}
@@ -18807,7 +18841,7 @@ function drawNWDoc(){
   };
   $("ann_print").onclick = () => { const x = read(); if(needSig(() => { const nb = $("ann_print"); if(nb) nb.click(); })) return; nwPrint(nwAnnDoc(x), "ประกาศ " + x.no + "-" + x.yr); };
   $("ann_close").onclick = () => { S.annEdit = null; drawNWDoc(); };
-  if($("ann_del")) $("ann_del").onclick = () => { if(!confirm("ลบประกาศ " + e.no + "/" + e.yr + " ออกจากทะเบียน?")) return; store(nwAnnList().filter(a => a.id !== e.id)); S.annEdit = null; drawNWDoc(); };
+  if($("ann_del")) $("ann_del").onclick = () => { if(!confirm("ลบประกาศ " + e.no + "/" + e.yr + " ออกจากทะเบียน?")) return; if(e.id === NW_ANN3.id) S.nw.annGone = [e.id]; store(nwAnnList().filter(a => a.id !== e.id)); S.annEdit = null; drawNWDoc(); };
 }
 
 /* ============ ติดตามความเสี่ยงการผ่อนชำระ (แท็บ 64) — วิเคราะห์ทีละสัญญา ============

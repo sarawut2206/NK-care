@@ -1398,7 +1398,7 @@ function drawLn(sent){
   if(L.last) h += '<div class="card"><h2><span class="ico">📨</span>คำขอล่าสุดของท่าน</h2><p><b>' + esc(L.last.type) + ' ' + B(L.last.amt) + ' บาท</b><br><span class="hint">ส่งเมื่อ ' + esc(String(L.last.ts).slice(0, 16)) + ' · ' + lnSt(L.last.st) + '</span></p></div>';
   h += ccHTML(true);
   h += '<form class="card" id="lnm" novalidate autocomplete="off"><h2><span class="ico">📝</span>ยื่นคำขอกู้</h2>'
-    + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ ' + (v2 ? "2–4" : "2") + ' คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ ' + (v2 ? "1–4" : "1") + ' คน)</option></select>'
+    + '<label for="ln_type">ประเภทสินเชื่อ</label><select id="ln_type"><option value="sam">สินเชื่อสามัญ (ผู้ค้ำ ' + (v2 ? "2–4" : "2") + ' คน)</option><option value="dk">สินเชื่อดูแลกัน (ผู้ค้ำ ' + (v2 ? "1–2" : "1") + ' คน)</option></select>'
     + '<label for="ln_amt">ยอดเงินที่ต้องการกู้ (บาท)</label><input id="ln_amt" type="number" inputmode="numeric" min="1">'
     + (v2 ? '<label for="ln_n">จำนวนงวดที่ต้องการผ่อน (ไม่เกิน <span id="ln_mx">72</span> งวด)</label><input id="ln_n" type="number" inputmode="numeric" min="1">' : "")
     + '<label for="ln_left">เงินคงเหลือต่อเดือนในสลิปเงินเดือน (บาท)</label><input id="ln_left" type="number" inputmode="numeric" min="1">'
@@ -1416,11 +1416,12 @@ function drawLn(sent){
   ccBind();
   $("lnm").onsubmit = function(ev){ ev.preventDefault(); lnSend(); };
 }
-/* ผู้ค้ำ 2–4 คน (ดูแลกัน 1–4) · เซิร์ฟเวอร์ตรวจว่าหุ้นค้ำครอบคลุมเงินกู้หรือไม่ ตอบแค่ใช่/ไม่ใช่ ไม่ส่งยอดของผู้อื่นมาที่นี่ · เซิร์ฟเวอร์รุ่นเก่า = แบบฟอร์มเดิม */
+/* ผู้ค้ำ สามัญ 2–4 คน · ดูแลกัน 1–2 คน · เซิร์ฟเวอร์ตรวจว่าหุ้นค้ำครอบคลุมเงินกู้หรือไม่ ตอบแค่ใช่/ไม่ใช่ ไม่ส่งยอดของผู้อื่นมาที่นี่ · เซิร์ฟเวอร์รุ่นเก่า = แบบฟอร์มเดิม */
 var LN = {n:0, key:"", st:"", t:0};
 function lnV2(){ return !!(D && D.loan && D.loan.v >= 2); }
 function lnNeed(){ return $("ln_type").value === "dk" ? 1 : 2; }
-function lnShown(){ var n = Math.max(lnNeed(), LN.n); if(lnV2()) for(var i = n + 1; i <= 4; i++) if($("ln_g" + i).value) n = i; return n; }
+function lnTop(){ return $("ln_type").value === "dk" ? 2 : 4; }
+function lnShown(){ var top = lnTop(), n = Math.min(top, Math.max(lnNeed(), LN.n)); if(lnV2()) for(var i = n + 1; i <= top; i++) if($("ln_g" + i).value) n = i; return n; }
 function lnObj(){
   var o = {type:$("ln_type").value, amt:Math.round(+$("ln_amt").value || 0), left:Math.round(+$("ln_left").value || 0)}, n = lnShown(), j = 0, i, v;
   if(lnV2()) o.n = Math.floor(+$("ln_n").value || 0);
@@ -1434,7 +1435,7 @@ function lnUpd(check){
   for(i = 1; i <= 4; i++) if($("ln_b" + i)) show("ln_b" + i, i <= n);
   if(!lnV2()) return;
   o = lnObj(); $("ln_mx").textContent = lnMaxN(); $("ln_n").max = lnMaxN();
-  show("ln_add", n < 4); $("ln_add").textContent = "+ เพิ่มผู้ค้ำคนที่ " + (n + 1);
+  show("ln_add", n < lnTop()); $("ln_add").textContent = "+ เพิ่มผู้ค้ำคนที่ " + (n + 1);
   if(o.amt > 0 && o.n >= 1 && o.n <= lnMaxN()){
     var b = ccB().v, M = ccReq(o.amt, b, o.n);
     if(ccOk(M, b, o.n)) h = '<div class="cc-v ' + (o.left > 0 && M > o.left + 0.005 ? "no" : "ok") + '">ผ่อนเดือนละประมาณ <b>' + B(M) + '</b> บาท (รวมหุ้นประจำ)' + (o.left > 0 && M > o.left + 0.005 ? '<br>⚠ เกินเงินคงเหลือในสลิป ลองเพิ่มงวดหรือลดยอดกู้' : "") + '</div>';
@@ -1453,7 +1454,7 @@ function lnCovDraw(o){
     : s === "no" ? '<div class="cc-v no"><b>⚠ หุ้นค้ำยังไม่ครอบคลุมเงินกู้ ยังส่งไม่ได้</b><br>' + (o.c < n ? "เลือกผู้ค้ำคนที่ " + n + " เพิ่ม หรือลดยอดกู้" : "เปลี่ยนผู้ค้ำเป็นท่านที่มีหุ้นมากกว่านี้ หรือลดยอดกู้") + '</div>' : "";
   $("ln_send").disabled = s === "no"; $("ln_send").style.cursor = s === "no" ? "not-allowed" : "";
 }
-function lnNo(o){ LN.st = "no"; if(o.c >= lnShown() && o.c < 4) LN.n = o.c + 1; lnUpd(false); }          // ไม่ครอบคลุม → เปิดช่องผู้ค้ำคนถัดไปให้
+function lnNo(o){ LN.st = "no"; if(o.c >= lnShown() && o.c < lnTop()) LN.n = o.c + 1; lnUpd(false); }          // ไม่ครอบคลุม → เปิดช่องผู้ค้ำคนถัดไปให้
 function lnCheck(key, o){
   var who = D, done = function(st){ if(D !== who || LN.key !== key || !$("ln_cov")) return; if(st === "no") lnNo(o); else { LN.st = st; lnCovDraw(lnObj()); } };
   google.script.run.withSuccessHandler(function(r){ var j; try{ j = JSON.parse(r); }catch(x){ j = {}; } done(j.ok && j.st ? j.st : "na"); })
